@@ -151,12 +151,24 @@ def _t(i, label, typ="text"):
 
 DEFAULT_TABS = {   # the columns (tabs) of the details panel
     "episode": [_t("premise", "Premise"), _t("plot", "Plot", "plot"), _t("appears", "Appearances", "appearances"), _t("sidenotes", "Side notes", "notes")],
-    "char": [_t("summary", "Summary"), _t("appearance", "Appearance"), _t("abilities", "Weapons & abilities"), _t("backstory", "Backstory"), _t("notes", "Notes"), _t("sidenotes", "Side notes", "notes"), _t("images", "Pictures", "images")],
-    "weapon": [_t("summary", "Summary"), _t("appearance", "Appearance"), _t("powers", "Powers"), _t("history", "History & owners"), _t("notes", "Notes"), _t("sidenotes", "Side notes", "notes"), _t("images", "Pictures", "images")],
-    "place": [_t("summary", "Summary"), _t("appearance", "Appearance"), _t("history", "History"), _t("notes", "Notes"), _t("sidenotes", "Side notes", "notes"), _t("images", "Pictures", "images")],
+    "char": [_t("premise", "Premise"), _t("aliases", "Aliases", "aliases"), _t("appearance", "Appearance"), _t("abilities", "Weapons & abilities"), _t("backstory", "Backstory"), _t("notes", "Notes"), _t("sidenotes", "Side notes", "notes"), _t("images", "Pictures", "images")],
+    "weapon": [_t("premise", "Premise"), _t("aliases", "Aliases", "aliases"), _t("appearance", "Appearance"), _t("powers", "Powers"), _t("history", "History & owners"), _t("notes", "Notes"), _t("sidenotes", "Side notes", "notes"), _t("images", "Pictures", "images")],
+    "place": [_t("premise", "Premise"), _t("aliases", "Aliases", "aliases"), _t("appearance", "Appearance"), _t("history", "History"), _t("notes", "Notes"), _t("sidenotes", "Side notes", "notes"), _t("images", "Pictures", "images")],
 }
 FILE_OK = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,79}$")
 KINDS = ("char", "weapon", "place")
+
+
+def _aliases(raw, mids):
+    """Other names for something, each for a stretch of chapters."""
+    out = []
+    for a in (raw if isinstance(raw, list) else []):
+        if isinstance(a, dict) and a.get("m") in mids and isinstance(a.get("name"), str) and a["name"].strip():
+            o = {"m": a["m"], "name": a["name"].strip()[:60]}
+            if isinstance(a.get("to"), str) and a["to"] in mids:
+                o["to"] = a["to"]
+            out.append(o)
+    return out[:60]
 
 
 def clean_spans(moments, arcs, subs):
@@ -247,13 +259,7 @@ def validate(d):
             ent["mini"] = e["mini"]
         if isinstance(e.get("miniColor"), str) and re.fullmatch(r"#[0-9a-fA-F]{6}", e["miniColor"]):
             ent["miniColor"] = e["miniColor"].lower()
-        al = []
-        for a in (e.get("aliases") or []):
-            if isinstance(a, dict) and a.get("m") in mids and str(a.get("name", "")).strip():
-                o = {"m": a["m"], "name": _s(a.get("name", ""), "alias", 60).strip()}
-                if a.get("to") in mids:
-                    o["to"] = a["to"]
-                al.append(o)
+        al = _aliases(e.get("aliases"), mids)
         if al:
             ent["aliases"] = al
         ents.append(ent)
@@ -267,7 +273,10 @@ def validate(d):
         pids.add(pid)
         pnames.add(nm.lower())
         pg = p.get("group") if gkind.get(p.get("group")) == "place" else ""
-        places.append({"id": pid, "name": nm, "group": pg})
+        pl = {"id": pid, "name": nm, "group": pg}
+        if _aliases(p.get("aliases"), mids):
+            pl["aliases"] = _aliases(p.get("aliases"), mids)
+        places.append(pl)
     weapons, wids = [], set()
     for w in d["weapons"]:
         wid = _s(w["id"], "weapon name", 80).strip()
@@ -282,6 +291,8 @@ def validate(d):
             nw["mini"] = w["mini"]
         if isinstance(w.get("miniColor"), str) and re.fullmatch(r"#[0-9a-fA-F]{6}", w["miniColor"]):
             nw["miniColor"] = w["miniColor"].lower()
+        if _aliases(w.get("aliases"), mids):
+            nw["aliases"] = _aliases(w.get("aliases"), mids)
         weapons.append(nw)
     keys, seen = [], set()
     for k in d["keys"]:
@@ -324,7 +335,7 @@ def validate(d):
             if not isinstance(tb, dict) or not isinstance(tb.get("id"), str) or not ID.match(tb["id"]) or tb["id"] in seen_t:
                 continue
             seen_t.add(tb["id"])
-            out.append({"id": tb["id"], "label": (str(tb.get("label") or tb["id"]).strip()[:40] or tb["id"]), "type": tb.get("type") if tb.get("type") in ("text", "plot", "notes", "images", "appearances") else "text"})
+            out.append({"id": tb["id"], "label": (str(tb.get("label") or tb["id"]).strip()[:40] or tb["id"]), "type": tb.get("type") if tb.get("type") in ("text", "plot", "notes", "images", "appearances", "aliases") else "text"})
         tabs[kind] = out or [dict(x) for x in dflt]
         if not (isinstance(d.get("tabsRev"), int) and d["tabsRev"] >= 2) and kind != "episode" and not any(x["type"] == "notes" for x in tabs[kind]):
             nid = "sidenotes"
@@ -350,14 +361,22 @@ def validate(d):
             ap += "x"
         pi = next((i for i, x in enumerate(tabs["episode"]) if x["type"] == "plot"), None)
         tabs["episode"].insert(min(1, len(tabs["episode"])) if pi is None else pi + 1, {"id": ap, "label": "Appearances", "type": "appearances"})
-    premise_mig = False
-    if not (isinstance(d.get("tabsRev"), int) and d["tabsRev"] >= 5):
-        st = next((x for x in tabs["episode"] if x["id"] == "summary" and x["type"] == "text"), None)
-        if st and not any(x["id"] == "premise" for x in tabs["episode"]):
-            st["id"] = "premise"
-            if st["label"] == "Summary":
-                st["label"] = "Premise"
-            premise_mig = True
+    if not (isinstance(d.get("tabsRev"), int) and d["tabsRev"] >= 7):
+        for k in ("char", "weapon", "place"):
+            if not any(x["type"] == "aliases" for x in tabs[k]):
+                al_id = "aliases"
+                while any(x["id"] == al_id for x in tabs[k]):
+                    al_id += "x"
+                tabs[k].insert(min(1, len(tabs[k])), {"id": al_id, "label": "Aliases", "type": "aliases"})
+    premise_mig = {}
+    if not (isinstance(d.get("tabsRev"), int) and d["tabsRev"] >= 6):
+        for k in tabs:
+            st = next((x for x in tabs[k] if x["id"] == "summary" and x["type"] == "text"), None)
+            if st and not any(x["id"] == "premise" for x in tabs[k]):
+                st["id"] = "premise"
+                if st["label"] == "Summary":
+                    st["label"] = "Premise"
+                premise_mig[k] = True
     details = {}
     raw_d = d.get("details") if isinstance(d.get("details"), dict) else {}
     exists = {"episode": mids, "char": names, "weapon": wids, "place": pids}
@@ -373,6 +392,9 @@ def validate(d):
                 oa = {"k": a["k"], "id": a["id"]}
                 if a.get("src") == "plot":
                     oa["src"] = "plot"
+                via = [str(x).strip()[:60] for x in (a.get("via") if isinstance(a.get("via"), list) else []) if isinstance(x, str) and x.strip()][:8]
+                if via:
+                    oa["via"] = via
                 o["appears"].append(oa)
         if v.get("markApp") is True:
             o["markApp"] = True
@@ -394,7 +416,7 @@ def validate(d):
         for im in (v.get("images") or [])[:60]:
             if isinstance(im, dict) and isinstance(im.get("f"), str) and FILE_OK.match(im["f"]):
                 o["images"].append({"f": im["f"], "cap": str(im.get("cap") or "")[:200]})
-        if premise_mig and kind == "episode" and "summary" in o["text"] and "premise" not in o["text"]:
+        if premise_mig.get(kind) and "summary" in o["text"] and "premise" not in o["text"]:
             o["text"]["premise"] = o["text"].pop("summary")
         if o["text"] or o["notes"] or o["images"] or o["scenes"] or o["appears"] or o.get("markApp"):
             details[key] = o
@@ -406,7 +428,7 @@ def validate(d):
         raise ValueError("bad id counter")
     return {"version": 4, "meta": {"nextId": nxt, "saved": str(meta.get("saved", ""))[:40], "source": str(meta.get("source", ""))[:120],
                                    "id": str(meta.get("id") or "")[:40], "rev": str(meta.get("rev") or "")[:40]},
-            "groups": groups, "places": places, "entities": ents, "weapons": weapons, "moments": moments, "arcs": spans["arcs"], "subarcs": spans["subarcs"], "keys": keys, "wkeys": wkeys, "filters": filters, "tabs": tabs, "tabsRev": 5, "details": details}
+            "groups": groups, "places": places, "entities": ents, "weapons": weapons, "moments": moments, "arcs": spans["arcs"], "subarcs": spans["subarcs"], "keys": keys, "wkeys": wkeys, "filters": filters, "tabs": tabs, "tabsRev": 7, "details": details}
 
 
 # ---- files -------------------------------------------------------------------------------------------------------------

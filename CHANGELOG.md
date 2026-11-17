@@ -84,5 +84,12 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - Resize an arc or sub-arc by dragging its ends (blue preview = allowed, red = refused).
 - Suggested commit: `feat: drag arc edges`
 
+## F11 · Chart names by chapter span; formatting toolbar
+*finished 2026-11-17 21:27*
+
+- A chart name applies **from one chapter to another** (`aliases` with `to`).
+- One shared **formatting toolbar** for all editors; dropdown menus (font, size, add-column).
+- Suggested commit: `feat: alias spans and shared formatting toolbar`
+
 
 *(entries for later features are added by the commits that make them)*
