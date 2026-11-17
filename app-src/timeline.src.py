@@ -328,15 +328,15 @@ def validate(d):
                 for sc in lst[:60]:
                     if isinstance(sc, dict) and isinstance(sc.get("id"), str) and ID.match(sc["id"]) and sc["id"] not in sids and isinstance(sc.get("text"), str):
                         sids.add(sc["id"])
-                        out_s.append({"id": sc["id"], "title": str(sc.get("title") or "")[:120], "text": sc["text"][:30000]})
+                        out_s.append({"id": sc["id"], "title": str(sc.get("title") or "")[:120], "text": sc["text"][:60000]})
                 if out_s:
                     o["scenes"][tid] = out_s
         for tid, txt in (v.get("text") or {}).items():
             if isinstance(tid, str) and ID.match(tid) and isinstance(txt, str) and txt.strip():
-                o["text"][tid] = txt[:30000]
+                o["text"][tid] = txt[:60000]
         for n in (v.get("notes") or [])[:200]:
             if isinstance(n, dict) and isinstance(n.get("id"), str) and ID.match(n["id"]) and isinstance(n.get("text"), str):
-                o["notes"].append({"id": n["id"], "text": n["text"][:12000]})
+                o["notes"].append({"id": n["id"], "text": n["text"][:24000]})
         for im in (v.get("images") or [])[:60]:
             if isinstance(im, dict) and isinstance(im.get("f"), str) and FILE_OK.match(im["f"]):
                 o["images"].append({"f": im["f"], "cap": str(im.get("cap") or "")[:200]})

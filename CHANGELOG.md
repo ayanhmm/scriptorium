@@ -45,5 +45,12 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - Table view can list **one column across everything** (`col:<id>`).
 - Suggested commit: `feat: shared columns and one-column table`
 
+## F5 · Rich text editor
+*finished 2026-11-17 19:39*
+
+- Font, size, bold, italic, underline, strike, text colour, highlight, clear formatting in every text box, scene and note.
+- Stored as plain text with markers (`⟦b⟧`, `⟦c:#hex⟧`, `⟦f:key⟧`, `⟦z:…⟧`…); renderer `markupInto`, serializer `serializeRich`.
+- Suggested commit: `feat: rich text editing`
+
 
 *(entries for later features are added by the commits that make them)*
