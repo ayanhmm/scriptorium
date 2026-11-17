@@ -166,6 +166,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .arow { display: flex; align-items: center; gap: 8px; padding: 5px 4px; border-bottom: 1px solid var(--grid); }
 .arow .sp { flex: 1; }
 .agroup { margin: 12px 0 2px; font-size: 12px; font-weight: 600; color: var(--text-secondary); letter-spacing: .02em; }
+.avia { font-size: 12px; color: var(--text-muted); }
 .abadge { font-size: 11px; color: var(--text-muted); border: 1px solid var(--ring); border-radius: 999px; padding: 0 8px; }
 button.link, button.chip-link { background: none; border: 0; padding: 0; color: var(--text-primary); cursor: pointer; text-align: left; font-size: 13.5px; }
 button.link:hover, button.chip-link:hover { text-decoration: underline; }
@@ -184,7 +185,8 @@ button.chip-link { border: 1px solid var(--ring); border-radius: 999px; padding:
 .rte.empty::before { content: attr(data-ph); color: var(--text-muted); pointer-events: none; }
 .ncard .rte { min-height: 90px; }
 .rte a.nlink { cursor: text; }
-.rtbar { position: sticky; top: -10px; z-index: 2; background: var(--page); padding: 4px 0; gap: 3px !important; border-bottom: 1px solid var(--grid); }
+.rtbar { gap: 3px !important; }
+#formatBar .rtbar { margin: 0; }
 .btn.tb { padding: 2px 7px; font-size: 12.5px; min-width: 26px; border-radius: 7px; }
 .tsep { width: 1px; align-self: stretch; background: var(--ring); margin: 2px 3px; }
 table.view td.val { --rb: 13.5px; }
@@ -294,6 +296,7 @@ table.ed input[type=text], table.ed select { width: 100%; }
     <button class="btn" id="focusBtn" title="Hide everything except the chart (⌘\)">Focus chart</button>
   </header>
   <section class="panel" id="pEdit" hidden data-name="edit"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Editing tools</span></button><div class="pb" id="editbar"></div></section>
+  <section class="panel" id="pFormat" hidden data-name="format"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Formatting</span></button><div class="pb" id="formatBar"></div></section>
   <section class="panel collapsed" id="pFilters" data-name="filters"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Filters</span></button><div class="pb" id="filters"></div></section>
   <div id="work">
     <aside class="panel" id="side" data-name="side"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Cast</span></button><div class="pb"><input id="castSearch" type="search" placeholder="Find a character or weapon…" aria-label="Find a character or weapon"><div id="cast"></div></div></aside>
@@ -616,7 +619,7 @@ function validateData(d) {
     (Array.isArray(v.appears) ? v.appears : []).slice(0, 600).forEach(function (a) {
       if (!a || typeof a.id !== 'string' || ['char', 'weapon', 'place'].indexOf(a.k) < 0) return;
       var ex = a.k === 'char' ? names[a.id] : a.k === 'weapon' ? wids[a.id] : pids[a.id], ak = a.k + ':' + a.id; if (!ex || aseen[ak]) return; aseen[ak] = 1;
-      var oa = { k: a.k, id: a.id }; if (a.src === 'plot') oa.src = 'plot'; o.appears.push(oa);
+      var oa = { k: a.k, id: a.id }; if (a.src === 'plot') oa.src = 'plot'; if (Array.isArray(a.via)) { var vv = a.via.filter(function (q) { return typeof q === 'string' && q.trim(); }).map(function (q) { return q.slice(0, 60); }).slice(0, 8); if (vv.length) oa.via = vv; } o.appears.push(oa);
     });
     if (v.markApp === true) o.markApp = true;
     if (Object.keys(o.text).length || o.notes.length || o.images.length || Object.keys(o.scenes).length || o.appears.length || o.markApp) details[key] = o;
@@ -632,7 +635,7 @@ var KINDS = ['char', 'weapon', 'place'];
 /* ---------- state ---------- */
 var D; try { D = validateData(EMBEDDED); } catch (e) { D = EMBEDDED; }
 var S = { tableMode: 'pos', tableKinds: new Set(['char', 'weapon', 'place', 'episode']), tableEmpty: false, tabPref: {}, filterOn: new Set(), hoverIds: [], hoverKey: '', sel: null, dragEnt: null, blackEnt: new Set(), hidden: new Set(), hiddenEnt: new Set(), names: true, edit: false, armed: null, follow: new Set(), hover: null, hoverEnt: null, table: false };
-var UI = { collapsed: { edit: false, filters: true, side: false, cap: true }, focus: false };
+var UI = { collapsed: { edit: false, filters: true, format: false, side: false, cap: true }, focus: false };
 var G = { colW: 64, slotH: 11, padY: 5, goneH: 28, bottom: 30 };
 (function loadPrefs() {
   var p = PREFS || {};
@@ -2049,13 +2052,16 @@ function openDetail(kind, id) {
   var tabs = tabsFor(kind), pref = S.tabPref[kind]; DT.tab = tabs.some(function (x) { return x.id === pref; }) ? pref : tabs[0].id;
   $('#detail').hidden = false; showDetail();
 }
-function closeDetail() { DT.kind = null; $('#detail').hidden = true; }
-function showDetail() { if (!dInfo()) { closeDetail(); return; } buildDetailHead(); buildDetailTabs(); buildDetailBody(); }
+function closeDetail() { DT.kind = null; $('#detail').hidden = true; var pf = $('#pFormat'); if (pf) pf.hidden = true; }
+function showDetail() {
+  if (!dInfo()) { closeDetail(); return; }
+  if (APP && !RBAR) { RBAR = richBar(); $('#formatBar').appendChild(RBAR.el); }
+  $('#pFormat').hidden = !APP; buildDetailHead(); buildDetailTabs(); buildDetailBody(); }
 function buildDetailHead() {
   var info = dInfo(); if (!info) return; var head = $('#dHead'), act = document.activeElement;
   if (act && head.contains(act)) { var h2 = head.querySelector('h2'); if (h2) h2.textContent = info.name; return; }   // do not disturb typing
   head.replaceChildren();
-  var top = h('div', { 'class': 'top' }); if (info.icon) top.appendChild(info.icon); top.appendChild(h('h2', { text: info.name, title: info.name }));
+  var top = h('div', { 'class': 'top' }); if (info.icon) top.appendChild(info.icon); var h2n = h('h2', { text: info.name, title: APP && DT.kind !== 'episode' ? info.name + ' (double-click to rename)' : info.name }); if (APP && DT.kind !== 'episode') h2n.addEventListener('dblclick', function () { renameInPlace(h2n); }); top.appendChild(h2n);
   var cn = null;
   var cols = h('button', { 'class': 'btn small', type: 'button', title: 'Rename, reorder, add or remove the columns (tabs) of this panel', text: 'Columns…' }); cols.addEventListener('click', function () { openTabsDialog(DT.kind); });
   var x = h('button', { 'class': 'btn small', type: 'button', 'aria-label': 'Close details', title: 'Close', text: '✕' }); x.addEventListener('click', closeDetail);
@@ -2067,11 +2073,36 @@ function buildDetailHead() {
   else if (DT.kind === 'weapon') { field = h('input', { type: 'text', 'class': 'q', value: rec.note || '', maxlength: 600, placeholder: 'Note, in a line', 'aria-label': 'Note' }); field.addEventListener('input', function () { rec.note = field.value; touch({ noRender: true }); }); }
   if (field) head.appendChild(field);
 }
+function renameInPlace(h2n) {   // double-click the name at the top of the details panel to rename a character, weapon or place
+  var kind = DT.kind, id = DT.id, rec = aliasRec(kind, id); if (!rec) return;
+  var inp = h('input', { type: 'text', value: kind === 'place' ? rec.name : id, maxlength: kind === 'char' ? 60 : 80, 'aria-label': 'New name', 'class': 'q', style: 'font-size:16px;font-weight:600;flex:1;min-width:0' });
+  var done = false, finish = function (save) {
+    if (done) return; done = true; var v = inp.value.trim(); if (inp.isConnected) inp.replaceWith(h2n);
+    if (!save || !v || v === (kind === 'place' ? rec.name : id)) { buildDetailHead(); return; }
+    if (kind === 'char') renameEntity(id, v); else if (kind === 'weapon') renameWeapon(id, v);
+    else if (D.places.some(function (x) { return x !== rec && x.name.toLowerCase() === v.toLowerCase(); })) alert('There is already a place called “' + v + '”.'); else { rec.name = v; touch({ now: true }); }
+    showDetail();
+  };
+  inp.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') finish(true); else if (ev.key === 'Escape') finish(false); });
+  inp.addEventListener('blur', function () { finish(true); });
+  h2n.replaceWith(inp); inp.focus(); inp.select();
+}
+function renameColumnInPlace(b, tb) {   // double-click a column name (tab) to rename that column everywhere it is used
+  var inp = h('input', { type: 'text', value: tb.label, maxlength: 40, 'aria-label': 'Column name', style: 'width:' + Math.max(80, b.offsetWidth) + 'px;font-size:12.5px;padding:2px 6px' });
+  var done = false, finish = function (save) {
+    if (done) return; done = true; var v = inp.value.trim();
+    if (save && v && v !== tb.label) { DKINDS.forEach(function (k) { D.tabs[k].forEach(function (x) { if (x.id === tb.id) x.label = v.slice(0, 40); }); }); touch({ noRender: true }); }
+    buildDetailTabs();
+  };
+  inp.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') finish(true); else if (ev.key === 'Escape') finish(false); ev.stopPropagation(); });
+  inp.addEventListener('blur', function () { finish(true); });
+  b.replaceWith(inp); inp.focus(); inp.select();
+}
 function buildDetailTabs() {
   var bar = $('#dTabs'); bar.replaceChildren(); var tabs = tabsFor(DT.kind);
   tabs.forEach(function (tb, i) {
     var b = h('button', { type: 'button', role: 'tab', 'aria-selected': tb.id === DT.tab ? 'true' : 'false', tabindex: tb.id === DT.tab ? '0' : '-1', text: tb.label });
-    b.addEventListener('click', function () { selectTab(tb.id); });
+    b.addEventListener('click', function (ev) { if (ev.detail >= 2) { if (APP) renameColumnInPlace(b, tb); return; } selectTab(tb.id); });
     b.addEventListener('keydown', function (ev) {
       var d = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0; if (!d) return; ev.preventDefault();
       var nx = tabs[(i + d + tabs.length) % tabs.length]; selectTab(nx.id); var sel = $('#dTabs [aria-selected="true"]'); if (sel) sel.focus();
@@ -2322,19 +2353,18 @@ function richBar() {
   sep();
   btn('🔗', 'Link the selected words to a side note', function (b) { var c = cur(); if (!c) return; if (!c.links) { toast('Side-note links work in text columns and scenes, not inside side notes.'); return; } c.doLink(b); });
   btn('⛓', 'Remove the side-note link from the selected words', function () { var c = cur(); if (c && c.links) c.exec('unlink'); });
-  if (DT.kind === 'episode') {
-    sep();
+  {
+    var msep = h('span', { 'class': 'tsep' }); bar.appendChild(msep);
     btns.mark = btn('👥', 'Mark appearances: while on, character, weapon and place names written in this chapter’s text are added to its Appearances tab, and shown marked when you read it', function () { toggleMark(DT.id); });
-    var e0 = dEntry('episode', DT.id, false); btns.mark.setAttribute('aria-pressed', e0 && e0.markApp ? 'true' : 'false');
+    api.refresh = function () { var ep = DT.kind === 'episode', e0 = ep ? dEntry('episode', DT.id, false) : null; msep.hidden = btns.mark.hidden = !ep; btns.mark.setAttribute('aria-pressed', e0 && e0.markApp ? 'true' : 'false'); };
   }
   api.sync = function () { ['bold', 'italic', 'underline', 'strikeThrough'].forEach(function (c) { var b = btns[c], on = false; try { on = document.queryCommandState(c); } catch (e) {} b.setAttribute('aria-pressed', on ? 'true' : 'false'); }); };
-  var onSel = function () { var s0 = getSelection(); if (api.cur && s0.rangeCount && api.cur.ed.contains(s0.anchorNode)) api.sync(); };
+  var onSel = function () { var s0 = getSelection(); if (api.cur && api.cur.ed.isConnected && s0.rangeCount && api.cur.ed.contains(s0.anchorNode)) api.sync(); };
   document.addEventListener('selectionchange', onSel); api.dispose = function () { document.removeEventListener('selectionchange', onSel); };
   return api;
 }
 /* A formatted-text box. o: {placeholder, label, links (offer side-note links)}; returns its handle. */
 function richEditor(parent, en, getVal, setVal, o) {
-  if (!RBAR) { RBAR = richBar(); var bd = $('#dBody'); bd.insertBefore(RBAR.el, bd.firstChild); }
   var chips = h('div', { 'class': 'refs' });
   var ed = h('div', { 'class': 'rte', contenteditable: 'true', role: 'textbox', 'aria-multiline': 'true', 'aria-label': o.label || 'Text', 'data-ph': o.placeholder || '' });
   var saved = null, lastText = '';
@@ -2396,7 +2426,7 @@ function richEditor(parent, en, getVal, setVal, o) {
   return api;
 }
 var EDITORS = [];
-function dropEditors() { EDITORS.forEach(function (x) { x.dispose(); }); EDITORS = []; RTE_ACTIVE = null; if (RBAR) RBAR.dispose(); RBAR = null; }
+function dropEditors() { EDITORS.forEach(function (x) { x.dispose(); }); EDITORS = []; RTE_ACTIVE = null; if (RBAR) RBAR.cur = null; }
 
 function goNote(nid) {
   var nt = tabsFor(DT.kind).filter(function (x) { return x.type === 'notes'; })[0]; if (!nt) { toast('This panel has no side-notes column (Columns… → add one).'); return; }
@@ -2413,7 +2443,7 @@ function refsOf(en, nid) {
 }
 function jumpToRef(r) { selectTab(r.tab); if (r.scene) { DT.closed.delete(r.scene); DT.flashScene = r.scene; buildDetailBody(); } }
 function buildDetailBody() {
-  var body = $('#dBody'); dropEditors(); body.replaceChildren();
+  var body = $('#dBody'); dropEditors(); body.replaceChildren(); if (RBAR) RBAR.refresh();
   var tb = tabsFor(DT.kind).filter(function (x) { return x.id === DT.tab; })[0]; if (!tb) return;
   var info = dInfo(); if (!info) return;
   if (tb.type === 'aliases') bodyAliases(body, tb, info); else if (tb.type === 'appearances') bodyAppears(body, tb, info); else if (tb.type === 'plot') bodyPlot(body, tb, info); else if (tb.type === 'notes') bodyNotes(body, tb, info); else if (tb.type === 'images') bodyImages(body, tb, info); else bodyText(body, tb, info);
@@ -2429,7 +2459,7 @@ function bodyText(body, tb, info) {
   }
   en = dEntry(kind, id, true);
   var ed2 = richEditor(body, en, function () { return en.text[tb.id] || ''; }, function (v) { if (v) en.text[tb.id] = v; else delete en.text[tb.id]; touch({ noRender: true }); }, { placeholder: tb.label + ' of ' + info.name + '…', label: tb.label, links: true, mark: markOpt(), onChange: changeHook() });
-  var rd = h('button', { 'class': 'btn small', type: 'button', text: 'Read' }); rd.addEventListener('click', function () { DT.readTab = tb.id; buildDetailBody(); }); RBAR.el.appendChild(rd);
+  var rd = h('button', { 'class': 'btn small', type: 'button', text: 'Read' }); rd.addEventListener('click', function () { DT.readTab = tb.id; buildDetailBody(); }); body.insertBefore(h('div', { 'class': 'bar' }, [rd]), body.firstChild);
 }
 function nextId(list, prefix) { var mx = 0, re = new RegExp('^' + prefix + '(\\d+)$'); list.forEach(function (n) { var m = re.exec(n.id); if (m) mx = Math.max(mx, +m[1]); }); return prefix + (mx + 1); }
 function nextNoteId(en) { return nextId(en.notes, 'n'); }
@@ -2489,9 +2519,9 @@ function appearInfo(k, id) {   // name and little icon of a character, weapon or
 }
 function nameIndex() {   // every name the text can mention: characters (and their other names), weapons, places
   var map = {}, names = [];
-  function add(nm, k, id) { nm = (nm || '').trim(); var lk = nm.toLowerCase(); if (nm.length < 2 || map[lk]) return; map[lk] = { k: k, id: id }; names.push(nm); }
-  D.entities.forEach(function (e) { add(e.id, 'char', e.id); (e.aliases || []).forEach(function (a) { add(a.name, 'char', e.id); }); });
-  D.weapons.forEach(function (w) { add(w.id, 'weapon', w.id); }); D.places.forEach(function (p) { add(p.name, 'place', p.id); });
+  function add(nm, k, id, isAlias) { nm = (nm || '').trim(); var lk = nm.toLowerCase(); if (nm.length < 2 || map[lk]) return; map[lk] = { k: k, id: id, alias: !!isAlias, label: nm }; names.push(nm); }
+  D.entities.forEach(function (e) { add(e.id, 'char', e.id); (e.aliases || []).forEach(function (a) { add(a.name, 'char', e.id, true); }); });
+  D.weapons.forEach(function (w) { add(w.id, 'weapon', w.id); (w.aliases || []).forEach(function (a) { add(a.name, 'weapon', w.id, true); }); }); D.places.forEach(function (p) { add(p.name, 'place', p.id); (p.aliases || []).forEach(function (a) { add(a.name, 'place', p.id, true); }); });
   if (!names.length) return null;
   names.sort(function (a, b) { return b.length - a.length; });
   return { map: map, re: new RegExp('(^|[^\\p{L}\\p{N}_])(' + names.map(function (n) { return n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|') + ')(?![\\p{L}\\p{N}_])', 'giu') };
@@ -2502,10 +2532,11 @@ function changeHook() { if (DT.kind !== 'episode') return null; var mid = DT.id;
 function rescanAppears(mid) {   // with marking on: whatever the chapter's text names is in its Appearances, and what is no longer named leaves
   var en = dEntry('episode', mid, false); if (!en || !en.markApp) return 0;
   var ix = nameIndex(), found = {}, n = 0;
-  if (ix) textsOf(en).forEach(function (it) { var re = new RegExp(ix.re.source, 'giu'), m, t = stripLinks(it.text); while ((m = re.exec(t))) { var hit = ix.map[m[2].toLowerCase()]; if (hit) found[hit.k + ':' + hit.id] = hit; } });
+  if (ix) textsOf(en).forEach(function (it) { var re = new RegExp(ix.re.source, 'giu'), m, t = stripLinks(it.text); while ((m = re.exec(t))) { var hit = ix.map[m[2].toLowerCase()]; if (hit) { var fk = hit.k + ':' + hit.id, fo = found[fk] || (found[fk] = { k: hit.k, id: hit.id, via: {} }); if (hit.alias) fo.via[hit.label] = 1; } } });
   var before = JSON.stringify(en.appears);
   en.appears = en.appears.filter(function (a) { return a.src !== 'plot' || found[a.k + ':' + a.id]; });
   Object.keys(found).forEach(function (key) { n++; if (!en.appears.some(function (a) { return a.k + ':' + a.id === key; })) en.appears.push({ k: found[key].k, id: found[key].id, src: 'plot' }); });
+  en.appears.forEach(function (a) { var f = found[a.k + ':' + a.id], v = f ? Object.keys(f.via).slice(0, 8) : []; if (v.length) a.via = v; else delete a.via; });
   if (JSON.stringify(en.appears) !== before) touch({ noRender: true });
   return n;
 }
@@ -2524,7 +2555,7 @@ function appearsList(mid) { var en = D.details && D.details['episode:' + mid]; r
 function chaptersOf(k, id) { var out = []; MOM.forEach(function (m, i) { if (appearsList(m.id).some(function (a) { return a.k === k && a.id === id; })) out.push({ id: m.id, i: i }); }); return out; }
 function chapName(i) { return (i + 1) + '. ' + (MOM[i].title || 'Chapter ' + (i + 1)); }
 function appearsText(kind, id) {   // the plain text of an Appearances column, for the table view
-  if (kind === 'episode') return APP_KINDS.map(function (g) { var nm = appearsList(id).filter(function (a) { return a.k === g[0]; }).map(function (a) { return appearInfo(a.k, a.id).name; }); return nm.length ? g[1] + ': ' + nm.join(', ') : ''; }).filter(Boolean).join('\n');
+  if (kind === 'episode') return APP_KINDS.map(function (g) { var nm = appearsList(id).filter(function (a) { return a.k === g[0]; }).map(function (a) { return appearInfo(a.k, a.id).name + (a.via && a.via.length ? ' (as ' + a.via.join(', ') + ')' : ''); }); return nm.length ? g[1] + ': ' + nm.join(', ') : ''; }).filter(Boolean).join('\n');
   return chaptersOf(kind, id).map(function (c) { return chapName(c.i); }).join(', ');
 }
 function goChapterAppears(mid) {
@@ -2568,6 +2599,7 @@ function appearRow(k, id, a, mid) {
   var inf = appearInfo(k, id), row = h('div', { 'class': 'arow' });
   if (inf.icon) row.appendChild(inf.icon);
   var nb = h('button', { 'class': 'link', type: 'button', title: 'Open ' + inf.name, text: inf.name }); nb.addEventListener('click', function () { openDetail(k, id); }); row.appendChild(nb);
+  if (a && a.via && a.via.length) row.appendChild(h('span', { 'class': 'avia', title: 'These other names of ' + inf.name + ' are written in the chapter’s text', text: 'as ' + a.via.map(function (q) { return '“' + q + '”'; }).join(', ') }));
   if (a && a.src === 'plot') row.appendChild(h('span', { 'class': 'abadge', title: 'Added because the name is written in this chapter’s text', text: 'from the text' }));
   row.appendChild(h('span', { 'class': 'sp' }));
   if (APP && mid) { var x = h('button', { 'class': 'btn small', type: 'button', 'aria-label': 'Remove ' + inf.name, title: a && a.src === 'plot' ? 'Remove (it comes back while its name is written in the text and marking is on)' : 'Remove from this chapter', text: '✕' }); x.addEventListener('click', function () { setAppear(mid, k, id, false); buildDetailBody(); }); row.appendChild(x); }
@@ -2637,13 +2669,15 @@ function bodyAliases(body, tb, info) {   // other names of a character, weapon o
   tbl.appendChild(tbody); body.appendChild(tbl);
   if (!al.length) body.appendChild(h('div', { 'class': 'muted', style: 'margin-top:6px', text: 'No other names yet.' }));
   if (!APP) return;
-  body.appendChild(h('div', { 'class': 'agroup', text: 'Add an alias' }));
+  var addBtn = h('button', { 'class': 'btn small', type: 'button', style: 'margin-top:12px', 'aria-expanded': 'false', text: '＋ Add an alias ▾' });
+  body.appendChild(addBtn);
   var nn = h('input', { type: 'text', placeholder: 'Other name', maxlength: 60, 'aria-label': 'New alias' }), fs2 = h('select', { 'aria-label': 'From chapter' }), ts2 = h('select', { 'aria-label': 'To chapter' }), ab = h('button', { 'class': 'btn small', type: 'button', text: 'Add' });
   chapOpts(fs2, null, false, D.moments[0].id); chapOpts(ts2, 0, true, '');
   fs2.addEventListener('change', function () { chapOpts(ts2, MIDX[fs2.value], true, ''); });
   ab.addEventListener('click', function () { var v = nn.value.trim(); if (!v) { nn.focus(); return; } if (!rec.aliases) rec.aliases = []; var o = { m: fs2.value, name: v }; if (ts2.value) o.to = ts2.value; rec.aliases.push(o); redo(); });
   nn.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') ab.click(); });
-  body.appendChild(h('div', { 'class': 'aadd' }, [nn, h('div', { 'class': 'aspan' }, [fs2, h('span', { 'class': 'muted', text: 'to' }), ts2]), ab]));
+  var form = h('div', { 'class': 'aadd', style: 'margin-top:8px' }, [nn, h('div', { 'class': 'aspan' }, [fs2, h('span', { 'class': 'muted', text: 'to' }), ts2]), ab]); form.hidden = true; body.appendChild(form);
+  addBtn.addEventListener('click', function () { form.hidden = !form.hidden; addBtn.textContent = form.hidden ? '＋ Add an alias ▾' : '＋ Add an alias ▴'; addBtn.setAttribute('aria-expanded', String(!form.hidden)); if (!form.hidden) nn.focus(); });
 }
 function bodyNotes(body, tb, info) {
   var kind = DT.kind, id = DT.id, en = dEntry(kind, id, APP), notes = en ? en.notes : [];
@@ -2805,31 +2839,39 @@ function setTable(on) { S.table = on; if (on) buildTable(); $('#tableBtn').setAt
 function zoomBy(f) { G.colW = clamp(Math.round(G.colW * f), 18, 200); G.slotH = clamp(Math.round(G.slotH * f * 10) / 10, 5, 32); render(); persistPrefs(); }
 /* Pinch on the trackpad zooms the chart around the fingers (Safari-style gesture events; ctrl + wheel is the same pinch in other browsers). */
 var PINCH = null;
-/* While the fingers move, the picture is only scaled (a cheap transform, so it follows the fingers smoothly); the chart is drawn again at the new size once they let go. */
-function pinchTo(scale, cx, cy) {
-  if (!PINCH) {
-    var c0 = G.colW, s0 = G.slotH;
-    PINCH = { colW: c0, slotH: s0, sl: plot.scrollLeft, st: plot.scrollTop, cx: cx, cy: cy, f: 1, lo: Math.max(18 / c0, 5 / s0), hi: Math.min(200 / c0, 32 / s0) };
-    svg.style.transformOrigin = (plot.scrollLeft + cx) + 'px ' + (plot.scrollTop + cy) + 'px'; svg.style.willChange = 'transform';
+/* Pinch: the chart is really redrawn at the new size on every frame, and the spot under your fingers (a point in time, and a place within a row) is held still. */
+function pinchAnchor(cx, cy) {
+  var y = plot.scrollTop + cy, a = { u: (plot.scrollLeft + cx - LEFT) / G.colW, cx: cx, cy: cy, band: -2, f: 0, st: plot.scrollTop };
+  if (y >= TOP) {
+    for (var i = 0; i < BAND.length; i++) if (y < BAND[i].y0 + BAND[i].h) { a.band = i; a.f = (y - BAND[i].y0) / BAND[i].h; break; }
+    if (a.band === -2) { a.band = -1; a.f = clamp((y - GONE.y0) / Math.max(GONE.h, 1), 0, 1); }
   }
-  PINCH.f = clamp(scale, PINCH.lo, PINCH.hi); svg.style.transform = 'scale(' + PINCH.f + ')';
+  return a;
 }
-function pinchEnd() {
-  if (!PINCH) return; var P = PINCH; PINCH = null; svg.style.transform = ''; svg.style.transformOrigin = ''; svg.style.willChange = '';
-  if (Math.abs(P.f - 1) < 0.005) return;
-  G.colW = clamp(P.colW * P.f, 18, 200); G.slotH = clamp(Math.round(P.slotH * P.f * 100) / 100, 5, 32);
-  render(); var kx = G.colW / P.colW, ky = G.slotH / P.slotH;
-  plot.scrollLeft = (P.sl + P.cx - LEFT) * kx + LEFT - P.cx; plot.scrollTop = (P.st + P.cy) * ky - P.cy; applySticky(); persistPrefs();
+function pinchApply() {
+  var P = PINCH; if (!P) return; P.queued = 0;
+  var c0 = G.colW, s0 = G.slotH; G.colW = clamp(P.colW * P.f, 18, 200); G.slotH = clamp(P.slotH * P.f, 5, 32);
+  if (G.colW === c0 && G.slotH === s0) return;
+  render(); var a = P.a;
+  plot.scrollLeft = LEFT + a.u * G.colW - a.cx;
+  plot.scrollTop = a.band === -2 ? a.st : (a.band === -1 ? GONE.y0 + a.f * GONE.h : BAND[a.band].y0 + a.f * BAND[a.band].h) - a.cy;
+  applySticky();
 }
+function pinchTo(scale, cx, cy) {
+  if (!PINCH) { var c0 = G.colW, s0 = G.slotH; PINCH = { colW: c0, slotH: s0, f: 1, lo: Math.max(18 / c0, 5 / s0), hi: Math.min(200 / c0, 32 / s0), a: pinchAnchor(cx, cy), queued: 0 }; }
+  PINCH.f = clamp(scale, PINCH.lo, PINCH.hi);
+  if (!PINCH.queued) { PINCH.queued = 1; requestAnimationFrame(pinchApply); setTimeout(function () { if (PINCH && PINCH.queued) pinchApply(); }, 34); }
+}
+function pinchEnd() { if (!PINCH) return; if (PINCH.queued) pinchApply(); PINCH = null; persistPrefs(); }
 function pinchPoint(ev) { var r = plot.getBoundingClientRect(); return { x: (ev.clientX === undefined ? r.left + r.width / 2 : ev.clientX) - r.left, y: (ev.clientY === undefined ? r.top + r.height / 2 : ev.clientY) - r.top }; }
 plot.addEventListener('gesturestart', function (ev) { ev.preventDefault(); pinchEnd(); var pt = pinchPoint(ev); pinchTo(1, pt.x, pt.y); }, { passive: false });
-plot.addEventListener('gesturechange', function (ev) { ev.preventDefault(); if (!PINCH) { var pt = pinchPoint(ev); pinchTo(1, pt.x, pt.y); } pinchTo(ev.scale, PINCH.cx, PINCH.cy); }, { passive: false });
+plot.addEventListener('gesturechange', function (ev) { ev.preventDefault(); if (!PINCH) { var pt = pinchPoint(ev); pinchTo(1, pt.x, pt.y); } pinchTo(ev.scale, PINCH.a.cx, PINCH.a.cy); }, { passive: false });
 plot.addEventListener('gestureend', function (ev) { ev.preventDefault(); pinchEnd(); }, { passive: false });
 var wheelEnd = 0;
 plot.addEventListener('wheel', function (ev) {
   if (!ev.ctrlKey) return; ev.preventDefault();
   var pt = pinchPoint(ev); if (!PINCH) pinchTo(1, pt.x, pt.y);
-  pinchTo(PINCH.f * Math.exp(-ev.deltaY * 0.012), PINCH.cx, PINCH.cy);
+  pinchTo(PINCH.f * Math.exp(-ev.deltaY * 0.012), PINCH.a.cx, PINCH.a.cy);
   clearTimeout(wheelEnd); wheelEnd = setTimeout(pinchEnd, 140);
 }, { passive: false });
 function zoomFit() {

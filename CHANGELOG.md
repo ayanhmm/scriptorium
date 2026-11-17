@@ -91,5 +91,12 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - One shared **formatting toolbar** for all editors; dropdown menus (font, size, add-column).
 - Suggested commit: `feat: alias spans and shared formatting toolbar`
 
+## F12 · Real-time pinch, rename in place, Formatting panel
+*finished 2026-11-17 21:40*
+
+- Pinch redraws the chart every frame with the spot under the fingers held still.
+- Double-click a name or a tab to rename it; the toolbar becomes a collapsible **Formatting** panel; Appearances show 'as “alias”'.
+- Suggested commit: `feat: smoother pinch, rename in place, formatting panel`
+
 
 *(entries for later features are added by the commits that make them)*
