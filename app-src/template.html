@@ -212,6 +212,10 @@ button.chip-link { border: 1px solid var(--ring); border-radius: 999px; padding:
 .arcedge { cursor: ew-resize; fill: transparent; }
 .arcedge:hover { fill: var(--s1); fill-opacity: .4; }
 .arcslot:hover { fill: var(--grid); }
+.dl { display: block; padding-left: var(--dlw, 9em); text-indent: calc(-1 * var(--dlw, 9em)); margin: 3px 0; line-height: 1.55; }
+.dl .dn { display: inline-block; width: var(--dlw, 9em); text-indent: 0; padding-right: .6em; box-sizing: border-box; vertical-align: top; font-weight: 700; color: var(--s1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: none; }
+.dl a.nlink, .dl .appmk { text-indent: 0; }
+.blank { height: 1.2em; }
 .rich { white-space: pre-wrap; line-height: 1.6; font-size: 13.5px; --rb: 13.5px; }
 .rte { min-height: 250px; background: var(--card); border: 1px solid var(--card-ring); border-radius: 8px; padding: 8px 10px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; outline: none; font-size: 13.5px; --rb: 13.5px; resize: vertical; overflow: auto; }
 .rte:focus { border-color: var(--s1); }
@@ -2322,9 +2326,9 @@ var TEXT_COLORS = ['#e5484d', '#f08a24', '#d9a400', '#2f9e5f', '#1fa6a0', '#3b82
 var HILITE_COLORS = ['#fff3a3', '#ffd6a5', '#ffc9c9', '#c9f0d4', '#c4e5ff', '#e3d4ff', '#f3c6e3', '#e0e0e0'];
 var AUTO_INK = '#1b1b1b';   // text on a highlight is dark unless you colour it, so it stays readable in dark mode
 var HEXRE = /^#[0-9a-f]{6}$/i;
-var TAG_SRC = '\\[([^\\[\\]\\n]{1,600})\\]\\(#n:([A-Za-z0-9_-]{1,20})\\)|\\u27e6(\\/?)([a-z]+)(?::([^\\u27e7\\n]{0,40}))?\\u27e7';
+var TAG_SRC = '\\[([^\\[\\]\\n]{1,600})\\]\\(#n:([A-Za-z0-9_-]{1,20})\\)|\\u27e6(\\/?)([a-z]+)(?::([^\\u27e7\\n]{0,80}))?\\u27e7';
 function linkRe() { return /\[([^\[\]\n]{1,600})\]\(#n:([A-Za-z0-9_-]{1,20})\)/g; }
-function stripLinks(s) { return String(s || '').replace(/\[([^\[\]\n]{1,600})\]\(#n:[A-Za-z0-9_-]{1,20}\)/g, '$1').replace(/⟦\/?[a-z]+(?::[^⟧\n]{0,40})?⟧/g, ''); }
+function stripLinks(s) { return String(s || '').replace(/(^|\n)\u27e6d:([^\u27e7\n]{1,80})\u27e7/g, '$1$2 :: ').replace(/\[([^\[\]\n]{1,600})\]\(#n:[A-Za-z0-9_-]{1,20}\)/g, '$1').replace(/⟦\/?[a-z]+(?::[^⟧\n]{0,80})?⟧/g, ''); }
 function tagStyle(stack) {
   var f = {}; stack.forEach(function (t) { f[t.t] = (t.t === 'b' || t.t === 'i' || t.t === 'u' || t.t === 's') ? true : t.v; });
   var css = [], dec = [], fo = FONTS.filter(function (x) { return x.k === f.f; })[0], sz = SIZES.filter(function (x) { return x.k === f.z; })[0];
@@ -2370,8 +2374,29 @@ function markupInto(el, text, o) {   // draw formatted text; o: {notes, onClick,
     }
     if (last < s.length) emitRun(parent, s.slice(last), stack, o.edit, o.marks);
   }
-  run(el, text, []);
+  var DLRE = /^\u27e6d:([^\u27e7\n]{1,80})\u27e7/;
+  function dlBlock(who, speech) {   // a line of dialogue: the name and ::, then what they say, wrapped with a hanging indent
+    var d = h('div', { 'class': 'dl', 'data-who': who }), chip = h('span', { 'class': 'dn', title: who, text: who + ' ::' });
+    if (o.edit) chip.setAttribute('contenteditable', 'false');
+    d.appendChild(chip); run(d, speech, []); if (o.edit && !speech) d.appendChild(document.createTextNode('\u200b'));
+    return d;
+  }
+  if (/(^|\n)\u27e6d:/.test(text)) {
+    var lines = text.split('\n');
+    lines.forEach(function (ln, i) {
+      var dm = DLRE.exec(ln), prevDl = i > 0 && DLRE.test(lines[i - 1]), nextDl = i < lines.length - 1 && DLRE.test(lines[i + 1]);
+      if (dm) { el.appendChild(dlBlock(dm[1], ln.slice(dm[0].length))); return; }
+      if (!ln && (prevDl || nextDl)) { el.appendChild(h('div', { 'class': 'blank' }, [document.createElement('br')])); return; }
+      run(el, ln, []);
+      if (i < lines.length - 1 && !nextDl) el.appendChild(o.edit ? document.createElement('br') : document.createTextNode('\n'));
+    });
+    setDlWidth(el);
+  } else run(el, text, []);
   if (o.edit && /\n$/.test(text)) el.appendChild(document.createElement('br'));   // a place for the cursor on the last line
+}
+function setDlWidth(el) {   // the name column is as wide as the longest speaker's name in this text
+  var mx = 0; el.querySelectorAll('.dl').forEach(function (d) { mx = Math.max(mx, (d.getAttribute('data-who') || '').length); });
+  el.style.setProperty('--dlw', clamp(mx * 0.66 + 3.2, 6, 16) + 'em');
 }
 function richInto(el, text, notes, onClick, marks) { markupInto(el, text, { notes: notes, onClick: onClick, marks: marks || null }); }
 function rgbHex(c) {
@@ -2407,16 +2432,18 @@ function serializeRich(root) {   // the editor's contents back to stored text
   var items = [], baseInk = rgbHex(getComputedStyle(root).color);
   function nl() { items.push({ nl: true }); }
   function atStart() { return !items.length || items[items.length - 1].nl; }
-  function walk(node, link) {
+  function walk(node, link, inDl) {
     for (var c = node.firstChild; c; c = c.nextSibling) {
+      if (c.nodeType === 1 && c.classList && c.classList.contains('dn')) continue;   // the speaker's name chip is not text
       if (c.nodeType === 3) {
         var parts = c.nodeValue.replace(/[​⟦⟧]/g, '').replace(/ /g, ' ').split('\n'), f = fmtOf(c, root);
         parts.forEach(function (p, i) { if (i) nl(); if (p) items.push({ s: p, f: f, l: link }); });
       } else if (c.nodeType === 1) {
         var tg = c.tagName;
-        if (tg === 'BR') nl();
-        else if (BLOCKS[tg]) { if (!atStart()) nl(); walk(c, link); if (!atStart()) nl(); }
-        else { var l2 = link; if (tg === 'A') { var mm = /#n:([A-Za-z0-9_-]{1,20})$/.exec(c.getAttribute('href') || ''); if (mm) l2 = mm[1]; } walk(c, l2); }
+        if (tg === 'BR') { if (inDl) items.push({ s: ' ', f: {}, l: link }); else nl(); }
+        else if (tg === 'DIV' && c.classList.contains('dl') && !inDl) { if (!atStart()) nl(); items.push({ dl: (c.getAttribute('data-who') || '').replace(/[\u27e6\u27e7\n]/g, ' ').trim().slice(0, 80) || '?' }); walk(c, link, true); nl(); }
+        else if (BLOCKS[tg] && !inDl) { if (!atStart()) nl(); walk(c, link); if (!atStart()) nl(); }
+        else { var l2 = link; if (tg === 'A') { var mm = /#n:([A-Za-z0-9_-]{1,20})$/.exec(c.getAttribute('href') || ''); if (mm) l2 = mm[1]; } walk(c, l2, inDl); }
       }
     }
   }
@@ -2427,9 +2454,9 @@ function serializeRich(root) {   // the editor's contents back to stored text
   }
   var merged = [];
   items.forEach(function (it) {
-    if (it.nl) { merged.push(it); return; }
+    if (it.nl || it.dl !== undefined) { merged.push(it); return; }
     var k = key(it.f), ks = JSON.stringify(k), p = merged[merged.length - 1];
-    if (p && !p.nl && p.l === it.l && p.ks === ks) p.s += it.s; else merged.push({ s: it.s, k: k, ks: ks, l: it.l });
+    if (p && !p.nl && p.dl === undefined && p.l === it.l && p.ks === ks) p.s += it.s; else merged.push({ s: it.s, k: k, ks: ks, l: it.l });
   });
   function runText(it, inLink) {
     var s = inLink ? it.s.replace(/\[/g, '(').replace(/\]/g, ')') : it.s, k = it.k, open = '', close = '';
@@ -2441,12 +2468,13 @@ function serializeRich(root) {   // the editor's contents back to stored text
   while (i < merged.length) {
     var it = merged[i];
     if (it.nl) { out += '\n'; i++; continue; }
+    if (it.dl !== undefined) { out += '\u27e6d:' + it.dl + '\u27e7'; i++; continue; }
     if (!it.l) { out += runText(it, false); i++; continue; }
     var j = i, buf = '', plain = '';
-    while (j < merged.length && !merged[j].nl && merged[j].l === it.l && buf.length < 560) { buf += runText(merged[j], true); plain += merged[j].s; j++; }
+    while (j < merged.length && !merged[j].nl && merged[j].dl === undefined && merged[j].l === it.l && buf.length < 560) { buf += runText(merged[j], true); plain += merged[j].s; j++; }
     out += plain.trim() ? '[' + buf + '](#n:' + it.l + ')' : buf; i = j;
   }
-  if (root.lastChild && root.lastChild.nodeName === 'BR' && /\n$/.test(out)) out = out.slice(0, -1);
+  if (root.lastChild && (root.lastChild.nodeName === 'BR' || BLOCKS[root.lastChild.tagName]) && /\n$/.test(out)) out = out.slice(0, -1);
   return out.trim() ? out : '';
 }
 var RTE_ACTIVE = null;
@@ -2532,6 +2560,24 @@ function richBar() {
   btn('ab', 'Highlight colour', function (b) { var c = cur(); if (c) colorPop(b, 'Highlight', HILITE_COLORS, 'No highlight', function (v) { c.exec('hiliteColor', v || 'transparent'); }); }, 'background:#fff3a3;color:' + AUTO_INK);
   btn('Tx', 'Clear formatting from the selected words', function () { var c = cur(); if (c) c.exec('removeFormat'); }, 'text-decoration:underline dotted');
   sep();
+  btn('💬', 'Dialogue: add a line “Name :: what they say”, indented so the speech stays beside the name (scenes). Press Enter to finish the line.', function (b) {
+    var c = cur(); if (!c) return; if (!c.dialog) { toast('Dialogue lines belong in a scene: open the Plot column, press Edit scenes, then click in a scene.'); return; }
+    openPop(b, 'Dialogue', function (pop) {
+      var q = h('input', { type: 'text', placeholder: 'Who is speaking?', maxlength: 60, 'aria-label': 'Speaker', style: 'width:100%;background:var(--surface-1);border:1px solid var(--ring);border-radius:8px;padding:4px 8px;margin-bottom:4px' }), list = h('div', { style: 'max-height:46vh;overflow:auto' });
+      pop.appendChild(q); pop.appendChild(list);
+      var inChapter = {}, names = []; if (DT.kind === 'episode') appearsList(DT.id).forEach(function (a) { if (a.k === 'char') inChapter[a.id] = 1; });
+      var all = D.entities.map(function (e) { return e.id; }).sort(function (x, y) { x = x.toLowerCase(); y = y.toLowerCase(); return x < y ? -1 : x > y ? 1 : 0; });
+      names = all.filter(function (n) { return inChapter[n]; }).concat(all.filter(function (n) { return !inChapter[n]; }));
+      var go = function (nm) { closePop(); c.insertDialogue(nm); };
+      var paint = function () {
+        var t = q.value.trim().toLowerCase(); list.replaceChildren(); var shown = names.filter(function (n) { return !t || n.toLowerCase().indexOf(t) >= 0; });
+        shown.slice(0, 60).forEach(function (n) { list.appendChild(menuItem(n + (inChapter[n] ? '  ·  in this chapter' : ''), function () { go(n); })); });
+        if (q.value.trim() && !names.some(function (n) { return n.toLowerCase() === t; })) list.appendChild(menuItem('Use “' + q.value.trim() + '”', function () { go(q.value.trim()); }));
+        if (!list.firstChild) list.appendChild(h('div', { 'class': 'small', style: 'padding:6px 10px', text: 'Type a name.' }));
+      };
+      q.addEventListener('input', paint); q.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); var first = list.querySelector('.mi'); if (first) first.click(); } }); paint(); setTimeout(function () { q.focus(); }, 0);
+    }, false, true);
+  });
   btn('🔗', 'Link the selected words to a side note', function (b) { var c = cur(); if (!c) return; if (!c.links) { toast('Side-note links work in text columns and scenes, not inside side notes.'); return; } c.doLink(b); });
   btn('⛓', 'Remove the side-note link from the selected words', function () { var c = cur(); if (c && c.links) c.exec('unlink'); });
   {
@@ -2557,11 +2603,38 @@ function richEditor(parent, en, getVal, setVal, o) {
       else if (el.tagName === 'FONT' && el.getAttribute('size') && SIZE_ATTR[el.getAttribute('size')]) { el.style.fontSize = 'calc(var(--rb) * ' + SIZE_ATTR[el.getAttribute('size')] + ')'; el.removeAttribute('size'); }
       if (el.style.backgroundColor && rgbHex(el.style.backgroundColor) && !el.style.color) el.style.color = AUTO_INK;
     });
+    ed.querySelectorAll('.dl').forEach(function (d) { if (!d.querySelector('.dn')) { d.classList.remove('dl'); d.removeAttribute('data-who'); } });   // deleting the name takes the line out of dialogue
+    setDlWidth(ed);
     ed.querySelectorAll('a').forEach(function (a) { if (/#n:[A-Za-z0-9_-]{1,20}$/.test(a.getAttribute('href') || '')) { a.className = 'nlink'; a.removeAttribute('style'); } else { while (a.firstChild) a.parentNode.insertBefore(a.firstChild, a); a.remove(); } });
   }
   function commit() {
     ed.classList.toggle('empty', !ed.textContent && !ed.querySelector('br'));
     var v = serializeRich(ed); if (v === lastText) return; lastText = v; setVal(v); if (o.links) linkChips(chips, v, en); if (o.onChange) o.onChange(v);
+  }
+  function currentDl() { var s0 = getSelection(), n = s0.anchorNode, el = n && (n.nodeType === 1 ? n : n.parentNode), d = el && el.closest ? el.closest('.dl') : null; return d && ed.contains(d) ? d : null; }
+  function insertDialogue(name) {   // a new line of dialogue at the cursor: the name chip, then the cursor ready for the speech
+    name = String(name || '').replace(/[\u27e6\u27e7\n]+/g, ' ').replace(/::+/g, ':').trim().slice(0, 60); if (!name) return;
+    restore(); var s0 = getSelection(), rg = s0.rangeCount ? s0.getRangeAt(0) : null, node = null;
+    if (rg) { if (rg.startContainer === ed) node = ed.childNodes[rg.startOffset] || ed.childNodes[rg.startOffset - 1] || null; else { node = rg.startContainer; while (node && node.parentNode !== ed) node = node.parentNode; } }
+    var dl = document.createElement('div'); dl.className = 'dl'; dl.setAttribute('data-who', name);
+    var chip = document.createElement('span'); chip.className = 'dn'; chip.setAttribute('contenteditable', 'false'); chip.title = name; chip.textContent = name + ' ::'; dl.appendChild(chip);
+    var zw = document.createTextNode('\u200b'); dl.appendChild(zw);
+    var isBr = function (n) { return n && n.nodeName === 'BR'; }, isBlk = function (n) { return n && n.nodeType === 1 && BLOCKS[n.tagName]; };
+    if (!node) ed.appendChild(dl);
+    else if (isBlk(node)) ed.insertBefore(dl, node.nextSibling);
+    else {
+      var a = node, b = node, term = null;
+      if (isBr(node)) term = node;
+      else {
+        while (a.previousSibling && !isBr(a.previousSibling) && !isBlk(a.previousSibling)) a = a.previousSibling;
+        while (b.nextSibling && !isBr(b.nextSibling) && !isBlk(b.nextSibling)) b = b.nextSibling;
+        term = isBr(b.nextSibling) ? b.nextSibling : null;
+      }
+      var hasText = false; if (!isBr(node)) for (var n2 = a; n2; n2 = n2.nextSibling) { if ((n2.textContent || '').replace(/[\u200b\s]/g, '')) hasText = true; if (n2 === b) break; }
+      if (!hasText) { if (term) ed.replaceChild(dl, term); else ed.appendChild(dl); }   // an empty line becomes the dialogue line
+      else if (term) ed.insertBefore(dl, term.nextSibling); else ed.appendChild(dl);
+    }
+    tidy(); var r2 = document.createRange(); r2.setStart(zw, 1); r2.collapse(true); s0.removeAllRanges(); s0.addRange(r2); ed.focus(); commit();
   }
   function restore() { ed.focus(); if (!saved) return; var s0 = getSelection(); s0.removeAllRanges(); s0.addRange(saved); }
   function exec(name, val) {
@@ -2590,20 +2663,27 @@ function richEditor(parent, en, getVal, setVal, o) {
   ed.addEventListener('focus', function () { RTE_ACTIVE = api; if (RBAR) { RBAR.cur = api; RBAR.sync(); } });
   ed.addEventListener('blur', function () { if (RTE_ACTIVE === api) RTE_ACTIVE = null; });
   ed.addEventListener('keydown', function (ev) {
-    if (ev.key === 'Enter') { ev.preventDefault(); document.execCommand('insertLineBreak'); tidy(); commit(); return; }
+    if (ev.key === 'Enter') {
+      ev.preventDefault(); var dl0 = currentDl();
+      if (dl0) {   // Enter finishes the line of dialogue and starts an ordinary line under it
+        var nd = document.createElement('div'); nd.appendChild(document.createElement('br')); dl0.parentNode.insertBefore(nd, dl0.nextSibling);
+        var rn = document.createRange(); rn.setStart(nd, 0); rn.collapse(true); var sn = getSelection(); sn.removeAllRanges(); sn.addRange(rn); tidy(); commit(); return;
+      }
+      document.execCommand('insertLineBreak'); tidy(); commit(); return;
+    }
     if ((ev.metaKey || ev.ctrlKey) && !ev.altKey) {
       var k = ev.key.toLowerCase(), cmd = k === 'b' ? 'bold' : k === 'i' ? 'italic' : k === 'u' ? 'underline' : (ev.shiftKey && k === 'x') ? 'strikeThrough' : null;
       if (cmd) { ev.preventDefault(); exec(cmd); }
     }
   });
   ed.addEventListener('click', function (ev) { var a = ev.target.closest && ev.target.closest('a'); if (a && inEd(a)) { ev.preventDefault(); var mm = /#n:([A-Za-z0-9_-]{1,20})$/.exec(a.getAttribute('href') || ''); if (mm && (ev.metaKey || ev.ctrlKey)) goNote(mm[1]); } });
-  ed.addEventListener('paste', function (ev) { var t = ev.clipboardData && ev.clipboardData.getData('text/plain'); ev.preventDefault(); if (t) { document.execCommand('insertText', false, t.replace(/\r\n?/g, '\n')); tidy(); commit(); } });
+  ed.addEventListener('paste', function (ev) { var t = ev.clipboardData && ev.clipboardData.getData('text/plain'); ev.preventDefault(); if (t) { t = t.replace(/\r\n?/g, '\n'); if (currentDl()) t = t.replace(/\n+/g, ' '); document.execCommand('insertText', false, t); tidy(); commit(); } });
   ed.addEventListener('drop', function (ev) { ev.preventDefault(); });
   ed.addEventListener('mouseover', function (ev) { var a = ev.target.closest && ev.target.closest('a'); if (!a || !inEd(a)) return; var mm = /#n:([A-Za-z0-9_-]{1,20})$/.exec(a.getAttribute('href') || ''); if (mm) showNoteTip(a, mm[1], en.notes); });
   ed.addEventListener('mouseout', function (ev) { var a = ev.target.closest && ev.target.closest('a'); if (a && inEd(a)) hideNoteTip(); });
   var onSel = function () { var s0 = getSelection(); if (s0.rangeCount && inEd(s0.anchorNode)) saved = s0.getRangeAt(0).cloneRange(); };
   document.addEventListener('selectionchange', onSel);
-  var api = { exec: exec, commit: commit, ed: ed, links: !!o.links, doLink: doLink, dispose: function () { document.removeEventListener('selectionchange', onSel); } };
+  var api = { exec: exec, commit: commit, ed: ed, links: !!o.links, dialog: !!o.dialog, insertDialogue: insertDialogue, doLink: doLink, dispose: function () { document.removeEventListener('selectionchange', onSel); } };
   EDITORS.push(api);
   parent.appendChild(ed); if (o.links) { parent.appendChild(chips); linkChips(chips, getVal(), en); }
   return api;
@@ -2684,7 +2764,7 @@ function bodyPlot(body, tb, info) {
     }
     card.appendChild(head);
     if (!closed) {
-      if (editing) richEditor(card, en, function () { return sc.text; }, function (v) { sc.text = v; save(); }, { placeholder: 'What happens in this scene…', label: 'Scene text', links: true, small: true, mark: markOpt(), onChange: changeHook() });
+      if (editing) richEditor(card, en, function () { return sc.text; }, function (v) { sc.text = v; save(); }, { placeholder: 'What happens in this scene…', label: 'Scene text', links: true, small: true, dialog: true, mark: markOpt(), onChange: changeHook() });
       else { var rb = h('div', { 'class': 'rich' }); richInto(rb, sc.text || '(empty scene)', en.notes, goNote, markOf(en)); card.appendChild(rb); }
     }
     body.appendChild(card);

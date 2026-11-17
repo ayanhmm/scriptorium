@@ -131,5 +131,11 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - Show only what **appears in one chapter**, with the places that go with it on top (Filters ▸ Chart).
 - Suggested commit: `feat: chapter focus`
 
+## F18 · Dialogue lines in scenes
+*finished 2026-11-17 22:40*
+
+- A 💬 button writes `Name :: speech` lines with a hanging indent; stored as `⟦dn⟧name⟦/dn⟧speech`.
+- Suggested commit: `feat: dialogue lines in scenes`
+
 
 *(entries for later features are added by the commits that make them)*
