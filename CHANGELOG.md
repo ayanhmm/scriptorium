@@ -21,5 +21,14 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - Data file becomes version 4 (`groups`, `filters`, `aliases`); old files are upgraded on load (JS and Python validators).
 - Suggested commit: `feat: groups, filters, aliases and theme (data v4)`
 
+## F2 · Details panel: tabs, side notes, pictures (data v5)
+*finished 2026-11-17 17:25*
+
+- A right-hand **details panel** for every chapter, character, belonging and place, with user-editable **columns (tabs)**.
+- Text, Plot, Side notes and Pictures columns; pictures are resized, stored in `user-data/images/` and shown through a custom URL scheme.
+- `[words](#n:id)` links tie words to side notes; hover/jump helpers.
+- Data gains `tabs` and `details`; `tabsRev` migrations begin.
+- Suggested commit: `feat: details panel with tabs, side notes and pictures`
+
 
 *(entries for later features are added by the commits that make them)*

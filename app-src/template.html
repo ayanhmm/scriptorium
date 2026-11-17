@@ -123,6 +123,43 @@ button, input, select, textarea { font: inherit; color: inherit; }
 #colPop input[type=text] { flex: 1; min-width: 0; background: var(--surface-1); border: 1px solid var(--ring); border-radius: 8px; padding: 4px 8px; font-family: ui-monospace, monospace; }
 #colPop input[type=color] { width: 34px; height: 28px; padding: 0; border: 1px solid var(--ring); border-radius: 6px; background: none; cursor: pointer; }
 #colPop .small { font-size: 12px; color: var(--text-secondary); }
+#detail { width: 410px; flex: none; display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--ring); background: var(--surface-1); }
+#detail[hidden] { display: none !important; }
+#dHead { padding: 10px 12px 4px; }
+#dHead .top { display: flex; align-items: center; gap: 8px; }
+#dHead h2 { font-size: 15px; margin: 0; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#dHead .sub { color: var(--text-muted); font-size: 12px; margin: 2px 0 6px; }
+#dHead input.q { width: 100%; background: var(--surface-1); border: 1px solid var(--ring); border-radius: 8px; padding: 4px 8px; margin-bottom: 4px; }
+#dTabs { display: flex; gap: 0; padding: 0 8px; border-bottom: 1px solid var(--grid); overflow-x: auto; flex: none; }
+#dTabs button { border: 0; background: none; padding: 7px 10px; cursor: pointer; color: var(--text-secondary); border-bottom: 2px solid transparent; white-space: nowrap; font-size: 12.5px; }
+#dTabs button:hover { color: var(--text-primary); }
+#dTabs button[aria-selected="true"] { color: var(--text-primary); border-bottom-color: var(--s1); font-weight: 600; }
+#dTabs button.add { color: var(--text-muted); }
+#dBody { flex: 1; min-height: 0; overflow: auto; padding: 10px 12px 18px; }
+#dBody textarea { width: 100%; min-height: 250px; resize: vertical; background: var(--surface-1); border: 1px solid var(--ring); border-radius: 8px; padding: 8px 10px; line-height: 1.5; }
+#dBody .bar { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+#dBody .hintline { color: var(--text-muted); font-size: 12px; margin: 6px 0; }
+.rich { white-space: pre-wrap; line-height: 1.6; }
+a.nlink { color: var(--s1); text-decoration: underline dotted; cursor: pointer; }
+a.nlink.broken { color: var(--critical); }
+.ncard { border: 1px solid var(--ring); border-radius: 10px; padding: 8px 10px; margin-bottom: 10px; }
+.ncard.flash { outline: 2px solid var(--s1); }
+.ncard .nh { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-muted); margin-bottom: 4px; }
+.ncard .nh .sp { flex: 1; }
+.ncard textarea { min-height: 90px !important; }
+.refs { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 0; }
+.refs button { border: 1px solid var(--ring); background: var(--surface-1); border-radius: 999px; padding: 1px 9px; cursor: pointer; font-size: 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; }
+.thumb { position: relative; }
+.thumb img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; cursor: zoom-in; display: block; background: var(--grid); }
+.thumb input { width: 100%; margin-top: 3px; background: var(--surface-1); border: 1px solid var(--ring); border-radius: 6px; padding: 2px 6px; font-size: 12px; }
+.thumb .x { position: absolute; top: 4px; right: 4px; background: rgba(0,0,0,.6); color: #fff; border: 0; border-radius: 999px; width: 20px; height: 20px; cursor: pointer; line-height: 1; }
+.dropzone { border: 1.5px dashed var(--baseline); border-radius: 10px; padding: 14px; text-align: center; color: var(--text-muted); margin-top: 10px; }
+.dropzone.over { border-color: var(--s1); background: var(--grid); }
+#lightbox { position: fixed; inset: 0; background: rgba(0,0,0,.82); z-index: 90; display: flex; align-items: center; justify-content: center; cursor: zoom-out; }
+#lightbox img { max-width: 92vw; max-height: 90vh; border-radius: 8px; }
+svg .mhit { cursor: pointer; }
+svg .mhit:hover { fill: var(--grid); opacity: .6; }
 #toast { position: fixed; left: 50%; bottom: 46px; transform: translateX(-50%); z-index: 70; background: var(--text-primary); color: var(--page); padding: 7px 14px; border-radius: 999px; font-size: 13px; box-shadow: 0 6px 24px rgba(0,0,0,.28); pointer-events: none; }
 .crow.sel { box-shadow: inset 3px 0 0 var(--s1); }
 svg .fan-bg { fill: var(--surface-1); stroke: var(--baseline); stroke-width: 1; opacity: .97; filter: drop-shadow(0 4px 10px rgba(0,0,0,.25)); }
@@ -137,7 +174,7 @@ body.editing #chartArea::after { content: ''; position: absolute; inset: 0; bord
 #empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; color: var(--text-secondary); pointer-events: none; padding: 0 40px; }
 #empty .btn { pointer-events: auto; }
 #empty h2 { margin: 0; font-size: 16px; color: var(--text-primary); }
-body.focus #bar, body.focus .panel { display: none; }
+body.focus #bar, body.focus .panel, body.focus #detail { display: none; }
 
 svg { display: block; font-family: inherit; }
 svg text { font-size: 11px; fill: var(--text-secondary); }
@@ -218,6 +255,7 @@ table.ed input[type=text], table.ed select { width: 100%; }
         <button class="btn small" id="focusBtn2" title="Show or hide the panels (⌘\)">⤢</button>
       </div>
     </main>
+    <aside id="detail" hidden aria-label="Details"><div id="dHead"></div><div id="dTabs" role="tablist" aria-label="Columns"></div><div id="dBody"></div></aside>
   </div>
   <section class="panel collapsed" id="pCap" data-name="cap"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Legend and help</span></button><div class="pb" id="cap"></div></section>
   <section id="tableView" hidden aria-label="Table view"></section>
@@ -229,6 +267,7 @@ table.ed input[type=text], table.ed select { width: 100%; }
 <dialog id="dlgGroups" aria-label="Groups"></dialog>
 <dialog id="dlgAlias" aria-label="Names on the chart"></dialog>
 <dialog id="dlgFilter" aria-label="Filter"></dialog>
+<dialog id="dlgTabs" aria-label="Columns"></dialog>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 <div id="tip" role="tooltip" hidden></div>
 <div id="toast" role="status" hidden></div>
@@ -258,6 +297,13 @@ function clock() { var d = new Date(), p = function (n) { return String(n).padSt
 
 /* ---------- validation (version 4 of the data file; version 3 is upgraded) ---------- */
 var ID_RE = /^[A-Za-z0-9_-]{1,20}$/;
+var DEFAULT_TABS = {   // the "columns" of the details panel; the author can rename, reorder, remove and add more
+  episode: [{ id: 'summary', label: 'Summary', type: 'text' }, { id: 'plot', label: 'Plot', type: 'plot' }, { id: 'notes', label: 'Side notes', type: 'notes' }],
+  char: [{ id: 'summary', label: 'Summary', type: 'text' }, { id: 'appearance', label: 'Appearance', type: 'text' }, { id: 'abilities', label: 'Weapons & abilities', type: 'text' }, { id: 'backstory', label: 'Backstory', type: 'text' }, { id: 'notes', label: 'Notes', type: 'text' }, { id: 'images', label: 'Pictures', type: 'images' }],
+  weapon: [{ id: 'summary', label: 'Summary', type: 'text' }, { id: 'appearance', label: 'Appearance', type: 'text' }, { id: 'powers', label: 'Powers', type: 'text' }, { id: 'history', label: 'History & owners', type: 'text' }, { id: 'notes', label: 'Notes', type: 'text' }, { id: 'images', label: 'Pictures', type: 'images' }],
+  place: [{ id: 'summary', label: 'Summary', type: 'text' }, { id: 'appearance', label: 'Look & feel', type: 'text' }, { id: 'history', label: 'History', type: 'text' }, { id: 'notes', label: 'Notes', type: 'text' }, { id: 'images', label: 'Pictures', type: 'images' }]
+};
+var TAB_TYPES = ['text', 'plot', 'notes', 'images'], DKINDS = ['episode', 'char', 'weapon', 'place'];
 var DEFAULT_GROUPS = [
   { id: 'main', label: 'Main characters', kind: 'char', slot: 1, color: '', icon: 'circle' },
   { id: 'support', label: 'Supporting characters', kind: 'char', slot: 2, color: '', icon: 'square' },
@@ -330,17 +376,37 @@ function validateData(d) {
     var fid = str(f.id, 'filter id', 20); if (!ID_RE.test(fid) || fids[fid]) bad('bad or duplicate filter id'); fids[fid] = true;
     filters.push({ id: fid, name: (typeof f.name === 'string' ? f.name : fid).trim().slice(0, 40) || fid, members: (Array.isArray(f.members) ? f.members : []).filter(function (m) { return names[m] || wids[m]; }) });
   });
+  var tabs = {};
+  DKINDS.forEach(function (k) {
+    var src = d.tabs && Array.isArray(d.tabs[k]) && d.tabs[k].length ? d.tabs[k] : DEFAULT_TABS[k], seenT = {}, out = [];
+    src.forEach(function (tb) {
+      if (!tb || typeof tb.id !== 'string' || !ID_RE.test(tb.id) || seenT[tb.id]) return; seenT[tb.id] = 1;
+      out.push({ id: tb.id, label: (typeof tb.label === 'string' ? tb.label : tb.id).trim().slice(0, 40) || tb.id, type: TAB_TYPES.indexOf(tb.type) >= 0 ? tb.type : 'text' });
+    });
+    tabs[k] = out.length ? out : DEFAULT_TABS[k].map(function (x) { return Object.assign({}, x); });
+  });
+  var details = {}, rawD = d.details && typeof d.details === 'object' && !Array.isArray(d.details) ? d.details : {}, FILE_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/;
+  Object.keys(rawD).forEach(function (key) {
+    var m = /^(episode|char|weapon|place):([\s\S]+)$/.exec(key); if (!m) return;
+    var ok = m[1] === 'episode' ? mids[m[2]] : m[1] === 'char' ? names[m[2]] : m[1] === 'weapon' ? wids[m[2]] : pids[m[2]]; if (!ok) return;
+    var v = rawD[key]; if (!v || typeof v !== 'object') return;
+    var o = { text: {}, notes: [], images: [] };
+    if (v.text && typeof v.text === 'object') Object.keys(v.text).forEach(function (tid) { if (ID_RE.test(tid) && typeof v.text[tid] === 'string' && v.text[tid].trim()) o.text[tid] = v.text[tid].slice(0, 30000); });
+    (Array.isArray(v.notes) ? v.notes : []).slice(0, 200).forEach(function (n) { if (n && typeof n.id === 'string' && ID_RE.test(n.id) && typeof n.text === 'string') o.notes.push({ id: n.id, text: n.text.slice(0, 12000) }); });
+    (Array.isArray(v.images) ? v.images : []).slice(0, 60).forEach(function (im) { if (im && typeof im.f === 'string' && FILE_RE.test(im.f)) o.images.push({ f: im.f, cap: (typeof im.cap === 'string' ? im.cap : '').slice(0, 200) }); });
+    if (Object.keys(o.text).length || o.notes.length || o.images.length) details[key] = o;
+  });
   if (ents.length > 400 || places.length > 300 || moments.length > 400 || weapons.length > 200 || keys.length > 20000 || wkeys.length > 5000 || groups.length > 80 || filters.length > 100) bad('the timeline is larger than expected');
   var meta = d.meta || {}, nxt = meta.nextId == null ? places.length + moments.length + 1 : meta.nextId;
   if (typeof nxt !== 'number' || nxt % 1 !== 0 || nxt < 1) bad('bad id counter');
   return { version: 4, meta: { nextId: nxt, saved: String(meta.saved || '').slice(0, 40), source: String(meta.source || '').slice(0, 120), id: String(meta.id || '').slice(0, 40), rev: String(meta.rev || '').slice(0, 40) },
-    groups: groups, places: places, entities: ents, weapons: weapons, moments: moments, keys: keys, wkeys: wkeys, filters: filters };
+    groups: groups, places: places, entities: ents, weapons: weapons, moments: moments, keys: keys, wkeys: wkeys, filters: filters, tabs: tabs, details: details };
 }
 var KINDS = ['char', 'weapon', 'place'];
 
 /* ---------- state ---------- */
 var D; try { D = validateData(EMBEDDED); } catch (e) { D = EMBEDDED; }
-var S = { filterOn: new Set(), hoverIds: [], hoverKey: '', sel: null, dragEnt: null, blackEnt: new Set(), hidden: new Set(), hiddenEnt: new Set(), names: true, edit: false, armed: null, follow: new Set(), hover: null, hoverEnt: null, table: false };
+var S = { tabPref: {}, filterOn: new Set(), hoverIds: [], hoverKey: '', sel: null, dragEnt: null, blackEnt: new Set(), hidden: new Set(), hiddenEnt: new Set(), names: true, edit: false, armed: null, follow: new Set(), hover: null, hoverEnt: null, table: false };
 var UI = { collapsed: { edit: false, filters: true, side: false, cap: true }, focus: false };
 var G = { colW: 64, slotH: 11, padY: 5, goneH: 28, bottom: 30 };
 (function loadPrefs() {
@@ -350,6 +416,7 @@ var G = { colW: 64, slotH: 11, padY: 5, goneH: 28, bottom: 30 };
   if (Array.isArray(p.blackEnt)) S.blackEnt = new Set(p.blackEnt);
   if (p.showWeapons === false) S.hidden.add('_w');
   if (Array.isArray(p.filterOn)) S.filterOn = new Set(p.filterOn);
+  if (p.tabPref && typeof p.tabPref === 'object') S.tabPref = p.tabPref;
   if (p.names === false) S.names = false;
   if (p.collapsed && typeof p.collapsed === 'object') Object.keys(UI.collapsed).forEach(function (k) { if (typeof p.collapsed[k] === 'boolean') UI.collapsed[k] = p.collapsed[k]; });
   if (typeof p.colW === 'number') G.colW = clamp(p.colW, 18, 200);
@@ -357,7 +424,7 @@ var G = { colW: 64, slotH: 11, padY: 5, goneH: 28, bottom: 30 };
 })();
 function persistPrefs() {
   if (!APP) return;
-  toApp({ type: 'prefs', json: JSON.stringify({ hidden: Array.from(S.hidden), hiddenEnt: Array.from(S.hiddenEnt), blackEnt: Array.from(S.blackEnt), filterOn: Array.from(S.filterOn), names: S.names, edit: S.edit,
+  toApp({ type: 'prefs', json: JSON.stringify({ hidden: Array.from(S.hidden), hiddenEnt: Array.from(S.hiddenEnt), blackEnt: Array.from(S.blackEnt), filterOn: Array.from(S.filterOn), tabPref: S.tabPref, names: S.names, edit: S.edit,
     theme: document.documentElement.getAttribute('data-theme') || '', collapsed: UI.collapsed, colW: G.colW, slotH: G.slotH }) });
 }
 
@@ -719,6 +786,7 @@ function render() {
   sv('rect', { x: 0, y: 0, width: W, height: TOP, fill: 'var(--surface-1)' }, gTop);
   sv('line', { x1: 0, x2: W, y1: TOP, y2: TOP, stroke: 'var(--baseline)', 'stroke-width': 1 }, gTop);
   MOM.forEach(function (m, t3) {
+    sv('rect', { x: X(t3) - G.colW / 2, y: 0, width: G.colW, height: TOP, fill: 'transparent', 'data-m': m.id, 'class': 'mhit' }, gTop);
     var x = X(t3), y = TOP - 8, tx2 = sv('text', { x: x - 1, y: y, 'class': 'ttl', transform: 'rotate(-55 ' + (x - 1) + ' ' + y + ')', 'data-m': m.id }, gTop);
     tx2.textContent = m.title || ('Episode ' + (t3 + 1)); sv('title', {}, tx2).textContent = (t3 + 1) + ' · ' + (m.title || '');
     var nn = sv('text', { x: x, y: TOP - 0.5 - 0, 'text-anchor': 'middle', 'class': 'muted', style: 'font-size:9.5px;visibility:hidden' }, gTop); nn.textContent = String(t3 + 1);
@@ -805,7 +873,8 @@ function dragEnd(ev, cancel) {
   if (!drag) return; var d = drag; drag = null; document.body.style.cursor = '';
   try { svg.releasePointerCapture(ev.pointerId); } catch (e) {}
   if (dragG) dragG.replaceChildren();
-  if (cancel || !d.moved) return;
+  if (cancel) return;
+  if (!d.moved) { if (D.places[d.i]) openDetail('place', D.places[d.i].id); return; }
   var ins = d.idx > d.i ? d.idx - 1 : d.idx; if (ins === d.i) return;
   var pl = D.places.splice(d.i, 1)[0]; D.places.splice(ins, 0, pl); touch({ now: true });
 }
@@ -881,6 +950,7 @@ function clickAt(pt, cell, id, onLine, onMark) {
 }
 svg.addEventListener('click', function (ev) {
   if (suppressClick) return;
+  var mh = ev.target.closest ? ev.target.closest('[data-m]') : null; if (mh) { openDetail('episode', mh.getAttribute('data-m')); return; }
   var pt = svgPoint(ev), cell = cellAt(pt), ee = ev.target.closest ? ev.target.closest('[data-ent]') : null, id = ee ? ee.getAttribute('data-ent') : null, kd = markUnder(ev);
   if (kd) {
     if (pendingClick) { clearTimeout(pendingClick); pendingClick = null; }
@@ -966,14 +1036,16 @@ function pushHistory() { var s = JSON.stringify(D); if (hist[hist.length - 1] !=
 function updateUndo() { var u = $('#undoBtn'), r = $('#redoBtn'); if (u) u.disabled = hist.length < 2; if (r) r.disabled = !future.length; }
 function touch(o) {
   o = o || {};
-  EXPLODED.clear();
-  derive();
-  clearTimeout(renderTimer);
-  renderTimer = setTimeout(function () { renderAll(); }, o.now ? 0 : 120);
+  if (!o.noRender) {
+    EXPLODED.clear();
+    derive();
+    clearTimeout(renderTimer);
+    renderTimer = setTimeout(function () { renderAll(); }, o.now ? 0 : 120);
+  }
   clearTimeout(histTimer); histTimer = setTimeout(pushHistory, o.now ? 0 : 600);
   scheduleSave();
 }
-function renderAll() { render(); buildCast(); buildFilters(); buildTable(); updateHint(); }
+function renderAll() { render(); buildCast(); buildFilters(); buildTable(); updateHint(); if (DT.kind) { if (!dInfo()) closeDetail(); else buildDetailHead(); } }
 function scheduleSave() {
   if (!APP) return;
   dirty = true; editSeq++; setStatus('Unsaved changes…');
@@ -993,7 +1065,7 @@ window.__tlFlush = function () { if (!APP || !dirty) return 'clean'; clearTimeou
 function restore(json) {
   D = JSON.parse(json); derive();
   if (S.armed && !entOf(S.armed)) S.armed = null;
-  renderAll(); renderArmed(); updateUndo(); scheduleSave();
+  renderAll(); renderArmed(); updateUndo(); scheduleSave(); if (DT.kind) showDetail();
 }
 function undo() { if (hist.length > 1) { clearTimeout(histTimer); pushHistory(); future.push(hist.pop()); restore(hist[hist.length - 1]); } }
 function redo() { if (future.length) { var s = future.pop(); hist.push(s); restore(s); } }
@@ -1075,7 +1147,7 @@ function renameEntity(oldId, name) {
   name = (name || '').trim(); if (!name || name === oldId) return false;
   if (name.length > 60) { alert('Keep names under 60 characters.'); return false; }
   if (D.entities.some(function (e) { return e.id.toLowerCase() === name.toLowerCase() && e.id !== oldId; }) || D.weapons.some(function (w) { return w.id.toLowerCase() === name.toLowerCase(); })) { alert('That name is already used.'); return false; }
-  D.entities.forEach(function (e) { if (e.id === oldId) { e.id = name; e.name = name; } });
+  D.entities.forEach(function (e) { if (e.id === oldId) { e.id = name; e.name = name; } }); moveDetails('char', oldId, name);
   D.keys.forEach(function (k) { if (k.e === oldId) k.e = name; });
   D.wkeys.forEach(function (k) { if (k.h === oldId) k.h = name; });
   (D.filters || []).forEach(function (fl) { fl.members = fl.members.map(function (m) { return m === oldId ? name : m; }); });
@@ -1085,7 +1157,7 @@ function renameEntity(oldId, name) {
 function removeEntity(id) {
   var n = D.keys.filter(function (k) { return k.e === id; }).length;
   if (!confirm('Remove “' + id + '”' + (n ? ' and its ' + n + ' position' + (n > 1 ? 's' : '') : '') + '? (Undo brings it back.)')) return false;
-  D.entities = D.entities.filter(function (e) { return e.id !== id; });
+  D.entities = D.entities.filter(function (e) { return e.id !== id; }); dropDetails('char', id);
   D.keys = D.keys.filter(function (k) { return k.e !== id; }); D.wkeys = D.wkeys.filter(function (k) { return k.h !== id; });
   (D.filters || []).forEach(function (fl) { fl.members = fl.members.filter(function (m) { return m !== id; }); });
   S.follow.delete(id); S.hiddenEnt.delete(id); S.blackEnt.delete(id); if (S.armed === id) S.armed = null; touch({ now: true }); return true;
@@ -1094,7 +1166,7 @@ function removePlace(id) {
   var used = D.keys.filter(function (k) { return k.p === id; }).length + D.wkeys.filter(function (k) { return k.p === id; }).length;
   var nm = D.places.filter(function (p) { return p.id === id; })[0].name;
   if (!confirm('Remove the place “' + nm + '”' + (used ? ' and the ' + used + ' position' + (used > 1 ? 's' : '') + ' that use it' : '') + '? (Undo brings it back.)')) return false;
-  D.places = D.places.filter(function (p) { return p.id !== id; });
+  D.places = D.places.filter(function (p) { return p.id !== id; }); dropDetails('place', id);
   D.keys = D.keys.filter(function (k) { return k.p !== id; }); D.wkeys = D.wkeys.filter(function (k) { return k.p !== id; });
   touch({ now: true }); return true;
 }
@@ -1102,7 +1174,7 @@ function removeMoment(id) {
   var m = D.moments.filter(function (x) { return x.id === id; })[0];
   var used = D.keys.filter(function (k) { return k.m === id; }).length + D.wkeys.filter(function (k) { return k.m === id; }).length;
   if (!confirm('Remove the episode “' + (m.title || '') + '”' + (used ? ' and its ' + used + ' position' + (used > 1 ? 's' : '') : '') + '? (Undo brings it back.)')) return false;
-  D.moments = D.moments.filter(function (x) { return x.id !== id; });
+  D.moments = D.moments.filter(function (x) { return x.id !== id; }); dropDetails('episode', id);
   D.keys = D.keys.filter(function (k) { return k.m !== id; }); D.wkeys = D.wkeys.filter(function (k) { return k.m !== id; });
   D.entities.forEach(function (e) { if (e.aliases) { e.aliases = e.aliases.filter(function (a) { return a.m !== id; }); if (!e.aliases.length) delete e.aliases; } });
   touch({ now: true }); return true;
@@ -1113,7 +1185,7 @@ function renameWeapon(oldId, nm) {
   if (D.weapons.some(function (x) { return x.id !== oldId && x.id.toLowerCase() === nm.toLowerCase(); }) || D.entities.some(function (e) { return e.id.toLowerCase() === nm.toLowerCase(); })) { alert('That name is already used.'); return false; }
   D.wkeys.forEach(function (k) { if (k.w === oldId) k.w = nm; }); (D.filters || []).forEach(function (fl) { fl.members = fl.members.map(function (m) { return m === oldId ? nm : m; }); });
   if (S.armed === oldId) S.armed = nm; if (S.sel === oldId) S.sel = nm; [S.follow, S.hiddenEnt, S.blackEnt].forEach(function (set) { if (set.has(oldId)) { set.delete(oldId); set.add(nm); } });
-  D.weapons.forEach(function (w) { if (w.id === oldId) w.id = nm; }); touch({ now: true }); return true;
+  D.weapons.forEach(function (w) { if (w.id === oldId) w.id = nm; }); moveDetails('weapon', oldId, nm); touch({ now: true }); return true;
 }
 function swap(arr, i, j) { if (j < 0 || j >= arr.length) return false; var t = arr[i]; arr[i] = arr[j]; arr[j] = t; return true; }
 
@@ -1271,8 +1343,8 @@ function buildCast() {
         S.dragEnt = null; clearDropMarks(); moveEntityTo(d.id, e.group || '', nxt && nxt.id !== d.id ? nxt.id : (nxt ? (siblings[siblings.indexOf(nxt) + 1] || {}).id : null));
       });
     }
-    r.addEventListener('click', function (ev) { if (ev.detail >= 2 && APP) { startRename(r, e); return; } act(); });
-    r.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); act(); } else if (ev.key === 'F2' && APP) { ev.preventDefault(); startRename(r, e); } });
+    r.addEventListener('click', function (ev) { if (ev.detail >= 2 && APP) { startRename(r, e); return; } act(); openDetail(e.kind === 'weapon' ? 'weapon' : 'char', e.id); });
+    r.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); act(); openDetail(e.kind === 'weapon' ? 'weapon' : 'char', e.id); } else if (ev.key === 'F2' && APP) { ev.preventDefault(); startRename(r, e); } });
     return r;
   }
   function section(g, kind, gid, label, iconEl) {
@@ -1524,7 +1596,7 @@ function fillWeapons() {
     var gs = groupSelect('weapon', w.group, function (v) { w.group = v; touch({ now: true }); });
     var note = h('input', { type: 'text', value: w.note || '', maxlength: 600, 'aria-label': 'Note' }); note.addEventListener('input', function () { w.note = note.value; touch(); });
     var del = h('button', { 'class': 'btn small danger', type: 'button', text: 'Remove' }); del.addEventListener('click', function () {
-      if (confirm('Remove “' + w.id + '”' + (n ? ' and its ' + n + ' position' + (n > 1 ? 's' : '') : '') + '? (Undo brings it back.)')) { D.weapons = D.weapons.filter(function (x) { return x !== w; }); D.wkeys = D.wkeys.filter(function (k) { return k.w !== w.id; }); (D.filters || []).forEach(function (fl) { fl.members = fl.members.filter(function (m) { return m !== w.id; }); }); S.follow.delete(w.id); if (S.armed === w.id) S.armed = null; touch({ now: true }); fillWeapons(); }
+      if (confirm('Remove “' + w.id + '”' + (n ? ' and its ' + n + ' position' + (n > 1 ? 's' : '') : '') + '? (Undo brings it back.)')) { D.weapons = D.weapons.filter(function (x) { return x !== w; }); dropDetails('weapon', w.id); D.wkeys = D.wkeys.filter(function (k) { return k.w !== w.id; }); (D.filters || []).forEach(function (fl) { fl.members = fl.members.filter(function (m) { return m !== w.id; }); }); S.follow.delete(w.id); if (S.armed === w.id) S.armed = null; touch({ now: true }); fillWeapons(); }
     });
     tr.appendChild(h('td', {}, [name])); tr.appendChild(h('td', {}, [gs])); tr.appendChild(h('td', {}, [note])); tr.appendChild(h('td', { 'class': 'muted', text: n ? String(n) : '' })); tr.appendChild(h('td', {}, [del]));
     tbody.appendChild(tr);
@@ -1575,6 +1647,250 @@ function fillGroups() {
     body.appendChild(h('div', { 'class': 'addrow' }, [add]));
   });
   sh.restore();
+}
+
+/* ---------- the details panel: descriptions, plot, side notes, pictures ---------- */
+var DT = { kind: null, id: null, tab: null, editPlot: false, flash: null };
+function dKey(kind, id) { return kind + ':' + id; }
+function tabsFor(kind) { return (D.tabs && D.tabs[kind]) || DEFAULT_TABS[kind]; }
+function dEntry(kind, id, create) { if (!D.details) D.details = {}; var k = dKey(kind, id), en = D.details[k]; if (!en && create) en = D.details[k] = { text: {}, notes: [], images: [] }; return en || null; }
+function moveDetails(kind, a, b) { var ka = dKey(kind, a); if (D.details && D.details[ka]) { D.details[dKey(kind, b)] = D.details[ka]; delete D.details[ka]; } if (DT.kind === kind && DT.id === a) DT.id = b; }
+function dropDetails(kind, id) { if (D.details) delete D.details[dKey(kind, id)]; if (DT.kind === kind && DT.id === id) closeDetail(); }
+function dInfo() {
+  var k = DT.kind, id = DT.id; if (!k) return null;
+  if (k === 'episode') { var i = MIDX[id]; if (i === undefined) return null; return { name: MOM[i].title || 'Episode ' + (i + 1), sub: 'Episode ' + (i + 1) + ' of ' + M, icon: null, rec: D.moments[i] }; }
+  if (k === 'char') { var e = ENT.get(id); if (!e) return null; return { name: e.name, sub: GBY[e.group].label, icon: iconFor(e, 18), rec: D.entities.filter(function (x) { return x.id === id; })[0] }; }
+  if (k === 'weapon') { var w = WEP.get(id); if (!w) return null; return { name: w.name, sub: 'Weapon' + (w.group && GBY[w.group] ? ' · ' + GBY[w.group].label : ''), icon: iconFor(w, 18), rec: D.weapons.filter(function (x) { return x.id === id; })[0] }; }
+  var pi = PIDX[id]; if (pi === undefined) return null; var p = PLACES[pi], pg = p.group && GBY[p.group] ? GBY[p.group] : null;
+  return { name: p.name, sub: 'Place' + (pg ? ' · ' + pg.label : ''), icon: pg ? keyIcon(pg.icon, gcolor(pg), 18) : null, rec: p };
+}
+function openDetail(kind, id) {
+  DT.kind = kind; DT.id = id; DT.editPlot = false; DT.flash = null;
+  var tabs = tabsFor(kind), pref = S.tabPref[kind]; DT.tab = tabs.some(function (x) { return x.id === pref; }) ? pref : tabs[0].id;
+  $('#detail').hidden = false; showDetail();
+}
+function closeDetail() { DT.kind = null; $('#detail').hidden = true; }
+function showDetail() { if (!dInfo()) { closeDetail(); return; } buildDetailHead(); buildDetailTabs(); buildDetailBody(); }
+function buildDetailHead() {
+  var info = dInfo(); if (!info) return; var head = $('#dHead'), act = document.activeElement;
+  if (act && head.contains(act)) { var h2 = head.querySelector('h2'); if (h2) h2.textContent = info.name; return; }   // do not disturb typing
+  head.replaceChildren();
+  var top = h('div', { 'class': 'top' }); if (info.icon) top.appendChild(info.icon); top.appendChild(h('h2', { text: info.name, title: info.name }));
+  var cols = h('button', { 'class': 'btn small', type: 'button', title: 'Rename, reorder, add or remove the columns (tabs) of this panel', text: 'Columns…' }); cols.addEventListener('click', function () { openTabsDialog(DT.kind); });
+  var x = h('button', { 'class': 'btn small', type: 'button', 'aria-label': 'Close details', title: 'Close', text: '✕' }); x.addEventListener('click', closeDetail);
+  top.appendChild(cols); top.appendChild(x); head.appendChild(top); head.appendChild(h('div', { 'class': 'sub', text: info.sub }));
+  if (!APP) return;
+  var rec = info.rec, field = null;
+  if (DT.kind === 'episode') { field = h('input', { type: 'text', 'class': 'q', value: rec.title || '', maxlength: 120, placeholder: 'Episode name', 'aria-label': 'Episode name' }); field.addEventListener('input', function () { rec.title = field.value; touch(); }); }
+  else if (DT.kind === 'char') { field = h('input', { type: 'text', 'class': 'q', value: rec.role || '', maxlength: 120, placeholder: 'Role, in a line', 'aria-label': 'Role' }); field.addEventListener('input', function () { rec.role = field.value; touch({ noRender: true }); }); }
+  else if (DT.kind === 'weapon') { field = h('input', { type: 'text', 'class': 'q', value: rec.note || '', maxlength: 600, placeholder: 'Note, in a line', 'aria-label': 'Note' }); field.addEventListener('input', function () { rec.note = field.value; touch({ noRender: true }); }); }
+  if (field) head.appendChild(field);
+}
+function buildDetailTabs() {
+  var bar = $('#dTabs'); bar.replaceChildren(); var tabs = tabsFor(DT.kind);
+  tabs.forEach(function (tb, i) {
+    var b = h('button', { type: 'button', role: 'tab', 'aria-selected': tb.id === DT.tab ? 'true' : 'false', tabindex: tb.id === DT.tab ? '0' : '-1', text: tb.label });
+    b.addEventListener('click', function () { selectTab(tb.id); });
+    b.addEventListener('keydown', function (ev) {
+      var d = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0; if (!d) return; ev.preventDefault();
+      var nx = tabs[(i + d + tabs.length) % tabs.length]; selectTab(nx.id); var sel = $('#dTabs [aria-selected="true"]'); if (sel) sel.focus();
+    });
+    bar.appendChild(b);
+  });
+  if (APP) { var add = h('button', { 'class': 'add', type: 'button', title: 'Add a column (tab)', 'aria-label': 'Add a column', text: '＋' }); add.addEventListener('click', addColumn); bar.appendChild(add); }
+}
+function selectTab(id) { DT.tab = id; S.tabPref[DT.kind] = id; DT.editPlot = false; persistPrefs(); buildDetailTabs(); buildDetailBody(); }
+function addColumn() {
+  var nm = prompt('Name for the new column:'); if (nm === null) return; nm = nm.trim().slice(0, 40); if (!nm) return;
+  var tabs = D.tabs[DT.kind], id = newId('t'); tabs.push({ id: id, label: nm, type: 'text' }); touch({ noRender: true }); selectTab(id);
+}
+function linkRe() { return /\[([^\[\]\n]{1,200})\]\(#n:([A-Za-z0-9_-]{1,20})\)/g; }
+function richInto(el, text, notes, onClick) {
+  el.replaceChildren(); var last = 0, m, re = linkRe();
+  while ((m = re.exec(text))) {
+    if (m.index > last) el.appendChild(document.createTextNode(text.slice(last, m.index)));
+    var id = m[2], exists = notes.some(function (n) { return n.id === id; });
+    var a = h('a', { 'class': 'nlink' + (exists ? '' : ' broken'), href: '#', title: exists ? 'Go to the side note' : 'This side note no longer exists', text: m[1] });
+    a.addEventListener('click', function (id2) { return function (ev) { ev.preventDefault(); onClick(id2); }; }(id)); el.appendChild(a); last = m.index + m[0].length;
+  }
+  if (last < text.length) el.appendChild(document.createTextNode(text.slice(last)));
+}
+function goNote(nid) {
+  var nt = tabsFor(DT.kind).filter(function (x) { return x.type === 'notes'; })[0]; if (!nt) { toast('This panel has no side-notes column any more (Columns…).'); return; }
+  DT.flash = nid; selectTab(nt.id);
+}
+function refsOf(en, nid) {
+  var out = [];
+  Object.keys(en.text || {}).forEach(function (tid) { var re = linkRe(), m; while ((m = re.exec(en.text[tid]))) if (m[2] === nid) out.push({ tab: tid, phrase: m[1] }); });
+  return out;
+}
+function buildDetailBody() {
+  var body = $('#dBody'); body.replaceChildren();
+  var tb = tabsFor(DT.kind).filter(function (x) { return x.id === DT.tab; })[0]; if (!tb) return;
+  var info = dInfo(); if (!info) return;
+  if (tb.type === 'plot') bodyPlot(body, tb, info); else if (tb.type === 'notes') bodyNotes(body, tb, info); else if (tb.type === 'images') bodyImages(body, tb, info); else bodyText(body, tb, info);
+}
+function bodyText(body, tb, info) {
+  var en = dEntry(DT.kind, DT.id, false), val = (en && en.text[tb.id]) || '';
+  if (!APP) { body.appendChild(h('div', { 'class': 'rich', text: val || '(nothing written here yet)' })); return; }
+  var kind = DT.kind, id = DT.id, ta = h('textarea', { placeholder: tb.label + ' of ' + info.name + '…', 'aria-label': tb.label }); ta.value = val;
+  ta.addEventListener('input', function () { var e2 = dEntry(kind, id, true); if (ta.value) e2.text[tb.id] = ta.value; else delete e2.text[tb.id]; touch({ noRender: true }); });
+  body.appendChild(ta);
+}
+function bodyPlot(body, tb, info) {
+  var kind = DT.kind, id = DT.id, en = dEntry(kind, id, false), val = (en && en.text[tb.id]) || '', notes = en ? en.notes : [];
+  if (!APP || (!DT.editPlot && val)) {
+    if (APP) { var bar0 = h('div', { 'class': 'bar' }), ed = h('button', { 'class': 'btn small', type: 'button', text: 'Edit the plot' }); ed.addEventListener('click', function () { DT.editPlot = true; buildDetailBody(); }); bar0.appendChild(ed); bar0.appendChild(h('span', { 'class': 'muted', style: 'font-size:12px', text: 'Underlined words lead to a side note.' })); body.appendChild(bar0); }
+    var box = h('div', { 'class': 'rich' }); richInto(box, val || '(no plot written yet)', notes, goNote); body.appendChild(box); return;
+  }
+  var bar = h('div', { 'class': 'bar' }), link = h('button', { 'class': 'btn small', type: 'button', title: 'Select words in the plot, then press this to link them to a side note', text: '🔗 Link selection to a side note' }), done = h('button', { 'class': 'btn small', type: 'button', text: 'Done' });
+  done.addEventListener('click', function () { DT.editPlot = false; buildDetailBody(); });
+  bar.appendChild(link); bar.appendChild(done); body.appendChild(bar);
+  var ta = h('textarea', { placeholder: 'What happens in this episode…', 'aria-label': 'Plot' }); ta.value = val;
+  ta.addEventListener('input', function () { var e2 = dEntry(kind, id, true); if (ta.value) e2.text[tb.id] = ta.value; else delete e2.text[tb.id]; touch({ noRender: true }); });
+  link.addEventListener('mousedown', function (ev) { ev.preventDefault(); });   // keep the selection in the text box
+  link.addEventListener('click', function () { linkSelection(ta, tb, link); });
+  body.appendChild(ta);
+  body.appendChild(h('div', { 'class': 'hintline', text: 'Select some words, press “Link”, and pick or create a side note. A linked phrase looks like [words](#n:n1); in Read mode it becomes a clickable link.' }));
+}
+function nextNoteId(en) { var mx = 0; en.notes.forEach(function (n) { var m = /^n(\d+)$/.exec(n.id); if (m) mx = Math.max(mx, +m[1]); }); return 'n' + (mx + 1); }
+function linkSelection(ta, tb, anchor) {
+  var s = ta.selectionStart, e = ta.selectionEnd; if (s === e) { toast('Select some words in the plot first, then press Link.'); return; }
+  var phrase = ta.value.slice(s, e).replace(/[\[\]]/g, '').replace(/\s+/g, ' ').trim(); if (!phrase) { toast('Select some words first.'); return; }
+  var kind = DT.kind, id = DT.id, en = dEntry(kind, id, true);
+  var apply = function (nid) {
+    var v = ta.value; ta.value = v.slice(0, s) + '[' + phrase + '](#n:' + nid + ')' + v.slice(e); en.text[tb.id] = ta.value; touch({ noRender: true });
+  };
+  openPop(anchor, 'Link “' + (phrase.length > 28 ? phrase.slice(0, 28) + '…' : phrase) + '”', function (pop) {
+    var nb = h('button', { 'class': 'btn', type: 'button', text: '＋ New side note' }); nb.addEventListener('click', function () { var nid = nextNoteId(en); en.notes.push({ id: nid, text: '' }); apply(nid); closePop(); DT.editPlot = false; goNote(nid); });
+    pop.appendChild(h('div', { 'class': 'row' }, [nb]));
+    if (en.notes.length) pop.appendChild(h('div', { 'class': 'small', style: 'margin-top:8px', text: 'or an existing one:' }));
+    en.notes.forEach(function (n, i) {
+      var b = h('button', { 'class': 'btn small', type: 'button', style: 'display:block;width:100%;text-align:left;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', text: (i + 1) + '. ' + (n.text.trim().slice(0, 46) || '(empty note)') });
+      b.addEventListener('click', function () { apply(n.id); closePop(); DT.editPlot = false; buildDetailBody(); toast('Linked to side note ' + (i + 1) + '.'); }); pop.appendChild(b);
+    });
+  });
+}
+function bodyNotes(body, tb, info) {
+  var kind = DT.kind, id = DT.id, en = dEntry(kind, id, APP), notes = en ? en.notes : [];
+  if (!notes.length) body.appendChild(h('div', { 'class': 'muted', style: 'margin-bottom:8px', text: 'No side notes yet. Add one here, or select words in the Plot and link them to a new note.' }));
+  notes.forEach(function (n, i) {
+    var card = h('div', { 'class': 'ncard', 'data-nid': n.id }), refs = h('div', { 'class': 'refs' });
+    var head = h('div', { 'class': 'nh' }, [h('span', { text: 'Side note ' + (i + 1) }), h('span', { 'class': 'sp' })]);
+    if (APP) { var rm = h('button', { 'class': 'btn small danger', type: 'button', text: 'Remove' }); rm.addEventListener('click', function () { removeNote(en, n); }); head.appendChild(rm); }
+    card.appendChild(head);
+    var ta = h('textarea', { placeholder: 'The side note…', 'aria-label': 'Side note ' + (i + 1) }); ta.value = n.text; if (!APP) ta.readOnly = true;
+    ta.addEventListener('input', function () { n.text = ta.value; touch({ noRender: true }); }); card.appendChild(ta);
+    var rs = refsOf(en, n.id);
+    if (rs.length) { refs.appendChild(h('span', { 'class': 'muted', style: 'font-size:12px;margin-right:2px', text: 'Linked from:' })); rs.forEach(function (r) { var b = h('button', { type: 'button', title: 'Show it in the text', text: '“' + r.phrase + '”' }); b.addEventListener('click', function () { selectTab(r.tab); }); refs.appendChild(b); }); card.appendChild(refs); }
+    body.appendChild(card);
+  });
+  if (APP) { var add = h('button', { 'class': 'btn', type: 'button', text: '＋ Add a side note' }); add.addEventListener('click', function () { var e2 = dEntry(kind, id, true), nid = nextNoteId(e2); e2.notes.push({ id: nid, text: '' }); touch({ noRender: true }); DT.flash = nid; buildDetailBody(); }); body.appendChild(add); }
+  if (DT.flash) { var card2 = body.querySelector('[data-nid="' + DT.flash + '"]'); DT.flash = null; if (card2) { card2.classList.add('flash'); card2.scrollIntoView({ block: 'nearest' }); var ta2 = card2.querySelector('textarea'); if (ta2 && APP) ta2.focus(); setTimeout(function () { card2.classList.remove('flash'); }, 1600); } }
+}
+function removeNote(en, n) {
+  var used = refsOf(en, n.id).length;
+  if (!confirm('Remove this side note' + (used ? ' (the ' + used + ' link' + (used > 1 ? 's' : '') + ' to it become plain text)' : '') + '? (Undo brings it back.)')) return;
+  en.notes = en.notes.filter(function (x) { return x !== n; });
+  var re = new RegExp('\\[([^\\[\\]\\n]{1,200})\\]\\(#n:' + n.id + '\\)', 'g');
+  Object.keys(en.text).forEach(function (tid) { en.text[tid] = en.text[tid].replace(re, '$1'); });
+  touch({ noRender: true }); buildDetailBody();
+}
+var pendingImg = {};
+window.__tlImage = function (token, ok, v) { var cb = pendingImg[token]; delete pendingImg[token]; if (!cb) return; if (!ok) { toast('Could not add the picture: ' + v); return; } cb(v); };
+function sendImage(ext, b64, cb) { var token = rand(10); pendingImg[token] = cb; if (!toApp({ type: 'image', token: token, ext: ext, data: b64 })) { delete pendingImg[token]; toast('The app could not be reached.'); } }
+function processImage(file, cb) {
+  var rd = new FileReader();
+  rd.onload = function () {
+    var im = new Image();
+    im.onload = function () {
+      var sc = Math.min(1, 1400 / Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(im.width * sc)); cv.height = Math.max(1, Math.round(im.height * sc));
+      cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+      var png = file.type === 'image/png', url = cv.toDataURL(png ? 'image/png' : 'image/jpeg', 0.88);
+      if (png && url.length > 6000000) { png = false; url = cv.toDataURL('image/jpeg', 0.85); }
+      sendImage(png ? 'png' : 'jpg', url.split(',')[1], cb);
+    };
+    im.onerror = function () { toast('That file is not a picture the app can read.'); };
+    im.src = rd.result;
+  };
+  rd.readAsDataURL(file);
+}
+function addImageFiles(files) {
+  var list = Array.from(files).filter(function (f) { return /^image\//.test(f.type); }), kind = DT.kind, id = DT.id;
+  if (!list.length) { toast('Choose picture files (png, jpg, gif or webp).'); return; }
+  list.forEach(function (f) {
+    processImage(f, function (name) {
+      var e2 = dEntry(kind, id, true); if (e2.images.length >= 60) { toast('That is the most pictures one item can hold (60).'); return; }
+      e2.images.push({ f: name, cap: '' }); touch({ noRender: true }); if (DT.kind === kind && DT.id === id) buildDetailBody();
+    });
+  });
+}
+function lightbox(src) {
+  var lb = h('div', { id: 'lightbox', role: 'dialog', 'aria-label': 'Picture' }, [h('img', { src: src })]); lb.addEventListener('click', function () { lb.remove(); }); document.body.appendChild(lb);
+}
+document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { var lb = $('#lightbox'); if (lb) { lb.remove(); ev.stopPropagation(); } } }, true);
+function bodyImages(body, tb, info) {
+  var kind = DT.kind, id = DT.id, en = dEntry(kind, id, false), imgs = en ? en.images : [];
+  if (!APP) body.appendChild(h('div', { 'class': 'muted', text: imgs.length ? 'Pictures are shown in the Story Timeline app.' : 'No pictures yet.' }));
+  if (APP) {
+    var fi = h('input', { type: 'file', accept: 'image/*', multiple: 'multiple', hidden: 'hidden' }), add = h('button', { 'class': 'btn', type: 'button', text: '＋ Add a picture…' });
+    add.addEventListener('click', function () { fi.click(); }); fi.addEventListener('change', function () { addImageFiles(fi.files); fi.value = ''; });
+    body.appendChild(h('div', { 'class': 'bar' }, [add, fi]));
+  }
+  var grid = h('div', { 'class': 'thumbs' });
+  imgs.forEach(function (im, i) {
+    var th = h('div', { 'class': 'thumb' }), img = h('img', { src: 'tlimg://x/' + im.f, alt: im.cap || 'Picture ' + (i + 1), title: 'Click to enlarge' }); img.addEventListener('click', function () { lightbox('tlimg://x/' + im.f); });
+    th.appendChild(img);
+    if (APP) {
+      var x = h('button', { 'class': 'x', type: 'button', 'aria-label': 'Remove this picture', title: 'Remove this picture (the file stays in user-data/images)', text: '✕' });
+      x.addEventListener('click', function () { var e2 = dEntry(kind, id, true); e2.images = e2.images.filter(function (z) { return z !== im; }); touch({ noRender: true }); buildDetailBody(); });
+      var cap = h('input', { type: 'text', value: im.cap || '', maxlength: 200, placeholder: 'Caption', 'aria-label': 'Caption' }); cap.addEventListener('input', function () { im.cap = cap.value; touch({ noRender: true }); });
+      th.appendChild(x); th.appendChild(cap);
+    } else if (im.cap) th.appendChild(h('div', { 'class': 'muted', style: 'font-size:12px', text: im.cap }));
+    grid.appendChild(th);
+  });
+  body.appendChild(grid);
+  if (APP) {
+    var dz = h('div', { 'class': 'dropzone', text: imgs.length ? 'Drop more pictures here' : 'Drop pictures here, or use “Add a picture…”' });
+    dz.addEventListener('dragover', function (ev) { if (ev.dataTransfer && Array.from(ev.dataTransfer.types || []).indexOf('Files') >= 0) { ev.preventDefault(); dz.classList.add('over'); } });
+    dz.addEventListener('dragleave', function () { dz.classList.remove('over'); });
+    dz.addEventListener('drop', function (ev) { ev.preventDefault(); dz.classList.remove('over'); if (ev.dataTransfer && ev.dataTransfer.files) addImageFiles(ev.dataTransfer.files); });
+    body.appendChild(dz);
+  }
+}
+var TAB_TYPE_WORDS = { text: 'Text', plot: 'Plot with links', notes: 'Side notes', images: 'Pictures' };
+function openTabsDialog(kind) { fillTabs(kind); var d = $('#dlgTabs'); if (!d.open) d.showModal(); }
+function afterTabsChange(kind) {
+  touch({ noRender: true });
+  if (DT.kind === kind) { var tabs = D.tabs[kind]; if (!tabs.some(function (x) { return x.id === DT.tab; })) DT.tab = tabs[0].id; buildDetailTabs(); buildDetailBody(); }
+}
+function fillTabs(kind) {
+  var words = { episode: 'episodes', char: 'characters', weapon: 'weapons', place: 'places' }, dlg = $('#dlgTabs'), sh = dlgShell(dlg, 'Columns for ' + words[kind]), body = sh.body, tabs = D.tabs[kind];
+  body.appendChild(h('p', { 'class': 'muted', text: 'These are the tabs of the details panel for ' + words[kind] + '. Rename them, put them in a different order, remove the ones you do not need, or add your own.' }));
+  var tb = h('table', { 'class': 'ed' }), hr = h('tr'); ['Column', 'Kind', '', ''].forEach(function (c) { hr.appendChild(h('th', { text: c })); }); tb.appendChild(h('thead', {}, [hr]));
+  var tbody = h('tbody');
+  tabs.forEach(function (tab, i) {
+    var nm = h('input', { type: 'text', value: tab.label, maxlength: 40, 'aria-label': 'Column name' }); nm.addEventListener('change', function () { var v = nm.value.trim(); if (v) { tab.label = v; afterTabsChange(kind); } else nm.value = tab.label; });
+    var mv = [h('button', { 'class': 'btn small', type: 'button', text: '▲', 'aria-label': 'Move up' }), h('button', { 'class': 'btn small', type: 'button', text: '▼', 'aria-label': 'Move down' })];
+    mv[0].addEventListener('click', function () { if (swap(tabs, i, i - 1)) { afterTabsChange(kind); fillTabs(kind); } }); mv[1].addEventListener('click', function () { if (swap(tabs, i, i + 1)) { afterTabsChange(kind); fillTabs(kind); } });
+    var del = h('button', { 'class': 'btn small danger', type: 'button', text: 'Remove' });
+    del.addEventListener('click', function () {
+      if (tabs.length < 2) { alert('Keep at least one column.'); return; }
+      var used = Object.keys(D.details || {}).filter(function (k) { return k.indexOf(kind + ':') === 0 && D.details[k].text[tab.id]; }).length;
+      if (!confirm('Remove the column “' + tab.label + '”' + (used ? ' and what you wrote in it for ' + used + ' item' + (used > 1 ? 's' : '') : '') + '? (Undo brings it back.)')) return;
+      Object.keys(D.details || {}).forEach(function (k) { if (k.indexOf(kind + ':') === 0) delete D.details[k].text[tab.id]; });
+      tabs.splice(i, 1); afterTabsChange(kind); fillTabs(kind);
+    });
+    tbody.appendChild(h('tr', {}, [h('td', {}, [nm]), h('td', { 'class': 'muted', text: TAB_TYPE_WORDS[tab.type] || 'Text' }), h('td', { style: 'white-space:nowrap' }, mv), h('td', {}, [del])]));
+  });
+  tb.appendChild(tbody); body.appendChild(tb);
+  var nn = h('input', { type: 'text', placeholder: 'New column, e.g. Voice, Allies, Map…', maxlength: 40, 'aria-label': 'New column name' }), ty = h('select', { 'aria-label': 'Kind of column' }, [h('option', { value: 'text', text: 'Text' }), h('option', { value: 'images', text: 'Pictures' })]), ab = h('button', { 'class': 'btn', type: 'button', text: 'Add' });
+  ab.addEventListener('click', function () { var v = nn.value.trim(); if (!v) return; tabs.push({ id: newId('t'), label: v.slice(0, 40), type: ty.value }); afterTabsChange(kind); fillTabs(kind); });
+  nn.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') ab.click(); });
+  body.appendChild(h('div', { 'class': 'addrow' }, [nn, ty, ab]));
+  var rs = h('button', { 'class': 'btn small', type: 'button', style: 'margin-top:12px', text: 'Back to the default columns' });
+  rs.addEventListener('click', function () { if (!confirm('Put the default columns back? Text written in columns that are not in the default set stays saved but is hidden.')) return; D.tabs[kind] = DEFAULT_TABS[kind].map(function (x) { return Object.assign({}, x); }); afterTabsChange(kind); fillTabs(kind); });
+  body.appendChild(rs); sh.restore();
 }
 
 /* ---------- copies in and out ---------- */
@@ -1642,6 +1958,7 @@ window.__tlTest = {   // read-only helpers for the build checks
   geo: function () { return { LEFT: LEFT, TOP: TOP, colW: G.colW, slotH: G.slotH, bands: BAND.length, M: M, height: TOTAL_H }; },
   flush: function () { clearTimeout(renderTimer); clearTimeout(histTimer); pushHistory(); renderAll(); },
   history: function () { return { n: hist.length, future: future.length, sizes: hist.map(function (s) { var d = JSON.parse(s); return d.keys.length + '/' + d.wkeys.length + '/' + d.moments.length; }), fut: future.map(function (s) { var d = JSON.parse(s); return d.keys.length + '/' + d.wkeys.length + '/' + d.moments.length; }) }; },
+  detail: function () { return { kind: DT.kind, id: DT.id, tab: DT.tab }; }, sendImage: sendImage, addFiles: addImageFiles,
   data: function () { return D; }, state: function () { return { edit: S.edit, armed: S.armed, collapsed: UI.collapsed, focus: UI.focus }; }
 };
 
