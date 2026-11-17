@@ -176,5 +176,12 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - A board of every scene, one column per chapter; drag cards between chapters (their linked notes are copied along). View ▸ Scenes Board (⌘J).
 - Suggested commit: `feat: scenes board`
 
+## F25 · Board zoom and additive filters
+*finished 2026-11-17 23:39*
+
+- Zoom the board (buttons, ⌘+/−/0, pinch).
+- Filters are **additive**: add more people next to a filter with one click.
+- Suggested commit: `feat: board zoom and additive filters`
+
 
 *(entries for later features are added by the commits that make them)*
