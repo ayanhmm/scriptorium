@@ -216,6 +216,7 @@ button.chip-link { border: 1px solid var(--ring); border-radius: 999px; padding:
 #dBody, .rich, .rte, .dl, .ncomment, #tip, #ask, #toast, table.view td, .dlg, .hintline, .arow, .ncard { overflow-wrap: anywhere; }
 #dBody { overflow-x: hidden; }
 .refs button { white-space: normal !important; text-align: left; overflow: visible !important; text-overflow: clip !important; }
+.dl .dt { font-family: 'Snell Roundhand', 'Apple Chancery', 'Bradley Hand', cursive; font-size: 1.14em; }   /* what is said is in a cursive hand by default (the name keeps the normal font); change it with the Font menu like any text */
 .dl { display: block; padding-left: var(--dlw, 9em); text-indent: calc(-1 * var(--dlw, 9em)); margin: 3px 0; line-height: 1.55; }
 .dl .dn { display: inline-block; width: var(--dlw, 9em); text-indent: 0; padding-right: .5em; box-sizing: border-box; vertical-align: top; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dl .dn::after { content: ' ::'; }
@@ -2194,7 +2195,7 @@ function fillGroups() {
 }
 
 /* ---------- the details panel: descriptions, plot, side notes, pictures ---------- */
-var DT = { kind: null, id: null, tab: null, editPlot: false, flash: null, readTab: null, closed: new Set(), flashScene: null, focusScene: null };
+var DT = { kind: null, id: null, tab: null, editPlot: false, flash: null, readTab: null, editTab: null, closed: new Set(), flashScene: null, focusScene: null };
 function dKey(kind, id) { return kind + ':' + id; }
 function tabsFor(kind) { return (D.tabs && D.tabs[kind]) || DEFAULT_TABS[kind]; }
 function dEntry(kind, id, create) { if (!D.details) D.details = {}; var k = dKey(kind, id), en = D.details[k]; if (!en && create) en = D.details[k] = { text: {}, notes: [], images: [], scenes: {}, appears: [] }; if (en && !en.scenes) en.scenes = {}; if (en && !en.appears) en.appears = []; return en || null; }
@@ -2211,7 +2212,7 @@ function dInfo() {
   return { name: p.name, sub: 'Place' + (pg ? ' · ' + pg.label : ''), icon: pg ? keyIcon(pg.icon, gcolor(pg), 18) : null, rec: p };
 }
 function openDetail(kind, id) {
-  DT.kind = kind; DT.id = id; DT.editPlot = false; DT.flash = null; DT.readTab = null; DT.closed = new Set(); DT.flashScene = null; DT.focusScene = null;
+  DT.kind = kind; DT.id = id; DT.editPlot = false; DT.flash = null; DT.readTab = null; DT.editTab = null; DT.closed = new Set(); DT.flashScene = null; DT.focusScene = null;
   var tabs = tabsFor(kind), pref = S.tabPref[kind]; DT.tab = tabs.some(function (x) { return x.id === pref; }) ? pref : tabs[0].id;
   $('#detail').hidden = false; showDetail();
 }
@@ -2275,7 +2276,7 @@ function buildDetailTabs() {
   });
   if (APP) { var add = h('button', { 'class': 'add', type: 'button', title: 'Add a column (tab)', 'aria-label': 'Add a column', text: '＋' }); add.addEventListener('click', function () { openAddColumn(DT.kind, add, function (id) { selectTab(id); }); }); bar.appendChild(add); }
 }
-function selectTab(id) { DT.tab = id; S.tabPref[DT.kind] = id; DT.editPlot = false; DT.readTab = null; persistPrefs(); buildDetailTabs(); buildDetailBody(); }
+function selectTab(id) { DT.tab = id; S.tabPref[DT.kind] = id; DT.editPlot = false; DT.readTab = null; DT.editTab = null; persistPrefs(); buildDetailTabs(); buildDetailBody(); }
 var KIND_WORDS = { episode: 'chapters', char: 'characters', weapon: 'weapons', place: 'places' };
 function allColumns() {   // every distinct column used anywhere (same id = same column), in the order characters, weapons, places, chapters
   var seen = {}, out = [];
@@ -2735,18 +2736,36 @@ function buildDetailBody() {
   var tl = h('div', { 'class': 'hintline', style: 'margin-top:14px' }), tbn = h('button', { 'class': 'btn small', type: 'button', title: 'List this column for every character, weapon, place or chapter that has it', text: '▦ Table of every “' + tb.label + '”' });
   tbn.addEventListener('click', function () { S.tableMode = 'col:' + tb.id; persistPrefs(); setTable(true); }); tl.appendChild(tbn); body.appendChild(tl);
 }
+function editingState() {   // 'plot' while scenes are being edited, 'text' while a text column is a text box, else null
+  if (!APP || !DT.kind || !$('#dBody')) return null;
+  var tb = tabsFor(DT.kind).filter(function (x) { return x.id === DT.tab; })[0]; if (!tb) return null;
+  if (tb.type === 'plot') { var en = dEntry(DT.kind, DT.id, false), sc = en && en.scenes && en.scenes[tb.id]; return DT.editPlot && sc && sc.length ? 'plot' : null; }
+  if (['text', 'weapons', 'owners'].indexOf(tb.type) >= 0 && DT.editTab === tb.id) return 'text';
+  return null;
+}
+var downOutside = false;
+document.addEventListener('mousedown', function (ev) {   // remember whether the press began outside the box being edited (the close happens after the click is handled)
+  var st = editingState(), t = ev.target; downOutside = false; if (!st || !t || !t.closest) return;
+  if (t.closest('#colPop, dialog, #ask, #toast, #pFormat, #tip, #dBody .bar')) return;
+  downOutside = st === 'plot' ? !t.closest('#dBody .ncard.scene') : !t.closest('#dBody .rte');
+}, true);
+document.addEventListener('click', function () {
+  if (!downOutside) return; downOutside = false;
+  setTimeout(function () { var st = editingState(); if (st === 'plot') { DT.editPlot = false; buildDetailBody(); } else if (st === 'text') { DT.editTab = null; buildDetailBody(); } }, 0);
+});
 function caretEnd(ed) { ed.focus(); var r = document.createRange(); r.selectNodeContents(ed); r.collapse(false); var s0 = getSelection(); s0.removeAllRanges(); s0.addRange(r); try { ed.scrollIntoView({ block: 'nearest' }); } catch (e) {} }
 function bodyText(body, tb, info) {
   var kind = DT.kind, id = DT.id, en = dEntry(kind, id, false), val = (en && en.text[tb.id]) || '', notes = en ? en.notes : [];
-  if (!APP || DT.readTab === tb.id) {
-    if (APP) { var rb = h('div', { 'class': 'bar' }), ed = h('button', { 'class': 'btn small', type: 'button', text: 'Edit' }); ed.addEventListener('click', function () { DT.readTab = null; buildDetailBody(); }); rb.appendChild(ed); rb.appendChild(h('span', { 'class': 'muted', style: 'font-size:12px', text: 'Dotted-underlined words lead to a side note.' })); body.appendChild(rb); }
+  var hasText = !!(val && val.trim());   // a column that already has text opens as reading; it becomes a text box when you press Edit or double-click it, and closes again when you click elsewhere
+  if (!APP || (hasText && DT.editTab !== tb.id)) {
+    if (APP) { var rb = h('div', { 'class': 'bar' }), ed = h('button', { 'class': 'btn small', type: 'button', text: 'Edit' }); ed.addEventListener('click', function () { DT.editTab = tb.id; DT.focusText = true; buildDetailBody(); }); rb.appendChild(ed); rb.appendChild(h('span', { 'class': 'muted', style: 'font-size:12px', text: 'Dotted-underlined words lead to a side note.' })); body.appendChild(rb); }
     var box = h('div', { 'class': 'rich' }); richInto(box, val || '(nothing written here yet)', notes, goNote, markOf(en)); body.appendChild(box);
-    if (APP) { box.title = 'Double-click to edit'; box.addEventListener('dblclick', function (ev) { if (ev.target.closest && ev.target.closest('a')) return; DT.readTab = null; DT.focusText = true; buildDetailBody(); }); }
+    if (APP) { box.title = 'Double-click to edit'; box.addEventListener('dblclick', function (ev) { if (ev.target.closest && ev.target.closest('a')) return; DT.editTab = tb.id; DT.focusText = true; buildDetailBody(); }); }
     return;
   }
-  en = dEntry(kind, id, true);
+  en = dEntry(kind, id, true); DT.editTab = tb.id;
   var ed2 = richEditor(body, en, function () { return en.text[tb.id] || ''; }, function (v) { if (v) en.text[tb.id] = v; else delete en.text[tb.id]; touch({ noRender: true }); }, { placeholder: tb.label + ' of ' + info.name + '…', label: tb.label, links: true, mark: markOpt(), onChange: changeHook() });
-  var rd = h('button', { 'class': 'btn small', type: 'button', text: 'Read' }); rd.addEventListener('click', function () { DT.readTab = tb.id; buildDetailBody(); }); ed2.ed.parentNode.insertBefore(h('div', { 'class': 'bar' }, [rd]), ed2.ed);
+  var rd = h('button', { 'class': 'btn small', type: 'button', text: 'Read' }); rd.addEventListener('click', function () { DT.editTab = null; buildDetailBody(); }); ed2.ed.parentNode.insertBefore(h('div', { 'class': 'bar' }, [rd]), ed2.ed);
   if (DT.focusText) { DT.focusText = false; caretEnd(ed2.ed); }
 }
 function nextId(list, prefix) { var mx = 0, re = new RegExp('^' + prefix + '(\\d+)$'); list.forEach(function (n) { var m = re.exec(n.id); if (m) mx = Math.max(mx, +m[1]); }); return prefix + (mx + 1); }

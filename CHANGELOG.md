@@ -143,5 +143,11 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - Dialogue names and speech are normal editable text; double-click a scene, heading, text or comment to edit it; long words wrap.
 - Suggested commit: `feat: dialogue polish and double-click to edit`
 
+## F20 · Click outside to finish editing
+*finished 2026-11-17 22:56*
+
+- Clicking outside the box being edited closes edit mode (no 'Done' needed).
+- Suggested commit: `feat: click outside closes editing`
+
 
 *(entries for later features are added by the commits that make them)*
