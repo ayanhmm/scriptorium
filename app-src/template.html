@@ -8,7 +8,7 @@
 /* Palette = the validated categorical set (8 slots, fixed order). Light and dark are separate selected steps. */
 body.viz-root {
   color-scheme: light;
-  --page: #f9f9f7; --surface-1: #fcfcfb;
+  --page: #f9f9f7; --surface-1: #fcfcfb; --card: #ffffff; --card-ring: #c9c8c0; --pop: #ffffff;
   --text-primary: #0b0b0b; --text-secondary: #52514e; --text-muted: #898781;
   --grid: #e1e0d9; --baseline: #c3c2b7; --ring: rgba(11,11,11,.10);
   --critical: #d03b3b; --good: #006300; --blackout: #111111;
@@ -17,7 +17,7 @@ body.viz-root {
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-theme="light"])) .viz-root {
     color-scheme: dark;
-    --page: #0d0d0d; --surface-1: #1a1a19;
+    --page: #0d0d0d; --surface-1: #1a1a19; --card: #282827; --card-ring: #43433f; --pop: #2b2b2a;
     --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #898781;
     --grid: #2c2c2a; --baseline: #383835; --ring: rgba(255,255,255,.10);
     --critical: #ec6a6a; --good: #0ca30c; --blackout: #5d5c57;
@@ -26,7 +26,7 @@ body.viz-root {
 }
 :root[data-theme="dark"] .viz-root {
   color-scheme: dark;
-  --page: #0d0d0d; --surface-1: #1a1a19;
+  --page: #0d0d0d; --surface-1: #1a1a19; --card: #282827; --card-ring: #43433f; --pop: #2b2b2a;
   --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #898781;
   --grid: #2c2c2a; --baseline: #383835; --ring: rgba(255,255,255,.10);
   --critical: #ec6a6a; --good: #0ca30c; --blackout: #5d5c57;
@@ -74,19 +74,21 @@ button, input, select, textarea { font: inherit; color: inherit; }
 #pEdit { border-bottom-color: var(--s1); }
 #editbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 #editbar .hint { flex: 1 1 340px; color: var(--text-secondary); }
-#filters { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 20px; max-height: 30vh; overflow: auto; }
-#filters .fcol { min-width: 120px; }
-#filters .fcol.wide { flex: 0 1 560px; }
-#filters .fcol.wide .frows { display: grid; grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); column-gap: 4px; }
-#filters .fhead { font-size: 10px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); padding: 1px 6px 0; }
-.frow { display: flex; align-items: center; gap: 5px; padding: 0 6px; line-height: 1.55; border-radius: 5px; cursor: pointer; font-size: 12px; }
+#pFilters .pb { padding: 0 10px 3px; }
+#filters { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 14px; max-height: 24vh; overflow: auto; }
+#filters .fcol { min-width: 96px; }
+#filters .fcol.wide { flex: 0 1 470px; }
+#filters .fcol.wide .frows { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); column-gap: 2px; }
+#filters .fhead { font-size: 9px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); padding: 0 4px; line-height: 1.3; }
+.frow { display: flex; align-items: center; gap: 4px; padding: 0 4px; line-height: 1.38; border-radius: 4px; cursor: pointer; font-size: 11px; }
 .frow:hover, .frow:focus-visible { background: var(--grid); outline: none; }
-.frow .tick { width: 11px; flex: none; text-align: center; color: var(--s1); font-weight: 700; font-size: 11px; }
+.frow .tick { width: 9px; flex: none; text-align: center; color: var(--s1); font-weight: 700; font-size: 10px; }
 .frow .lb { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .frow:not(.on):not(.act) .lb { color: var(--text-muted); }
 .frow.on .lb { font-weight: 600; }
-.frow .n { color: var(--text-muted); font-variant-numeric: tabular-nums; font-size: 11px; }
-.frow .pen { background: none; border: 0; cursor: pointer; color: var(--text-muted); padding: 0 2px; font-size: 11px; }
+.frow .n { color: var(--text-muted); font-variant-numeric: tabular-nums; font-size: 10px; }
+.frow .pen { background: none; border: 0; cursor: pointer; color: var(--text-muted); padding: 0 2px; font-size: 10px; }
+#filters select { font-size: 11px; padding: 1px 4px; background: var(--surface-1); border: 1px solid var(--ring); border-radius: 5px; max-width: 170px; }
 .frow .pen:hover { color: var(--text-primary); }
 .tog { display: inline-flex; align-items: center; gap: 6px; color: var(--text-secondary); cursor: pointer; user-select: none; }
 .sep { width: 1px; height: 20px; background: var(--ring); margin: 0 3px; }
@@ -168,13 +170,15 @@ button, input, select, textarea { font: inherit; color: inherit; }
 #dTabs button:hover { color: var(--text-primary); }
 #dTabs button[aria-selected="true"] { color: var(--text-primary); border-bottom-color: var(--s1); font-weight: 600; }
 #dTabs button.add { color: var(--text-muted); }
-#dBody { flex: 1; min-height: 0; overflow: auto; padding: 10px 12px 18px; }
-#dBody textarea { width: 100%; min-height: 250px; resize: vertical; background: var(--surface-1); border: 1px solid var(--ring); border-radius: 8px; padding: 8px 10px; line-height: 1.5; }
+#dBody { flex: 1; min-height: 0; overflow: auto; padding: 12px 12px 20px; background: var(--page); }   /* darker than the cards on it, so the cards stand out */
+#dBody textarea { width: 100%; min-height: 250px; resize: vertical; background: var(--card); border: 1px solid var(--card-ring); border-radius: 8px; padding: 8px 10px; line-height: 1.5; }
 #dBody .bar { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
 #dBody .hintline { color: var(--text-muted); font-size: 12px; margin: 6px 0; }
-.ed.alias { width: 100%; border-collapse: collapse; }
+.ed.alias { width: 100%; border-collapse: separate; border-spacing: 0 6px; }
 .ed.alias th { text-align: left; font-size: 12px; color: var(--text-muted); font-weight: 600; padding: 2px 4px; }
-.ed.alias td { padding: 4px; vertical-align: middle; }
+.ed.alias td { padding: 8px 8px; vertical-align: middle; background: var(--card); border-top: 1px solid var(--card-ring); border-bottom: 1px solid var(--card-ring); }
+.ed.alias td:first-child { border-left: 1px solid var(--card-ring); border-radius: 10px 0 0 10px; }
+.ed.alias td:last-child { border-right: 1px solid var(--card-ring); border-radius: 0 10px 10px 0; }
 .ed.alias input[type=text] { width: 100%; background: var(--surface-1); border: 1px solid var(--ring); border-radius: 8px; padding: 4px 8px; }
 .ed.alias select, .aadd select { max-width: 100%; min-width: 0; background: var(--surface-1); border: 1px solid var(--ring); border-radius: 8px; padding: 3px 6px; }
 .aspan { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
@@ -182,20 +186,20 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .aadd { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
 .aadd input { background: var(--surface-1); border: 1px solid var(--ring); border-radius: 8px; padding: 4px 8px; }
 .aadd .btn { align-self: flex-start; }
-.arow { display: flex; align-items: center; gap: 8px; padding: 5px 4px; border-bottom: 1px solid var(--grid); }
+.arow { display: flex; align-items: center; gap: 8px; padding: 7px 10px; margin-bottom: 5px; background: var(--card); border: 1px solid var(--card-ring); border-radius: 9px; }
 .arow .sp { flex: 1; }
-.agroup { margin: 12px 0 2px; font-size: 12px; font-weight: 600; color: var(--text-secondary); letter-spacing: .02em; }
+.agroup { margin: 16px 0 6px; padding-bottom: 3px; border-bottom: 1px solid var(--card-ring); font-size: 12px; font-weight: 700; color: var(--text-secondary); letter-spacing: .03em; text-transform: uppercase; }
 .avia { font-size: 12px; color: var(--text-muted); }
 .abadge { font-size: 11px; color: var(--text-muted); border: 1px solid var(--ring); border-radius: 999px; padding: 0 8px; }
 button.link, button.chip-link { background: none; border: 0; padding: 0; color: var(--text-primary); cursor: pointer; text-align: left; font-size: 13.5px; }
 button.link:hover, button.chip-link:hover { text-decoration: underline; }
 button.chip-link { border: 1px solid var(--ring); border-radius: 999px; padding: 1px 9px; margin: 0 4px 4px 0; font-size: 12px; color: var(--text-secondary); }
 .appmk { background: color-mix(in srgb, var(--s3) 22%, transparent); border-bottom: 2px solid var(--s3); border-radius: 3px; cursor: pointer; }
-#ask { position: fixed; left: 50%; bottom: 58px; transform: translateX(-50%); z-index: 70; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center; max-width: min(680px, 92vw); background: var(--s1); color: #fff; font-size: 14.5px; font-weight: 600; border-radius: 14px; padding: 12px 16px; box-shadow: 0 0 0 3px rgba(255,255,255,.35), 0 16px 48px rgba(0,0,0,.55); }
-#ask .btn { background: rgba(255,255,255,.14); border: 1.5px solid #fff; color: #fff; font-weight: 600; }
-#ask .btn:first-of-type { background: #fff; color: #111; font-weight: 700; }
-#ask .btn:hover:not(:disabled) { background: rgba(255,255,255,.28); }
-#ask .btn:first-of-type:hover:not(:disabled) { background: #f0f0f0; }
+#ask { position: fixed; left: 50%; bottom: 58px; transform: translateX(-50%); z-index: 70; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center; max-width: min(680px, 92vw); background: var(--pop); color: var(--text-primary); border: 2px solid var(--s1); font-size: 14.5px; font-weight: 600; border-radius: 14px; padding: 12px 16px; box-shadow: 0 0 0 4px color-mix(in srgb, var(--s1) 28%, transparent), 0 18px 50px rgba(0,0,0,.5); }
+#ask .btn { background: var(--surface-1); border: 1px solid var(--card-ring); color: var(--text-primary); font-weight: 600; }
+#ask .btn:first-of-type { background: var(--s1); border-color: var(--s1); color: #fff; font-weight: 700; }
+#ask .btn:hover:not(:disabled) { background: var(--grid); }
+#ask .btn:first-of-type:hover:not(:disabled) { filter: brightness(1.1); background: var(--s1); }
 #ask[hidden] { display: none; }
 .arct { font-size: 11px; font-weight: 600; fill: var(--text-primary); pointer-events: none; }
 .arcspan { cursor: pointer; }
@@ -209,7 +213,7 @@ button.chip-link { border: 1px solid var(--ring); border-radius: 999px; padding:
 .arcedge:hover { fill: var(--s1); fill-opacity: .4; }
 .arcslot:hover { fill: var(--grid); }
 .rich { white-space: pre-wrap; line-height: 1.6; font-size: 13.5px; --rb: 13.5px; }
-.rte { min-height: 250px; background: var(--surface-1); border: 1px solid var(--ring); border-radius: 8px; padding: 8px 10px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; outline: none; font-size: 13.5px; --rb: 13.5px; resize: vertical; overflow: auto; }
+.rte { min-height: 250px; background: var(--card); border: 1px solid var(--card-ring); border-radius: 8px; padding: 8px 10px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; outline: none; font-size: 13.5px; --rb: 13.5px; resize: vertical; overflow: auto; }
 .rte:focus { border-color: var(--s1); }
 .rte.empty::before { content: attr(data-ph); color: var(--text-muted); pointer-events: none; }
 .ncard .rte { min-height: 90px; }
@@ -221,16 +225,18 @@ button.chip-link { border: 1px solid var(--ring); border-radius: 999px; padding:
 table.view td.val { --rb: 13.5px; }
 a.nlink { color: var(--s1); text-decoration: underline dotted; cursor: pointer; }
 a.nlink.broken { color: var(--critical); }
-.ncard { border: 1px solid var(--ring); border-radius: 10px; padding: 8px 10px; margin-bottom: 10px; }
+.ncard { background: var(--card); border: 1px solid var(--card-ring); border-left: 4px solid var(--s1); border-radius: 12px; padding: 10px 12px 12px; margin-bottom: 14px; box-shadow: 0 2px 10px rgba(0,0,0,.22); }
+.ncard.scene { border-left-color: var(--s3); }
+.ncard .rte, .ncard textarea { background: var(--surface-1); }
 .ncard.flash { outline: 2px solid var(--s1); }
-.ncard .nh { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-muted); margin-bottom: 4px; }
+.ncard .nh { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-muted); margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--card-ring); }
 .ncard .nh .sp { flex: 1; }
 .ntitle { font-weight: 600; font-size: 13px; color: var(--text-primary); flex: 1 1 140px; min-width: 0; background: none; border: 1px solid transparent; border-radius: 6px; padding: 2px 6px; }
 input.ntitle:hover { border-color: var(--ring); }
 input.ntitle:focus { border-color: var(--s1); background: var(--surface-1); outline: none; }
 .ncm { margin-top: 6px; }
 .ncmbox { margin-top: 6px; display: flex; flex-direction: column; gap: 6px; }
-.ncomment { position: relative; background: var(--page); border: 1px solid var(--grid); border-radius: 8px; padding: 6px 30px 6px 10px; }
+.ncomment { position: relative; background: var(--surface-1); border: 1px solid var(--card-ring); border-radius: 8px; padding: 6px 30px 6px 10px; }
 .ncomment .ct { white-space: pre-wrap; font-size: 13px; }
 .ncomment .cmeta { font-size: 11px; }
 .ncomment .btn { position: absolute; top: 4px; right: 4px; padding: 0 6px; }
@@ -240,7 +246,7 @@ input.ntitle:focus { border-color: var(--s1); background: var(--surface-1); outl
 .refs { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 0; }
 .refs button { border: 1px solid var(--ring); background: var(--surface-1); border-radius: 999px; padding: 1px 9px; cursor: pointer; font-size: 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; }
-.thumb { position: relative; }
+.thumb { position: relative; background: var(--card); border: 1px solid var(--card-ring); border-radius: 10px; padding: 6px; }
 .thumb img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; cursor: zoom-in; display: block; background: var(--grid); }
 .thumb input { width: 100%; margin-top: 3px; background: var(--surface-1); border: 1px solid var(--ring); border-radius: 6px; padding: 2px 6px; font-size: 12px; }
 .thumb .x { position: absolute; top: 4px; right: 4px; background: rgba(0,0,0,.6); color: #fff; border: 0; border-radius: 999px; width: 20px; height: 20px; cursor: pointer; line-height: 1; }
@@ -250,7 +256,7 @@ input.ntitle:focus { border-color: var(--s1); background: var(--surface-1); outl
 #lightbox img { max-width: 92vw; max-height: 90vh; border-radius: 8px; }
 svg .mhit { cursor: pointer; }
 svg .mhit:hover { fill: var(--grid); opacity: .6; }
-#toast { position: fixed; left: 50%; bottom: 50px; transform: translateX(-50%); z-index: 70; background: var(--text-primary); color: var(--page); padding: 10px 20px; border-radius: 999px; font-size: 14px; font-weight: 600; box-shadow: 0 0 0 3px color-mix(in srgb, var(--s1) 60%, transparent), 0 12px 34px rgba(0,0,0,.45); pointer-events: none; }
+#toast { position: fixed; left: 50%; bottom: 50px; transform: translateX(-50%); z-index: 70; background: var(--pop); color: var(--text-primary); border: 2px solid var(--s1); padding: 10px 20px; border-radius: 999px; font-size: 14px; font-weight: 600; box-shadow: 0 0 0 4px color-mix(in srgb, var(--s1) 28%, transparent), 0 14px 38px rgba(0,0,0,.45); pointer-events: none; }
 .crow.sel { box-shadow: inset 3px 0 0 var(--s1); }
 svg .fan-bg { fill: var(--surface-1); stroke: var(--baseline); stroke-width: 1; opacity: .97; filter: drop-shadow(0 4px 10px rgba(0,0,0,.25)); }
 svg .pie { stroke: var(--surface-1); stroke-width: 1; }
@@ -697,7 +703,7 @@ var KINDS = ['char', 'weapon', 'place'];
 
 /* ---------- state ---------- */
 var D; try { D = validateData(EMBEDDED); } catch (e) { D = EMBEDDED; }
-var S = { tableMode: 'pos', tableKinds: new Set(['char', 'weapon', 'place', 'episode']), tableEmpty: false, tabPref: {}, filterOn: new Set(), hoverIds: [], hoverKey: '', sel: null, dragEnt: null, blackEnt: new Set(), hidden: new Set(), hiddenEnt: new Set(), names: true, edit: false, armed: null, follow: new Set(), hover: null, hoverEnt: null, table: false };
+var S = { chapFocus: '', tableMode: 'pos', tableKinds: new Set(['char', 'weapon', 'place', 'episode']), tableEmpty: false, tabPref: {}, filterOn: new Set(), hoverIds: [], hoverKey: '', sel: null, dragEnt: null, blackEnt: new Set(), hidden: new Set(), hiddenEnt: new Set(), names: true, edit: false, armed: null, follow: new Set(), hover: null, hoverEnt: null, table: false };
 var UI = { collapsed: { edit: false, filters: true, format: false, side: false, cap: true }, focus: false };
 var G = { colW: 64, slotH: 11, padY: 5, goneH: 28, bottom: 30, leftW: 0, topH: 0 };   // leftW / topH: 0 = sized automatically; otherwise the width of the place names / height of the chapter names you dragged to
 UI.sideW = 262; UI.detailW = 410;
@@ -710,6 +716,7 @@ UI.sideW = 262; UI.detailW = 410;
   if (Array.isArray(p.filterOn)) S.filterOn = new Set(p.filterOn);
   if (p.tabPref && typeof p.tabPref === 'object') S.tabPref = p.tabPref;
   if (typeof p.tableMode === 'string') S.tableMode = p.tableMode;
+  if (typeof p.chapFocus === 'string') S.chapFocus = p.chapFocus;
   if (p.names === false) S.names = false;
   if (p.collapsed && typeof p.collapsed === 'object') Object.keys(UI.collapsed).forEach(function (k) { if (typeof p.collapsed[k] === 'boolean') UI.collapsed[k] = p.collapsed[k]; });
   if (typeof p.colW === 'number') G.colW = clamp(p.colW, 18, 200);
@@ -723,11 +730,12 @@ UI.sideW = 262; UI.detailW = 410;
 })();
 function persistPrefs() {
   if (!APP) return;
-  toApp({ type: 'prefs', json: JSON.stringify({ hidden: Array.from(S.hidden), hiddenEnt: Array.from(S.hiddenEnt), blackEnt: Array.from(S.blackEnt), filterOn: Array.from(S.filterOn), tabPref: S.tabPref, tableMode: S.tableMode, names: S.names, edit: S.edit,
+  toApp({ type: 'prefs', json: JSON.stringify({ hidden: Array.from(S.hidden), hiddenEnt: Array.from(S.hiddenEnt), blackEnt: Array.from(S.blackEnt), filterOn: Array.from(S.filterOn), tabPref: S.tabPref, tableMode: S.tableMode, chapFocus: S.chapFocus, names: S.names, edit: S.edit,
     theme: document.documentElement.getAttribute('data-theme') || '', collapsed: UI.collapsed, colW: G.colW, slotH: G.slotH, leftW: G.leftW, topH: G.topH, sideW: UI.sideW, detailW: UI.detailW }) });
 }
 
 /* ---------- derived data (rebuilt after every edit) ---------- */
+var FOCUS = null;   // chapter focus: only what appears in that chapter, and the places that go with it first
 var GROUPS, CGROUPS, WGROUPS, PGROUPS, FIRSTC, FILTERSET, GBY, ENT, WEP, ORDER, PLACES, PIDX, MOM, MIDX, M, KEYS_C, KEYS_W, POS_C, POS_W, VISITORS, SLOT;
 function gcolor(g) { return g.color || (g.slot ? 'var(--s' + g.slot + ')' : 'var(--text-secondary)'); }
 function gcol(id) { return gcolor(GBY[id]); }
@@ -759,7 +767,12 @@ function iconOfEnt(e) { return e.kind === 'weapon' ? ((e.group && GBY[e.group]) 
 function isVisible(e) {
   if (S.hiddenEnt.has(e.id)) return false;
   if (FILTERSET && !FILTERSET.has(e.id)) return false;
+  if (FOCUS && !FOCUS.set.has(e.id)) return false;
   return !S.hidden.has(e.kind === 'weapon' ? (e.group || '_w') : e.group);
+}
+function focusChapter() {   // the chapter the chart is focused on ('' = none); '@open' follows the chapter whose details are open
+  var f = S.chapFocus || ''; if (f === '@open') f = (DT && DT.kind === 'episode') ? DT.id : '';
+  return f && D.moments.some(function (m) { return m.id === f; }) ? f : '';
 }
 function derive() {
   GROUPS = D.groups; GBY = {}; GROUPS.forEach(function (g) { GBY[g.id] = g; });
@@ -767,7 +780,19 @@ function derive() {
   FILTERSET = null; if (S.filterOn.size) { FILTERSET = new Set(); (D.filters || []).forEach(function (f) { if (S.filterOn.has(f.id)) f.members.forEach(function (m) { FILTERSET.add(m); }); }); }
   var gcount = {}; ENT = new Map(); D.entities.forEach(function (e) { var gk = (GBY[e.group] && GBY[e.group].kind === 'char') ? e.group : FIRSTC; gcount[gk] = gcount[gk] === undefined ? 0 : gcount[gk] + 1; ENT.set(e.id, { id: e.id, name: e.name, group: gk, role: e.role || '', kind: 'char', color: e.color || '', idx: gcount[gk], mini: e.mini || '', miniColor: e.miniColor || '', aliasRaw: e.aliases || [] }); });
   var wcount = {}; WEP = new Map(); D.weapons.forEach(function (w) { var wg = (w.group && GBY[w.group] && GBY[w.group].kind === 'weapon') ? w.group : ''; wcount[wg] = wcount[wg] === undefined ? 0 : wcount[wg] + 1; WEP.set(w.id, { id: w.id, name: w.id, note: w.note || '', kind: 'weapon', group: wg, idx: wcount[wg], mini: w.mini || '', miniColor: w.miniColor || '', aliasRaw: w.aliases || [] }); });
-  PLACES = D.places; PIDX = {}; PLACES.forEach(function (p, i) { PIDX[p.id] = i; });
+  FOCUS = null; var fmid = focusChapter();
+  if (fmid) {
+    var fen = D.details && D.details['episode:' + fmid], fset = new Set(), fpl = {}, ft = -1, mi = {};
+    D.moments.forEach(function (m, i) { mi[m.id] = i; if (m.id === fmid) ft = i; });
+    ((fen && fen.appears) || []).forEach(function (a) { if (a.k === 'place') fpl[a.id] = 1; else fset.add(a.id); });
+    var bestC = {}, bestW = {};   // where each person / weapon is at that chapter (their latest position up to it)
+    D.keys.forEach(function (k) { var i = mi[k.m]; if (i === undefined || i > ft || !fset.has(k.e)) return; var b = bestC[k.e]; if (!b || i >= b.i) bestC[k.e] = { i: i, p: k.p }; });
+    D.wkeys.forEach(function (k) { var i = mi[k.m]; if (i === undefined || i > ft || !fset.has(k.w) || k.p === undefined) return; var b = bestW[k.w]; if (!b || i >= b.i) bestW[k.w] = { i: i, p: k.p }; });
+    [bestC, bestW].forEach(function (bm) { Object.keys(bm).forEach(function (e) { if (bm[e].p) fpl[bm[e].p] = 1; }); });
+    FOCUS = { mid: fmid, set: fset, places: fpl };
+  }
+  PLACES = FOCUS ? D.places.filter(function (p) { return FOCUS.places[p.id]; }).concat(D.places.filter(function (p) { return !FOCUS.places[p.id]; })) : D.places;
+  PIDX = {}; PLACES.forEach(function (p, i) { PIDX[p.id] = i; });
   MOM = D.moments; MIDX = {}; MOM.forEach(function (m, i) { MIDX[m.id] = i; }); M = MOM.length;
   if (!D.arcs) D.arcs = []; if (!D.subarcs) D.subarcs = []; ARCI = spanIdx(D.arcs); SUBI = spanIdx(D.subarcs);
   [ENT, WEP].forEach(function (mp) { mp.forEach(function (e) { e.aliases = e.aliasRaw.map(function (a) { var to = (a.to && MIDX[a.to] !== undefined && MIDX[a.to] >= MIDX[a.m]) ? MIDX[a.to] : Infinity; return { t: MIDX[a.m], to: to, name: a.name }; }).filter(function (a) { return a.t !== undefined; }).sort(function (x, y) { return x.t - y.t; }); }); });
@@ -1221,7 +1246,8 @@ function dragEnd(ev, cancel) {
   try { svg.releasePointerCapture(ev.pointerId); } catch (e) {}
   if (dragG) dragG.replaceChildren();
   if (cancel) return;
-  if (!d.moved) { if (D.places[d.i]) openDetail('place', D.places[d.i].id); return; }
+  if (!d.moved) { if (PLACES[d.i]) openDetail('place', PLACES[d.i].id); return; }
+  if (FOCUS) { toast('The rows are ordered by the chapter focus. Turn it off (Filters ▸ Chart) to move places.'); return; }
   var ins = d.idx > d.i ? d.idx - 1 : d.idx; if (ins === d.i) return;
   var pl = D.places.splice(d.i, 1)[0]; D.places.splice(ins, 0, pl); touch({ now: true });
 }
@@ -1804,6 +1830,7 @@ $('#castSearch').addEventListener('input', buildCast);
 /* ---------- filters, editing tools, legend, table ---------- */
 function buildFilters() {   // the panel at the top: names in side-by-side columns, a ✓ beside the ones that are on
   var f = $('#filters'); f.replaceChildren(); var rows = null;
+  var pht = document.querySelector('#pFilters .ph .t'); if (pht) pht.textContent = 'Filters' + (FOCUS ? ' · focused on chapter ' + (D.moments.findIndex(function (m) { return m.id === FOCUS.mid; }) + 1) : '');
   var col = function (title, wide) { var c = h('div', { 'class': 'fcol' + (wide ? ' wide' : '') }); c.appendChild(h('div', { 'class': 'fhead', text: title })); rows = h('div', { 'class': 'frows' }); c.appendChild(rows); f.appendChild(c); };
   var row = function (label, n, on, title, fn, pen) {
     var b = h('div', { 'class': 'frow' + (on ? ' on' : ''), role: 'menuitemcheckbox', 'aria-checked': on ? 'true' : 'false', tabindex: '0', title: title });
@@ -1828,6 +1855,13 @@ function buildFilters() {   // the panel at the top: names in side-by-side colum
   });
   act('New filter', '＋', 'Make a named set of characters and weapons', function () { var fl = { id: newId('f'), name: 'New filter', members: [] }; D.filters.push(fl); touch({ now: true }); openFilter(fl.id); });
   col('Chart');
+  var fsel = h('select', { 'aria-label': 'Focus on a chapter', title: 'Show only what appears in one chapter (its Appearances list), and put the places that go with it on top' });
+  fsel.appendChild(h('option', { value: '', text: 'Chapter focus: off' })); fsel.appendChild(h('option', { value: '@open', text: 'Focus: the open chapter' }));
+  D.moments.forEach(function (m, i) { fsel.appendChild(h('option', { value: m.id, text: 'Focus: ' + (i + 1) + '. ' + (m.title || 'Chapter ' + (i + 1)) })); });
+  fsel.value = S.chapFocus || ''; if (fsel.value !== (S.chapFocus || '')) { S.chapFocus = ''; fsel.value = ''; }
+  fsel.addEventListener('change', function () { S.chapFocus = fsel.value; S.lastFocus = null; persistPrefs(); derive(); renderAll(); });
+  rows.appendChild(fsel);
+  if (FOCUS && !FOCUS.set.size) rows.appendChild(h('div', { 'class': 'muted', style: 'font-size:10px;padding:0 4px', text: 'Nobody is listed in this chapter’s Appearances yet.' }));
   row('Names on the chart', null, S.names, 'Write the names of the lines on the chart', function () { S.names = !S.names; persistPrefs(); render(); buildFilters(); });
   act('Show everyone', '', 'Switch every group and filter back on', function () { S.hidden.clear(); S.hiddenEnt.clear(); S.blackEnt.clear(); S.filterOn.clear(); persistPrefs(); derive(); renderAll(); });
   act('Stop following', '', 'Let go of the lines you are following', function () { S.follow.clear(); render(); buildCast(); });
@@ -2169,11 +2203,12 @@ function openDetail(kind, id) {
   var tabs = tabsFor(kind), pref = S.tabPref[kind]; DT.tab = tabs.some(function (x) { return x.id === pref; }) ? pref : tabs[0].id;
   $('#detail').hidden = false; showDetail();
 }
-function closeDetail() { DT.kind = null; $('#detail').hidden = true; var pf = $('#pFormat'); if (pf) pf.hidden = true; }
+function followFocus() { if (S.chapFocus !== '@open') return; var k = focusChapter(); if (k === (S.lastFocus || '')) return; S.lastFocus = k; derive(); renderAll(); }
+function closeDetail() { DT.kind = null; $('#detail').hidden = true; followFocus(); var pf = $('#pFormat'); if (pf) pf.hidden = true; }
 function showDetail() {
   if (!dInfo()) { closeDetail(); return; }
   if (APP && !RBAR) { RBAR = richBar(); $('#formatBar').appendChild(RBAR.el); }
-  $('#pFormat').hidden = !APP; buildDetailHead(); buildDetailTabs(); buildDetailBody(); }
+  followFocus(); $('#pFormat').hidden = !APP; buildDetailHead(); buildDetailTabs(); buildDetailBody(); }
 function buildDetailHead() {
   var info = dInfo(); if (!info) return; var head = $('#dHead'), act = document.activeElement;
   if (act && head.contains(act)) { var h2 = head.querySelector('h2'); if (h2) h2.textContent = info.name; return; }   // do not disturb typing
@@ -2930,7 +2965,13 @@ function bodyNotes(body, tb, info) {
     if (APP) richEditor(card, en, function () { return n.text; }, function (v) { n.text = v; touch({ noRender: true }); }, { placeholder: 'The side note…', label: 'Side note ' + (i + 1), links: false, small: true });
     else { var rv = h('div', { 'class': 'rich' }); markupInto(rv, n.text || '(empty note)', { plain: true }); card.appendChild(rv); }
     var rs = refsOf(en, n.id), tabLabel = function (tid) { var x = tabsFor(kind).filter(function (z) { return z.id === tid; })[0]; return x ? x.label : tid; };
-    if (rs.length) { refs.appendChild(h('span', { 'class': 'muted', style: 'font-size:12px;margin-right:2px', text: 'Linked from:' })); rs.forEach(function (r) { var b = h('button', { type: 'button', title: 'Show it in the text (' + tabLabel(r.tab) + ')', text: '“' + r.phrase + '” · ' + tabLabel(r.tab) }); b.addEventListener('click', function () { jumpToRef(r); }); refs.appendChild(b); }); card.appendChild(refs); }
+    if (rs.length) {   // where this note is linked from: a dropdown
+      var rt = h('button', { 'class': 'btn small', type: 'button', 'aria-expanded': 'false' }), rwrap = h('div', { 'class': 'ncm' }); refs.hidden = true;
+      var rlab = function () { rt.textContent = '🔗 Linked from (' + rs.length + ')' + (refs.hidden ? ' ▾' : ' ▴'); }; rlab();
+      rs.forEach(function (r) { var b = h('button', { type: 'button', title: 'Show it in the text (' + tabLabel(r.tab) + ')', text: '“' + r.phrase + '” · ' + tabLabel(r.tab) }); b.addEventListener('click', function () { jumpToRef(r); }); refs.appendChild(b); });
+      rt.addEventListener('click', function () { refs.hidden = !refs.hidden; rt.setAttribute('aria-expanded', String(!refs.hidden)); rlab(); });
+      rwrap.appendChild(rt); rwrap.appendChild(refs); card.appendChild(rwrap);
+    }
     noteComments(card, n);
     body.appendChild(card);
   });

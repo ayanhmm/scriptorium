@@ -125,5 +125,11 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - Side notes get **titles and comments**; the details panel can be dragged wider; default 'Not born' and 'Dead' places; restyled toasts.
 - Suggested commit: `feat: note comments and resizable details panel`
 
+## F17 · Chapter focus
+*finished 2026-11-17 22:29*
+
+- Show only what **appears in one chapter**, with the places that go with it on top (Filters ▸ Chart).
+- Suggested commit: `feat: chapter focus`
+
 
 *(entries for later features are added by the commits that make them)*
