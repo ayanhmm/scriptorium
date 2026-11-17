@@ -3109,15 +3109,27 @@ function dropRow(body, label, build) {   // a line that is a button with ▾; pr
 }
 function bodyNotes(body, tb, info) {
   var kind = DT.kind, id = DT.id, en = dEntry(kind, id, APP), notes = en ? en.notes : [];
+  if (DT.flash) DT.closed.delete(DT.flash);   // a note you just made or jumped to is open
+  if (notes.length > 1) {   // fold or open every note at once
+    var allClosed = notes.every(function (n) { return DT.closed.has(n.id); }), co = h('button', { 'class': 'btn small', type: 'button', text: allClosed ? 'Open all' : 'Close all' });
+    co.addEventListener('click', function () { if (allClosed) notes.forEach(function (n) { DT.closed.delete(n.id); }); else notes.forEach(function (n) { DT.closed.add(n.id); }); buildDetailBody(); });
+    body.appendChild(h('div', { 'class': 'bar' }, [co]));
+  }
   if (!notes.length) body.appendChild(h('div', { 'class': 'muted', style: 'margin-bottom:8px', text: 'No side notes yet. Add one here, or select words in any text column or scene and link them to a new note.' }));
   notes.forEach(function (n, i) {
     var card = h('div', { 'class': 'ncard', 'data-nid': n.id }), refs = h('div', { 'class': 'refs' });
-    var head = h('div', { 'class': 'nh' });
+    var head = h('div', { 'class': 'nh' }), closedN = DT.closed.has(n.id);
+    var ntg = h('button', { 'class': 'btn small', type: 'button', 'aria-expanded': closedN ? 'false' : 'true', 'aria-label': (closedN ? 'Open ' : 'Fold ') + noteName(n, i), text: closedN ? '▸' : '▾' });
+    ntg.addEventListener('click', function () { if (DT.closed.has(n.id)) DT.closed.delete(n.id); else DT.closed.add(n.id); buildDetailBody(); }); head.appendChild(ntg);
     if (APP) { var nt = h('input', { type: 'text', 'class': 'ntitle', value: n.title || '', maxlength: 120, placeholder: 'Side note ' + (i + 1) + ' — give it a name', 'aria-label': 'Name of side note ' + (i + 1) }); nt.addEventListener('input', function () { var v = nt.value.trim(); if (v) n.title = v.slice(0, 120); else delete n.title; touch({ noRender: true }); }); head.appendChild(nt); }
     else head.appendChild(h('strong', { 'class': 'ntitle', text: noteName(n, i) }));
     head.appendChild(h('span', { 'class': 'sp' }));
     if (APP) { var rm = h('button', { 'class': 'btn small danger', type: 'button', text: 'Remove' }); rm.addEventListener('click', function () { removeNote(en, n); }); head.appendChild(rm); }
     card.appendChild(head);
+    if (closedN) {   // folded: just the heading and the first words
+      var pv = stripLinks(n.text || '').replace(/\s+/g, ' ').trim(); card.appendChild(h('div', { 'class': 'muted', style: 'font-size:12px;cursor:pointer', title: 'Open this note', text: pv ? (pv.length > 110 ? pv.slice(0, 110) + '…' : pv) : '(empty note)' }));
+      card.lastChild.addEventListener('click', function () { DT.closed.delete(n.id); buildDetailBody(); }); body.appendChild(card); return;
+    }
     if (APP) richEditor(card, en, function () { return n.text; }, function (v) { n.text = v; touch({ noRender: true }); }, { placeholder: 'The side note…', label: 'Side note ' + (i + 1), links: false, small: true });
     else { var rv = h('div', { 'class': 'rich' }); markupInto(rv, n.text || '(empty note)', { plain: true }); card.appendChild(rv); }
     var rs = refsOf(en, n.id), tabLabel = function (tid) { var x = tabsFor(kind).filter(function (z) { return z.id === tid; })[0]; return x ? x.label : tid; };

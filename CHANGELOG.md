@@ -155,5 +155,12 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - Selecting text and pressing 💬 moves it into the dialogue; double-click a speaker to change it; dialogue uses a plain common font.
 - Suggested commit: `feat: speaker picker`
 
+## F22 · Side notes fold like scenes
+*finished 2026-11-17 23:17*
+
+- Each side note folds (▾/▸); Open all / Close all.
+- Suggested commit: `feat: foldable side notes`
+- Suggested tag: **v0.5 — the details panel era**
+
 
 *(entries for later features are added by the commits that make them)*
