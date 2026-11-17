@@ -183,5 +183,11 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - Filters are **additive**: add more people next to a filter with one click.
 - Suggested commit: `feat: board zoom and additive filters`
 
+## F26 · Docs, screenshots; Cast boxes follow filters
+*finished 2026-11-17 23:49*
+
+- README rewritten into 22 sections with screenshots made from a demo copy of the data; the Cast boxes show what you actually see.
+- Suggested commit: `docs: rewrite the guide with screenshots; fix: cast boxes follow filters`
+
 
 *(entries for later features are added by the commits that make them)*

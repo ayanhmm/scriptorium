@@ -219,7 +219,11 @@ body.board #side, body.board #sideResize, body.board #chartArea { display: none;
 .bcard { background: var(--card); border: 1px solid var(--card-ring); border-left: 4px solid var(--s3); border-radius: 10px; padding: 8px 10px; cursor: grab; touch-action: none; user-select: none; box-shadow: 0 1px 6px rgba(0,0,0,.18); overflow-wrap: anywhere; }
 .bcard:hover { border-color: var(--s1); border-left-color: var(--s3); }
 .bcard.dragging { opacity: .35; }
+.bcard { padding: 7px 10px; }
 .bcard .bct { font-weight: 600; font-size: 13px; }
+.bcard .bcar { display: inline-block; width: 14px; color: var(--text-muted); font-size: 11px; }
+.bcard.open { border-left-color: var(--s1); }
+.bcard .bcs.open { display: block; -webkit-line-clamp: unset; margin-top: 5px; white-space: pre-wrap; }
 .bcard .bcs { font-size: 12px; color: var(--text-secondary); margin-top: 3px; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .bcard .bcf { font-size: 11px; color: var(--text-muted); margin-top: 5px; }
 .bghost { position: fixed; z-index: 95; pointer-events: none; opacity: .92; box-shadow: 0 12px 34px rgba(0,0,0,.5); transform: rotate(1.5deg); }
@@ -834,8 +838,9 @@ function colOf(e) {
 function iconOfEnt(e) { return e.kind === 'weapon' ? ((e.group && GBY[e.group]) ? GBY[e.group].icon : 'diamond') : GBY[e.group].icon; }
 function isVisible(e) {
   if (S.hiddenEnt.has(e.id)) return false;
-  if (FILTERSET && !FILTERSET.has(e.id) && !S.extra.has(e.id)) return false;   // a filter shows its members plus anyone you added next to it
   if (FOCUS && !FOCUS.set.has(e.id)) return false;
+  if (S.extra.has(e.id)) return true;   // added by hand next to a filter or a hidden group: shown whatever they say
+  if (FILTERSET && !FILTERSET.has(e.id)) return false;
   return !S.hidden.has(e.kind === 'weapon' ? (e.group || '_w') : e.group);
 }
 function focusChapter() {   // the chapter the chart is focused on ('' = none); '@open' follows the chapter whose details are open
@@ -1850,15 +1855,18 @@ function buildCast() {
   function row(e, siblings) {
     var counts = e.kind === 'weapon' ? (KEYS_W.get(e.id) || []).length : (KEYS_C.get(e.id) || []).length;
     var r = h('div', { 'class': 'crow' + (S.armed === e.id ? ' armed' : '') + (S.follow.has(e.id) ? ' follow' : '') + (S.hiddenEnt.has(e.id) ? ' off' : '') + (S.blackEnt.has(e.id) ? ' blk' : '') + (S.sel === e.id ? ' sel' : ''), role: 'button', tabindex: '0', 'data-id': e.id, title: S.edit ? 'Click to pick ' + e.name + ', then click the chart to place them. Double-click to rename; drag to rearrange.' : (APP ? 'Click to select ' + e.name + '. Double-click to rename; drag to rearrange or change group.' : 'Click to follow ' + e.name) });
-    var outF = !!(FILTERSET && !FILTERSET.has(e.id)), vs = outF && !S.extra.has(e.id) ? 'out' : visState(e.id);
-    var vb = h('button', { 'class': 'vis ' + vs, type: 'button', 'aria-label': e.name + ': ' + visWords[vs], title: vs === 'out' ? 'Not in the filter you have on. Click to show it too.' : (outF ? 'Added next to the filter. Click to take it out again.' : visWords[vs] + ' (click to change)') });
+    var gHid = S.hidden.has(e.kind === 'weapon' ? (e.group || '_w') : e.group), fOut = !!(FILTERSET && !FILTERSET.has(e.id)), outAny = gHid || fOut, inEx = S.extra.has(e.id), noFocus = !!(FOCUS && !FOCUS.set.has(e.id));
+    var vs = noFocus ? 'out' : (outAny && !inEx ? 'out' : visState(e.id));   // the box shows what you actually see: not shown because of a filter / group / chapter focus => dashed +
+    var why = noFocus ? 'Not in the chapter the chart is focused on (turn that off in Filters ▸ Chart).' : (fOut ? 'Not in the filter you have on. Click to show it too.' : 'Its group is switched off. Click to show just this one.');
+    var vb = h('button', { 'class': 'vis ' + vs, type: 'button', 'aria-label': e.name + ': ' + (vs === 'out' ? 'not shown' : visWords[vs]), title: vs === 'out' ? why : (outAny ? 'Added next to the ' + (fOut ? 'filter' : 'hidden group') + '. Click to take it out again.' : visWords[vs] + ' (click to change)') });
     vb.addEventListener('click', function (ev) {
       ev.stopPropagation();
-      if (outF) { if (S.extra.has(e.id)) S.extra.delete(e.id); else { S.extra.add(e.id); S.hiddenEnt.delete(e.id); } persistPrefs(); derive(); renderAll(); }   // next to a filter, one click adds or removes someone
+      if (noFocus) { toast('Chapter focus is on: only what appears in that chapter shows. Turn it off in Filters ▸ Chart.'); return; }
+      if (outAny) { if (inEx) S.extra.delete(e.id); else { S.extra.add(e.id); S.hiddenEnt.delete(e.id); } persistPrefs(); derive(); renderAll(); }   // next to a filter or a hidden group, one click adds or removes someone
       else cycleVis(e.id);
     });
     vb.addEventListener('keydown', function (ev) { ev.stopPropagation(); });
-    if (vs === 'out') r.classList.add('out'); else if (outF) r.classList.add('extra');
+    if (vs === 'out') r.classList.add('out'); else if (outAny) r.classList.add('extra');
     var sw = h('span', { 'class': 'sw', title: e.kind === 'weapon' ? 'Click to choose a mini icon for ' + e.name : 'Click to choose a colour and a mini icon for ' + e.name }, [iconFor(e, 13)]);
     if (APP) sw.addEventListener('click', function (ev) { ev.stopPropagation(); openColorPop(e.id, sw); });
     r.appendChild(vb); r.appendChild(sw); r.appendChild(h('span', { 'class': 'nm', text: e.name })); r.appendChild(h('span', { 'class': 'ct', text: counts ? String(counts) : '' }));
@@ -1920,7 +1928,7 @@ function buildFilters() {   // the panel at the top: names in side-by-side colum
       if (FILTERSET) {   // next to a filter, a group row adds or removes the whole group
         var m = groupIds(id), allIn = m.every(function (i) { return FILTERSET.has(i) || S.extra.has(i); });
         if (allIn) m.forEach(function (i) { if (!FILTERSET.has(i)) S.extra.delete(i); }); else { m.forEach(function (i) { S.extra.add(i); S.hiddenEnt.delete(i); }); S.hidden.delete(id); }
-      } else if (S.hidden.has(id)) S.hidden.delete(id); else S.hidden.add(id);
+      } else if (S.hidden.has(id)) { S.hidden.delete(id); groupIds(id).forEach(function (i) { S.extra.delete(i); }); } else S.hidden.add(id);   // switching a group back on: nobody in it needs a separate add any more
       persistPrefs(); derive(); renderAll();
     };
   };
@@ -3592,6 +3600,7 @@ function setEdit(on) {
   buildEditBar(); renderArmed(); render(); buildCast(); persistPrefs();
 }
 /* ---------- the scenes board: every scene, chapter by chapter ---------- */
+var BOARD_OPEN = new Set();   // scenes clicked open on the board (this session)
 function planTab() { return tabsFor('episode').filter(function (x) { return x.type === 'plot'; })[0]; }
 function sceneSnippet(sc) { return stripLinks(sc.text || '').replace(/\s*\n\s*/g, '  ·  ').trim(); }
 function buildBoard() {
@@ -3601,7 +3610,7 @@ function buildBoard() {
   if (!M) { host.appendChild(h('div', { 'class': 'muted', text: 'Add a chapter first; its scenes will appear here.' })); return; }
   var bbar = h('div', { 'class': 'bbar' }), zl = h('span', { 'class': 'bzl', text: Math.round(boardZ() * 100) + '%' });
   var zb = function (txt, title, fn) { var b = h('button', { 'class': 'btn small', type: 'button', title: title, 'aria-label': title, text: txt }); b.addEventListener('click', fn); return b; };
-  bbar.appendChild(h('span', { 'class': 'hintline', style: 'margin:0', text: 'Every scene, chapter by chapter. Drag a card to reorder it, or onto another chapter to move it there. Click a card to open it.' }));
+  bbar.appendChild(h('span', { 'class': 'hintline', style: 'margin:0', text: 'Every scene, chapter by chapter. Drag a card to reorder it, or onto another chapter to move it there. Click a card to read it.' }));
   bbar.appendChild(h('span', { 'class': 'bzoom' }, [zb('−', 'Zoom the board out (⌘−)', function () { boardZoomBy(1 / 1.15); }), zl, zb('+', 'Zoom the board in (⌘+)', function () { boardZoomBy(1.15); }), zb('Fit', 'Fit every chapter in the window (⌘0)', boardFit)]));
   host.appendChild(bbar);
   var cols = h('div', { 'class': 'bcols' });
@@ -3616,9 +3625,14 @@ function buildBoard() {
     col.appendChild(head);
     var cards = h('div', { 'class': 'bcards', 'data-mid': m.id });
     list.forEach(function (sc) {
-      var card = h('div', { 'class': 'bcard', 'data-sid': sc.id, 'data-mid': m.id, title: APP ? 'Drag to move · click to open' : 'Click to open' }), snip = sceneSnippet(sc), dl = (String(sc.text || '').match(/(^|\n)⟦dn?[:⟧]/g) || []).length;
-      card.appendChild(h('div', { 'class': 'bct', text: sc.title || 'Scene' })); if (snip) card.appendChild(h('div', { 'class': 'bcs', text: snip }));
-      var foot = [dl ? dl + ' line' + (dl === 1 ? '' : 's') + ' of dialogue' : '', (stripLinks(sc.text).match(/\S+/g) || []).length + ' words'].filter(Boolean).join(' · '); card.appendChild(h('div', { 'class': 'bcf', text: foot }));
+      var key = m.id + ':' + sc.id, openC = BOARD_OPEN.has(key), card = h('div', { 'class': 'bcard' + (openC ? ' open' : ''), 'data-sid': sc.id, 'data-mid': m.id, title: APP ? 'Drag to move · click to read it' : 'Click to read it' });
+      card.appendChild(h('div', { 'class': 'bct' }, [h('span', { 'class': 'bcar', text: openC ? '▾' : '▸' }), document.createTextNode(sc.title || 'Scene')]));
+      if (openC) {   // clicked open: the scene's words, and a way to open it in the details panel
+        var snip = sceneSnippet(sc), dl = (String(sc.text || '').match(/(^|\n)\u27e6dn?[:\u27e7]/g) || []).length, wd = (stripLinks(sc.text).match(/\S+/g) || []).length;
+        card.appendChild(h('div', { 'class': 'bcs open', text: snip ? (snip.length > 700 ? snip.slice(0, 700) + '…' : snip) : '(nothing written yet)' }));
+        card.appendChild(h('div', { 'class': 'bcf', text: [dl ? dl + ' line' + (dl === 1 ? '' : 's') + ' of dialogue' : '', wd + ' words'].filter(Boolean).join(' · ') }));
+        var ob = h('button', { 'class': 'btn small', type: 'button', style: 'margin-top:6px', text: 'Open in the panel ↗' }); ob.addEventListener('pointerdown', function (ev) { ev.stopPropagation(); }); ob.addEventListener('click', function (ev) { ev.stopPropagation(); openChapterScene(m.id, sc.id); }); card.appendChild(ob);
+      }
       card.addEventListener('pointerdown', function (ev) { startBoardDrag(ev, card, sc.id, m.id); }); cards.appendChild(card);
     });
     if (!list.length) cards.appendChild(h('div', { 'class': 'bempty', text: 'No scenes yet' }));
@@ -3667,7 +3681,7 @@ function moveSceneTo(sid, fromMid, toMid, idx) {   // reorder within a chapter, 
 }
 function startBoardDrag(ev, card, sid, fromMid) {
   if (ev.button !== 0) return; var host = $('#boardView'), x0 = ev.clientX, y0 = ev.clientY, moved = false, ghost = null, line = null, target = null, rect0 = card.getBoundingClientRect(), dx = x0 - rect0.left, dy = y0 - rect0.top;
-  if (!APP) { card.addEventListener('click', function () { openChapterScene(fromMid, sid); }, { once: true }); return; }
+  if (!APP) { card.addEventListener('click', function () { var bk = fromMid + ':' + sid; if (BOARD_OPEN.has(bk)) BOARD_OPEN.delete(bk); else BOARD_OPEN.add(bk); buildBoard(); }, { once: true }); return; }
   try { card.setPointerCapture(ev.pointerId); } catch (e) {}
   var locate = function (x, y) {   // which chapter column the pointer is over, and the slot among its cards
     var cols = Array.prototype.slice.call(host.querySelectorAll('.bcol')), col = null;
@@ -3691,7 +3705,7 @@ function startBoardDrag(ev, card, sid, fromMid) {
     card.removeEventListener('pointermove', move); card.removeEventListener('pointerup', up); card.removeEventListener('pointercancel', cx);
     try { card.releasePointerCapture(ev.pointerId); } catch (x) {} document.body.style.cursor = ''; host.querySelectorAll('.bcol').forEach(function (c) { c.classList.remove('over'); });
     if (ghost) ghost.remove(); if (line) line.remove(); card.classList.remove('dragging');
-    if (!moved) { if (!cancel) openChapterScene(fromMid, sid); return; }
+    if (!moved) { if (!cancel) { var bk = fromMid + ':' + sid; if (BOARD_OPEN.has(bk)) BOARD_OPEN.delete(bk); else BOARD_OPEN.add(bk); buildBoard(); } return; }
     if (!cancel && target) moveSceneTo(sid, fromMid, target.mid, target.idx);
   };
   var up = function (e) { end(e, false); }, cx = function (e) { end(e, true); };
@@ -3771,7 +3785,7 @@ window.__tlTest = {   // read-only helpers for the build checks
   geo: function () { return { LEFT: LEFT, TOP: TOP, colW: G.colW, slotH: G.slotH, bands: BAND.length, M: M, height: TOTAL_H }; },
   flush: function () { clearTimeout(renderTimer); clearTimeout(histTimer); pushHistory(); renderAll(); },
   history: function () { return { n: hist.length, future: future.length, sizes: hist.map(function (s) { var d = JSON.parse(s); return d.keys.length + '/' + d.wkeys.length + '/' + d.moments.length; }), fut: future.map(function (s) { var d = JSON.parse(s); return d.keys.length + '/' + d.wkeys.length + '/' + d.moments.length; }) }; },
-  ask: function (m, l) { askFlash(m, l, function () {}); }, toast: toast, detail: function () { return { kind: DT.kind, id: DT.id, tab: DT.tab }; }, sendImage: sendImage, addFiles: addImageFiles,
+  ask: function (m, l) { askFlash(m, l, function () {}); }, toast: toast, snap: function (name) { return new Promise(function (res) { window.__snapDone = res; toApp({ type: 'snapshot', name: name }); }); }, detail: function () { return { kind: DT.kind, id: DT.id, tab: DT.tab }; }, sendImage: sendImage, addFiles: addImageFiles,
   data: function () { return D; }, state: function () { return { edit: S.edit, armed: S.armed, collapsed: UI.collapsed, focus: UI.focus }; }
 };
 
