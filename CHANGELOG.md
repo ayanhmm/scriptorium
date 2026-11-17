@@ -137,5 +137,11 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - A 💬 button writes `Name :: speech` lines with a hanging indent; stored as `⟦dn⟧name⟦/dn⟧speech`.
 - Suggested commit: `feat: dialogue lines in scenes`
 
+## F19 · Dialogue polish and double-click editing
+*finished 2026-11-17 22:48*
+
+- Dialogue names and speech are normal editable text; double-click a scene, heading, text or comment to edit it; long words wrap.
+- Suggested commit: `feat: dialogue polish and double-click to edit`
+
 
 *(entries for later features are added by the commits that make them)*
