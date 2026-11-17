@@ -216,7 +216,6 @@ button.chip-link { border: 1px solid var(--ring); border-radius: 999px; padding:
 #dBody, .rich, .rte, .dl, .ncomment, #tip, #ask, #toast, table.view td, .dlg, .hintline, .arow, .ncard { overflow-wrap: anywhere; }
 #dBody { overflow-x: hidden; }
 .refs button { white-space: normal !important; text-align: left; overflow: visible !important; text-overflow: clip !important; }
-.dl .dt { font-family: 'Snell Roundhand', 'Apple Chancery', 'Bradley Hand', cursive; font-size: 1.14em; }   /* what is said is in a cursive hand by default (the name keeps the normal font); change it with the Font menu like any text */
 .dl { display: block; padding-left: var(--dlw, 9em); text-indent: calc(-1 * var(--dlw, 9em)); margin: 3px 0; line-height: 1.55; }
 .dl .dn { display: inline-block; width: var(--dlw, 9em); text-indent: 0; padding-right: .5em; box-sizing: border-box; vertical-align: top; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dl .dn::after { content: ' ::'; }
@@ -2538,6 +2537,24 @@ function colorPop(anchor, title, swatches, noneLabel, apply) {
 }
 /* The formatting toolbar: ONE row for the whole details panel, acting on the text box you last clicked in. */
 var RBAR = null;
+function openSpeakerPicker(anchor, title, onPick, topItems) {   // who is speaking: the characters of this chapter first, then everyone; or type any name
+  openPop(anchor, title, function (pop) {
+    if (topItems) { topItems.forEach(function (it) { pop.appendChild(it); }); pop.appendChild(h('div', { 'class': 'msep' })); }
+    var q = h('input', { type: 'text', placeholder: 'Who is speaking?', maxlength: 60, 'aria-label': 'Speaker', style: 'width:100%;background:var(--surface-1);border:1px solid var(--ring);border-radius:8px;padding:4px 8px;margin-bottom:4px' }), list = h('div', { style: 'max-height:46vh;overflow:auto' });
+    pop.appendChild(q); pop.appendChild(list);
+    var inChapter = {}, names = []; if (DT.kind === 'episode') appearsList(DT.id).forEach(function (a) { if (a.k === 'char') inChapter[a.id] = 1; });
+    var all = D.entities.map(function (e) { return e.id; }).sort(function (x, y) { x = x.toLowerCase(); y = y.toLowerCase(); return x < y ? -1 : x > y ? 1 : 0; });
+    names = all.filter(function (n) { return inChapter[n]; }).concat(all.filter(function (n) { return !inChapter[n]; }));
+    var go = function (nm) { closePop(); onPick(nm); };
+    var paint = function () {
+      var t = q.value.trim().toLowerCase(); list.replaceChildren(); var shown = names.filter(function (n) { return !t || n.toLowerCase().indexOf(t) >= 0; });
+      shown.slice(0, 60).forEach(function (n) { list.appendChild(menuItem(n + (inChapter[n] ? '  ·  in this chapter' : ''), function () { go(n); })); });
+      if (q.value.trim() && !names.some(function (n) { return n.toLowerCase() === t; })) list.appendChild(menuItem('Use “' + q.value.trim() + '”', function () { go(q.value.trim()); }));
+      if (!list.firstChild) list.appendChild(h('div', { 'class': 'small', style: 'padding:6px 10px', text: 'Type a name.' }));
+    };
+    q.addEventListener('input', paint); q.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); var first = list.querySelector('.mi'); if (first) first.click(); } }); paint(); setTimeout(function () { q.focus(); }, 0);
+  }, false, true);
+}
 function richBar() {
   var bar = h('div', { 'class': 'bar rtbar' }), btns = {}, api = { el: bar, cur: null };
   function cur() { var c = api.cur; if (!c || !c.ed.isConnected) { toast('Click in the text you want to format first.'); return null; } return c; }
@@ -2572,22 +2589,7 @@ function richBar() {
   btn('💬', 'Dialogue: add a line “Name :: what they say”, indented so the speech stays beside the name (scenes). Press Enter to finish the line; press this again inside a dialogue line to turn it back into plain text.', function (b) {
     var c = cur(); if (!c) return; if (!c.dialog) { toast('Dialogue lines belong in a scene: open the Plot column, press Edit scenes, then click in a scene.'); return; }
     var wasDl = c.inDialogue();
-    openPop(b, 'Dialogue', function (pop) {
-      if (wasDl) { pop.appendChild(menuItem('Turn this line back into plain text', function () { closePop(); c.undialogue(); })); pop.appendChild(h('div', { 'class': 'msep' })); }
-      var q = h('input', { type: 'text', placeholder: 'Who is speaking?', maxlength: 60, 'aria-label': 'Speaker', style: 'width:100%;background:var(--surface-1);border:1px solid var(--ring);border-radius:8px;padding:4px 8px;margin-bottom:4px' }), list = h('div', { style: 'max-height:46vh;overflow:auto' });
-      pop.appendChild(q); pop.appendChild(list);
-      var inChapter = {}, names = []; if (DT.kind === 'episode') appearsList(DT.id).forEach(function (a) { if (a.k === 'char') inChapter[a.id] = 1; });
-      var all = D.entities.map(function (e) { return e.id; }).sort(function (x, y) { x = x.toLowerCase(); y = y.toLowerCase(); return x < y ? -1 : x > y ? 1 : 0; });
-      names = all.filter(function (n) { return inChapter[n]; }).concat(all.filter(function (n) { return !inChapter[n]; }));
-      var go = function (nm) { closePop(); c.insertDialogue(nm); };
-      var paint = function () {
-        var t = q.value.trim().toLowerCase(); list.replaceChildren(); var shown = names.filter(function (n) { return !t || n.toLowerCase().indexOf(t) >= 0; });
-        shown.slice(0, 60).forEach(function (n) { list.appendChild(menuItem(n + (inChapter[n] ? '  ·  in this chapter' : ''), function () { go(n); })); });
-        if (q.value.trim() && !names.some(function (n) { return n.toLowerCase() === t; })) list.appendChild(menuItem('Use “' + q.value.trim() + '”', function () { go(q.value.trim()); }));
-        if (!list.firstChild) list.appendChild(h('div', { 'class': 'small', style: 'padding:6px 10px', text: 'Type a name.' }));
-      };
-      q.addEventListener('input', paint); q.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); var first = list.querySelector('.mi'); if (first) first.click(); } }); paint(); setTimeout(function () { q.focus(); }, 0);
-    }, false, true);
+    openSpeakerPicker(b, 'Dialogue', function (nm) { c.insertDialogue(nm); }, wasDl ? [menuItem('Turn this line back into plain text', function () { closePop(); c.undialogue(); })] : null);
   });
   btn('🔗', 'Link the selected words to a side note', function (b) { var c = cur(); if (!c) return; if (!c.links) { toast('Side-note links work in text columns and scenes, not inside side notes.'); return; } c.doLink(b); });
   btn('⛓', 'Remove the side-note link from the selected words', function () { var c = cur(); if (c && c.links) c.exec('unlink'); });
@@ -2636,13 +2638,27 @@ function richEditor(parent, en, getVal, setVal, o) {
   }
   function insertDialogue(name) {   // a new line of dialogue at the cursor: the name chip, then the cursor ready for the speech
     name = String(name || '').replace(/[\u27e6\u27e7\n]+/g, ' ').replace(/::+/g, ':').trim().slice(0, 60); if (!name) return;
-    restore(); var s0 = getSelection(), rg = s0.rangeCount ? s0.getRangeAt(0) : null, node = null;
+    restore(); var s0 = getSelection(), rg = s0.rangeCount ? s0.getRangeAt(0) : null, node = null, selFrag = null;
+    if (rg && !rg.collapsed && ed.contains(rg.commonAncestorContainer) && (rg.toString() || '').trim()) {   // words are selected: they become what is said
+      var sce = rg.startContainer.nodeType === 1 ? rg.startContainer : rg.startContainer.parentNode;
+      if (!(sce && sce.closest && sce.closest('.dl'))) selFrag = rg.extractContents();
+    }
     if (rg) { if (rg.startContainer === ed) node = ed.childNodes[rg.startOffset] || ed.childNodes[rg.startOffset - 1] || null; else { node = rg.startContainer; while (node && node.parentNode !== ed) node = node.parentNode; } }
     var dl = document.createElement('div'); dl.className = 'dl';
     var dn = document.createElement('span'); dn.className = 'dn'; dn.textContent = name; dl.appendChild(dn);
-    var dt = document.createElement('span'); dt.className = 'dt'; var zw = document.createTextNode('\u200b'); dt.appendChild(zw); dl.appendChild(dt);
+    var dt = document.createElement('span'); dt.className = 'dt'; var zw = document.createTextNode('\u200b'); dl.appendChild(dt);
+    if (selFrag) {
+      selFrag.querySelectorAll('br').forEach(function (b2) { b2.replaceWith(document.createTextNode(' ')); });
+      selFrag.querySelectorAll('div,p,li,h1,h2,h3,h4,blockquote,pre').forEach(function (b3) { while (b3.firstChild) b3.parentNode.insertBefore(b3.firstChild, b3); b3.remove(); });
+      dt.appendChild(selFrag); if (!dt.firstChild) dt.appendChild(zw);
+    } else dt.appendChild(zw);
     var isBr = function (n) { return n && n.nodeName === 'BR'; }, isBlk = function (n) { return n && n.nodeType === 1 && BLOCKS[n.tagName]; };
-    if (!node) ed.appendChild(dl);
+    if (selFrag) {   // put the dialogue line where the words were
+      rg.insertNode(dl);
+      if (dl.parentNode !== ed) { var anc = dl; while (anc.parentNode && anc.parentNode !== ed) anc = anc.parentNode; if (anc.parentNode === ed) ed.insertBefore(dl, anc.nextSibling); else ed.appendChild(dl); }
+      var nx = dl.nextSibling, pv = dl.previousSibling; if (nx && nx.nodeType === 3) nx.nodeValue = nx.nodeValue.replace(/^\s+/, ''); if (pv && pv.nodeType === 3) pv.nodeValue = pv.nodeValue.replace(/\s+$/, '');   // no stray spaces where the words were taken out
+    }
+    else if (!node) ed.appendChild(dl);
     else if (isBlk(node)) ed.insertBefore(dl, node.nextSibling);
     else {
       var a = node, b = node, term = null;
@@ -2656,7 +2672,7 @@ function richEditor(parent, en, getVal, setVal, o) {
       if (!hasText) { if (term) ed.replaceChild(dl, term); else ed.appendChild(dl); }   // an empty line becomes the dialogue line
       else if (term) ed.insertBefore(dl, term.nextSibling); else ed.appendChild(dl);
     }
-    tidy(); var r2 = document.createRange(); r2.setStart(zw, 1); r2.collapse(true); s0.removeAllRanges(); s0.addRange(r2); ed.focus(); commit();
+    tidy(); var r2 = document.createRange(); if (selFrag) { r2.selectNodeContents(dt); r2.collapse(false); } else { r2.setStart(zw, 1); r2.collapse(true); } s0.removeAllRanges(); s0.addRange(r2); ed.focus(); commit();
   }
   function restore() { ed.focus(); if (!saved) return; var s0 = getSelection(); s0.removeAllRanges(); s0.addRange(saved); }
   function exec(name, val) {
@@ -2701,6 +2717,10 @@ function richEditor(parent, en, getVal, setVal, o) {
   ed.addEventListener('click', function (ev) { var a = ev.target.closest && ev.target.closest('a'); if (a && inEd(a)) { ev.preventDefault(); var mm = /#n:([A-Za-z0-9_-]{1,20})$/.exec(a.getAttribute('href') || ''); if (mm && (ev.metaKey || ev.ctrlKey)) goNote(mm[1]); } });
   ed.addEventListener('paste', function (ev) { var t = ev.clipboardData && ev.clipboardData.getData('text/plain'); ev.preventDefault(); if (t) { t = t.replace(/\r\n?/g, '\n'); if (currentDl()) t = t.replace(/\n+/g, ' '); document.execCommand('insertText', false, t); tidy(); commit(); } });
   ed.addEventListener('drop', function (ev) { ev.preventDefault(); });
+  ed.addEventListener('dblclick', function (ev) {   // double-click the name of a line of dialogue to change who is speaking
+    var dnE = ev.target.closest && ev.target.closest('.dn'); if (!dnE || !inEd(dnE)) return; ev.preventDefault();
+    openSpeakerPicker(dnE, 'Who is speaking?', function (nm) { nm = String(nm || '').replace(/[\u27e6\u27e7\n]+/g, ' ').trim().slice(0, 60); if (!nm) return; dnE.textContent = nm; tidy(); commit(); ed.focus(); });
+  });
   ed.addEventListener('mouseover', function (ev) { var a = ev.target.closest && ev.target.closest('a'); if (!a || !inEd(a)) return; var mm = /#n:([A-Za-z0-9_-]{1,20})$/.exec(a.getAttribute('href') || ''); if (mm) showNoteTip(a, mm[1], en.notes); });
   ed.addEventListener('mouseout', function (ev) { var a = ev.target.closest && ev.target.closest('a'); if (a && inEd(a)) hideNoteTip(); });
   var onSel = function () { var s0 = getSelection(); if (s0.rangeCount && inEd(s0.anchorNode)) saved = s0.getRangeAt(0).cloneRange(); };
@@ -2753,6 +2773,12 @@ document.addEventListener('click', function () {
   if (!downOutside) return; downOutside = false;
   setTimeout(function () { var st = editingState(); if (st === 'plot') { DT.editPlot = false; buildDetailBody(); } else if (st === 'text') { DT.editTab = null; buildDetailBody(); } }, 0);
 });
+function setSceneSpeaker(sc, idx, name) {   // change the speaker of the idx-th line of dialogue in a scene's saved text
+  name = String(name || '').replace(/[\u27e6\u27e7\n]+/g, ' ').trim().slice(0, 60); if (!name) return;
+  var lines = sc.text.split('\n'), k = -1, DL = /^(?:\u27e6dn\u27e7([^\n]*?)\u27e6\/dn\u27e7|\u27e6d:([^\u27e7\n]{1,80})\u27e7)/;
+  for (var i = 0; i < lines.length; i++) { var m = DL.exec(lines[i]); if (m) { k++; if (k === idx) { lines[i] = '\u27e6dn\u27e7' + name + '\u27e6/dn\u27e7' + lines[i].slice(m[0].length); break; } } }
+  sc.text = lines.join('\n');
+}
 function caretEnd(ed) { ed.focus(); var r = document.createRange(); r.selectNodeContents(ed); r.collapse(false); var s0 = getSelection(); s0.removeAllRanges(); s0.addRange(r); try { ed.scrollIntoView({ block: 'nearest' }); } catch (e) {} }
 function bodyText(body, tb, info) {
   var kind = DT.kind, id = DT.id, en = dEntry(kind, id, false), val = (en && en.text[tb.id]) || '', notes = en ? en.notes : [];
@@ -2810,7 +2836,11 @@ function bodyPlot(body, tb, info) {
     card.appendChild(head);
     if (!closed) {
       if (editing) richEditor(card, en, function () { return sc.text; }, function (v) { sc.text = v; save(); }, { placeholder: 'What happens in this scene…', label: 'Scene text', links: true, small: true, dialog: true, mark: markOpt(), onChange: changeHook() });
-      else { var rb = h('div', { 'class': 'rich' }); richInto(rb, sc.text || '(empty scene)', en.notes, goNote, markOf(en)); card.appendChild(rb); if (APP) { rb.title = 'Double-click to edit this scene'; rb.addEventListener('dblclick', function (ev) { if (ev.target.closest && ev.target.closest('a')) return; DT.editPlot = true; DT.focusEditor = sc.id; buildDetailBody(); }); } }
+      else { var rb = h('div', { 'class': 'rich' }); richInto(rb, sc.text || '(empty scene)', en.notes, goNote, markOf(en)); card.appendChild(rb); if (APP) { rb.title = 'Double-click to edit this scene'; rb.addEventListener('dblclick', function (ev) {
+        var dnR = ev.target.closest && ev.target.closest('.dn');
+        if (dnR) { var idx = Array.prototype.indexOf.call(rb.querySelectorAll('.dl'), dnR.closest('.dl')); openSpeakerPicker(dnR, 'Who is speaking?', function (nm) { setSceneSpeaker(sc, idx, nm); touch({ noRender: true }); buildDetailBody(); }); return; }
+        if (ev.target.closest && ev.target.closest('a')) return; DT.editPlot = true; DT.focusEditor = sc.id; buildDetailBody();
+      }); } }
     }
     body.appendChild(card);
   });

@@ -149,5 +149,11 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - Clicking outside the box being edited closes edit mode (no 'Done' needed).
 - Suggested commit: `feat: click outside closes editing`
 
+## F21 · Speaker picker and plain dialogue font
+*finished 2026-11-17 23:03*
+
+- Selecting text and pressing 💬 moves it into the dialogue; double-click a speaker to change it; dialogue uses a plain common font.
+- Suggested commit: `feat: speaker picker`
+
 
 *(entries for later features are added by the commits that make them)*
