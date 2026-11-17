@@ -72,5 +72,11 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - Characters/belongings/places show 'Appears in…' footers.
 - Suggested commit: `feat: appearances per chapter`
 
+## F9 · Premise column and chapter tooltips
+*finished 2026-11-17 20:50*
+
+- Chapters' first column becomes **Premise**; hovering a chapter name shows its premise and arc.
+- Suggested commit: `feat: premise column and chapter tooltips`
+
 
 *(entries for later features are added by the commits that make them)*

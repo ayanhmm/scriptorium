@@ -150,7 +150,7 @@ def _t(i, label, typ="text"):
 
 
 DEFAULT_TABS = {   # the columns (tabs) of the details panel
-    "episode": [_t("summary", "Summary"), _t("plot", "Plot", "plot"), _t("appears", "Appearances", "appearances"), _t("sidenotes", "Side notes", "notes")],
+    "episode": [_t("premise", "Premise"), _t("plot", "Plot", "plot"), _t("appears", "Appearances", "appearances"), _t("sidenotes", "Side notes", "notes")],
     "char": [_t("summary", "Summary"), _t("appearance", "Appearance"), _t("abilities", "Weapons & abilities"), _t("backstory", "Backstory"), _t("notes", "Notes"), _t("sidenotes", "Side notes", "notes"), _t("images", "Pictures", "images")],
     "weapon": [_t("summary", "Summary"), _t("appearance", "Appearance"), _t("powers", "Powers"), _t("history", "History & owners"), _t("notes", "Notes"), _t("sidenotes", "Side notes", "notes"), _t("images", "Pictures", "images")],
     "place": [_t("summary", "Summary"), _t("appearance", "Appearance"), _t("history", "History"), _t("notes", "Notes"), _t("sidenotes", "Side notes", "notes"), _t("images", "Pictures", "images")],
@@ -350,6 +350,14 @@ def validate(d):
             ap += "x"
         pi = next((i for i, x in enumerate(tabs["episode"]) if x["type"] == "plot"), None)
         tabs["episode"].insert(min(1, len(tabs["episode"])) if pi is None else pi + 1, {"id": ap, "label": "Appearances", "type": "appearances"})
+    premise_mig = False
+    if not (isinstance(d.get("tabsRev"), int) and d["tabsRev"] >= 5):
+        st = next((x for x in tabs["episode"] if x["id"] == "summary" and x["type"] == "text"), None)
+        if st and not any(x["id"] == "premise" for x in tabs["episode"]):
+            st["id"] = "premise"
+            if st["label"] == "Summary":
+                st["label"] = "Premise"
+            premise_mig = True
     details = {}
     raw_d = d.get("details") if isinstance(d.get("details"), dict) else {}
     exists = {"episode": mids, "char": names, "weapon": wids, "place": pids}
@@ -386,6 +394,8 @@ def validate(d):
         for im in (v.get("images") or [])[:60]:
             if isinstance(im, dict) and isinstance(im.get("f"), str) and FILE_OK.match(im["f"]):
                 o["images"].append({"f": im["f"], "cap": str(im.get("cap") or "")[:200]})
+        if premise_mig and kind == "episode" and "summary" in o["text"] and "premise" not in o["text"]:
+            o["text"]["premise"] = o["text"].pop("summary")
         if o["text"] or o["notes"] or o["images"] or o["scenes"] or o["appears"] or o.get("markApp"):
             details[key] = o
     if len(ents) > 400 or len(places) > 300 or len(moments) > 400 or len(weapons) > 200 or len(keys) > 20000 or len(wkeys) > 5000 or len(groups) > 80 or len(filters) > 100:
@@ -396,7 +406,7 @@ def validate(d):
         raise ValueError("bad id counter")
     return {"version": 4, "meta": {"nextId": nxt, "saved": str(meta.get("saved", ""))[:40], "source": str(meta.get("source", ""))[:120],
                                    "id": str(meta.get("id") or "")[:40], "rev": str(meta.get("rev") or "")[:40]},
-            "groups": groups, "places": places, "entities": ents, "weapons": weapons, "moments": moments, "arcs": spans["arcs"], "subarcs": spans["subarcs"], "keys": keys, "wkeys": wkeys, "filters": filters, "tabs": tabs, "tabsRev": 4, "details": details}
+            "groups": groups, "places": places, "entities": ents, "weapons": weapons, "moments": moments, "arcs": spans["arcs"], "subarcs": spans["subarcs"], "keys": keys, "wkeys": wkeys, "filters": filters, "tabs": tabs, "tabsRev": 5, "details": details}
 
 
 # ---- files -------------------------------------------------------------------------------------------------------------
