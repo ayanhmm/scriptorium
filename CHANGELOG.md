@@ -38,5 +38,12 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - Linked words show as chips under the text; jump from a note to its words.
 - Suggested commit: `feat: mini icons and plot scenes`
 
+## F4 · Shared columns across kinds, one-column table
+*finished 2026-11-17 19:29*
+
+- A column has the **same id and name everywhere** it is used; **Add a column…** offers the existing ones.
+- Table view can list **one column across everything** (`col:<id>`).
+- Suggested commit: `feat: shared columns and one-column table`
+
 
 *(entries for later features are added by the commits that make them)*
