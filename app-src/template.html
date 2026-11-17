@@ -74,9 +74,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 #pEdit { border-bottom-color: var(--s1); }
 #editbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 #editbar .hint { flex: 1 1 340px; color: var(--text-secondary); }
-#pFilters { margin: 0 -8px 6px; border-bottom: 1px solid var(--ring); }
-#pFilters > .pb { padding: 0 4px 6px; }
-#filters { display: flex; flex-direction: column; }
+#filters { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 28px; max-height: 40vh; overflow: auto; }
+#filters .fcol { min-width: 190px; }
+#filters .fcol.wide { flex: 0 1 600px; }
+#filters .fcol.wide .frows { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); column-gap: 8px; }
 #filters .fhead { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); padding: 8px 10px 2px; }
 .frow { display: flex; align-items: center; gap: 8px; padding: 5px 10px; border-radius: 6px; cursor: pointer; font-size: 13px; }
 .frow:hover, .frow:focus-visible { background: var(--grid); outline: none; }
@@ -187,6 +188,8 @@ button.link, button.chip-link { background: none; border: 0; padding: 0; color: 
 button.link:hover, button.chip-link:hover { text-decoration: underline; }
 button.chip-link { border: 1px solid var(--ring); border-radius: 999px; padding: 1px 9px; margin: 0 4px 4px 0; font-size: 12px; color: var(--text-secondary); }
 .appmk { background: color-mix(in srgb, var(--s3) 22%, transparent); border-bottom: 2px solid var(--s3); border-radius: 3px; cursor: pointer; }
+#ask { position: fixed; left: 50%; bottom: 58px; transform: translateX(-50%); z-index: 70; display: flex; align-items: center; gap: 10px; max-width: min(640px, 92vw); background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--ring); border-radius: 12px; padding: 8px 12px; box-shadow: 0 8px 28px rgba(0,0,0,.4); }
+#ask[hidden] { display: none; }
 .arct { font-size: 11px; font-weight: 600; fill: var(--text-primary); pointer-events: none; }
 .arcspan { cursor: pointer; }
 .arcspan:hover rect { fill-opacity: .4; }
@@ -315,8 +318,9 @@ table.ed input[type=text], table.ed select { width: 100%; }
   </header>
   <section class="panel" id="pEdit" hidden data-name="edit"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Editing tools</span></button><div class="pb" id="editbar"></div></section>
   <section class="panel" id="pFormat" hidden data-name="format"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Formatting</span></button><div class="pb" id="formatBar"></div></section>
+    <section class="panel collapsed" id="pFilters" data-name="filters"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Filters</span></button><div class="pb" id="filters"></div></section>
   <div id="work">
-    <aside class="panel" id="side" data-name="side"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Cast</span></button><div class="pb"><section class="panel collapsed" id="pFilters" data-name="filters"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Filters</span></button><div class="pb" id="filters"></div></section><input id="castSearch" type="search" placeholder="Find a character or weapon…" aria-label="Find a character or weapon"><div id="cast"></div></div></aside>
+    <aside class="panel" id="side" data-name="side"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Cast</span></button><div class="pb"><input id="castSearch" type="search" placeholder="Find a character or weapon…" aria-label="Find a character or weapon"><div id="cast"></div></div></aside>
     <div id="sideResize" role="separator" aria-orientation="vertical" aria-label="Drag to resize the Cast column" title="Drag to resize the Cast column (double-click: back to normal)"></div>
     <main id="chartArea">
       <div id="plot"><svg id="chart" role="group" aria-label="Who was where, when: one line per character across the chapters. Use the Table view for the same information as text."></svg></div>
@@ -512,7 +516,7 @@ function drawArcSel() {
 }
 
 function cleanAliases(raw, mids) {   // other names for something, each for a stretch of chapters: {m: first chapter, to: last chapter (optional), name}
-  return (Array.isArray(raw) ? raw : []).filter(function (a) { return a && mids[a.m] && typeof a.name === 'string' && a.name.trim(); }).map(function (a) { var o = { m: a.m, name: a.name.trim().slice(0, 60) }; if (typeof a.to === 'string' && mids[a.to]) o.to = a.to; return o; }).slice(0, 60);
+  return (Array.isArray(raw) ? raw : []).filter(function (a) { return a && (a.m === undefined || mids[a.m]) && typeof a.name === 'string' && a.name.trim(); }).map(function (a) { var o = { name: a.name.trim().slice(0, 60) }; if (a.m !== undefined) { o.m = a.m; if (typeof a.to === 'string' && mids[a.to]) o.to = a.to; } return o; }).slice(0, 60);   // an alias without chapters is just another name for it (not shown on the chart)
 }
 function validateData(d) {
   function bad(m) { throw new Error(m); }
@@ -1507,7 +1511,7 @@ function renameEntity(oldId, name) {
   name = (name || '').trim(); if (!name || name === oldId) return false;
   if (name.length > 60) { alert('Keep names under 60 characters.'); return false; }
   if (D.entities.some(function (e) { return e.id.toLowerCase() === name.toLowerCase() && e.id !== oldId; }) || D.weapons.some(function (w) { return w.id.toLowerCase() === name.toLowerCase(); })) { alert('That name is already used.'); return false; }
-  D.entities.forEach(function (e) { if (e.id === oldId) { e.id = name; e.name = name; } }); moveDetails('char', oldId, name);
+  D.entities.forEach(function (e) { if (e.id === oldId) { e.id = name; e.name = name; } }); moveDetails('char', oldId, name); setTimeout(function () { offerOldName('char', name, oldId); }, 250);
   D.keys.forEach(function (k) { if (k.e === oldId) k.e = name; });
   D.wkeys.forEach(function (k) { if (k.h === oldId) k.h = name; });
   (D.filters || []).forEach(function (fl) { fl.members = fl.members.map(function (m) { return m === oldId ? name : m; }); });
@@ -1548,7 +1552,7 @@ function renameWeapon(oldId, nm) {
   if (D.weapons.some(function (x) { return x.id !== oldId && x.id.toLowerCase() === nm.toLowerCase(); }) || D.entities.some(function (e) { return e.id.toLowerCase() === nm.toLowerCase(); })) { alert('That name is already used.'); return false; }
   D.wkeys.forEach(function (k) { if (k.w === oldId) k.w = nm; }); (D.filters || []).forEach(function (fl) { fl.members = fl.members.map(function (m) { return m === oldId ? nm : m; }); });
   if (S.armed === oldId) S.armed = nm; if (S.sel === oldId) S.sel = nm; [S.follow, S.hiddenEnt, S.blackEnt].forEach(function (set) { if (set.has(oldId)) { set.delete(oldId); set.add(nm); } });
-  D.weapons.forEach(function (w) { if (w.id === oldId) w.id = nm; }); moveDetails('weapon', oldId, nm); touch({ now: true }); return true;
+  D.weapons.forEach(function (w) { if (w.id === oldId) w.id = nm; }); moveDetails('weapon', oldId, nm); touch({ now: true }); setTimeout(function () { offerOldName('weapon', nm, oldId); }, 250); return true;
 }
 function swap(arr, i, j) { if (j < 0 || j >= arr.length) return false; var t = arr[i]; arr[i] = arr[j]; arr[j] = t; return true; }
 
@@ -1759,17 +1763,18 @@ function buildCast() {
 $('#castSearch').addEventListener('input', buildCast);
 
 /* ---------- filters, editing tools, legend, table ---------- */
-function buildFilters() {   // a plain column of names with a tick for the ones that are on, like the column menus
-  var f = $('#filters'); f.replaceChildren();
+function buildFilters() {   // the panel at the top: names in side-by-side columns, a ✓ beside the ones that are on
+  var f = $('#filters'); f.replaceChildren(); var rows = null;
+  var col = function (title, wide) { var c = h('div', { 'class': 'fcol' + (wide ? ' wide' : '') }); c.appendChild(h('div', { 'class': 'fhead', text: title })); rows = h('div', { 'class': 'frows' }); c.appendChild(rows); f.appendChild(c); };
   var row = function (label, n, on, title, fn, pen) {
     var b = h('div', { 'class': 'frow' + (on ? ' on' : ''), role: 'menuitemcheckbox', 'aria-checked': on ? 'true' : 'false', tabindex: '0', title: title });
     b.appendChild(h('span', { 'class': 'tick', text: on ? '✓' : '' })); b.appendChild(h('span', { 'class': 'lb', text: label })); if (n !== null) b.appendChild(h('span', { 'class': 'n', text: String(n) }));
     if (pen) { var pb = h('button', { 'class': 'pen', type: 'button', title: 'Edit this filter', 'aria-label': 'Edit filter ' + label, text: '✎' }); pb.addEventListener('click', function (ev) { ev.stopPropagation(); pen(); }); b.appendChild(pb); }
-    b.addEventListener('click', fn); b.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); fn(); } }); f.appendChild(b); return b;
+    b.addEventListener('click', fn); b.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); fn(); } }); rows.appendChild(b); return b;
   };
-  var head = function (t) { f.appendChild(h('div', { 'class': 'fhead', text: t })); };
+  var act = function (label, glyph, title, fn) { var r = h('div', { 'class': 'frow act', role: 'menuitem', tabindex: '0', title: title }, [h('span', { 'class': 'tick', text: glyph }), h('span', { 'class': 'lb', text: label })]); r.addEventListener('click', fn); r.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') fn(); }); rows.appendChild(r); };
   var toggleGroup = function (id) { return function () { if (S.hidden.has(id)) S.hidden.delete(id); else S.hidden.add(id); persistPrefs(); derive(); renderAll(); }; };
-  head('Show or hide');
+  col('Show or hide', true);
   CGROUPS.forEach(function (g) {
     var n = Array.from(ENT.values()).filter(function (e) { return e.group === g.id; }).length; if (!n) return;
     row(g.label, n, !S.hidden.has(g.id), 'Show or hide ' + g.label, toggleGroup(g.id));
@@ -1777,19 +1782,16 @@ function buildFilters() {   // a plain column of names with a tick for the ones 
   var wcount = function (gid) { return D.weapons.filter(function (w) { return (w.group || '') === gid; }).length; };
   WGROUPS.forEach(function (g) { var n = wcount(g.id); if (!n) return; row(g.label, n, !S.hidden.has(g.id), 'Show or hide ' + g.label, toggleGroup(g.id)); });
   if (wcount('')) row(WGROUPS.length ? 'Weapons (no group)' : 'Weapons', wcount(''), !S.hidden.has('_w'), 'Show or hide these weapons', toggleGroup('_w'));
-  head('Custom filters (show only these)');
+  col('Custom filters (show only these)');
   (D.filters || []).forEach(function (fl) {
     row(fl.name, fl.members.length, S.filterOn.has(fl.id), 'Show only the ' + fl.members.length + ' in “' + fl.name + '” (click again to stop)',
       function () { if (S.filterOn.has(fl.id)) S.filterOn.delete(fl.id); else S.filterOn.add(fl.id); persistPrefs(); derive(); renderAll(); }, function () { openFilter(fl.id); });
   });
-  var nf = h('div', { 'class': 'frow act', role: 'menuitem', tabindex: '0' }, [h('span', { 'class': 'tick', text: '＋' }), h('span', { 'class': 'lb', text: 'New filter' })]);
-  var mkNew = function () { var fl = { id: newId('f'), name: 'New filter', members: [] }; D.filters.push(fl); touch({ now: true }); openFilter(fl.id); };
-  nf.addEventListener('click', mkNew); nf.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') mkNew(); }); f.appendChild(nf);
-  head('Chart');
+  act('New filter', '＋', 'Make a named set of characters and weapons', function () { var fl = { id: newId('f'), name: 'New filter', members: [] }; D.filters.push(fl); touch({ now: true }); openFilter(fl.id); });
+  col('Chart');
   row('Names on the chart', null, S.names, 'Write the names of the lines on the chart', function () { S.names = !S.names; persistPrefs(); render(); buildFilters(); });
-  var act = function (label, title, fn) { var r = h('div', { 'class': 'frow act', role: 'menuitem', tabindex: '0', title: title }, [h('span', { 'class': 'tick' }), h('span', { 'class': 'lb', text: label })]); r.addEventListener('click', fn); r.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') fn(); }); f.appendChild(r); };
-  act('Show everyone', 'Switch every group and filter back on', function () { S.hidden.clear(); S.hiddenEnt.clear(); S.blackEnt.clear(); S.filterOn.clear(); persistPrefs(); derive(); renderAll(); });
-  act('Stop following', 'Let go of the lines you are following', function () { S.follow.clear(); render(); buildCast(); });
+  act('Show everyone', '', 'Switch every group and filter back on', function () { S.hidden.clear(); S.hiddenEnt.clear(); S.blackEnt.clear(); S.filterOn.clear(); persistPrefs(); derive(); renderAll(); });
+  act('Stop following', '', 'Let go of the lines you are following', function () { S.follow.clear(); render(); buildCast(); });
 }
 function openFilter(id) { fillFilter(id); var d = $('#dlgFilter'); if (!d.open) d.showModal(); }
 function fillFilter(id) {
@@ -1956,7 +1958,7 @@ function fillPlaces() {
     inp.addEventListener('change', function () {
       var v = inp.value.trim(); if (!v) { inp.value = p.name; return; }
       if (D.places.some(function (x) { return x !== p && x.name.toLowerCase() === v.toLowerCase(); })) { alert('There is already a place called “' + v + '”.'); inp.value = p.name; return; }
-      p.name = v; touch({ now: true });
+      var oldP = p.name; p.name = v; touch({ now: true }); setTimeout(function () { offerOldName('place', p.id, oldP); }, 250);
     });
     var used = D.keys.filter(function (k) { return k.p === p.id; }).length + D.wkeys.filter(function (k) { return k.p === p.id; }).length;
     var del = h('button', { 'class': 'btn small danger', type: 'button', text: 'Remove' }); del.addEventListener('click', function () { if (removePlace(p.id)) fillPlaces(); });
@@ -1998,7 +2000,7 @@ function openChars() { fillChars(); var d = $('#dlgChars'); if (!d.open) d.showM
 function openAlias(id) { fillAlias(id); var d = $('#dlgAlias'); if (!d.open) d.showModal(); }
 function aliasSpanText(a) {
   var f = MIDX[a.m], to = a.to !== undefined && MIDX[a.to] !== undefined && MIDX[a.to] >= f ? MIDX[a.to] : null;
-  return f === undefined ? '' : (to === null ? 'chapter ' + (f + 1) + ' onwards' : (to === f ? 'chapter ' + (f + 1) : 'chapters ' + (f + 1) + '–' + (to + 1)));
+  return f === undefined ? 'any time' : (to === null ? 'chapter ' + (f + 1) + ' onwards' : (to === f ? 'chapter ' + (f + 1) : 'chapters ' + (f + 1) + '–' + (to + 1)));
 }
 function fillAlias(id) {
   var rec = D.entities.filter(function (x) { return x.id === id; })[0]; if (!rec) return;
@@ -2015,6 +2017,11 @@ function fillAlias(id) {
   var tbody = h('tbody');
   tbody.appendChild(h('tr', {}, [h('td', { 'class': 'muted', text: 'any other time' }), h('td'), h('td', { 'class': 'muted', text: rec.id + ' (main name)' }), h('td')]));
   al.forEach(function (a, i) {
+    if (!a.m) {
+      var nmx = h('input', { type: 'text', value: a.name, maxlength: 60, 'aria-label': 'Alias' }); nmx.addEventListener('change', function () { var v = nmx.value.trim(); if (!v) { nmx.value = a.name; return; } a.name = v; touch({ now: true }); });
+      var delx = h('button', { 'class': 'btn small danger', type: 'button', text: 'Remove' }); delx.addEventListener('click', function () { al.splice(i, 1); if (!al.length) delete rec.aliases; touch({ now: true }); fillAlias(id); fillChars(); });
+      tbody.appendChild(h('tr', {}, [h('td', { colspan: '2', 'class': 'muted', text: 'any time (just another name, not shown on the chart)' }), h('td', {}, [nmx]), h('td', {}, [delx])])); return;
+    }
     var fs = h('select', { 'aria-label': 'From chapter' }), ts = h('select', { 'aria-label': 'To chapter' }), nm = h('input', { type: 'text', value: a.name, maxlength: 60, 'aria-label': 'Name shown on the chart' });
     epOpt(fs, null, false, a.m); epOpt(ts, MIDX[a.m], true, a.to);
     fs.addEventListener('change', function () { a.m = fs.value; if (a.to && MIDX[a.to] < MIDX[a.m]) delete a.to; touch({ now: true }); fillAlias(id); });
@@ -2151,7 +2158,7 @@ function renameInPlace(h2n) {   // double-click the name at the top of the detai
     if (done) return; done = true; var v = inp.value.trim(); if (inp.isConnected) inp.replaceWith(h2n);
     if (!save || !v || v === (kind === 'place' ? rec.name : id)) { buildDetailHead(); return; }
     if (kind === 'char') renameEntity(id, v); else if (kind === 'weapon') renameWeapon(id, v);
-    else if (D.places.some(function (x) { return x !== rec && x.name.toLowerCase() === v.toLowerCase(); })) alert('There is already a place called “' + v + '”.'); else { rec.name = v; touch({ now: true }); }
+    else if (D.places.some(function (x) { return x !== rec && x.name.toLowerCase() === v.toLowerCase(); })) alert('There is already a place called “' + v + '”.'); else { var oldP2 = rec.name; rec.name = v; touch({ now: true }); setTimeout(function () { offerOldName('place', rec.id, oldP2); }, 250); }
     showDetail();
   };
   inp.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') finish(true); else if (ev.key === 'Escape') finish(false); });
@@ -2281,8 +2288,8 @@ function markupInto(el, text, o) {   // draw formatted text; o: {notes, onClick,
       if (m[1] !== undefined) {
         var id = m[2], exists = notes.some(function (n) { return n.id === id; }), a;
         if (o.plain) a = document.createElement('span');
-        else if (o.edit) { a = h('a', { 'class': 'nlink' + (exists ? '' : ' broken'), href: '#n:' + id, title: exists ? 'Linked to a side note (⌘-click to go there)' : 'This side note no longer exists' }); }
-        else { a = h('a', { 'class': 'nlink' + (exists ? '' : ' broken'), href: '#', title: exists ? 'Go to the side note' : 'This side note no longer exists' }); a.addEventListener('click', function (id2) { return function (ev) { ev.preventDefault(); if (o.onClick) o.onClick(id2); }; }(id)); }
+        else if (o.edit) { a = h('a', { 'class': 'nlink' + (exists ? '' : ' broken'), href: '#n:' + id, 'aria-label': 'Linked to a side note' }); if (!exists) a.title = 'This side note no longer exists'; }
+        else { a = h('a', { 'class': 'nlink' + (exists ? '' : ' broken'), href: '#', 'aria-label': 'Linked to a side note' }); if (!exists) a.title = 'This side note no longer exists'; else { a.addEventListener('mouseenter', function () { showNoteTip(a, id, notes); }); a.addEventListener('mouseleave', hideNoteTip); } a.addEventListener('click', function (id2) { return function (ev) { ev.preventDefault(); if (o.onClick) o.onClick(id2); }; }(id)); }
         run(a, m[1], stack.slice()); parent.appendChild(a);
       } else if (m[3]) { for (var k = stack.length - 1; k >= 0; k--) if (stack[k].t === m[4]) { stack.splice(k, 1); break; } }
       else stack.push({ t: m[4], v: m[5] });
@@ -2369,12 +2376,40 @@ function serializeRich(root) {   // the editor's contents back to stored text
   return out.trim() ? out : '';
 }
 var RTE_ACTIVE = null;
+var askTimer = 0;
+function hideAsk() { var el = $('#ask'); if (el) el.hidden = true; clearTimeout(askTimer); }
+function askFlash(msg, label, fn) {   // a short question at the bottom of the window with a yes button; it fades away by itself
+  var el = $('#ask'); if (!el) { el = h('div', { id: 'ask', role: 'status' }); document.body.appendChild(el); }
+  el.replaceChildren(); el.appendChild(h('span', { text: msg }));
+  var yes = h('button', { 'class': 'btn small', type: 'button', text: label }), no = h('button', { 'class': 'btn small', type: 'button', text: 'No thanks' });
+  yes.addEventListener('click', function () { hideAsk(); fn(); }); no.addEventListener('click', hideAsk); el.appendChild(yes); el.appendChild(no);
+  el.hidden = false; clearTimeout(askTimer); askTimer = setTimeout(hideAsk, 14000);
+}
+function offerOldName(kind, id, oldName) {   // after a rename: keep the earlier name as an alias (with no chapters)
+  oldName = (oldName || '').trim(); var rec = aliasRec(kind, id); if (!rec || !oldName) return;
+  var nowName = kind === 'place' ? rec.name : rec.id;
+  if (oldName.toLowerCase() === nowName.toLowerCase() || (rec.aliases || []).some(function (a) { return a.name.toLowerCase() === oldName.toLowerCase(); })) return;
+  askFlash('Keep “' + oldName + '” as an alias of ' + nowName + '?', 'Add as alias', function () {
+    var r2 = aliasRec(kind, id); if (!r2) return; if (!r2.aliases) r2.aliases = []; r2.aliases.push({ name: oldName.slice(0, 60) });
+    touch({ now: true }); if (DT.kind) buildDetailBody(); toast('“' + oldName + '” is now an alias.');
+  });
+}
+function showNoteTip(el, nid, notes) {   // hovering words linked to a side note shows what the note says
+  var n = (notes || []).filter(function (x) { return x.id === nid; })[0], idx = (notes || []).indexOf(n);
+  tip.replaceChildren(); tip.appendChild(h('strong', { text: n ? 'Side note ' + (idx + 1) : 'Side note' }));
+  var bd = h('div', { style: 'margin-top:4px;white-space:pre-wrap;max-width:320px;max-height:260px;overflow:hidden' });
+  if (n && n.text.trim()) markupInto(bd, n.text, { plain: true }); else bd.textContent = n ? '(this note is still empty)' : '(this side note no longer exists)';
+  tip.appendChild(bd); tip.hidden = false;
+  var r = el.getBoundingClientRect(), w = tip.offsetWidth, hh = tip.offsetHeight;
+  tip.style.left = clamp(r.left, 8, innerWidth - w - 8) + 'px'; tip.style.top = (r.bottom + 6 + hh > innerHeight - 8 ? Math.max(8, r.top - hh - 6) : r.bottom + 6) + 'px';
+}
+function hideNoteTip() { tip.hidden = true; }
 function linkChips(box, text, en) {   // the linked words of a piece of text, each leading to its side note
   box.replaceChildren(); var re = linkRe(), m, n = 0;
   while ((m = re.exec(text))) {
     n++; var idx = en.notes.findIndex(function (x) { return x.id === m[2]; }), ph = stripLinks(m[1]);
     var b = h('button', { type: 'button', title: 'Go to the side note', text: '“' + (ph.length > 40 ? ph.slice(0, 40) + '…' : ph) + '” → note ' + (idx >= 0 ? idx + 1 : '?') });
-    b.addEventListener('click', function (id2) { return function () { goNote(id2); }; }(m[2])); box.appendChild(b);
+    b.addEventListener('click', function (id2) { return function () { goNote(id2); }; }(m[2])); b.removeAttribute('title'); b.addEventListener('mouseenter', function (id3) { return function () { showNoteTip(b, id3, en.notes); }; }(m[2])); b.addEventListener('mouseleave', hideNoteTip); box.appendChild(b);
   }
   box.hidden = !n;
 }
@@ -2489,6 +2524,8 @@ function richEditor(parent, en, getVal, setVal, o) {
   ed.addEventListener('click', function (ev) { var a = ev.target.closest && ev.target.closest('a'); if (a && inEd(a)) { ev.preventDefault(); var mm = /#n:([A-Za-z0-9_-]{1,20})$/.exec(a.getAttribute('href') || ''); if (mm && (ev.metaKey || ev.ctrlKey)) goNote(mm[1]); } });
   ed.addEventListener('paste', function (ev) { var t = ev.clipboardData && ev.clipboardData.getData('text/plain'); ev.preventDefault(); if (t) { document.execCommand('insertText', false, t.replace(/\r\n?/g, '\n')); tidy(); commit(); } });
   ed.addEventListener('drop', function (ev) { ev.preventDefault(); });
+  ed.addEventListener('mouseover', function (ev) { var a = ev.target.closest && ev.target.closest('a'); if (!a || !inEd(a)) return; var mm = /#n:([A-Za-z0-9_-]{1,20})$/.exec(a.getAttribute('href') || ''); if (mm) showNoteTip(a, mm[1], en.notes); });
+  ed.addEventListener('mouseout', function (ev) { var a = ev.target.closest && ev.target.closest('a'); if (a && inEd(a)) hideNoteTip(); });
   var onSel = function () { var s0 = getSelection(); if (s0.rangeCount && inEd(s0.anchorNode)) saved = s0.getRangeAt(0).cloneRange(); };
   document.addEventListener('selectionchange', onSel);
   var api = { exec: exec, commit: commit, ed: ed, links: !!o.links, doLink: doLink, dispose: function () { document.removeEventListener('selectionchange', onSel); } };
@@ -2725,7 +2762,13 @@ function bodyAliases(body, tb, info) {   // other names of a character, weapon o
   var tbody = h('tbody');
   tbody.appendChild(h('tr', {}, [h('td', {}, [h('strong', { text: info.name })]), h('td', { 'class': 'muted', text: 'main name, at any other time' }), h('td')]));
   al.slice().sort(function (x, y) { return order(x) - order(y); }).forEach(function (a) {
-    if (!APP) { tbody.appendChild(h('tr', {}, [h('td', { text: a.name }), h('td', { 'class': 'muted', text: aliasSpanText(a) }), h('td')])); return; }
+    if (!APP) { tbody.appendChild(h('tr', {}, [h('td', { text: a.name }), h('td', { 'class': 'muted', text: a.m ? aliasSpanText(a) : 'any time (just another name)' }), h('td')])); return; }
+    if (!a.m) {   // no chapters: another name for it, not shown on the chart
+      var nm0 = h('input', { type: 'text', value: a.name, maxlength: 60, 'aria-label': 'Alias' }); nm0.addEventListener('change', function () { var v = nm0.value.trim(); if (!v) { nm0.value = a.name; return; } a.name = v; touch({ now: true }); });
+      var set0 = h('button', { 'class': 'btn small', type: 'button', title: 'Show this name on the chart for some chapters', text: 'Set chapters…' }); set0.addEventListener('click', function () { a.m = D.moments[0].id; redo(); });
+      var del0 = h('button', { 'class': 'btn small danger', type: 'button', 'aria-label': 'Remove alias', text: '✕' }); del0.addEventListener('click', function () { var i0 = rec.aliases.indexOf(a); if (i0 >= 0) rec.aliases.splice(i0, 1); if (!rec.aliases.length) delete rec.aliases; redo(); });
+      tbody.appendChild(h('tr', {}, [h('td', {}, [nm0]), h('td', {}, [h('div', { 'class': 'muted', text: 'any time · not shown on the chart' }), set0]), h('td', {}, [del0])])); return;
+    }
     var nm = h('input', { type: 'text', value: a.name, maxlength: 60, 'aria-label': 'Alias' }), fs = h('select', { 'aria-label': 'From chapter' }), ts = h('select', { 'aria-label': 'To chapter' });
     chapOpts(fs, null, false, a.m); chapOpts(ts, MIDX[a.m], true, a.to);
     nm.addEventListener('change', function () { var v = nm.value.trim(); if (!v) { nm.value = a.name; return; } a.name = v; touch({ now: true }); });

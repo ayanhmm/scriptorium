@@ -163,10 +163,12 @@ def _aliases(raw, mids):
     """Other names for something, each for a stretch of chapters."""
     out = []
     for a in (raw if isinstance(raw, list) else []):
-        if isinstance(a, dict) and a.get("m") in mids and isinstance(a.get("name"), str) and a["name"].strip():
-            o = {"m": a["m"], "name": a["name"].strip()[:60]}
-            if isinstance(a.get("to"), str) and a["to"] in mids:
-                o["to"] = a["to"]
+        if isinstance(a, dict) and ("m" not in a or a.get("m") in mids) and isinstance(a.get("name"), str) and a["name"].strip():
+            o = {"name": a["name"].strip()[:60]}
+            if "m" in a:
+                o["m"] = a["m"]
+                if isinstance(a.get("to"), str) and a["to"] in mids:
+                    o["to"] = a["to"]
             out.append(o)
     return out[:60]
 

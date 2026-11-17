@@ -112,5 +112,12 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - Marking appearances adds names only (never removes); Filters live in the Cast column.
 - Suggested commit: `feat: owners column and one-press marking`
 
+## F15 · Offer the old name as an alias; note hover tips
+*finished 2026-11-17 22:09*
+
+- Renaming a character offers to keep the old name as an alias.
+- Hovering linked words shows the side note.
+- Suggested commit: `feat: keep old names as aliases, note tooltips`
+
 
 *(entries for later features are added by the commits that make them)*
