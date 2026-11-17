@@ -151,7 +151,7 @@ def _t(i, label, typ="text"):
 
 DEFAULT_TABS = {   # the columns (tabs) of the details panel
     "episode": [_t("premise", "Premise"), _t("plot", "Plot", "plot"), _t("appears", "Appearances", "appearances"), _t("sidenotes", "Side notes", "notes")],
-    "char": [_t("premise", "Premise"), _t("aliases", "Aliases", "aliases"), _t("appearance", "Appearance"), _t("abilities", "Weapons & abilities"), _t("backstory", "Backstory"), _t("notes", "Notes"), _t("sidenotes", "Side notes", "notes"), _t("images", "Pictures", "images")],
+    "char": [_t("premise", "Premise"), _t("aliases", "Aliases", "aliases"), _t("appearance", "Appearance"), _t("abilities", "Weapons & abilities", "weapons"), _t("backstory", "Backstory"), _t("notes", "Notes"), _t("sidenotes", "Side notes", "notes"), _t("images", "Pictures", "images")],
     "weapon": [_t("premise", "Premise"), _t("aliases", "Aliases", "aliases"), _t("appearance", "Appearance"), _t("powers", "Powers"), _t("history", "History & owners"), _t("notes", "Notes"), _t("sidenotes", "Side notes", "notes"), _t("images", "Pictures", "images")],
     "place": [_t("premise", "Premise"), _t("aliases", "Aliases", "aliases"), _t("appearance", "Appearance"), _t("history", "History"), _t("notes", "Notes"), _t("sidenotes", "Side notes", "notes"), _t("images", "Pictures", "images")],
 }
@@ -242,7 +242,7 @@ def validate(d):
         mids.add(mid)
         moments.append({"id": mid, "title": re.sub(r"^Episode (\d+)$", r"Chapter \1", _s(m.get("title", ""), "episode title", 120))})
     spans = clean_spans(moments, d.get("arcs"), d.get("subarcs"))
-    ents, names = [], set()
+    ents, names, arms_raw = [], set(), {}
     for e in d["entities"]:
         i = _s(e["id"], "character name", 60).strip()
         if not i or i in names:
@@ -260,6 +260,7 @@ def validate(d):
         if isinstance(e.get("miniColor"), str) and re.fullmatch(r"#[0-9a-fA-F]{6}", e["miniColor"]):
             ent["miniColor"] = e["miniColor"].lower()
         al = _aliases(e.get("aliases"), mids)
+        arms_raw[ent["id"]] = e.get("arms")
         if al:
             ent["aliases"] = al
         ents.append(ent)
@@ -294,6 +295,19 @@ def validate(d):
         if _aliases(w.get("aliases"), mids):
             nw["aliases"] = _aliases(w.get("aliases"), mids)
         weapons.append(nw)
+    for ent in ents:   # weapons a character carries, each for a stretch of chapters
+        seen_a, arms = set(), []
+        for a in (arms_raw.get(ent["id"]) if isinstance(arms_raw.get(ent["id"]), list) else [])[:200]:
+            if isinstance(a, dict) and a.get("w") in wids and a.get("m") in mids:
+                o = {"w": a["w"], "m": a["m"]}
+                if isinstance(a.get("to"), str) and a["to"] in mids:
+                    o["to"] = a["to"]
+                k = (o["w"], o["m"], o.get("to", ""))
+                if k not in seen_a:
+                    seen_a.add(k)
+                    arms.append(o)
+        if arms:
+            ent["arms"] = arms
     keys, seen = [], set()
     for k in d["keys"]:
         if k["e"] not in names or k["m"] not in mids or not isinstance(k["p"], str) or (k["p"] != "" and k["p"] not in pids):
@@ -335,7 +349,7 @@ def validate(d):
             if not isinstance(tb, dict) or not isinstance(tb.get("id"), str) or not ID.match(tb["id"]) or tb["id"] in seen_t:
                 continue
             seen_t.add(tb["id"])
-            out.append({"id": tb["id"], "label": (str(tb.get("label") or tb["id"]).strip()[:40] or tb["id"]), "type": tb.get("type") if tb.get("type") in ("text", "plot", "notes", "images", "appearances", "aliases") else "text"})
+            out.append({"id": tb["id"], "label": (str(tb.get("label") or tb["id"]).strip()[:40] or tb["id"]), "type": tb.get("type") if tb.get("type") in ("text", "plot", "notes", "images", "appearances", "aliases", "weapons") else "text"})
         tabs[kind] = out or [dict(x) for x in dflt]
         if not (isinstance(d.get("tabsRev"), int) and d["tabsRev"] >= 2) and kind != "episode" and not any(x["type"] == "notes" for x in tabs[kind]):
             nid = "sidenotes"
@@ -368,6 +382,10 @@ def validate(d):
                 while any(x["id"] == al_id for x in tabs[k]):
                     al_id += "x"
                 tabs[k].insert(min(1, len(tabs[k])), {"id": al_id, "label": "Aliases", "type": "aliases"})
+    if not (isinstance(d.get("tabsRev"), int) and d["tabsRev"] >= 8):
+        for x in tabs["char"]:
+            if x["id"] == "abilities" and x["type"] == "text":
+                x["type"] = "weapons"
     premise_mig = {}
     if not (isinstance(d.get("tabsRev"), int) and d["tabsRev"] >= 6):
         for k in tabs:
@@ -428,7 +446,7 @@ def validate(d):
         raise ValueError("bad id counter")
     return {"version": 4, "meta": {"nextId": nxt, "saved": str(meta.get("saved", ""))[:40], "source": str(meta.get("source", ""))[:120],
                                    "id": str(meta.get("id") or "")[:40], "rev": str(meta.get("rev") or "")[:40]},
-            "groups": groups, "places": places, "entities": ents, "weapons": weapons, "moments": moments, "arcs": spans["arcs"], "subarcs": spans["subarcs"], "keys": keys, "wkeys": wkeys, "filters": filters, "tabs": tabs, "tabsRev": 7, "details": details}
+            "groups": groups, "places": places, "entities": ents, "weapons": weapons, "moments": moments, "arcs": spans["arcs"], "subarcs": spans["subarcs"], "keys": keys, "wkeys": wkeys, "filters": filters, "tabs": tabs, "tabsRev": 8, "details": details}
 
 
 # ---- files -------------------------------------------------------------------------------------------------------------

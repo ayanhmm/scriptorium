@@ -98,5 +98,12 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - Double-click a name or a tab to rename it; the toolbar becomes a collapsible **Formatting** panel; Appearances show 'as “alias”'.
 - Suggested commit: `feat: smoother pinch, rename in place, formatting panel`
 
+## F13 · Belongings carried, resizable panels
+*finished 2026-11-17 21:54*
+
+- A character's **Weapons & abilities** column lists belongings carried, by chapter span (`arms`).
+- Resizable Cast column, resizable place-name width and chapter-name height, dropdown footers.
+- Suggested commit: `feat: belongings carried and resizable panels`
+
 
 *(entries for later features are added by the commits that make them)*
