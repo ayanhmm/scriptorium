@@ -159,6 +159,8 @@ button.chip-link { border: 1px solid var(--ring); border-radius: 999px; padding:
 .arcspan { cursor: pointer; }
 .arcspan:hover rect { fill-opacity: .4; }
 .arcslot { cursor: crosshair; }
+.arcedge { cursor: ew-resize; fill: transparent; }
+.arcedge:hover { fill: var(--s1); fill-opacity: .4; }
 .arcslot:hover { fill: var(--grid); }
 .rich { white-space: pre-wrap; line-height: 1.6; font-size: 13.5px; --rb: 13.5px; }
 .rte { min-height: 250px; background: var(--surface-1); border: 1px solid var(--ring); border-radius: 8px; padding: 8px 10px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; outline: none; font-size: 13.5px; --rb: 13.5px; resize: vertical; overflow: auto; }
@@ -391,6 +393,7 @@ function drawArcRows(W) {   // the two rows above the chapter names: arcs, and t
       var g = sv('g', { 'data-arc': row + ':' + sp.id, 'class': 'arcspan' }, gTop);
       sv('rect', { x: x, y: y0 + 2, width: w, height: ARC_H - 4, rx: 5, style: 'fill:' + col + ';fill-opacity:.26;stroke:' + col + ';stroke-width:1' }, g);
       var shown = fitText(label, w - 12, 11); if (shown) { var tx = sv('text', { x: x + 6, y: y0 + ARC_H / 2 + 4, 'class': 'arct' }, g); tx.textContent = shown; }
+      if (S.edit) { var hw = Math.min(8, w / 2); [['from', x], ['to', x + w - hw]].forEach(function (e) { var eh = sv('rect', { x: e[1], y: y0 + 2, width: hw, height: ARC_H - 4, rx: 3, 'class': 'arcedge', 'data-edge': row + ':' + sp.id + ':' + e[0] }, gTop); sv('title', {}, eh).textContent = 'Drag to change where this ' + spanWord(row).toLowerCase() + ' ' + (e[0] === 'from' ? 'starts' : 'ends'); }); }
       sv('title', {}, g).textContent = label + ' · ' + spanWord(row).toLowerCase() + ' · chapters ' + (sp.a + 1) + (sp.b > sp.a ? '–' + (sp.b + 1) : '') + (S.edit ? ' (click to change)' : '');
     });
     if (S.edit) {
@@ -412,15 +415,23 @@ function createSpan(row, a, b) {
   touch({ now: true });
   setTimeout(function () { var el = svg.querySelector('[data-arc="' + row + ':' + id + '"]'); if (el) openSpan(row + ':' + id, el); }, 80);
 }
-function nudgeSpan(row, id, which, delta) {
-  var sp = spanList(row).filter(function (x) { return x.id === id; })[0]; if (!sp) return false;
-  var a = MIDX[sp.from], b = MIDX[sp.to]; if (which === 'from') a += delta; else b += delta;
-  if (a < 0 || b >= M || a > b) { toast('A group needs at least one chapter, inside the chart.'); return false; }
+function spanFits(row, id, a, b) {   // could this group take chapters a..b without overlapping a neighbour or crossing an arc's edge?
+  if (a < 0 || b >= M || a > b) return false;
   var cand = JSON.parse(JSON.stringify({ arcs: D.arcs, subarcs: D.subarcs }));
   (row ? cand.subarcs : cand.arcs).forEach(function (x) { if (x.id === id) { x.from = D.moments[a].id; x.to = D.moments[b].id; } });
   var fixed = cleanSpans(D.moments, cand.arcs, cand.subarcs);
-  if (fixed.arcs.length !== cand.arcs.length || fixed.subarcs.length !== cand.subarcs.length) { toast('That would overlap a neighbouring group, or put a sub-arc across the edge of an arc.'); return false; }
+  return fixed.arcs.length === cand.arcs.length && fixed.subarcs.length === cand.subarcs.length;
+}
+function setSpanEnds(row, id, a, b) {
+  var sp = spanList(row).filter(function (x) { return x.id === id; })[0]; if (!sp) return false;
+  if (a < 0 || b >= M || a > b) { toast('A group needs at least one chapter, inside the chart.'); return false; }
+  if (!spanFits(row, id, a, b)) { toast('That would overlap a neighbouring group, or put a sub-arc across the edge of an arc.'); return false; }
   sp.from = D.moments[a].id; sp.to = D.moments[b].id; touch({ now: true }); return true;
+}
+function nudgeSpan(row, id, which, delta) {
+  var sp = spanList(row).filter(function (x) { return x.id === id; })[0]; if (!sp) return false;
+  var a = MIDX[sp.from], b = MIDX[sp.to]; if (which === 'from') a += delta; else b += delta;
+  return setSpanEnds(row, id, a, b);
 }
 function openSpan(key, anchor) {
   var row = +key.charAt(0), id = key.slice(2), cur = function () { return spanList(row).filter(function (x) { return x.id === id; })[0]; }, sp = cur(); if (!sp) return;
@@ -449,6 +460,13 @@ function openSpan(key, anchor) {
   });
 }
 function arcT(ev) { var pt = svgPoint(ev); return clamp(Math.floor((pt.x - LEFT) / G.colW), 0, Math.max(0, M - 1)); }
+var aedge = null;
+function edgeRange(d, t) { var a = d.a0, b = d.b0; if (d.which === 'from') a = Math.min(t, d.b0); else b = Math.max(t, d.a0); return [a, b]; }
+function drawEdgePreview() {
+  var d = aedge; if (!d) return; if (d.sel) d.sel.remove();
+  var r = edgeRange(d, d.t), ok = spanFits(d.row, d.id, r[0], r[1]), col = ok ? 'var(--s1)' : 'var(--critical)';
+  d.ok = ok; d.sel = sv('rect', { x: X(r[0]) - G.colW / 2 + 1, y: d.row * ARC_H + 1, width: (r[1] - r[0] + 1) * G.colW - 2, height: ARC_H - 2, rx: 5, fill: col, 'fill-opacity': 0.18, stroke: col, 'stroke-width': 1.5, 'stroke-dasharray': '4 3', 'pointer-events': 'none' }, gTop);
+}
 function drawArcSel() {
   if (!adrag) return; if (adrag.sel) adrag.sel.remove();
   var a = Math.min(adrag.t0, adrag.t1), b = Math.max(adrag.t0, adrag.t1);
@@ -1164,12 +1182,24 @@ function clickAt(pt, cell, id, onLine, onMark) {
 }
 svg.addEventListener('pointerdown', function (ev) {
   if (!APP || !S.edit || ev.button !== 0) return;
+  var eg = ev.target.closest ? ev.target.closest('.arcedge') : null;
+  if (eg) {
+    var pr = eg.getAttribute('data-edge').split(':'), row0 = +pr[0], sp0 = spanList(row0).filter(function (x) { return x.id === pr[1]; })[0]; if (!sp0) return;
+    ev.preventDefault(); aedge = { row: row0, id: pr[1], which: pr[2], a0: MIDX[sp0.from], b0: MIDX[sp0.to], t: pr[2] === 'from' ? MIDX[sp0.from] : MIDX[sp0.to], sel: null };
+    try { svg.setPointerCapture(ev.pointerId); } catch (e2) {} tip.hidden = true; document.body.style.cursor = 'ew-resize'; return;
+  }
   var sl = ev.target.closest ? ev.target.closest('.arcslot') : null; if (!sl) return;
   ev.preventDefault(); var t0 = +sl.getAttribute('data-t'); adrag = { row: +sl.getAttribute('data-arcrow'), t0: t0, t1: t0, sel: null };
   try { svg.setPointerCapture(ev.pointerId); } catch (e) {} tip.hidden = true; drawArcSel();
 });
-svg.addEventListener('pointermove', function (ev) { if (!adrag) return; var t = arcT(ev); if (t !== adrag.t1) { adrag.t1 = t; drawArcSel(); } });
+svg.addEventListener('pointermove', function (ev) { if (aedge) { var te = arcT(ev); if (te !== aedge.t) { aedge.t = te; drawEdgePreview(); } return; } if (!adrag) return; var t = arcT(ev); if (t !== adrag.t1) { adrag.t1 = t; drawArcSel(); } });
 function arcDragEnd(ev, cancel) {
+  if (aedge) {
+    var e = aedge; aedge = null; if (e.sel) e.sel.remove(); try { svg.releasePointerCapture(ev.pointerId); } catch (x) {} document.body.style.cursor = '';
+    suppressClick = true; setTimeout(function () { suppressClick = false; }, 60);
+    if (!cancel) { var r = edgeRange(e, e.t); if (r[0] !== e.a0 || r[1] !== e.b0) setSpanEnds(e.row, e.id, r[0], r[1]); }
+    return;
+  }
   if (!adrag) return; var d = adrag; adrag = null; if (d.sel) d.sel.remove(); try { svg.releasePointerCapture(ev.pointerId); } catch (e) {}
   suppressClick = true; setTimeout(function () { suppressClick = false; }, 60);
   if (!cancel) createSpan(d.row, Math.min(d.t0, d.t1), Math.max(d.t0, d.t1));
@@ -1178,7 +1208,7 @@ svg.addEventListener('pointerup', function (ev) { arcDragEnd(ev, false); }); svg
 svg.addEventListener('click', function (ev) {
   if (suppressClick) return;
   var asp = ev.target.closest ? ev.target.closest('[data-arc]') : null; if (asp) { openSpan(asp.getAttribute('data-arc'), asp); return; }
-  if (ev.target.closest && ev.target.closest('.arcslot')) return;
+  if (ev.target.closest && (ev.target.closest('.arcslot') || ev.target.closest('.arcedge'))) return;
   var mh = ev.target.closest ? ev.target.closest('[data-m]') : null; if (mh) { openDetail('episode', mh.getAttribute('data-m')); return; }
   var pt = svgPoint(ev), cell = cellAt(pt), ee = ev.target.closest ? ev.target.closest('[data-ent]') : null, id = ee ? ee.getAttribute('data-ent') : null, kd = markUnder(ev);
   if (kd) {

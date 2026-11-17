@@ -78,5 +78,11 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - Chapters' first column becomes **Premise**; hovering a chapter name shows its premise and arc.
 - Suggested commit: `feat: premise column and chapter tooltips`
 
+## F10 · Drag arc edges
+*finished 2026-11-17 21:11*
+
+- Resize an arc or sub-arc by dragging its ends (blue preview = allowed, red = refused).
+- Suggested commit: `feat: drag arc edges`
+
 
 *(entries for later features are added by the commits that make them)*
