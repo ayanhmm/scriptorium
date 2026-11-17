@@ -162,5 +162,13 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - Suggested commit: `feat: foldable side notes`
 - Suggested tag: **v0.5 — the details panel era**
 
+## F23 · Search everything, story bible and script export, scene drag
+*finished 2026-11-17 23:27*
+
+- **⌘F** searches names, aliases, premises, scenes, dialogue, notes and comments.
+- **Export Story Bible or Script…** (⌥⌘E) writes Markdown or HTML.
+- Drag a scene's handle to reorder scenes.
+- Suggested commit: `feat: search, story bible export and scene reordering`
+
 
 *(entries for later features are added by the commits that make them)*

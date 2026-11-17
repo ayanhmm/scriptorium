@@ -306,6 +306,21 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
             }
         case "state":
             if let f = body["focus"] as? Bool { focusItem?.state = f ? .on : .off }
+        case "exportText":   // the story bible / script: a Markdown or web-page file, saved wherever you choose
+            guard let text = body["text"] as? String, let name = body["name"] as? String, let ext = body["ext"] as? String, ["md", "html"].contains(ext), text.utf8.count <= 40_000_000 else { return }
+            if opts.testMode {
+                try? Data(text.utf8).write(to: store.dir.appendingPathComponent("test-export-\(name)"))
+                return
+            }
+            let p = NSSavePanel()
+            p.allowedContentTypes = [UTType(filenameExtension: ext) ?? .plainText]; p.nameFieldStringValue = name; p.canCreateDirectories = true
+            p.directoryURL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
+            p.beginSheetModal(for: window) { r in
+                guard r == .OK, let u = p.url else { return }
+                do { try Data(text.utf8).write(to: u, options: .atomic) } catch {
+                    let a = NSAlert(); a.alertStyle = .warning; a.messageText = "The file could not be saved."; a.informativeText = friendly(error); a.runModal()
+                }
+            }
         case "prefs":
             if !opts.ephemeral, let j = body["json"] as? String { UserDefaults.standard.set(j, forKey: "prefs") }
         case "snapshot":
@@ -402,6 +417,8 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
     // ----- menu commands
     func call(_ cmd: String) { web.evaluateJavaScript("window.__tlMenu && window.__tlMenu(\(jsLit(cmd)))") }
     @objc func menuExport() { call("export") }
+    @objc func menuBible() { call("bible") }
+    @objc func menuSearch() { call("search") }
     @objc func menuImport() { call("import") }
     @objc func menuEdit() { call("edit") }
     @objc func menuTable() { call("table") }
@@ -461,6 +478,7 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
         }
         submenu("File") { m in
             add(m, "Export a Copy…", #selector(menuExport), "e", [.command, .shift], target: self)
+            add(m, "Export Story Bible or Script…", #selector(menuBible), "e", [.command, .option], target: self)
             add(m, "Import a Copy…", #selector(menuImport), "i", [.command, .shift], target: self)
             m.addItem(.separator())
             add(m, "Show data.json in Finder", #selector(showInFinder), "o", [.command, .shift], target: self)
@@ -477,6 +495,8 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
             add(m, "Copy", #selector(NSText.copy(_:)), "c")
             add(m, "Paste  (⌘V hides / shows the selected character when you are not typing)", #selector(menuPasteOrHide), "v", target: self)
             add(m, "Select All", #selector(NSText.selectAll(_:)), "a")
+            m.addItem(.separator())
+            add(m, "Find in Story…", #selector(menuSearch), "f", target: self)
         }
         submenu("View") { m in
             add(m, "Toggle Edit Mode", #selector(menuEdit), "e", target: self)
