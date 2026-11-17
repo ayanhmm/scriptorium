@@ -203,5 +203,13 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - Scenes board gets a progress bar and filters.
 - Suggested commit: `feat: scene status, storylines and foreshadowing links`
 
+## F29 · Chronological order (scene times)
+*finished 2026-11-18 02:15*
+
+- Each scene has a float **chronological order**; new scenes get the mean of their neighbours.
+- A top-bar toggle turns the chart's columns into **scenes in the order things happen**; drag a scene along the top to re-time it.
+- Status shows as the colour of a scene's left edge; storylines as its subheading.
+- Suggested commit: `feat: chronological order for scenes`
+
 
 *(entries for later features are added by the commits that make them)*
