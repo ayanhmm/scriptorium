@@ -1,0 +1,15 @@
+# PRIVATE: your story lives here. Never commit it.
+user-data/
+
+# working snapshots used to rebuild the history (see COMMIT-PLAN.md)
+history/
+
+# built or generated (python3 app-src/build.py recreates them)
+Story Timeline.app/
+timeline.py
+__pycache__/
+*.pyc
+.DS_Store
+
+# a local process note (it describes how the history was built)
+COMMIT-PLAN.md

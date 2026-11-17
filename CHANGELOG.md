@@ -1,0 +1,15 @@
+# Changelog: Story Timeline
+
+Every feature of the app in the order it was built, with the date it was finished, what it does for you, and a ready commit message. The same list drives [COMMIT-PLAN.md](COMMIT-PLAN.md), which says what to put in each commit.
+
+Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions). Times come from the saved source snapshots in `history/`. Entries are small on purpose: one feature, one commit.
+
+## F0 · Foundation (before the first snapshot)
+
+- A native macOS app (Swift + WKWebView, system frameworks only, no network) around one page, `app-src/template.html`.
+- The chart: rows are places, columns are chapters, one coloured line per character or belonging; positions mean "from this chapter on, they are here". Cast list, Edit mode, drag to place, marks, shared (braided) lines, filters on groups.
+- Data in `user-data/data.json` with rolling backups; `timeline.py` data tool; a hidden test harness (`--test-script`, `--smoke`).
+- Suggested commit: `feat: initial timeline app (chart, cast, edit mode, native shell)` = `history/states/00_v4` (the earliest saved state).
+
+
+*(entries for later features are added by the commits that make them)*

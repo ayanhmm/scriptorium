@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+"""Rebuilds everything in the timeline folder from the sources in this folder:
+
+    timeline.py                      the command-line tool, with the page embedded
+    Story Timeline.app          the app (a window around the page, saving straight into user-data/data.json)
+
+Your own files (data.json, backups/, the read-only timeline.html copy) live in user-data/; this script never touches them
+except to refresh the read-only copy.
+
+Run:  python3 app-src/build.py        (needs the Xcode command line tools: swiftc, codesign, iconutil)
+Sources: template.html (the page), main.swift (the app), timeline.src.py (the command-line tool).
+"""
+import math, os, plistlib, shutil, subprocess, sys, tempfile
+
+SRC = os.path.dirname(os.path.abspath(__file__))
+TL = os.path.dirname(SRC)                                   # the timeline folder
+APP = os.path.join(TL, "Story Timeline.app")
+NAME = "StoryTimeline"
+
+
+def step(msg):
+    print(f"- {msg}")
+
+
+def check_css():
+    """A stray or unclosed rule in the page's stylesheet silently breaks every rule after it (it once turned the chart black), so refuse to build one."""
+    import re
+    tpl = open(f"{SRC}/template.html", encoding="utf-8").read()
+    css = re.sub(r"/\*[\s\S]*?\*/", "", re.search(r"<style>([\s\S]*?)</style>", tpl).group(1))
+    if css.count("{") != css.count("}"):
+        raise SystemExit("CSS problem: the braces of the page's stylesheet do not balance (a rule is left open or closed twice)")
+
+
+def embed_script():
+    s = open(f"{SRC}/timeline.src.py", encoding="utf-8").read()
+    tpl = open(f"{SRC}/template.html", encoding="utf-8").read()
+    marker = "PAGE = None  # __PAGE__ (filled in when this script is packaged)"
+    assert s.count(marker) == 1 and "\'\'\'" not in tpl
+    s = s.replace(marker, "# The editor page (HTML + CSS + JS). __TOKEN__ and __DATA__ are filled in when the page is written or served.\nPAGE = r\'\'\'" + tpl + "\'\'\'")
+    open(f"{TL}/timeline.py", "w", encoding="utf-8").write(s)
+    subprocess.run([sys.executable, f"{TL}/timeline.py", "--build"], check=True, stdout=subprocess.DEVNULL)
+
+
+def make_icon(iconset):
+    try:
+        from PIL import Image, ImageDraw
+    except ImportError:
+        return False
+    K, S = 2, 1024
+    W = S * K
+    img = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+    m, size, r = 100 * K, W - 200 * K, 185 * K
+    grad = Image.new("RGBA", (size, size))
+    gd = ImageDraw.Draw(grad)
+    for y in range(size):
+        t = y / size
+        gd.line([(0, y), (size, y)], fill=(int(36 - 20 * t), int(36 - 20 * t), int(40 - 22 * t), 255))
+    mask = Image.new("L", (size, size), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, size - 1, size - 1], radius=r, fill=255)
+    img.paste(grad, (m, m), mask)
+    d = ImageDraw.Draw(img)
+    cols = [(57, 135, 229), (217, 89, 38), (25, 158, 112), (201, 133, 0), (213, 81, 129), (144, 133, 233)]
+    starts = [300 + i * 85 for i in range(6)]
+    bundle = [512 + (i - 2.5) * 30 for i in range(6)]
+    ends = [300 + p * 85 for p in (4, 1, 5, 0, 3, 2)]
+    xl, xm, xr = 190, 512, 834
+
+    def bez(p0, p1, p2, p3, n=260):
+        for k in range(n + 1):
+            t = k / n
+            u = 1 - t
+            yield (u**3 * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t**3 * p3[0],
+                   u**3 * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t**3 * p3[1])
+
+    for i, c in enumerate(cols):
+        for (xa, ya, xb, yb) in ((xl, starts[i], xm, bundle[i]), (xm, bundle[i], xr, ends[i])):
+            dx = (xb - xa) * 0.5
+            for (px, py) in bez((xa, ya), (xa + dx, ya), (xb - dx, yb), (xb, yb)):
+                rr = 12 * K
+                d.ellipse([px * K - rr, py * K - rr, px * K + rr, py * K + rr], fill=c + (255,))
+    for i, c in enumerate(cols):
+        for (px, py) in ((xl, starts[i]), (xm, bundle[i]), (xr, ends[i])):
+            ro, ri = 25 * K, 17 * K
+            d.ellipse([px * K - ro, py * K - ro, px * K + ro, py * K + ro], fill=(24, 24, 27, 255))
+            d.ellipse([px * K - ri, py * K - ri, px * K + ri, py * K + ri], fill=c + (255,))
+    master = img.resize((S, S), Image.LANCZOS)
+    os.makedirs(iconset, exist_ok=True)
+    for base in (16, 32, 128, 256, 512):
+        master.resize((base, base), Image.LANCZOS).save(f"{iconset}/icon_{base}x{base}.png")
+        master.resize((base * 2, base * 2), Image.LANCZOS).save(f"{iconset}/icon_{base}x{base}@2x.png")
+    return True
+
+
+def build_app():
+    work = tempfile.mkdtemp(prefix="story-timeline-build-")
+    swift = open(f"{SRC}/main.swift", encoding="utf-8").read().replace("__BAKED_DATA_DIR__", (TL + "/user-data").replace("\\", "\\\\").replace('"', '\\"'))
+    open(f"{work}/main.swift", "w", encoding="utf-8").write(swift)
+    step("compiling the app (Swift, system frameworks only)")
+    subprocess.run(["swiftc", "-swift-version", "5", "-O", "-target", "arm64-apple-macos12.0", "-o", f"{work}/{NAME}", f"{work}/main.swift",
+                    "-framework", "Cocoa", "-framework", "WebKit", "-framework", "UniformTypeIdentifiers"], check=True)
+    assert APP.endswith(".app") and os.path.dirname(APP) == TL
+    if os.path.exists(APP):
+        shutil.rmtree(APP)
+    os.makedirs(f"{APP}/Contents/MacOS")
+    os.makedirs(f"{APP}/Contents/Resources")
+    shutil.copy2(f"{work}/{NAME}", f"{APP}/Contents/MacOS/{NAME}")
+    shutil.copy2(f"{SRC}/template.html", f"{APP}/Contents/Resources/template.html")
+    plist = {
+        "CFBundleName": "Story Timeline", "CFBundleDisplayName": "Story Timeline",
+        "CFBundleIdentifier": "local.story.timeline", "CFBundleExecutable": NAME, "CFBundlePackageType": "APPL",
+        "CFBundleShortVersionString": "1.0", "CFBundleVersion": "1", "LSMinimumSystemVersion": "12.0",
+        "NSHighResolutionCapable": True, "NSPrincipalClass": "NSApplication",
+        "LSApplicationCategoryType": "public.app-category.productivity",
+        "NSSupportsSuddenTermination": False, "NSSupportsAutomaticTermination": False,
+        "NSDesktopFolderUsageDescription": "The timeline keeps its data file (user-data/data.json) in your Story Timeline folder on the Desktop.",
+        "NSDocumentsFolderUsageDescription": "The timeline keeps its data file (user-data/data.json) in your Story Timeline folder.",
+    }
+    iconset = f"{work}/AppIcon.iconset"
+    if make_icon(iconset) and subprocess.run(["iconutil", "-c", "icns", iconset, "-o", f"{APP}/Contents/Resources/AppIcon.icns"]).returncode == 0:
+        plist["CFBundleIconFile"] = "AppIcon"
+        step("drew the app icon")
+    else:
+        step("no icon (Pillow missing): the app keeps the default one")
+    with open(f"{APP}/Contents/Info.plist", "wb") as f:
+        plistlib.dump(plist, f)
+    step("signing (ad-hoc, so macOS will run it)")
+    subprocess.run(["codesign", "--force", "--deep", "--sign", "-", APP], check=True, stderr=subprocess.DEVNULL)
+    subprocess.run(["codesign", "--verify", "--deep", "--strict", APP], check=True)
+    shutil.rmtree(work)
+
+
+if __name__ == "__main__":
+    step("writing timeline.py and timeline.html from the page source")
+    check_css()
+    embed_script()
+    build_app()
+    print(f"\nDone: {APP}\nData folder baked in: {TL}/user-data")

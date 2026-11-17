@@ -1,0 +1,1340 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Story Timeline: who is where, when</title>
+<style>
+/* Palette = the validated categorical set (8 slots, fixed order). Light and dark are separate selected steps. */
+body.viz-root {
+  color-scheme: light;
+  --page: #f9f9f7; --surface-1: #fcfcfb;
+  --text-primary: #0b0b0b; --text-secondary: #52514e; --text-muted: #898781;
+  --grid: #e1e0d9; --baseline: #c3c2b7; --ring: rgba(11,11,11,.10);
+  --critical: #d03b3b; --good: #006300; --blackout: #111111;
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4; --s6: #008300; --s7: #6250d6; --s8: #e34948;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --page: #0d0d0d; --surface-1: #1a1a19;
+    --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #898781;
+    --grid: #2c2c2a; --baseline: #383835; --ring: rgba(255,255,255,.10);
+    --critical: #ec6a6a; --good: #0ca30c; --blackout: #5d5c57;
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c; --s7: #9085e9; --s8: #e66767;
+  }
+}
+:root[data-theme="dark"] .viz-root {
+  color-scheme: dark;
+  --page: #0d0d0d; --surface-1: #1a1a19;
+  --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #898781;
+  --grid: #2c2c2a; --baseline: #383835; --ring: rgba(255,255,255,.10);
+  --critical: #ec6a6a; --good: #0ca30c; --blackout: #5d5c57;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c; --s7: #9085e9; --s8: #e66767;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; overflow: hidden; background: var(--page); color: var(--text-primary); font: 13.5px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
+[hidden] { display: none !important; }
+#app { height: 100vh; display: flex; flex-direction: column; }
+
+#bar { flex: none; display: flex; align-items: center; gap: 8px; padding: 7px 12px; background: var(--surface-1); border-bottom: 1px solid var(--ring); }
+#bar h1 { font-size: 14.5px; font-weight: 600; margin: 0 8px 0 0; letter-spacing: -0.005em; white-space: nowrap; }
+.spacer { flex: 1; }
+.btn { background: var(--surface-1); border: 1px solid var(--ring); border-radius: 8px; padding: 5px 11px; cursor: pointer; white-space: nowrap; }
+.btn:hover:not(:disabled) { background: var(--grid); }
+.btn[aria-pressed="true"] { background: var(--grid); font-weight: 600; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.small { padding: 3px 9px; font-size: 12.5px; }
+.btn.danger { color: var(--critical); }
+.status { font-size: 12.5px; color: var(--text-muted); }
+.status.ok { color: var(--good); }
+.status.err { color: var(--critical); font-weight: 600; }
+.chip { display: inline-flex; align-items: center; gap: 7px; background: var(--surface-1); border: 1px solid var(--ring); border-radius: 999px; padding: 3px 10px 3px 8px; cursor: pointer; }
+.chip[aria-pressed="false"] { opacity: .45; }
+.chip .n { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+#armedChip { border-color: var(--s1); font-weight: 600; cursor: default; }
+#armedChip button { background: none; border: 0; cursor: pointer; padding: 0 0 0 4px; color: var(--text-muted); }
+
+.panel { flex: none; background: var(--surface-1); border-bottom: 1px solid var(--ring); }
+.ph { display: flex; align-items: center; gap: 6px; width: 100%; padding: 4px 12px; background: none; border: 0; text-align: left; font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); cursor: pointer; }
+.ph:hover { color: var(--text-primary); }
+.ph .chev { display: inline-block; font-size: 10px; transition: transform .12s; }
+.panel.collapsed .ph .chev { transform: rotate(-90deg); }
+.panel.collapsed > .pb { display: none !important; }
+.pb { padding: 4px 12px 10px; }
+#pEdit { border-bottom-color: var(--s1); }
+#editbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+#editbar .hint { flex: 1 1 340px; color: var(--text-secondary); }
+#filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.tog { display: inline-flex; align-items: center; gap: 6px; color: var(--text-secondary); cursor: pointer; user-select: none; }
+.sep { width: 1px; height: 20px; background: var(--ring); margin: 0 3px; }
+
+#work { flex: 1; min-height: 0; display: flex; }
+#side { width: 262px; display: flex; flex-direction: column; border-right: 1px solid var(--ring); border-bottom: 0; }
+#side .pb { flex: 1; min-height: 0; overflow: auto; padding: 2px 8px 10px; }
+#side.collapsed { width: 30px; }
+#side.collapsed .ph { padding: 6px 7px; }
+#side.collapsed .ph .t { display: none; }
+#castSearch { width: 100%; margin: 2px 0 6px; background: var(--surface-1); border: 1px solid var(--ring); border-radius: 8px; padding: 5px 9px; }
+.ghead { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; color: var(--text-muted); margin: 10px 0 2px; }
+.crow { display: flex; align-items: center; gap: 7px; width: 100%; text-align: left; background: none; border: 0; border-radius: 6px; padding: 2px 4px; cursor: pointer; }
+.crow:hover { background: var(--grid); }
+.crow.armed { background: var(--grid); outline: 1.5px solid var(--s1); font-weight: 600; }
+.crow.follow { background: var(--grid); font-weight: 600; }
+.crow .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crow .ct { color: var(--text-muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.crow input { margin: 0; }
+.crow.off .nm { color: var(--text-muted); text-decoration: line-through; }
+.crow.blk .nm { color: var(--text-muted); }
+.vis { flex: none; width: 16px; height: 16px; padding: 0; border: 1.5px solid var(--text-muted); border-radius: 4px; background: transparent; cursor: pointer; position: relative; }
+.vis:hover { border-color: var(--text-primary); }
+.vis.show::after { content: ''; position: absolute; left: 4px; top: 0px; width: 4px; height: 9px; border: solid var(--text-primary); border-width: 0 2px 2px 0; transform: rotate(40deg); }
+.vis.black { background: var(--blackout); border-color: var(--blackout); }
+.vis.black::after { content: ''; position: absolute; inset: 3px; border: 1.5px solid var(--surface-1); border-radius: 2px; opacity: .55; }
+.crow .sw { flex: none; display: inline-flex; padding: 2px; border-radius: 6px; cursor: pointer; }
+.crow .sw:hover { background: var(--page); outline: 1px solid var(--ring); }
+#colPop { position: fixed; z-index: 60; width: 262px; background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--ring); border-radius: 12px; padding: 10px 12px 12px; box-shadow: 0 10px 34px rgba(0,0,0,.3); }
+#colPop h3 { margin: 0 0 6px; font-size: 13.5px; display: flex; align-items: center; gap: 8px; }
+#colPop h3 .x { margin-left: auto; background: none; border: 0; cursor: pointer; color: var(--text-muted); font-size: 14px; }
+#colPop .grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin: 6px 0 8px; }
+#colPop .grid button { aspect-ratio: 1; border-radius: 5px; border: 1px solid var(--ring); cursor: pointer; padding: 0; }
+#colPop .grid button.cur { outline: 2px solid var(--text-primary); outline-offset: 1px; }
+#colPop .row { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+#colPop input[type=text] { flex: 1; min-width: 0; background: var(--surface-1); border: 1px solid var(--ring); border-radius: 8px; padding: 4px 8px; font-family: ui-monospace, monospace; }
+#colPop input[type=color] { width: 34px; height: 28px; padding: 0; border: 1px solid var(--ring); border-radius: 6px; background: none; cursor: pointer; }
+#colPop .small { font-size: 12px; color: var(--text-secondary); }
+#toast { position: fixed; left: 50%; bottom: 46px; transform: translateX(-50%); z-index: 70; background: var(--text-primary); color: var(--page); padding: 7px 14px; border-radius: 999px; font-size: 13px; box-shadow: 0 6px 24px rgba(0,0,0,.28); pointer-events: none; }
+.crow.sel { box-shadow: inset 3px 0 0 var(--s1); }
+svg .pie { stroke: var(--surface-1); stroke-width: 1; }
+svg .pie-ring { fill: none; stroke: var(--surface-1); stroke-width: 1.6; }
+
+#chartArea { flex: 1; min-width: 0; position: relative; background: var(--surface-1); }
+#plot { position: absolute; inset: 0; overflow: auto; }
+#chartTools { position: absolute; bottom: 14px; right: 26px; z-index: 5; display: flex; gap: 4px; padding: 3px; background: var(--surface-1); border: 1px solid var(--ring); border-radius: 9px; box-shadow: 0 2px 10px rgba(0,0,0,.12); }
+#chartTools .btn { padding: 3px 9px; }
+body.editing #chartArea::after { content: ''; position: absolute; inset: 0; border: 2px solid var(--s1); pointer-events: none; z-index: 4; }
+#empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; color: var(--text-secondary); pointer-events: none; padding: 0 40px; }
+#empty .btn { pointer-events: auto; }
+#empty h2 { margin: 0; font-size: 16px; color: var(--text-primary); }
+body.focus #bar, body.focus .panel { display: none; }
+
+svg { display: block; font-family: inherit; }
+svg text { font-size: 11px; fill: var(--text-secondary); }
+svg .plc { font-size: 12px; fill: var(--text-primary); }
+svg .ttl { font-size: 11.5px; fill: var(--text-primary); }
+svg .muted { fill: var(--text-muted); }
+svg .halo { paint-order: stroke; stroke: var(--surface-1); stroke-width: 3px; stroke-linejoin: round; }
+svg .ln { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; pointer-events: none; }
+svg .ln.w { stroke: var(--text-primary); stroke-width: 1.5; stroke-dasharray: 5 3; }
+svg .mk { stroke: var(--surface-1); stroke-width: 1.6; paint-order: stroke; }
+svg .mk.w { fill: var(--surface-1); stroke: var(--text-primary); stroke-width: 1.5; }
+svg .mk-hole { fill: var(--surface-1); }
+svg .pdrag, svg .kdrag { cursor: grab; }
+svg .lh { fill: none; stroke: transparent; stroke-width: 9; pointer-events: stroke; cursor: pointer; }
+svg.dim [data-ent] { opacity: .12; }
+svg.dim [data-ent].on { opacity: 1; }
+svg .grid { stroke: var(--grid); stroke-width: 1; }
+svg .band { fill: var(--grid); opacity: .32; }
+svg .hl { fill: var(--grid); opacity: .5; pointer-events: none; }
+svg .rowhl { fill: var(--s1); opacity: .09; pointer-events: none; }
+svg .ghost { opacity: .55; pointer-events: none; }
+svg .stick { }
+
+#tip { position: fixed; z-index: 50; pointer-events: none; max-width: 330px; background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--ring); border-radius: 8px; padding: 7px 10px; box-shadow: 0 6px 24px rgba(0,0,0,.22); font-size: 12.5px; }
+#tip strong { display: block; font-size: 13.5px; }
+#tip .l { color: var(--text-secondary); }
+#tableView { flex: 1; min-height: 0; overflow: auto; padding: 12px; }
+table.view { border-collapse: collapse; width: 100%; font-size: 13px; }
+table.view th, table.view td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+table.view th { color: var(--text-muted); font-weight: 600; position: sticky; top: 0; background: var(--surface-1); }
+
+dialog { border: 1px solid var(--ring); border-radius: 12px; background: var(--surface-1); color: var(--text-primary); padding: 0; width: min(780px, 94vw); max-height: 88vh; }
+dialog::backdrop { background: rgba(0,0,0,.5); }
+.dlg { display: flex; flex-direction: column; max-height: 88vh; }
+.dlg-h { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--grid); }
+.dlg-h h2 { margin: 0; font-size: 15px; }
+.dlg-b { padding: 8px 16px 16px; overflow: auto; }
+.dlg input[type=text], .dlg select, .dlg textarea { background: var(--surface-1); border: 1px solid var(--ring); border-radius: 8px; padding: 5px 9px; }
+.dlg textarea { width: 100%; resize: vertical; }
+table.ed { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.ed th { text-align: left; font-size: 11.5px; color: var(--text-muted); padding: 6px 6px; position: sticky; top: 0; background: var(--surface-1); }
+table.ed td { padding: 3px 4px; border-bottom: 1px solid var(--grid); vertical-align: middle; }
+table.ed input[type=text], table.ed select { width: 100%; }
+.addrow { display: flex; gap: 6px; margin-top: 6px; }
+.addrow input { flex: 1; min-width: 0; }
+.dlg h4 { font-size: 11.5px; letter-spacing: .04em; color: var(--text-muted); margin: 14px 0 4px; font-weight: 600; text-transform: uppercase; }
+.gnames { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+.gname { display: flex; align-items: center; gap: 8px; }
+.gname input { flex: 1; min-width: 0; }
+.muted { color: var(--text-muted); }
+@media (forced-colors: active) { svg .ln { stroke: CanvasText; } svg .mk { fill: CanvasText; } }
+</style>
+</head>
+<body class="viz-root">
+<div id="app">
+  <header id="bar">
+    <h1>Who is where, when</h1>
+    <span id="saveState" class="status" aria-live="polite"></span>
+    <span class="spacer"></span>
+    <span id="armedChip" class="chip" hidden></span>
+    <button class="btn" id="editBtn" aria-pressed="false">Edit</button>
+    <button class="btn" id="tableBtn" aria-pressed="false">Table</button>
+    <button class="btn" id="focusBtn" title="Hide everything except the chart (⌘\)">Focus chart</button>
+    <button class="btn" id="themeBtn" aria-label="Switch between light and dark">Light / dark</button>
+  </header>
+  <section class="panel" id="pEdit" hidden data-name="edit"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Editing tools</span></button><div class="pb" id="editbar"></div></section>
+  <section class="panel collapsed" id="pFilters" data-name="filters"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Filters</span></button><div class="pb" id="filters"></div></section>
+  <div id="work">
+    <aside class="panel" id="side" data-name="side"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Cast</span></button><div class="pb"><input id="castSearch" type="search" placeholder="Find a character or weapon…" aria-label="Find a character or weapon"><div id="cast"></div></div></aside>
+    <main id="chartArea">
+      <div id="plot"><svg id="chart" role="group" aria-label="Who was where, when: one line per character across the episodes. Use the Table view for the same information as text."></svg></div>
+      <div id="empty" hidden></div>
+      <div id="chartTools">
+        <button class="btn small" id="zOut" title="Zoom the chart out (⌘−)" aria-label="Zoom out">−</button>
+        <button class="btn small" id="zIn" title="Zoom the chart in (⌘+)" aria-label="Zoom in">+</button>
+        <button class="btn small" id="zFit" title="Fit the whole chart in the window (⌘0)">Fit</button>
+        <button class="btn small" id="editBtn2" aria-pressed="false" title="Turn editing on or off (⌘E)">✎ Edit</button>
+        <button class="btn small" id="focusBtn2" title="Show or hide the panels (⌘\)">⤢</button>
+      </div>
+    </main>
+  </div>
+  <section class="panel collapsed" id="pCap" data-name="cap"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Legend and help</span></button><div class="pb" id="cap"></div></section>
+  <section id="tableView" hidden aria-label="Table view"></section>
+</div>
+<dialog id="dlgMoments" aria-label="Episodes"></dialog>
+<dialog id="dlgPlaces" aria-label="Places"></dialog>
+<dialog id="dlgChars" aria-label="Characters"></dialog>
+<dialog id="dlgWeap" aria-label="Weapons"></dialog>
+<input type="file" id="fileIn" accept=".json,application/json" hidden>
+<div id="tip" role="tooltip" hidden></div>
+<div id="toast" role="status" hidden></div>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+(function () {
+'use strict';
+var EMBEDDED = JSON.parse(document.getElementById('data').textContent);
+var APP = !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.tl);   // inside the native app
+var PREFS = APP ? (window.__TL_PREFS || {}) : {};
+function toApp(msg) { try { window.webkit.messageHandlers.tl.postMessage(msg); return true; } catch (e) { return false; } }
+var NS = 'http://www.w3.org/2000/svg';
+function $(s, r) { return (r || document).querySelector(s); }
+function qa(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+function sv(tag, attrs, parent) { var n = document.createElementNS(NS, tag); if (attrs) for (var k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; }
+function h(tag, attrs, kids) {
+  var n = document.createElement(tag);
+  if (attrs) for (var k in attrs) { if (k === 'text') n.textContent = attrs[k]; else if (k === 'value') n.value = attrs[k]; else if (k === 'checked') n.checked = !!attrs[k]; else n.setAttribute(k, attrs[k]); }
+  (kids || []).forEach(function (c) { n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+  return n;
+}
+function byName(a, b) { var x = a.name.toLowerCase(), y = b.name.toLowerCase(); return x < y ? -1 : x > y ? 1 : 0; }
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function rand(n) { var s = ''; while (s.length < n) s += Math.floor(Math.random() * 16).toString(16); return s; }
+function localISO() { var d = new Date(), p = function (n) { return String(n).padStart(2, '0'); }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); }
+function clock() { var d = new Date(), p = function (n) { return String(n).padStart(2, '0'); }; return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); }
+
+/* ---------- validation (version 3 of the data file) ---------- */
+var ID_RE = /^[A-Za-z0-9_-]{1,20}$/;
+function validateData(d, groupDefs) {
+  function bad(m) { throw new Error(m); }
+  function str(v, f, n) { if (typeof v !== 'string') bad(f + ' must be text'); if (v.length > n) bad(f + ' is too long'); return v; }
+  if (!d || typeof d !== 'object' || Array.isArray(d)) bad('this is not a timeline file');
+  if (d.version !== 3) bad('this timeline file is from an older version');
+  ['entities', 'places', 'moments', 'weapons', 'keys', 'wkeys'].forEach(function (k) { if (!Array.isArray(d[k])) bad('the file has no "' + k + '" list'); });
+  var labels = {}; (Array.isArray(d.groups) ? d.groups : []).forEach(function (g) { if (g && typeof g.id === 'string' && typeof g.label === 'string') labels[g.id] = g.label; });
+  var groups = groupDefs.map(function (g) { var l = (labels[g.id] || '').trim().slice(0, 40); return { id: g.id, label: l || g.label, slot: g.slot, shape: g.shape }; });
+  var gids = {}; groups.forEach(function (g) { gids[g.id] = true; });
+  var names = {}, ents = [];
+  d.entities.forEach(function (e) {
+    var id = str(e && e.id, 'character name', 60).trim();
+    if (!id || names[id]) bad('duplicate or empty character name ' + JSON.stringify(id));
+    if (!gids[e.group]) bad('unknown group for ' + id);
+    var ecol = e.color == null ? '' : e.color; if (ecol !== '' && !/^#[0-9a-fA-F]{6}$/.test(ecol)) bad('bad colour for ' + id);
+    names[id] = true; var ne = { id: id, name: id, group: e.group, role: str(e.role == null ? '' : e.role, 'role', 120) }; if (ecol) ne.color = ecol.toLowerCase(); ents.push(ne);
+  });
+  var pids = {}, pnames = {}, places = [];
+  d.places.forEach(function (p) {
+    var pid = str(p && p.id, 'place id', 20), nm = str(p.name, 'place name', 80).trim();
+    if (!ID_RE.test(pid) || pids[pid]) bad('bad or duplicate place id');
+    if (!nm || pnames[nm.toLowerCase()]) bad('duplicate or empty place name ' + JSON.stringify(nm));
+    pids[pid] = true; pnames[nm.toLowerCase()] = true; places.push({ id: pid, name: nm });
+  });
+  var mids = {}, moments = [];
+  d.moments.forEach(function (m) {
+    var mid = str(m && m.id, 'episode id', 20);
+    if (!ID_RE.test(mid) || mids[mid]) bad('bad or duplicate episode id');
+    mids[mid] = true; moments.push({ id: mid, title: str(m.title == null ? '' : m.title, 'episode title', 120) });
+  });
+  var wids = {}, weapons = [];
+  d.weapons.forEach(function (w) {
+    var wid = str(w && w.id, 'weapon name', 80).trim();
+    if (!wid || wids[wid]) bad('duplicate or empty weapon name ' + JSON.stringify(wid));
+    if (names[wid]) bad('a weapon and a character are both called ' + JSON.stringify(wid));
+    wids[wid] = true; weapons.push({ id: wid, note: str(w.note == null ? '' : w.note, 'note', 600) });
+  });
+  var seen = {}, keys = [];
+  d.keys.forEach(function (k) {
+    if (!k || !names[k.e] || !mids[k.m] || typeof k.p !== 'string' || (k.p !== '' && !pids[k.p])) bad('a position points at something that does not exist');
+    var sk = k.e + '\u0001' + k.m; if (seen[sk]) bad('a character has two positions at the same episode'); seen[sk] = true;
+    keys.push({ e: k.e, m: k.m, p: k.p });
+  });
+  var wseen = {}, wkeys = [];
+  d.wkeys.forEach(function (k) {
+    if (!k || !wids[k.w] || !mids[k.m]) bad('a weapon position points at something that does not exist');
+    var sk = k.w + '\u0001' + k.m; if (wseen[sk]) bad('a weapon has two positions at the same episode'); wseen[sk] = true;
+    if (k.h !== undefined) { if (!names[k.h]) bad('a weapon is held by someone who does not exist'); wkeys.push({ w: k.w, m: k.m, h: k.h }); }
+    else if (typeof k.p === 'string' && (k.p === '' || pids[k.p])) wkeys.push({ w: k.w, m: k.m, p: k.p });
+    else bad('a weapon position needs a place or a holder');
+  });
+  if (ents.length > 400 || places.length > 300 || moments.length > 400 || weapons.length > 200 || keys.length > 20000 || wkeys.length > 5000) bad('the timeline is larger than expected');
+  var meta = d.meta || {}, nxt = meta.nextId == null ? places.length + moments.length + 1 : meta.nextId;
+  if (typeof nxt !== 'number' || nxt % 1 !== 0 || nxt < 1) bad('bad id counter');
+  return { version: 3, meta: { nextId: nxt, saved: String(meta.saved || '').slice(0, 40), source: String(meta.source || '').slice(0, 120), id: String(meta.id || '').slice(0, 40), rev: String(meta.rev || '').slice(0, 40) },
+    groups: groups, places: places, entities: ents, weapons: weapons, moments: moments, keys: keys, wkeys: wkeys };
+}
+
+/* ---------- state ---------- */
+var D = EMBEDDED;
+var S = { hoverIds: [], hoverKey: '', sel: null, dragEnt: null, blackEnt: new Set(), hidden: new Set(), hiddenEnt: new Set(), showWeapons: true, names: true, edit: false, armed: null, follow: new Set(), hover: null, hoverEnt: null, table: false };
+var UI = { collapsed: { edit: false, filters: true, side: false, cap: true }, focus: false };
+var G = { colW: 64, slotH: 11, padY: 5, goneH: 28, bottom: 30 };
+(function loadPrefs() {
+  var p = PREFS || {};
+  if (Array.isArray(p.hidden)) S.hidden = new Set(p.hidden);
+  if (Array.isArray(p.hiddenEnt)) S.hiddenEnt = new Set(p.hiddenEnt);
+  if (Array.isArray(p.blackEnt)) S.blackEnt = new Set(p.blackEnt);
+  if (p.showWeapons === false) S.showWeapons = false;
+  if (p.names === false) S.names = false;
+  if (p.collapsed && typeof p.collapsed === 'object') Object.keys(UI.collapsed).forEach(function (k) { if (typeof p.collapsed[k] === 'boolean') UI.collapsed[k] = p.collapsed[k]; });
+  if (typeof p.colW === 'number') G.colW = clamp(p.colW, 18, 200);
+  if (typeof p.slotH === 'number') G.slotH = clamp(p.slotH, 5, 32);
+})();
+function persistPrefs() {
+  if (!APP) return;
+  toApp({ type: 'prefs', json: JSON.stringify({ hidden: Array.from(S.hidden), hiddenEnt: Array.from(S.hiddenEnt), blackEnt: Array.from(S.blackEnt), showWeapons: S.showWeapons, names: S.names, edit: S.edit,
+    theme: document.documentElement.getAttribute('data-theme') || '', collapsed: UI.collapsed, colW: G.colW, slotH: G.slotH }) });
+}
+
+/* ---------- derived data (rebuilt after every edit) ---------- */
+var GROUPS, GBY, ENT, WEP, ORDER, PLACES, PIDX, MOM, MIDX, M, KEYS_C, KEYS_W, POS_C, POS_W, VISITORS, SLOT;
+function gcol(id) { return 'var(--s' + GBY[id].slot + ')'; }
+var BASE = {};
+function refreshBase() { var cs = getComputedStyle(document.body); for (var i = 1; i <= 8; i++) BASE[i] = (cs.getPropertyValue('--s' + i) || '').trim(); }
+function hexToHsl(hx) {
+  var r = parseInt(hx.slice(1, 3), 16) / 255, g = parseInt(hx.slice(3, 5), 16) / 255, b = parseInt(hx.slice(5, 7), 16) / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, s = 0, hh = 0, d = mx - mn;
+  if (d) { s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); hh = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; hh /= 6; }
+  return [hh, s, l];
+}
+function hslToHex(hh, s, l) {
+  function f(n) { var k = (n + hh * 12) % 12, a = s * Math.min(l, 1 - l), v = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); return Math.round(v * 255).toString(16).padStart(2, '0'); }
+  return '#' + f(0) + f(8) + f(4);
+}
+function slotHex(slot, off) { var b = BASE[slot]; if (!/^#[0-9a-fA-F]{6}$/.test(b || '')) return null; var c = hexToHsl(b); return hslToHex(c[0], c[1], clamp(c[2] + off, 0.16, 0.84)); }
+function shadeFor(slot, idx) {   // every character of a group gets its own lightness of the group's colour (stable: depends only on creation order)
+  var v = 0, bit = 0.5, n = idx; while (n) { if (n & 1) v += bit; bit /= 2; n >>= 1; }   // 0, .5, .25, .75, .125 ...: spreads out evenly however many there are
+  var u = ((v + 0.5) % 1) - 0.5, off = u < 0 ? u * 0.24 : u * 0.44;     // a little darker, a fair bit lighter than the group colour
+  var b = BASE[slot]; if (!/^#[0-9a-fA-F]{6}$/.test(b || '')) return 'var(--s' + slot + ')';
+  var c = hexToHsl(b), floor = Math.min(c[2], 0.3); return hslToHex(c[0], c[1], clamp(c[2] + off, floor, 0.8));
+}
+function colOf(e) {
+  if (S.blackEnt.has(e.id)) return 'var(--blackout)';
+  if (e.kind === 'weapon') return 'var(--text-primary)';
+  return e.color || shadeFor(GBY[e.group].slot, e.idx || 0);
+}
+function isVisible(e) {
+  if (S.hiddenEnt.has(e.id)) return false;
+  return e.kind === 'weapon' ? S.showWeapons : !S.hidden.has(e.group);
+}
+function derive() {
+  GROUPS = D.groups; GBY = {}; GROUPS.forEach(function (g) { GBY[g.id] = g; });
+  var gcount = {}; ENT = new Map(); D.entities.forEach(function (e) { var gk = GBY[e.group] ? e.group : 'other'; gcount[gk] = gcount[gk] === undefined ? 0 : gcount[gk] + 1; ENT.set(e.id, { id: e.id, name: e.name, group: gk, role: e.role || '', kind: 'char', color: e.color || '', idx: gcount[gk] }); });
+  WEP = new Map(); D.weapons.forEach(function (w) { WEP.set(w.id, { id: w.id, name: w.id, note: w.note || '', kind: 'weapon', group: null }); });
+  PLACES = D.places; PIDX = {}; PLACES.forEach(function (p, i) { PIDX[p.id] = i; });
+  MOM = D.moments; MIDX = {}; MOM.forEach(function (m, i) { MIDX[m.id] = i; }); M = MOM.length;
+  KEYS_C = new Map(); D.keys.forEach(function (k) { var t = MIDX[k.m]; if (t === undefined || !ENT.has(k.e)) return; var a = KEYS_C.get(k.e); if (!a) KEYS_C.set(k.e, a = []); a.push({ t: t, p: k.p }); });
+  KEYS_C.forEach(function (a) { a.sort(function (x, y) { return x.t - y.t; }); });
+  KEYS_W = new Map(); D.wkeys.forEach(function (k) { var t = MIDX[k.m]; if (t === undefined || !WEP.has(k.w)) return; var a = KEYS_W.get(k.w); if (!a) KEYS_W.set(k.w, a = []); a.push({ t: t, p: k.p, h: k.h }); });
+  KEYS_W.forEach(function (a) { a.sort(function (x, y) { return x.t - y.t; }); });
+  // where is everyone at every moment? (until the next key they stay where they were)
+  POS_C = new Map();
+  ENT.forEach(function (e, id) {
+    var arr = new Array(M), ks = KEYS_C.get(id) || [], j = 0, cur = null;
+    for (var t = 0; t < M; t++) { while (j < ks.length && ks[j].t <= t) { cur = ks[j].p === '' ? null : ks[j].p; j++; } arr[t] = cur; }
+    POS_C.set(id, arr);
+  });
+  POS_W = new Map();
+  WEP.forEach(function (w, id) {
+    var arr = new Array(M), ks = KEYS_W.get(id) || [], j = 0, cur = null;
+    for (var t = 0; t < M; t++) {
+      while (j < ks.length && ks[j].t <= t) { var k = ks[j]; cur = k.h !== undefined ? { h: k.h } : (k.p === '' ? null : { p: k.p }); j++; }
+      arr[t] = cur ? (cur.h !== undefined ? (POS_C.get(cur.h) ? POS_C.get(cur.h)[t] : null) : cur.p) : null;
+    }
+    POS_W.set(id, arr);
+  });
+  var chars = Array.from(ENT.values()).sort(function (a, b) { return GROUPS.findIndex(function (g) { return g.id === a.group; }) - GROUPS.findIndex(function (g) { return g.id === b.group; }) || byName(a, b); });
+  ORDER = chars.concat(Array.from(WEP.values()).sort(byName));
+  // each place gives every visitor a fixed slot, so someone who stays put draws a perfectly level line
+  VISITORS = PLACES.map(function () { return []; });
+  ORDER.forEach(function (e) {
+    if (!isVisible(e)) return;
+    var arr = posOf(e), seen = {};
+    arr.forEach(function (p) { if (p && PIDX[p] !== undefined && !seen[p]) { seen[p] = 1; VISITORS[PIDX[p]].push(e.id); } });
+  });
+  SLOT = VISITORS.map(function (list) { var o = {}; list.forEach(function (id, k) { o[id] = k; }); return o; });
+}
+function posOf(e) { return (e.kind === 'weapon' ? POS_W : POS_C).get(e.id); }
+function entOf(id) { return ENT.get(id) || WEP.get(id) || null; }
+derive();
+
+/* ---------- geometry ---------- */
+var BAND = [], GONE = null, TOTAL_H = 0, TOP = 60, LEFT = 150;
+function layoutChart() {
+  var maxT = 0; MOM.forEach(function (m) { maxT = Math.max(maxT, (m.title || '').length); });
+  TOP = M ? clamp(26 + 0.82 * Math.min(maxT * 6.2, 190), 58, 220) : 58;
+  var maxP = 0; PLACES.forEach(function (p) { maxP = Math.max(maxP, p.name.length); });
+  LEFT = clamp(maxP * 6.8 + 34, 130, 300);
+  var y = TOP; BAND = [];
+  PLACES.forEach(function (p, i) { var K = Math.max(1, VISITORS[i].length), hh = K * G.slotH + 2 * G.padY; BAND.push({ y0: y, h: hh, K: K }); y += hh; });
+  GONE = { y0: y, h: G.goneH }; TOTAL_H = y + G.goneH + G.bottom;
+}
+function X(t) { return LEFT + t * G.colW + G.colW / 2; }
+function yOf(ri, id) { var b = BAND[ri], s = SLOT[ri][id]; return b.y0 + G.padY + (s === undefined ? (b.K - 1) / 2 : s) * G.slotH + G.slotH / 2; }
+var CELLM = {}, EXPLODED = new Set(), tipExtra = '';   // EXPLODED: cells the user pulled apart with a double-click, until the next edit
+function computeCells() {
+  CELLM = {};
+  ORDER.forEach(function (e) { if (!isVisible(e)) return; var arr = posOf(e); for (var t = 0; t < M; t++) { var p = arr[t], ri = p ? PIDX[p] : undefined; if (ri === undefined) continue; var k = ri + '|' + t; (CELLM[k] = CELLM[k] || []).push(e.id); } });
+}
+function memAt(ri, t) { return CELLM[ri + '|' + t] || []; }
+function yAt(id, ri, t) {   // people in the same cell are drawn at one shared height: their lines meet
+  var m = memAt(ri, t); if (m.length < 2 || EXPLODED.has(ri + '|' + t)) return yOf(ri, id);
+  var s = 0; m.forEach(function (x) { s += yOf(ri, x); }); return s / m.length;
+}
+function markR() { return clamp(G.slotH * 0.3, 2.4, 4.4); }
+
+/* ---------- marks ---------- */
+function marker(shape, x, y, r, parent, cls) {
+  var a = { 'class': cls || 'mk' }, n;
+  var poly = function (pts) { return sv('polygon', Object.assign({ points: pts.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ') }, a), parent); };
+  if (shape === 'square') n = sv('rect', Object.assign({ x: x - r, y: y - r, width: 2 * r, height: 2 * r, rx: 1 }, a), parent);
+  else if (shape === 'triangle') n = poly([[x, y - r * 1.2], [x + r * 1.15, y + r * 0.95], [x - r * 1.15, y + r * 0.95]]);
+  else if (shape === 'invtriangle') n = poly([[x, y + r * 1.2], [x + r * 1.15, y - r * 0.95], [x - r * 1.15, y - r * 0.95]]);
+  else if (shape === 'diamond') n = poly([[x, y - r * 1.35], [x + r * 1.35, y], [x, y + r * 1.35], [x - r * 1.35, y]]);
+  else if (shape === 'star') { var sp = []; for (var k = 0; k < 10; k++) { var rr = (k % 2 ? 0.62 : 1.45) * r, an = -Math.PI / 2 + k * Math.PI / 5; sp.push([x + rr * Math.cos(an), y + rr * Math.sin(an)]); } n = poly(sp); }
+  else if (shape === 'pentagon') { var pp = []; for (var j = 0; j < 5; j++) pp.push([x + r * 1.2 * Math.cos(-Math.PI / 2 + j * 2 * Math.PI / 5), y + r * 1.2 * Math.sin(-Math.PI / 2 + j * 2 * Math.PI / 5)]); n = poly(pp); }
+  else if (shape === 'cross') { var u = r * 1.3, w = r * 0.55; n = poly([[x - w, y - u], [x + w, y - u], [x + w, y - w], [x + u, y - w], [x + u, y + w], [x + w, y + w], [x + w, y + u], [x - w, y + u], [x - w, y + w], [x - u, y + w], [x - u, y - w], [x - w, y - w]]); }
+  else n = sv('circle', Object.assign({ cx: x, cy: y, r: r }, a), parent);
+  return n;
+}
+function keyIcon(shape, color, size) {
+  var s = size || 13, svg = sv('svg', { width: s, height: s, viewBox: '0 0 ' + s + ' ' + s, 'aria-hidden': 'true' });
+  var g = marker(shape, s / 2, s / 2, s * 0.32, svg); g.setAttribute('style', 'fill:' + color + '; stroke:none');
+  if (shape === 'ring') sv('circle', { cx: s / 2, cy: s / 2, r: s * 0.14, 'class': 'mk-hole' }, svg);
+  return svg;
+}
+function weaponIcon(size) { var s = size || 13, svg = sv('svg', { width: s, height: s, viewBox: '0 0 ' + s + ' ' + s, 'aria-hidden': 'true' }); marker('diamond', s / 2, s / 2, s * 0.27, svg, 'mk w'); return svg; }
+function iconFor(e, size) { if (e.kind === 'weapon') { var w = weaponIcon(size); if (S.blackEnt.has(e.id)) w.firstChild.setAttribute('style', 'fill:var(--blackout);stroke:var(--blackout)'); return w; } return keyIcon(GBY[e.group].shape, colOf(e), size); }
+
+/* ---------- drawing the chart ---------- */
+var dragG = null, drag = null;
+var svg = $('#chart'), plot = $('#plot'), tip = $('#tip'), gLeft = null, gTop = null, gCorner = null, ghostG = null, colHl = null, rowHl = null;
+
+function render() {
+  refreshBase(); layoutChart(); computeCells();
+  var W = LEFT + Math.max(M, 1) * G.colW + 40;
+  svg.setAttribute('width', W); svg.setAttribute('height', TOTAL_H); svg.setAttribute('viewBox', '0 0 ' + W + ' ' + TOTAL_H);
+  svg.style.cursor = (S.edit && S.armed) ? 'crosshair' : 'default';
+  svg.replaceChildren();
+  gLeft = gTop = gCorner = ghostG = colHl = rowHl = null;
+  updateEmpty();
+  if (!M || !PLACES.length) return;
+  var gBand = sv('g', {}, svg), gGrid = sv('g', {}, svg), gLines = sv('g', {}, svg), gMarks = sv('g', {}, svg), gLab = sv('g', {}, svg), gGhost = sv('g', {}, svg), gHit = sv('g', {}, svg);
+  sv('rect', { x: LEFT, y: TOP, width: W - LEFT, height: TOTAL_H - TOP - G.bottom, fill: 'transparent', id: 'hitrect' }, gHit);
+  gLeft = sv('g', { 'class': 'stick' }, svg); gTop = sv('g', { 'class': 'stick' }, svg); gCorner = sv('g', { 'class': 'stick' }, svg);
+
+  // bands, one per place
+  BAND.forEach(function (b, i) { if (i % 2 === 0) sv('rect', { 'class': 'band', x: 0, y: b.y0, width: W, height: b.h }, gBand); sv('line', { 'class': 'grid', x1: 0, x2: W, y1: b.y0, y2: b.y0 }, gBand); });
+  sv('line', { 'class': 'grid', x1: 0, x2: W, y1: GONE.y0, y2: GONE.y0 }, gBand);
+  sv('line', { 'class': 'grid', x1: 0, x2: W, y1: GONE.y0 + GONE.h, y2: GONE.y0 + GONE.h }, gBand);
+  for (var t = 0; t < M; t++) sv('line', { 'class': 'grid', x1: X(t), x2: X(t), y1: TOP, y2: GONE.y0 + GONE.h, opacity: .55 }, gGrid);
+  colHl = sv('rect', { 'class': 'hl', x: 0, y: TOP, width: G.colW, height: TOTAL_H - TOP - G.bottom, visibility: 'hidden' }, gGrid);
+  rowHl = sv('rect', { 'class': 'rowhl', x: LEFT, y: 0, width: W - LEFT, height: 10, visibility: 'hidden' }, gGrid);
+
+  // one straight-segment line per run of positions
+  var R = markR(), boxes = [];
+  ORDER.forEach(function (e) {
+    if (!isVisible(e)) return;
+    var arr = posOf(e), runs = [], cur = null;
+    for (var t2 = 0; t2 < M; t2++) {
+      var p = arr[t2], ri = p ? PIDX[p] : undefined;
+      if (ri === undefined) { cur = null; continue; }
+      var mem = memAt(ri, t2), pt = { x: X(t2), y: yAt(e.id, ri, t2), t: t2, n: EXPLODED.has(ri + '|' + t2) ? 1 : mem.length, k: mem.indexOf(e.id) };
+      if (!cur) { cur = []; runs.push(cur); }
+      cur.push(pt);
+    }
+    var isW = e.kind === 'weapon', col = colOf(e), lineStyle = (isW && !S.blackEnt.has(e.id)) ? '' : 'stroke:' + col, cls = 'ln' + (isW ? ' w' : '');
+    var pathOf = function (pts) { return pts.map(function (q, i) { return (i ? 'L' : 'M') + q.x.toFixed(1) + ',' + q.y.toFixed(1); }).join(''); };
+    runs.forEach(function (run) {
+      if (run.length > 1) {
+        sv('path', { d: pathOf(run), 'class': 'lh', 'data-ent': e.id }, gHit);
+        var buf = [run[0]], solid = function () { if (buf.length > 1) sv('path', { d: pathOf(buf), 'class': cls, 'data-ent': e.id, style: lineStyle }, gLines); };
+        for (var si = 0; si < run.length - 1; si++) {
+          var qa0 = run[si], qb0 = run[si + 1];
+          if (qa0.n >= 2 && qb0.n >= 2) {   // travelling together: the members' colours alternate along the shared line
+            solid();
+            sv('path', { d: pathOf([qa0, qb0]), 'class': cls, 'data-ent': e.id, style: (lineStyle ? lineStyle + ';' : '') + 'stroke-linecap:butt;stroke-dasharray:6 ' + (6 * (qa0.n - 1)) + ';stroke-dashoffset:' + (-6 * Math.max(qa0.k, 0)) }, gLines);
+            buf = [qb0];
+          } else buf.push(qb0);
+        }
+        solid();
+      }
+      var last = run[run.length - 1];
+      if (last.t < M - 1) sv('line', { x1: last.x, x2: last.x, y1: last.y - R - 1, y2: last.y + R + 1, 'class': cls, 'data-ent': e.id, style: 'stroke-dasharray:none;' + lineStyle }, gLines);
+    });
+    // the name, at the start of the line
+    if (S.names || S.follow.has(e.id) || (S.armed && S.armed === e.id)) {
+      var first = null; for (var tt = 0; tt < M && !first; tt++) if (arr[tt] && PIDX[arr[tt]] !== undefined) first = { t: tt, ri: PIDX[arr[tt]] };
+      if (first) {
+        var lx = X(first.t) - R - 5, ly = yAt(e.id, first.ri, first.t), wd = e.name.length * 6 + 6, anchor = 'end', b = { x0: lx - wd, x1: lx, y0: ly - 6, y1: ly + 6 };
+        if (lx - wd < LEFT + 2) {   // no room before the first point: write the name after the last one instead
+          var lt = M - 1; while (lt > first.t && !(arr[lt] && PIDX[arr[lt]] !== undefined)) lt--;
+          var lri = PIDX[arr[lt]]; lx = X(lt) + R + 5; ly = yAt(e.id, lri, lt); anchor = 'start'; b = { x0: lx, x1: lx + wd, y0: ly - 6, y1: ly + 6 };
+        }
+        var clash = boxes.some(function (o) { return !(b.x1 < o.x0 || b.x0 > o.x1 || b.y1 < o.y0 || b.y0 > o.y1); });
+        if (!clash || S.follow.has(e.id) || S.armed === e.id) {
+          boxes.push(b);
+          var tx = sv('text', { x: lx, y: ly + 3.6, 'text-anchor': anchor, 'class': 'halo', 'data-ent': e.id }, gLab); tx.textContent = e.name; tx.setAttribute('style', 'fill:' + (S.blackEnt.has(e.id) ? 'var(--text-muted)' : 'var(--text-primary)') + ';font-size:10.5px');
+        }
+      }
+    }
+  });
+
+  // stretches where two or more people travel together (same cell at both ends): one hover target that names all of them
+  for (var st0 = 0; st0 < M - 1; st0++) {
+    Object.keys(CELLM).forEach(function (ck) {
+      var pr = ck.split('|'); if (+pr[1] !== st0 || CELLM[ck].length < 2 || EXPLODED.has(ck)) return;
+      var byDest = {};
+      CELLM[ck].forEach(function (id) { var e2 = entOf(id), p2 = e2 ? posOf(e2)[st0 + 1] : null, r2 = p2 ? PIDX[p2] : undefined; if (r2 === undefined || EXPLODED.has(r2 + '|' + (st0 + 1))) return; (byDest[r2] = byDest[r2] || []).push(id); });
+      Object.keys(byDest).forEach(function (r2) {
+        var ids = byDest[r2]; if (ids.length < 2) return;
+        var x1 = X(st0), x2 = X(st0 + 1), y1 = yAt(ids[0], +pr[0], st0), y2 = yAt(ids[0], +r2, st0 + 1);
+        sv('path', { d: 'M' + x1.toFixed(1) + ',' + y1.toFixed(1) + 'L' + x2.toFixed(1) + ',' + y2.toFixed(1), 'class': 'lh', 'data-ent': ids[0], 'data-ents': JSON.stringify(ids), 'data-seg': JSON.stringify([st0, +pr[0], +r2]) }, gHit);
+      });
+    });
+  }
+
+  // the small marks: one per hand-set position; people with marks in the same cell share ONE round mark split in their colours
+  var cellKeys = {}, keyed = {};
+  ORDER.forEach(function (e) {
+    if (!isVisible(e)) return; var arr = posOf(e);
+    (e.kind === 'weapon' ? (KEYS_W.get(e.id) || []) : (KEYS_C.get(e.id) || [])).forEach(function (k) {
+      var pp = arr[k.t], rr = pp ? PIDX[pp] : undefined; if (rr === undefined) return;
+      (cellKeys[rr + '|' + k.t] = cellKeys[rr + '|' + k.t] || []).push(e); keyed[rr + '|' + k.t + '|' + e.id] = 1;
+    });
+  });
+  function oneMark(e1, x, y1, tk, ck, solid) {
+    var c1 = colOf(e1), mk, isW = e1.kind === 'weapon', rr1 = solid ? R : R * 0.78;
+    if (isW) { mk = marker('diamond', x, y1, rr1 * 1.05, gMarks, 'mk w'); if (S.blackEnt.has(e1.id)) mk.setAttribute('style', 'stroke:var(--blackout)'); }
+    else if (solid) { mk = marker(GBY[e1.group].shape, x, y1, rr1, gMarks); mk.setAttribute('style', 'fill:' + c1); }
+    else { mk = marker(GBY[e1.group].shape, x, y1, rr1, gMarks); mk.setAttribute('style', 'fill:var(--surface-1);stroke:' + c1 + ';stroke-width:1.3'); }
+    mk.setAttribute('data-ent', e1.id);
+    if (solid && !isW && GBY[e1.group].shape === 'ring') sv('circle', { cx: x, cy: y1, r: R * 0.42, 'class': 'mk-hole', 'data-ent': e1.id }, gMarks);
+    sv('circle', { cx: x, cy: y1, r: Math.max(R * 1.9, 6.5), fill: 'transparent', 'data-ent': e1.id, 'data-kd': tk, 'data-cell': ck, 'class': 'kdrag' }, gHit);
+  }
+  function pie(list, x, y, tk, ck, solid) {
+    var Rp = R * (solid ? 1.3 : 1.05), ids = list.map(function (q) { return q.id; }), n = list.length, g = sv('g', { 'data-ent': ids[0], 'data-ents': JSON.stringify(ids) }, gMarks);
+    if (solid) {
+      list.forEach(function (q, i) {
+        var a0 = -Math.PI / 2 + i * 2 * Math.PI / n, a1 = -Math.PI / 2 + (i + 1) * 2 * Math.PI / n;
+        var fill = q.kind === 'weapon' ? (S.blackEnt.has(q.id) ? 'var(--blackout)' : 'var(--text-secondary)') : colOf(q);
+        sv('path', { d: 'M' + x.toFixed(1) + ',' + y.toFixed(1) + ' L' + (x + Rp * Math.cos(a0)).toFixed(2) + ',' + (y + Rp * Math.sin(a0)).toFixed(2) + ' A' + Rp.toFixed(2) + ',' + Rp.toFixed(2) + ' 0 ' + (a1 - a0 > Math.PI ? 1 : 0) + ' 1 ' + (x + Rp * Math.cos(a1)).toFixed(2) + ',' + (y + Rp * Math.sin(a1)).toFixed(2) + ' Z', 'class': 'pie', style: 'fill:' + fill }, g);
+      });
+      sv('circle', { cx: x, cy: y, r: Rp, 'class': 'pie-ring' }, g);
+    } else {   // several people carried forward into the same cell: one hollow ring
+      sv('circle', { cx: x, cy: y, r: Rp, style: 'fill:var(--surface-1);stroke:var(--text-secondary);stroke-width:1.3' }, g);
+    }
+    sv('circle', { cx: x, cy: y, r: Math.max(Rp * 1.6, 7), fill: 'transparent', 'data-ent': ids[0], 'data-ents': JSON.stringify(ids), 'data-kd': tk, 'data-cell': ck, 'class': 'kdrag' }, gHit);
+  }
+  Object.keys(CELLM).forEach(function (ck) {
+    var parts = ck.split('|'), rr = +parts[0], tk = +parts[1], x = X(tk), members = CELLM[ck].map(function (id) { return entOf(id); }).filter(Boolean);
+    var withKey = members.filter(function (q) { return keyed[ck + '|' + q.id]; }), merged = members.length >= 2 && !EXPLODED.has(ck);
+    if (!merged) { members.forEach(function (q) { oneMark(q, x, yAt(q.id, rr, tk), tk, ck, !!keyed[ck + '|' + q.id]); }); return; }
+    var y = yAt(members[0].id, rr, tk);
+    if (withKey.length >= 2) pie(withKey, x, y, tk, ck, true);
+    else if (withKey.length === 1) oneMark(withKey[0], x, y, tk, ck, true);
+    else pie(members, x, y, tk, ck, false);
+  });
+
+  // pointer feedback
+  ghostG = sv('g', { 'class': 'ghost', visibility: 'hidden' }, gGhost);
+
+  // sticky parts: the place names on the left and the episode names along the top stay put while the chart scrolls
+  sv('rect', { x: 0, y: 0, width: LEFT, height: TOTAL_H, fill: 'var(--surface-1)' }, gLeft);
+  sv('line', { x1: LEFT, x2: LEFT, y1: 0, y2: TOTAL_H, stroke: 'var(--baseline)', 'stroke-width': 1 }, gLeft);
+  PLACES.forEach(function (p, i) {
+    var b = BAND[i], tx = sv('text', { x: LEFT - 10, y: b.y0 + b.h / 2 + 4, 'text-anchor': 'end', 'class': 'plc' }, gLeft); tx.textContent = p.name;
+    if (!VISITORS[i].length) tx.setAttribute('style', 'fill:var(--text-muted)');
+    sv('title', {}, tx).textContent = p.name + (VISITORS[i].length ? ' · ' + VISITORS[i].length + ' visitors' : ' · nobody yet');
+    if (APP) {   // drag a place by its name to move its row
+      var gr = sv('text', { x: 9, y: b.y0 + b.h / 2 + 4, 'class': 'muted', style: 'font-size:11px;letter-spacing:-1px' }, gLeft); gr.textContent = '⋮⋮';
+      var hit = sv('rect', { x: 0, y: b.y0, width: LEFT, height: b.h, fill: 'transparent', 'data-pi': i, 'class': 'pdrag' }, gLeft);
+      sv('title', {}, hit).textContent = 'Drag to move “' + p.name + '” up or down';
+    }
+  });
+  var gt = sv('text', { x: LEFT - 10, y: GONE.y0 + GONE.h / 2 + 4, 'text-anchor': 'end', 'class': 'plc muted' }, gLeft); gt.textContent = 'gone / not in the story';
+  sv('rect', { x: 0, y: 0, width: W, height: TOP, fill: 'var(--surface-1)' }, gTop);
+  sv('line', { x1: 0, x2: W, y1: TOP, y2: TOP, stroke: 'var(--baseline)', 'stroke-width': 1 }, gTop);
+  MOM.forEach(function (m, t3) {
+    var x = X(t3), y = TOP - 8, tx2 = sv('text', { x: x - 1, y: y, 'class': 'ttl', transform: 'rotate(-55 ' + (x - 1) + ' ' + y + ')', 'data-m': m.id }, gTop);
+    tx2.textContent = m.title || ('Episode ' + (t3 + 1)); sv('title', {}, tx2).textContent = (t3 + 1) + ' · ' + (m.title || '');
+    var nn = sv('text', { x: x, y: TOP - 0.5 - 0, 'text-anchor': 'middle', 'class': 'muted', style: 'font-size:9.5px;visibility:hidden' }, gTop); nn.textContent = String(t3 + 1);
+  });
+  sv('rect', { x: 0, y: 0, width: LEFT, height: TOP, fill: 'var(--surface-1)' }, gCorner);
+  sv('line', { x1: LEFT, x2: LEFT, y1: 0, y2: TOP, stroke: 'var(--baseline)', 'stroke-width': 1 }, gCorner);
+  sv('line', { x1: 0, x2: LEFT, y1: TOP, y2: TOP, stroke: 'var(--baseline)', 'stroke-width': 1 }, gCorner);
+  var ct = sv('text', { x: LEFT - 10, y: TOP - 10, 'text-anchor': 'end', 'class': 'muted', style: 'font-size:10.5px' }, gCorner); ct.textContent = 'place  \\  episode';
+  dragG = sv('g', { 'pointer-events': 'none' }, svg);
+  applySticky(); applyFocus();
+}
+function applySticky() {
+  if (!gLeft) return;
+  var sl = plot.scrollLeft, st = plot.scrollTop;
+  gLeft.setAttribute('transform', 'translate(' + sl + ',0)');
+  gTop.setAttribute('transform', 'translate(0,' + st + ')');
+  gCorner.setAttribute('transform', 'translate(' + sl + ',' + st + ')');
+}
+var stickyQueued = false;
+plot.addEventListener('scroll', function () { if (stickyQueued) return; stickyQueued = true; requestAnimationFrame(function () { stickyQueued = false; applySticky(); }); });
+function updateEmpty() {
+  var e = $('#empty'); e.replaceChildren();
+  if (M && PLACES.length) { e.hidden = true; return; }
+  e.hidden = false;
+  if (!PLACES.length) { e.appendChild(h('h2', { text: 'No places yet' })); e.appendChild(h('div', { text: 'Places are the rows of the chart. Turn on Edit, then Places… in the editing tools.' })); return; }
+  e.appendChild(h('h2', { text: 'The chart is empty' }));
+  e.appendChild(h('div', { text: S.edit ? 'Add an episode: it becomes a column. Then pick someone in the Cast list on the left and click where they were.' : 'Turn on Edit to add episodes and say where everyone was.' }));
+  if (S.edit) { var b = h('button', { 'class': 'btn', type: 'button', text: '＋ Add the first episode' }); b.addEventListener('click', function () { addMoment(); }); e.appendChild(b); }
+  else if (APP) { var b2 = h('button', { 'class': 'btn', type: 'button', text: 'Turn on Edit' }); b2.addEventListener('click', function () { setEdit(true); }); e.appendChild(b2); }
+}
+
+/* ---------- pointer: finding the cell under the cursor ---------- */
+function svgPoint(ev) { var r = svg.getBoundingClientRect(); return { x: ev.clientX - r.left, y: ev.clientY - r.top }; }
+function cellAt(pt) {
+  if (!M || !PLACES.length) return null;
+  if (pt.x < plot.scrollLeft + LEFT || pt.y < plot.scrollTop + TOP) return null;
+  var t = Math.floor((pt.x - LEFT) / G.colW); if (t < 0 || t >= M) return null;
+  if (pt.y >= GONE.y0 && pt.y < GONE.y0 + GONE.h) return { t: t, ri: -1, gone: true };
+  for (var i = 0; i < BAND.length; i++) if (pt.y >= BAND[i].y0 && pt.y < BAND[i].y0 + BAND[i].h) return { t: t, ri: i, gone: false };
+  return null;
+}
+function occupants(t, ri) {
+  var out = []; ORDER.forEach(function (e) { if (!isVisible(e)) return; var p = posOf(e)[t]; if (p && PIDX[p] === ri) out.push(e); }); return out;
+}
+function holderNear(t, y) {
+  var best = null, bd = 9;
+  ORDER.forEach(function (e) { if (e.kind !== 'char' || !isVisible(e)) return; var p = POS_C.get(e.id)[t]; if (!p || PIDX[p] === undefined) return; var d = Math.abs(yAt(e.id, PIDX[p], t) - y); if (d < bd) { bd = d; best = e.id; } });
+  return best;
+}
+function placeName(ri) { return ri >= 0 ? PLACES[ri].name : 'gone'; }
+
+function moveGhost(cell, ent) {
+  if (!ghostG) return;
+  ghostG.replaceChildren();
+  if (!cell || (!ent && !(S.edit && S.armed))) { ghostG.setAttribute('visibility', 'hidden'); return; }
+  var e = ent || entOf(S.armed); if (!e) return;
+  var x = X(cell.t), y = cell.gone ? GONE.y0 + GONE.h / 2 : (SLOT[cell.ri][e.id] !== undefined ? yOf(cell.ri, e.id) : BAND[cell.ri].y0 + BAND[cell.ri].h / 2);
+  var R = markR() * 1.25;
+  var m = e.kind === 'weapon' ? marker('diamond', x, y, R, ghostG, 'mk w') : marker(GBY[e.group].shape, x, y, R, ghostG);
+  if (e.kind !== 'weapon') m.setAttribute('style', 'fill:' + colOf(e));
+  ghostG.setAttribute('visibility', 'visible');
+}
+function moveHighlights(cell) {
+  if (!colHl) return;
+  if (!cell) { colHl.setAttribute('visibility', 'hidden'); rowHl.setAttribute('visibility', 'hidden'); return; }
+  colHl.setAttribute('x', LEFT + cell.t * G.colW); colHl.setAttribute('visibility', 'visible');
+  var b = cell.gone ? GONE : BAND[cell.ri]; rowHl.setAttribute('y', b.y0); rowHl.setAttribute('height', b.h); rowHl.setAttribute('visibility', 'visible');
+}
+
+function dragIndex(y) { for (var i = 0; i < BAND.length; i++) if (y < BAND[i].y0 + BAND[i].h / 2) return i; return BAND.length; }
+function dragMove(ev) {
+  if (!drag.moved && Math.abs(ev.clientY - drag.y0) < 4) return;
+  drag.moved = true; tip.hidden = true;
+  var r = plot.getBoundingClientRect();
+  if (ev.clientY < r.top + 28) plot.scrollTop -= 14; else if (ev.clientY > r.bottom - 28) plot.scrollTop += 14;
+  var pt = svgPoint(ev); drag.idx = dragIndex(pt.y);
+  var W = +svg.getAttribute('width'), ly = drag.idx < BAND.length ? BAND[drag.idx].y0 : GONE.y0;
+  dragG.replaceChildren();
+  var sb = BAND[drag.i]; sv('rect', { 'class': 'rowhl', x: 0, y: sb.y0, width: W, height: sb.h, style: 'opacity:.18' }, dragG);
+  sv('line', { x1: 0, x2: W, y1: ly, y2: ly, stroke: 'var(--s1)', 'stroke-width': 2.5 }, dragG);
+  var sx = plot.scrollLeft + LEFT - 10, gt = sv('text', { x: sx, y: pt.y + 4, 'text-anchor': 'end', 'class': 'plc halo' }, dragG); gt.textContent = PLACES[drag.i].name;
+}
+function dragEnd(ev, cancel) {
+  if (!drag) return; var d = drag; drag = null; document.body.style.cursor = '';
+  try { svg.releasePointerCapture(ev.pointerId); } catch (e) {}
+  if (dragG) dragG.replaceChildren();
+  if (cancel || !d.moved) return;
+  var ins = d.idx > d.i ? d.idx - 1 : d.idx; if (ins === d.i) return;
+  var pl = D.places.splice(d.i, 1)[0]; D.places.splice(ins, 0, pl); touch({ now: true });
+}
+svg.addEventListener('pointerdown', function (ev) {
+  if (!APP || ev.button !== 0) return;
+  var kd = ev.target.closest ? ev.target.closest('[data-kd]') : null;
+  if (kd) { if (!S.edit) return; var many = kd.getAttribute('data-ents'); cdrag = { id: kd.getAttribute('data-ent'), ids: many ? JSON.parse(many) : [kd.getAttribute('data-ent')], t0: +kd.getAttribute('data-kd'), x0: ev.clientX, y0: ev.clientY, moved: false }; return; }
+  var n = ev.target.closest ? ev.target.closest('[data-pi]') : null; if (!n) return;
+  ev.preventDefault(); drag = { i: +n.getAttribute('data-pi'), idx: +n.getAttribute('data-pi'), moved: false, y0: ev.clientY };
+  try { svg.setPointerCapture(ev.pointerId); } catch (e) {} document.body.style.cursor = 'grabbing';
+});
+function cdragMove(ev) {
+  if (!cdrag.moved && Math.hypot(ev.clientX - cdrag.x0, ev.clientY - cdrag.y0) < 4) return;
+  cdrag.moved = true; tip.hidden = true; document.body.style.cursor = 'grabbing'; try { svg.setPointerCapture(ev.pointerId); } catch (e) {}
+  var cell = cellAt(svgPoint(ev)); moveHighlights(cell); moveGhost(cell, entOf(cdrag.id));
+  if (S.hoverEnt !== cdrag.id) { S.hoverEnt = cdrag.id; applyFocus(); }
+}
+function cdragEnd(ev, cancel) {
+  if (!cdrag) return; var d = cdrag; cdrag = null; document.body.style.cursor = '';
+  try { svg.releasePointerCapture(ev.pointerId); } catch (e) {}
+  moveHighlights(null); moveGhost(null);
+  if (!d.moved) return;
+  suppressClick = true; setTimeout(function () { suppressClick = false; }, 60);
+  if (cancel) return;
+  var pt = svgPoint(ev), cell = cellAt(pt); if (cell) d.ids.forEach(function (i) { var e = entOf(i); if (e) moveKey(e, d.t0, cell, pt); });
+}
+svg.addEventListener('pointerup', function (ev) { if (cdrag) cdragEnd(ev, false); else dragEnd(ev, false); });
+svg.addEventListener('pointercancel', function (ev) { if (cdrag) cdragEnd(ev, true); else dragEnd(ev, true); });
+svg.addEventListener('pointermove', function (ev) {
+  if (drag) { dragMove(ev); return; }
+  if (cdrag) { cdragMove(ev); return; }
+  if (EXPLODED.size) collapseExploded(svgPoint(ev));
+  var pt = svgPoint(ev), cell = cellAt(pt), ee = ev.target.closest ? ev.target.closest('[data-ent]') : null, id = ee ? ee.getAttribute('data-ent') : null;
+  S.hover = cell; moveHighlights(cell); moveGhost(cell);
+  var hids = ee ? (ee.getAttribute('data-ents') ? JSON.parse(ee.getAttribute('data-ents')) : [id]) : [], hkey = hids.join('\u0001');
+  if (id !== S.hoverEnt || hkey !== S.hoverKey) { S.hoverEnt = id; S.hoverIds = hids; S.hoverKey = hkey; applyFocus(); }
+  var segAttr = ee ? ee.getAttribute('data-seg') : null;
+  if (segAttr) { showSegTip(ev, hids, JSON.parse(segAttr)); return; }
+  if (!cell) { tip.hidden = true; return; }
+  var kdEl = ev.target.closest ? ev.target.closest('[data-kd]') : null, kcell = kdEl ? kdEl.getAttribute('data-cell') : null, kp = (kcell || '').split('|');
+  tipExtra = !kdEl ? '' : (EXPLODED.has(kcell) ? 'Double-click to put them back together' : (memAt(+kp[0], +kp[1]).length > 1 ? 'Double-click to pull them apart' : ''));
+  showTip(ev, cell, (ee && ee.hasAttribute('data-ents')) ? null : id, pt); tipExtra = '';
+});
+svg.addEventListener('pointerleave', function () {
+  if (!cdrag && EXPLODED.size) collapseExploded(null); S.hover = null; S.hoverEnt = null; S.hoverIds = []; S.hoverKey = ''; moveHighlights(null); moveGhost(null); tip.hidden = true; applyFocus(); });
+var pendingClick = null;
+function explodedBox(ck) {
+  var parts = ck.split('|'), ri = +parts[0], t = +parts[1], ys = memAt(ri, t).map(function (id) { return yOf(ri, id); });
+  if (!ys.length) return null; return { x: X(t), y0: Math.min.apply(null, ys) - 12, y1: Math.max.apply(null, ys) + 12 };
+}
+function collapseExploded(pt) {   // pt null = collapse everything
+  var changed = false;
+  Array.from(EXPLODED).forEach(function (ck) { var b = explodedBox(ck); if (!pt || !b || Math.abs(pt.x - b.x) > 16 || pt.y < b.y0 || pt.y > b.y1) { EXPLODED.delete(ck); changed = true; } });
+  if (changed) render();
+}
+function markUnder(ev) {
+  var n = ev.target.closest ? ev.target.closest('[data-kd]') : null; if (n) return n;
+  var all = document.elementsFromPoint ? document.elementsFromPoint(ev.clientX, ev.clientY) : [];
+  for (var i = 0; i < all.length; i++) if (all[i].hasAttribute && all[i].hasAttribute('data-kd')) return all[i];
+  return null;
+}
+function toggleExplode(kd) {
+  var ck = kd.getAttribute('data-cell'), parts = (ck || '').split('|');
+  if (EXPLODED.has(ck)) EXPLODED.delete(ck); else if (memAt(+parts[0], +parts[1]).length > 1) EXPLODED.add(ck); else return false;
+  tip.hidden = true; render(); return true;
+}
+function clickAt(pt, cell, id, onLine, onMark) {
+  if (onMark && S.edit && S.armed && entOf(S.armed) && entOf(S.armed).kind === 'weapon' && cell && id && entOf(id) && entOf(id).kind !== 'weapon') { placeAt(cell, pt); return; }   // a weapon placed on a character's mark = held by them
+  if (onMark) { if (id) { if (APP) arm(id); else toggleFollow(id); } return; }          // clicking a mark only selects: positions change by dragging
+  if (S.edit && S.armed && cell && !(onLine && id && id !== S.armed)) { placeAt(cell, pt); return; }   // clicking another person's line switches to them
+  if (id) { if (APP) arm(id); else toggleFollow(id); return; }
+  if (S.edit && !S.armed && cell) { setHint('First pick someone in the Cast list on the left, or click a line.'); }
+}
+svg.addEventListener('click', function (ev) {
+  if (suppressClick) return;
+  var pt = svgPoint(ev), cell = cellAt(pt), ee = ev.target.closest ? ev.target.closest('[data-ent]') : null, id = ee ? ee.getAttribute('data-ent') : null, kd = markUnder(ev);
+  if (kd) {
+    if (pendingClick) { clearTimeout(pendingClick); pendingClick = null; }
+    if (ev.altKey && S.edit) { removeMarkPositions(kd); return; }   // ⌥-click: the one explicit way to delete a position
+    if (ev.detail >= 2) { toggleExplode(kd); return; }      // double-click on a mark: pull a shared mark apart (or put it back)
+    if (!id) id = kd.getAttribute('data-ent');
+    pendingClick = setTimeout(function () { pendingClick = null; clickAt(pt, cell, id, false, true); }, 260); return;
+  }
+  clickAt(pt, cell, id, !!(ee && ee.classList && ee.classList.contains('lh')));
+});
+svg.addEventListener('dragover', function (ev) {
+  if (!S.dragEnt || !S.edit) return; ev.preventDefault(); try { ev.dataTransfer.dropEffect = 'copy'; } catch (x) {}
+  var cell = cellAt(svgPoint(ev)); moveHighlights(cell); moveGhost(cell, entOf(S.dragEnt));
+});
+svg.addEventListener('dragleave', function (ev) { if (S.dragEnt && ev.relatedTarget && svg.contains(ev.relatedTarget)) return; moveHighlights(null); moveGhost(null); });
+svg.addEventListener('drop', function (ev) {
+  if (!S.dragEnt || !S.edit) return; ev.preventDefault();
+  var e = entOf(S.dragEnt), pt = svgPoint(ev), cell = cellAt(pt); S.dragEnt = null; moveHighlights(null); moveGhost(null);
+  if (!e || !cell) return; setKey(e, cell.t, targetFor(e, cell, pt)); touch({ now: true });
+});
+svg.addEventListener('dblclick', function (ev) {
+  if (markUnder(ev)) return;   // handled by the click handler above
+  var tx = ev.target.closest ? ev.target.closest('[data-m]') : null; if (!tx || !S.edit) return;
+  var m = MOM.filter(function (x) { return x.id === tx.getAttribute('data-m'); })[0]; if (!m) return;
+  var nm = prompt('Name for this episode:', m.title); if (nm === null) return;
+  var rec = D.moments.filter(function (x) { return x.id === m.id; })[0]; rec.title = nm.slice(0, 120); touch({ now: true });
+});
+
+function showTip(ev, cell, id, pt) {
+  tip.replaceChildren();
+  var m = MOM[cell.t], title = m.title || ('Episode ' + (cell.t + 1));
+  if (id) {
+    var e = entOf(id);
+    if (e) {
+      tip.appendChild(h('strong', { text: e.name }));
+      tip.appendChild(h('div', { 'class': 'l', text: e.kind === 'weapon' ? 'Weapon' : GBY[e.group].label + (e.role ? ' · ' + e.role : '') }));
+      var p = posOf(e)[cell.t];
+      tip.appendChild(h('div', { text: (p && PIDX[p] !== undefined ? PLACES[PIDX[p]].name : 'Not in the story yet / gone') + ' · ' + title }));
+      if (e.kind === 'weapon') { var hk = holderOf(e.id, cell.t); if (hk) tip.appendChild(h('div', { 'class': 'l', text: 'Held by ' + hk })); }
+      tip.appendChild(h('div', { 'class': 'muted', text: S.edit ? 'Click to pick this one for placing' : (APP ? 'Click to select this one' : 'Click to follow this line') }));
+      place(ev); return;
+    }
+  }
+  if (cell.gone) { tip.appendChild(h('strong', { text: 'Gone / not in the story' })); tip.appendChild(h('div', { 'class': 'l', text: title })); if (S.edit && S.armed) tip.appendChild(h('div', { text: 'Click to mark ' + entOf(S.armed).name + ' as gone from here on' })); place(ev); return; }
+  var occ = occupants(cell.t, cell.ri);
+  tip.appendChild(h('strong', { text: PLACES[cell.ri].name }));
+  tip.appendChild(h('div', { 'class': 'l', text: title }));
+  tip.appendChild(h('div', { text: occ.length ? occ.map(function (o) { return o.name; }).join(', ') : 'Nobody here at this point' }));
+  if (S.edit && S.armed) { var ar = entOf(S.armed), hk2 = ar.kind === 'weapon' ? holderNear(cell.t, pt.y) : null; tip.appendChild(h('div', { 'class': 'muted', text: hk2 ? 'Click: ' + ar.name + ' is held by ' + hk2 : 'Click: ' + ar.name + ' is here' })); }
+  place(ev);
+}
+function showSegTip(ev, ids, seg) {
+  tip.replaceChildren();
+  var names = ids.map(function (i) { var e = entOf(i); return e ? e.name : i; }), a = PLACES[seg[1]].name, b = PLACES[seg[2]].name;
+  tip.appendChild(h('strong', { text: 'Together' }));
+  tip.appendChild(h('div', { text: names.join(', ') }));
+  tip.appendChild(h('div', { 'class': 'l', text: (a === b ? 'in ' + a : a + ' → ' + b) + ' · ' + (MOM[seg[0]].title || 'Episode ' + (seg[0] + 1)) + ' to ' + (MOM[seg[0] + 1].title || 'Episode ' + (seg[0] + 2)) }));
+  place(ev);
+}
+function holderOf(wid, t) {
+  var ks = KEYS_W.get(wid) || [], cur = null; ks.forEach(function (k) { if (k.t <= t) cur = k; });
+  return cur && cur.h !== undefined ? cur.h : null;
+}
+function place(ev) {
+  if (tipExtra) tip.appendChild(h('div', { 'class': 'muted', text: tipExtra }));
+  tip.hidden = false;
+  var w = tip.offsetWidth, hh = tip.offsetHeight, x = ev.clientX + 16, y = ev.clientY + 16;
+  if (x + w > innerWidth - 8) x = ev.clientX - w - 16; if (y + hh > innerHeight - 8) y = ev.clientY - hh - 16;
+  tip.style.left = Math.max(8, x) + 'px'; tip.style.top = Math.max(8, y) + 'px';
+}
+function applyFocus() {
+  var act = new Set(S.follow); if (S.hoverEnt) act.add(S.hoverEnt); (S.hoverIds || []).forEach(function (i) { act.add(i); }); if (APP && S.armed) act.add(S.armed);
+  svg.classList.toggle('dim', S.follow.size > 0 || !!S.hoverEnt || !!(APP && S.armed && !S.edit));
+  qa('[data-ent]', svg).forEach(function (n) { var many = n.getAttribute('data-ents'), ids = many ? JSON.parse(many) : [n.getAttribute('data-ent')]; n.classList.toggle('on', ids.some(function (i) { return act.has(i); })); });
+}
+
+/* ---------- editing: history, saving ---------- */
+var hist = [JSON.stringify(D)], future = [], histTimer = null, renderTimer = null, saveTimer = null, dirty = false, editSeq = 0, sentSeq = -1;
+function setStatus(text, cls) { var s = $('#saveState'); s.textContent = text; s.className = 'status' + (cls ? ' ' + cls : ''); }
+function pushHistory() { var s = JSON.stringify(D); if (hist[hist.length - 1] !== s) { hist.push(s); if (hist.length > 100) hist.shift(); future.length = 0; } updateUndo(); }
+function updateUndo() { var u = $('#undoBtn'), r = $('#redoBtn'); if (u) u.disabled = hist.length < 2; if (r) r.disabled = !future.length; }
+function touch(o) {
+  o = o || {};
+  EXPLODED.clear();
+  derive();
+  clearTimeout(renderTimer);
+  renderTimer = setTimeout(function () { renderAll(); }, o.now ? 0 : 120);
+  clearTimeout(histTimer); histTimer = setTimeout(pushHistory, o.now ? 0 : 600);
+  scheduleSave();
+}
+function renderAll() { render(); buildCast(); buildFilters(); buildTable(); updateHint(); }
+function scheduleSave() {
+  if (!APP) return;
+  dirty = true; editSeq++; setStatus('Unsaved changes…');
+  clearTimeout(saveTimer); saveTimer = setTimeout(saveToApp, 450);
+}
+function saveToApp() {
+  var clean; try { clean = validateData(D, EMBEDDED.groups); } catch (e) { setStatus('NOT SAVED: ' + e.message, 'err'); return; }
+  clean.meta.id = clean.meta.id || EMBEDDED.meta.id || rand(16); clean.meta.rev = rand(8); clean.meta.saved = localISO();
+  sentSeq = editSeq; setStatus('Saving…');
+  if (!toApp({ type: 'save', json: JSON.stringify(clean, null, 1) })) setStatus('NOT SAVED: the app could not be reached.', 'err');
+}
+window.__tlSaved = function (ok, msg, time) {
+  if (!ok) { setStatus('NOT SAVED: ' + msg, 'err'); return; }
+  if (sentSeq === editSeq) { dirty = false; setStatus('Saved ' + time, 'ok'); } else scheduleSave();
+};
+window.__tlFlush = function () { if (!APP || !dirty) return 'clean'; clearTimeout(saveTimer); saveToApp(); return 'flushed'; };
+function restore(json) {
+  D = JSON.parse(json); derive();
+  if (S.armed && !entOf(S.armed)) S.armed = null;
+  renderAll(); renderArmed(); updateUndo(); scheduleSave();
+}
+function undo() { if (hist.length > 1) { clearTimeout(histTimer); pushHistory(); future.push(hist.pop()); restore(hist[hist.length - 1]); } }
+function redo() { if (future.length) { var s = future.pop(); hist.push(s); restore(s); } }
+document.addEventListener('keydown', function (ev) {
+  var t = ev.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT');
+  if (ev.key === 'Escape' && EXPLODED.size && !typing) { EXPLODED.clear(); render(); return; }
+  if (ev.key === 'Escape' && S.armed && !typing) { arm(null); return; }
+  if (!APP || typing || !(ev.metaKey || ev.ctrlKey) || ev.key.toLowerCase() !== 'z') return;
+  ev.preventDefault(); if (ev.shiftKey) redo(); else undo();
+});
+
+/* ---------- editing: placing people, weapons, episodes, places ---------- */
+function newId(prefix) { var n = D.meta.nextId || (D.places.length + D.moments.length + 1); D.meta.nextId = n + 1; return prefix + n; }
+function arm(id) {
+  if (id) S.sel = id;
+  S.armed = id && S.armed !== id ? id : (id === S.armed ? S.armed : null);
+  if (id === null) S.armed = null;
+  renderArmed(); applyFocus(); render(); updateHint(); buildCast();
+}
+function renderArmed() {
+  var chip = $('#armedChip'); chip.replaceChildren();
+  if (!APP || !S.armed || !entOf(S.armed)) { chip.hidden = true; return; }
+  var e = entOf(S.armed); chip.hidden = false;
+  chip.appendChild(iconFor(e, 13)); chip.appendChild(h('span', { text: (S.edit ? 'Placing ' : 'Selected: ') + e.name }));
+  var x = h('button', { type: 'button', 'aria-label': 'Deselect', title: 'Deselect (Esc)', text: '✕' }); x.addEventListener('click', function () { arm(null); }); chip.appendChild(x);
+}
+function targetFor(e, cell, pt) {
+  if (cell.gone) return { p: '' };
+  if (e.kind === 'weapon') { var hk = holderNear(cell.t, pt.y); if (hk) return { h: hk }; }
+  return { p: PLACES[cell.ri].id };
+}
+function keyList(e) { return e.kind === 'weapon' ? { list: D.wkeys, idk: 'w' } : { list: D.keys, idk: 'e' }; }
+function findKey(e, mid) { var k = keyList(e); return k.list.findIndex(function (x) { return x[k.idk] === e.id && x.m === mid; }); }
+function sameTarget(k, target) { return (target.h !== undefined && k.h === target.h) || (target.p !== undefined && k.p === target.p && k.h === undefined); }
+function setKey(e, t, target) {   // "from this episode on, e is here" (replaces a position already set at that episode)
+  var k = keyList(e), mid = MOM[t].id, i = findKey(e, mid), rec = {}; rec[k.idk] = e.id; rec.m = mid; if (target.h !== undefined) rec.h = target.h; else rec.p = target.p;
+  if (i >= 0) k.list[i] = rec; else k.list.push(rec);
+}
+function placeAt(cell, pt) {
+  var e = entOf(S.armed); if (!e) return;
+  var target = targetFor(e, cell, pt), i = findKey(e, MOM[cell.t].id);
+  if (i >= 0) { toast(e.name + ' already has a position at this episode: drag its mark to move it.'); return; }   // never changes or deletes an existing position
+  setKey(e, cell.t, target); touch({ now: true });
+}
+function removeMarkPositions(kd) {   // ⌥-click on a solid mark
+  var many = kd.getAttribute('data-ents'), ids = many ? JSON.parse(many) : [kd.getAttribute('data-ent')], t0 = +kd.getAttribute('data-kd'), n = 0, names = [];
+  ids.forEach(function (id) { var e = entOf(id); if (!e) return; var k = keyList(e), i = findKey(e, MOM[t0].id); if (i >= 0) { k.list.splice(i, 1); n++; names.push(e.name); } });
+  if (!n) { toast('Nothing to remove here: only solid marks are positions you set.'); return; }
+  touch({ now: true }); toast('Removed ' + names.join(', ') + (n > 1 ? ' (positions)' : '’s position') + ' at ' + (MOM[t0].title || 'Episode ' + (t0 + 1)) + '. ⌘Z undoes it.');
+}
+function moveKey(e, t0, cell, pt) {   // a position set by hand is dragged to another place and/or episode
+  var target = targetFor(e, cell, pt), k = keyList(e), i0 = findKey(e, MOM[t0].id);
+  if (i0 >= 0 && t0 === cell.t && sameTarget(k.list[i0], target)) return;
+  if (i0 < 0 && t0 === cell.t && target.p !== undefined && e.kind !== 'weapon' && posOf(e)[t0] === target.p) return;
+  if (i0 >= 0) k.list.splice(i0, 1);
+  setKey(e, cell.t, target); touch({ now: true });
+}
+var cdrag = null, suppressClick = false;
+function addMoment(after, title) {
+  var inMiddle = after !== undefined && after !== null && after < D.moments.length - 1;
+  var m = { id: newId('m'), title: title || (inMiddle ? 'New episode' : 'Episode ' + (D.moments.length + 1)) };
+  var at = after === undefined || after === null ? D.moments.length : after + 1; D.moments.splice(at, 0, m);
+  touch({ now: true }); setTimeout(function () { plot.scrollLeft = Math.max(0, LEFT + at * G.colW - plot.clientWidth / 2); applySticky(); }, 160);
+  return m;
+}
+function addPlace(name) {
+  name = (name || '').trim(); if (!name) return false;
+  if (name.length > 80) { alert('Keep place names under 80 characters.'); return false; }
+  if (D.places.some(function (p) { return p.name.toLowerCase() === name.toLowerCase(); })) { alert('There is already a place called “' + name + '”.'); return false; }
+  D.places.push({ id: newId('p'), name: name }); touch({ now: true }); return true;
+}
+function addEntity(name, group) {
+  name = (name || '').trim(); if (!name) return null;
+  if (name.length > 60) { alert('Keep names under 60 characters.'); return null; }
+  if (D.entities.some(function (e) { return e.id.toLowerCase() === name.toLowerCase(); }) || D.weapons.some(function (w) { return w.id.toLowerCase() === name.toLowerCase(); })) { alert('There is already a character or weapon called “' + name + '”.'); return null; }
+  D.entities.push({ id: name, name: name, group: group || 'other', role: '' }); touch({ now: true }); return name;
+}
+function renameEntity(oldId, name) {
+  name = (name || '').trim(); if (!name || name === oldId) return false;
+  if (name.length > 60) { alert('Keep names under 60 characters.'); return false; }
+  if (D.entities.some(function (e) { return e.id.toLowerCase() === name.toLowerCase() && e.id !== oldId; }) || D.weapons.some(function (w) { return w.id.toLowerCase() === name.toLowerCase(); })) { alert('That name is already used.'); return false; }
+  D.entities.forEach(function (e) { if (e.id === oldId) { e.id = name; e.name = name; } });
+  D.keys.forEach(function (k) { if (k.e === oldId) k.e = name; });
+  D.wkeys.forEach(function (k) { if (k.h === oldId) k.h = name; });
+  if (S.follow.has(oldId)) { S.follow.delete(oldId); S.follow.add(name); } if (S.armed === oldId) S.armed = name; if (S.hiddenEnt.has(oldId)) { S.hiddenEnt.delete(oldId); S.hiddenEnt.add(name); } if (S.blackEnt.has(oldId)) { S.blackEnt.delete(oldId); S.blackEnt.add(name); }
+  touch({ now: true }); return true;
+}
+function removeEntity(id) {
+  var n = D.keys.filter(function (k) { return k.e === id; }).length;
+  if (!confirm('Remove “' + id + '”' + (n ? ' and its ' + n + ' position' + (n > 1 ? 's' : '') : '') + '? (Undo brings it back.)')) return false;
+  D.entities = D.entities.filter(function (e) { return e.id !== id; });
+  D.keys = D.keys.filter(function (k) { return k.e !== id; }); D.wkeys = D.wkeys.filter(function (k) { return k.h !== id; });
+  S.follow.delete(id); S.hiddenEnt.delete(id); S.blackEnt.delete(id); if (S.armed === id) S.armed = null; touch({ now: true }); return true;
+}
+function removePlace(id) {
+  var used = D.keys.filter(function (k) { return k.p === id; }).length + D.wkeys.filter(function (k) { return k.p === id; }).length;
+  var nm = D.places.filter(function (p) { return p.id === id; })[0].name;
+  if (!confirm('Remove the place “' + nm + '”' + (used ? ' and the ' + used + ' position' + (used > 1 ? 's' : '') + ' that use it' : '') + '? (Undo brings it back.)')) return false;
+  D.places = D.places.filter(function (p) { return p.id !== id; });
+  D.keys = D.keys.filter(function (k) { return k.p !== id; }); D.wkeys = D.wkeys.filter(function (k) { return k.p !== id; });
+  touch({ now: true }); return true;
+}
+function removeMoment(id) {
+  var m = D.moments.filter(function (x) { return x.id === id; })[0];
+  var used = D.keys.filter(function (k) { return k.m === id; }).length + D.wkeys.filter(function (k) { return k.m === id; }).length;
+  if (!confirm('Remove the episode “' + (m.title || '') + '”' + (used ? ' and its ' + used + ' position' + (used > 1 ? 's' : '') : '') + '? (Undo brings it back.)')) return false;
+  D.moments = D.moments.filter(function (x) { return x.id !== id; });
+  D.keys = D.keys.filter(function (k) { return k.m !== id; }); D.wkeys = D.wkeys.filter(function (k) { return k.m !== id; });
+  touch({ now: true }); return true;
+}
+function swap(arr, i, j) { if (j < 0 || j >= arr.length) return false; var t = arr[i]; arr[i] = arr[j]; arr[j] = t; return true; }
+
+/* ---------- the Cast list ---------- */
+function setHint(text) { var el = $('#editbar .hint'); if (el) el.textContent = text; }
+function hintText() {
+  if (!APP) return 'This is a read-only copy. Open the Story Timeline app to edit.';
+  if (!S.armed || !entOf(S.armed)) return 'Pick someone in the Cast list (left) or click a line, then click the chart: the column is the episode, the row is where they were. Or drag a name from the Cast list onto the chart, and drag any mark to move it (⌥-click a solid mark to remove it). Until you place them again they stay there.';
+  var e = entOf(S.armed);
+  return e.kind === 'weapon'
+    ? 'Placing ' + e.name + ': click a place row for where it was, or click a character’s mark to say who holds it. To move a position, drag its mark (⌥-click a solid mark removes it). Bottom row = gone.'
+    : 'Placing ' + e.name + ': click the row of the place they were in, in the episode column. To move a position, drag its mark (⌥-click a solid mark removes it). Bottom row = gone from here on.';
+}
+function updateHint() { setHint(hintText()); }
+function toggleFollow(id) { S.sel = id; if (S.follow.has(id)) S.follow.delete(id); else S.follow.add(id); render(); buildCast(); }
+var visWords = { show: 'Shown', black: 'Shown, blacked out', hide: 'Hidden' };
+function visState(id) { return S.hiddenEnt.has(id) ? 'hide' : (S.blackEnt.has(id) ? 'black' : 'show'); }   // blacked-out and hidden are separate flags; hidden wins
+var toastTimer = null;
+function toast(msg) { var n = $('#toast'); n.textContent = msg; n.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(function () { n.hidden = true; }, 1900); }
+function selected(key) {
+  var e = S.sel ? entOf(S.sel) : null;
+  if (!e) toast('Click a character’s line (or a name in the Cast list) first, then press ' + key + '.');
+  return e;
+}
+function afterVisChange(e) { persistPrefs(); derive(); renderAll(); }
+function toggleBlackSelected() {   // ⌘B: blacked out <-> in colour
+  var e = selected('⌘B'); if (!e) return;
+  if (S.hiddenEnt.has(e.id)) { S.hiddenEnt.delete(e.id); S.blackEnt.add(e.id); }
+  else if (S.blackEnt.has(e.id)) S.blackEnt.delete(e.id); else S.blackEnt.add(e.id);
+  afterVisChange(e); toast(e.name + (S.blackEnt.has(e.id) ? ': blacked out' : ': back in colour'));
+}
+function toggleHideSelected() {   // ⌘V: hidden <-> shown (a blacked-out character comes back blacked out)
+  var e = selected('⌘V'); if (!e) return;
+  if (S.hiddenEnt.has(e.id)) S.hiddenEnt.delete(e.id); else S.hiddenEnt.add(e.id);
+  afterVisChange(e); toast(e.name + (S.hiddenEnt.has(e.id) ? ': hidden' : (S.blackEnt.has(e.id) ? ': shown, blacked out' : ': shown')));
+}
+function cycleVis(id) {   // the box in the Cast list: shown -> blacked out -> hidden -> shown
+  var s = visState(id);
+  if (s === 'show') S.blackEnt.add(id); else if (s === 'black') S.hiddenEnt.add(id); else { S.hiddenEnt.delete(id); S.blackEnt.delete(id); }
+  persistPrefs(); derive(); renderAll();
+}
+function closeColorPop() { var o = $('#colPop'); if (o) o.remove(); document.removeEventListener('mousedown', popOutside, true); document.removeEventListener('keydown', popKey, true); }
+function popOutside(ev) { var o = $('#colPop'); if (o && !o.contains(ev.target) && !(ev.target.closest && ev.target.closest('.sw'))) closeColorPop(); }
+function popKey(ev) { if (ev.key === 'Escape') closeColorPop(); }
+function setColor(id, hex) {
+  var rec = D.entities.filter(function (x) { return x.id === id; })[0]; if (!rec) return;
+  if (hex) rec.color = hex.toLowerCase(); else delete rec.color;
+  touch({ now: true });
+}
+function openColorPop(id, anchor) {
+  var e = ENT.get(id); if (!e) return; closeColorPop(); refreshBase();
+  var pop = h('div', { id: 'colPop', role: 'dialog', 'aria-label': 'Colour for ' + e.name }), cur = (e.color || '').toLowerCase();
+  var close = h('button', { 'class': 'x', type: 'button', 'aria-label': 'Close', text: '✕' }); close.addEventListener('click', closeColorPop);
+  var head = h('h3', {}, [h('span', { text: e.name }), close]); pop.appendChild(head);
+  var dflt = h('button', { 'class': 'btn small', type: 'button', text: 'Use the group’s shade' }); dflt.disabled = !cur;
+  dflt.addEventListener('click', function () { setColor(id, ''); closeColorPop(); });
+  pop.appendChild(h('div', { 'class': 'small', text: cur ? 'Custom colour: ' + cur : 'Using the default shade of ' + GBY[e.group].label + '.' })); 
+  var grid = h('div', { 'class': 'grid' });
+  [-0.24, -0.12, 0, 0.12, 0.24].forEach(function (off) {
+    for (var s = 1; s <= 8; s++) {
+      var hx = slotHex(s, off); if (!hx) continue;
+      var b = h('button', { type: 'button', title: hx, 'aria-label': 'Colour ' + hx, style: 'background:' + hx }); if (hx === cur) b.className = 'cur';
+      b.addEventListener('click', function (hx2) { return function () { setColor(id, hx2); closeColorPop(); }; }(hx)); grid.appendChild(b);
+    }
+  });
+  pop.appendChild(grid);
+  var hexIn = h('input', { type: 'text', placeholder: '#rrggbb', maxlength: 7, 'aria-label': 'Colour as #rrggbb', value: cur }), pick = h('input', { type: 'color', 'aria-label': 'Pick a colour', value: cur || '#888888' }), go = h('button', { 'class': 'btn small', type: 'button', text: 'Set' });
+  var apply = function (v) { v = (v || '').trim(); if (v && v[0] !== '#') v = '#' + v; if (/^#[0-9a-fA-F]{6}$/.test(v)) { setColor(id, v); closeColorPop(); } else { hexIn.style.borderColor = 'var(--critical)'; } };
+  go.addEventListener('click', function () { apply(hexIn.value); }); hexIn.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') apply(hexIn.value); });
+  pick.addEventListener('change', function () { apply(pick.value); });
+  pop.appendChild(h('div', { 'class': 'row' }, [hexIn, pick, go])); pop.appendChild(h('div', { 'class': 'row' }, [dflt]));
+  document.body.appendChild(pop);
+  var r = anchor.getBoundingClientRect(), w = pop.offsetWidth, hh = pop.offsetHeight;
+  pop.style.left = clamp(r.right + 8, 8, innerWidth - w - 8) + 'px'; pop.style.top = clamp(r.top - 10, 8, innerHeight - hh - 8) + 'px';
+  setTimeout(function () { document.addEventListener('mousedown', popOutside, true); document.addEventListener('keydown', popKey, true); }, 0);
+}
+function buildCast() {
+  var box = $('#cast'), f = ($('#castSearch').value || '').trim().toLowerCase(); box.replaceChildren();
+  function row(e) {
+    var counts = e.kind === 'weapon' ? (KEYS_W.get(e.id) || []).length : (KEYS_C.get(e.id) || []).length;
+    var r = h('div', { 'class': 'crow' + (S.armed === e.id ? ' armed' : '') + (S.follow.has(e.id) ? ' follow' : '') + (S.hiddenEnt.has(e.id) ? ' off' : '') + (S.blackEnt.has(e.id) ? ' blk' : '') + (S.sel === e.id ? ' sel' : ''), role: 'button', tabindex: '0', 'data-id': e.id, title: S.edit ? 'Click to pick ' + e.name + ', then click the chart to place them' : (APP ? 'Click to select ' + e.name : 'Click to follow ' + e.name) });
+    var vs = visState(e.id), vb = h('button', { 'class': 'vis ' + vs, type: 'button', 'aria-label': e.name + ': ' + visWords[vs], title: visWords[vs] + ' (click to change)' });
+    vb.addEventListener('click', function (ev) { ev.stopPropagation(); cycleVis(e.id); });
+    vb.addEventListener('keydown', function (ev) { ev.stopPropagation(); });
+    var sw = h('span', { 'class': 'sw', title: e.kind === 'weapon' ? '' : 'Click to choose a colour for ' + e.name }, [iconFor(e, 13)]);
+    if (e.kind !== 'weapon' && APP) { sw.addEventListener('click', function (ev) { ev.stopPropagation(); openColorPop(e.id, sw); }); r.addEventListener('dblclick', function () { openColorPop(e.id, sw); }); }
+    r.appendChild(vb); r.appendChild(sw); r.appendChild(h('span', { 'class': 'nm', text: e.name })); r.appendChild(h('span', { 'class': 'ct', text: counts ? String(counts) : '' }));
+    var act = function () { if (APP) arm(S.armed === e.id ? null : e.id); else toggleFollow(e.id); };
+    if (APP) {
+      if (S.edit) r.setAttribute('draggable', 'true');
+      r.addEventListener('dragstart', function (ev) { S.dragEnt = e.id; try { ev.dataTransfer.setData('text/plain', e.id); ev.dataTransfer.effectAllowed = 'copy'; } catch (x) {} });
+      r.addEventListener('dragend', function () { S.dragEnt = null; moveHighlights(null); moveGhost(null); });
+    }
+    r.addEventListener('click', act); r.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); act(); } });
+    return r;
+  }
+  GROUPS.forEach(function (g) {
+    var members = Array.from(ENT.values()).filter(function (e) { return e.group === g.id && (!f || e.name.toLowerCase().indexOf(f) >= 0); }).sort(byName); if (!members.length) return;
+    box.appendChild(h('div', { 'class': 'ghead' }, [keyIcon(g.shape, gcol(g.id), 11), g.label]));
+    members.forEach(function (e) { box.appendChild(row(e)); });
+  });
+  var ws = Array.from(WEP.values()).filter(function (w) { return !f || w.name.toLowerCase().indexOf(f) >= 0; }).sort(byName);
+  if (ws.length) { box.appendChild(h('div', { 'class': 'ghead' }, [weaponIcon(11), 'Weapons'])); ws.forEach(function (w) { box.appendChild(row(w)); }); }
+  if (!box.children.length) box.appendChild(h('div', { 'class': 'muted', text: f ? 'Nobody matches “' + f + '”.' : 'No characters or weapons yet. Use Characters… or Weapons… in the editing tools.' }));
+}
+$('#castSearch').addEventListener('input', buildCast);
+
+/* ---------- filters, editing tools, legend, table ---------- */
+function buildFilters() {
+  var f = $('#filters'); f.replaceChildren();
+  GROUPS.forEach(function (g) {
+    var n = Array.from(ENT.values()).filter(function (e) { return e.group === g.id; }).length; if (!n) return;
+    var b = h('button', { 'class': 'chip', type: 'button', 'aria-pressed': S.hidden.has(g.id) ? 'false' : 'true', title: 'Show or hide ' + g.label });
+    b.appendChild(keyIcon(g.shape, gcol(g.id), 13)); b.appendChild(h('span', { text: g.label })); b.appendChild(h('span', { 'class': 'n', text: String(n) }));
+    b.addEventListener('click', function () { if (S.hidden.has(g.id)) S.hidden.delete(g.id); else S.hidden.add(g.id); persistPrefs(); derive(); renderAll(); });
+    f.appendChild(b);
+  });
+  var wb = h('button', { 'class': 'chip', type: 'button', 'aria-pressed': S.showWeapons ? 'true' : 'false', title: 'Show or hide all weapons' });
+  wb.appendChild(weaponIcon(13)); wb.appendChild(h('span', { text: 'Weapons' })); wb.appendChild(h('span', { 'class': 'n', text: String(WEP.size) }));
+  wb.addEventListener('click', function () { S.showWeapons = !S.showWeapons; persistPrefs(); derive(); renderAll(); }); f.appendChild(wb);
+  f.appendChild(h('span', { 'class': 'sep' }));
+  var nm = h('input', { type: 'checkbox', checked: S.names }); nm.addEventListener('change', function () { S.names = nm.checked; persistPrefs(); render(); });
+  f.appendChild(h('label', { 'class': 'tog' }, [nm, 'Names on the chart']));
+  var all = h('button', { 'class': 'btn small', type: 'button', text: 'Show everyone' }); all.addEventListener('click', function () { S.hidden.clear(); S.hiddenEnt.clear(); S.blackEnt.clear(); S.showWeapons = true; persistPrefs(); derive(); renderAll(); }); f.appendChild(all);
+  var clr = h('button', { 'class': 'btn small', type: 'button', text: 'Stop following' }); clr.addEventListener('click', function () { S.follow.clear(); render(); buildCast(); }); f.appendChild(clr);
+}
+function buildEditBar() {
+  var bar = $('#editbar'); bar.replaceChildren();
+  bar.appendChild(h('span', { 'class': 'hint', text: hintText() }));
+  var mk = function (id, text, fn, title) { var b = h('button', { 'class': 'btn small', type: 'button', text: text }); if (id) b.id = id; if (title) b.title = title; b.addEventListener('click', fn); bar.appendChild(b); return b; };
+  mk('undoBtn', '↶ Undo', undo); mk('redoBtn', '↷ Redo', redo);
+  mk('', '＋ Episode', function () { addMoment(); }, 'Add a new column at the end');
+  mk('', 'Episodes…', openMoments); mk('', 'Places…', openPlaces); mk('', 'Characters…', openChars); mk('', 'Weapons…', openWeapons);
+  mk('', 'Export a copy…', exportCopy); mk('', 'Import a copy…', function () { $('#fileIn').click(); });
+  updateUndo();
+}
+function buildCaption() {
+  var cap = $('#cap'); cap.replaceChildren();
+  var line = function (icon, text) { cap.appendChild(h('div', { style: 'display:flex;align-items:center;gap:8px;margin:2px 0;color:var(--text-secondary)' }, [icon, text])); };
+  var s1 = sv('svg', { width: 28, height: 10 }); sv('line', { x1: 1, x2: 27, y1: 5, y2: 5, stroke: 'var(--text-secondary)', 'stroke-width': 2, 'stroke-linecap': 'round' }, s1);
+  var s2 = sv('svg', { width: 28, height: 12 }); sv('line', { x1: 1, x2: 27, y1: 6, y2: 6, 'class': 'ln w' }, s2); marker('diamond', 14, 6, 3.4, s2, 'mk w');
+  line(s1, 'a character: level while they stay put, slanting straight to the next place when they move');
+  line(s2, 'a weapon, dashed; it follows whoever holds it');
+  line(document.createTextNode(''), 'Click a line or a name to select it, then ⌘B blacks it out (or brings its colour back) and ⌘V hides it (or shows it again). Each character is a different shade of the group’s colour; click the colour next to a name to choose your own. The box beside a name cycles shown, shown blacked out, hidden. People in the same place at the same time share one line and one round mark split in their colours. A small mark shows where a position was set by hand. A short bar ends a line where someone is marked gone. Rows are places, columns are episodes in the order you list them.');
+  line(document.createTextNode(''), 'Drag a place by its name (left edge) to move its row. With Edit on: drag a mark to move that position, drag a name from the Cast list onto the chart to place it, ⌥-click a solid mark to remove it. Double-click a shared mark to pull the people apart while the pointer stays on it. To edit: turn on Edit, pick someone in the Cast list (or click their line), then click the chart. ⌘\\ hides every panel; ⌘+ and ⌘− zoom the chart; Fit shows it all.');
+}
+function buildTable() {
+  var wrap = $('#tableView'); wrap.replaceChildren();
+  var tb = h('table', { 'class': 'view' }), th = h('tr');
+  ['#', 'Episode', 'Where everyone is'].forEach(function (c) { th.appendChild(h('th', { text: c })); });
+  tb.appendChild(h('thead', {}, [th]));
+  var body = h('tbody');
+  MOM.forEach(function (m, t) {
+    var tr = h('tr'), parts = [];
+    PLACES.forEach(function (p, ri) { var occ = occupants(t, ri); if (occ.length) parts.push(p.name + ': ' + occ.map(function (o) { return o.name; }).join(', ')); });
+    tr.appendChild(h('td', { text: String(t + 1) })); tr.appendChild(h('td', { text: m.title })); tr.appendChild(h('td', { text: parts.join('   ·   ') || '(nobody placed yet)' }));
+    body.appendChild(tr);
+  });
+  tb.appendChild(body); wrap.appendChild(tb);
+}
+
+/* ---------- dialogs ---------- */
+function closeBtn(dlg) { var b = h('button', { 'class': 'btn', type: 'button', text: 'Done' }); b.addEventListener('click', function () { dlg.close(); }); return b; }
+function dlgShell(dlg, title) {
+  var keep = dlg.querySelector('.dlg-b') ? dlg.querySelector('.dlg-b').scrollTop : 0;
+  dlg.replaceChildren();
+  var box = h('div', { 'class': 'dlg' }), body = h('div', { 'class': 'dlg-b' });
+  box.appendChild(h('div', { 'class': 'dlg-h' }, [h('h2', { text: title }), closeBtn(dlg)])); box.appendChild(body); dlg.appendChild(box);
+  return { body: body, restore: function () { body.scrollTop = keep; } };
+}
+function moveButtons(arr, i, again) {
+  var up = h('button', { 'class': 'btn small', type: 'button', text: '▲', 'aria-label': 'Move up' }), dn = h('button', { 'class': 'btn small', type: 'button', text: '▼', 'aria-label': 'Move down' });
+  up.addEventListener('click', function () { if (swap(arr, i, i - 1)) { touch({ now: true }); again(); } });
+  dn.addEventListener('click', function () { if (swap(arr, i, i + 1)) { touch({ now: true }); again(); } });
+  return [up, dn];
+}
+function bulkAdd(label, placeholder, onAdd) {
+  var ta = h('textarea', { rows: 3, placeholder: placeholder, 'aria-label': label }), b = h('button', { 'class': 'btn', type: 'button', text: 'Add them' });
+  b.addEventListener('click', function () { var lines = ta.value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean); if (lines.length) { onAdd(lines); ta.value = ''; } });
+  return [h('h4', { text: label }), ta, h('div', { 'class': 'addrow' }, [b])];
+}
+function fillMoments() {
+  var dlg = $('#dlgMoments'), sh = dlgShell(dlg, 'Episodes (the columns)'), body = sh.body;
+  body.appendChild(h('p', { 'class': 'muted', text: 'Each episode is a point in time: a column of the chart. Drag nothing: use the arrows to reorder.' }));
+  var tb = h('table', { 'class': 'ed' }), hr = h('tr'); ['#', 'Name', '', '', ''].forEach(function (c) { hr.appendChild(h('th', { text: c })); }); tb.appendChild(h('thead', {}, [hr]));
+  var tbody = h('tbody');
+  D.moments.forEach(function (m, i) {
+    var tr = h('tr'), inp = h('input', { type: 'text', value: m.title, maxlength: 120, 'aria-label': 'Name of episode ' + (i + 1) });
+    inp.addEventListener('input', function () { m.title = inp.value; touch(); });
+    var after = h('button', { 'class': 'btn small', type: 'button', text: '＋ after', title: 'Add an episode right after this one' }); after.addEventListener('click', function () { addMoment(i); fillMoments(); });
+    var del = h('button', { 'class': 'btn small danger', type: 'button', text: 'Remove' }); del.addEventListener('click', function () { if (removeMoment(m.id)) fillMoments(); });
+    tr.appendChild(h('td', { text: String(i + 1) })); tr.appendChild(h('td', {}, [inp])); tr.appendChild(h('td', { style: 'white-space:nowrap' }, moveButtons(D.moments, i, fillMoments))); tr.appendChild(h('td', {}, [after])); tr.appendChild(h('td', {}, [del]));
+    tbody.appendChild(tr);
+  });
+  tb.appendChild(tbody); body.appendChild(tb);
+  var add = h('button', { 'class': 'btn', type: 'button', text: '＋ Add an episode at the end' }); add.addEventListener('click', function () { addMoment(); fillMoments(); });
+  body.appendChild(h('div', { 'class': 'addrow' }, [add]));
+  bulkAdd('Add several at once (one name per line)', 'Weapons of God\nThe harbour\n…', function (lines) { lines.forEach(function (l) { D.moments.push({ id: newId('m'), title: l.slice(0, 120) }); }); touch({ now: true }); fillMoments(); }).forEach(function (n) { body.appendChild(n); });
+  sh.restore();
+}
+function openMoments() { fillMoments(); var d = $('#dlgMoments'); if (!d.open) d.showModal(); }
+function fillPlaces() {
+  var dlg = $('#dlgPlaces'), sh = dlgShell(dlg, 'Places (the rows)'), body = sh.body;
+  body.appendChild(h('p', { 'class': 'muted', text: 'The order here is the order of the rows, top to bottom.' }));
+  var tb = h('table', { 'class': 'ed' }), hr = h('tr'); ['Name', '', 'Used', ''].forEach(function (c) { hr.appendChild(h('th', { text: c })); }); tb.appendChild(h('thead', {}, [hr]));
+  var tbody = h('tbody');
+  D.places.forEach(function (p, i) {
+    var tr = h('tr'), inp = h('input', { type: 'text', value: p.name, maxlength: 80, 'aria-label': 'Name of the place' });
+    inp.addEventListener('change', function () {
+      var v = inp.value.trim(); if (!v) { inp.value = p.name; return; }
+      if (D.places.some(function (x) { return x !== p && x.name.toLowerCase() === v.toLowerCase(); })) { alert('There is already a place called “' + v + '”.'); inp.value = p.name; return; }
+      p.name = v; touch({ now: true });
+    });
+    var used = D.keys.filter(function (k) { return k.p === p.id; }).length + D.wkeys.filter(function (k) { return k.p === p.id; }).length;
+    var del = h('button', { 'class': 'btn small danger', type: 'button', text: 'Remove' }); del.addEventListener('click', function () { if (removePlace(p.id)) fillPlaces(); });
+    tr.appendChild(h('td', {}, [inp])); tr.appendChild(h('td', { style: 'white-space:nowrap' }, moveButtons(D.places, i, fillPlaces))); tr.appendChild(h('td', { 'class': 'muted', text: used ? String(used) : '' })); tr.appendChild(h('td', {}, [del]));
+    tbody.appendChild(tr);
+  });
+  tb.appendChild(tbody); body.appendChild(tb);
+  var nn = h('input', { type: 'text', placeholder: 'New place', maxlength: 80, 'aria-label': 'New place' }), nb = h('button', { 'class': 'btn', type: 'button', text: 'Add' });
+  nb.addEventListener('click', function () { if (addPlace(nn.value)) fillPlaces(); }); nn.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') nb.click(); });
+  body.appendChild(h('div', { 'class': 'addrow' }, [nn, nb]));
+  bulkAdd('Add several at once (one name per line)', 'The castle\nThe harbour\n…', function (lines) { lines.forEach(function (l) { if (l.length <= 80 && !D.places.some(function (p) { return p.name.toLowerCase() === l.toLowerCase(); })) D.places.push({ id: newId('p'), name: l }); }); touch({ now: true }); fillPlaces(); }).forEach(function (n) { body.appendChild(n); });
+  sh.restore();
+}
+function openPlaces() { fillPlaces(); var d = $('#dlgPlaces'); if (!d.open) d.showModal(); }
+function fillChars() {
+  var dlg = $('#dlgChars'), sh = dlgShell(dlg, 'Characters and groups'), body = sh.body;
+  body.appendChild(h('h4', { text: 'Group names (the eight colours and shapes are fixed so the chart stays readable)' }));
+  var gn = h('div', { 'class': 'gnames' });
+  D.groups.forEach(function (g) {
+    var inp = h('input', { type: 'text', value: g.label, maxlength: 40, 'aria-label': 'Name of the ' + g.label + ' group' });
+    inp.addEventListener('change', function () { if (inp.value.trim()) { g.label = inp.value.trim(); touch({ now: true }); } });
+    gn.appendChild(h('label', { 'class': 'gname' }, [keyIcon(g.shape, gcol(g.id), 14), inp]));
+  });
+  body.appendChild(gn);
+  body.appendChild(h('h4', { text: 'Add a character' }));
+  var nn = h('input', { type: 'text', placeholder: 'Name', maxlength: 60 }), ng = h('select', {}), nr = h('input', { type: 'text', placeholder: 'Role (optional)', maxlength: 120 }), nb = h('button', { 'class': 'btn', type: 'button', text: 'Add' });
+  GROUPS.forEach(function (g) { ng.appendChild(h('option', { value: g.id, text: g.label })); });
+  nb.addEventListener('click', function () { var id = addEntity(nn.value, ng.value); if (id) { if (nr.value.trim()) D.entities.filter(function (e) { return e.id === id; })[0].role = nr.value.trim(); touch({ now: true }); fillChars(); } });
+  body.appendChild(h('div', { 'class': 'addrow' }, [nn, ng, nr, nb]));
+  body.appendChild(h('h4', { text: 'Everyone (' + D.entities.length + ')' }));
+  var tb = h('table', { 'class': 'ed' }), hr = h('tr'); ['Name', 'Group', 'Role', 'Positions', ''].forEach(function (c) { hr.appendChild(h('th', { text: c })); }); tb.appendChild(h('thead', {}, [hr]));
+  var tbody = h('tbody');
+  D.entities.slice().sort(function (a, b) { return GROUPS.findIndex(function (g) { return g.id === a.group; }) - GROUPS.findIndex(function (g) { return g.id === b.group; }) || byName(a, b); }).forEach(function (e) {
+    var tr = h('tr'), n = (KEYS_C.get(e.id) || []).length;
+    var name = h('input', { type: 'text', value: e.name, maxlength: 60 }); name.addEventListener('change', function () { if (renameEntity(e.id, name.value)) fillChars(); else name.value = e.name; });
+    var grp = h('select', {}); GROUPS.forEach(function (g) { grp.appendChild(h('option', { value: g.id, text: g.label })); }); grp.value = e.group;
+    grp.addEventListener('change', function () { e.group = grp.value; touch({ now: true }); fillChars(); });
+    var role = h('input', { type: 'text', value: e.role || '', maxlength: 120 }); role.addEventListener('change', function () { e.role = role.value; touch(); });
+    var del = h('button', { 'class': 'btn small danger', type: 'button', text: 'Remove' }); del.addEventListener('click', function () { if (removeEntity(e.id)) fillChars(); });
+    tr.appendChild(h('td', {}, [name])); tr.appendChild(h('td', {}, [grp])); tr.appendChild(h('td', {}, [role])); tr.appendChild(h('td', { 'class': 'muted', text: n ? String(n) : '' })); tr.appendChild(h('td', {}, [del]));
+    tbody.appendChild(tr);
+  });
+  tb.appendChild(tbody); body.appendChild(tb); sh.restore();
+}
+function openChars() { fillChars(); var d = $('#dlgChars'); if (!d.open) d.showModal(); }
+function fillWeapons() {
+  var dlg = $('#dlgWeap'), sh = dlgShell(dlg, 'Weapons'), body = sh.body;
+  body.appendChild(h('p', { 'class': 'muted', text: 'A weapon is a dashed line on the chart. Place it like a character: where it was, or who held it.' }));
+  var tb = h('table', { 'class': 'ed' }), hr = h('tr'); ['Name', 'Note', 'Positions', ''].forEach(function (c) { hr.appendChild(h('th', { text: c })); }); tb.appendChild(h('thead', {}, [hr]));
+  var tbody = h('tbody');
+  D.weapons.forEach(function (w) {
+    var tr = h('tr'), n = (KEYS_W.get(w.id) || []).length;
+    var name = h('input', { type: 'text', value: w.id, maxlength: 80, 'aria-label': 'Weapon name' });
+    name.addEventListener('change', function () {
+      var nm = name.value.trim();
+      if (!nm || nm === w.id) { name.value = w.id; return; }
+      if (D.weapons.some(function (x) { return x !== w && x.id.toLowerCase() === nm.toLowerCase(); }) || D.entities.some(function (e) { return e.id.toLowerCase() === nm.toLowerCase(); })) { alert('That name is already used.'); name.value = w.id; return; }
+      D.wkeys.forEach(function (k) { if (k.w === w.id) k.w = nm; }); if (S.armed === w.id) S.armed = nm; if (S.follow.has(w.id)) { S.follow.delete(w.id); S.follow.add(nm); } if (S.hiddenEnt.has(w.id)) { S.hiddenEnt.delete(w.id); S.hiddenEnt.add(nm); } if (S.blackEnt.has(w.id)) { S.blackEnt.delete(w.id); S.blackEnt.add(nm); }
+      w.id = nm; touch({ now: true });
+    });
+    var note = h('input', { type: 'text', value: w.note || '', maxlength: 600, 'aria-label': 'Note' }); note.addEventListener('input', function () { w.note = note.value; touch(); });
+    var del = h('button', { 'class': 'btn small danger', type: 'button', text: 'Remove' }); del.addEventListener('click', function () {
+      if (confirm('Remove “' + w.id + '”' + (n ? ' and its ' + n + ' position' + (n > 1 ? 's' : '') : '') + '? (Undo brings it back.)')) { D.weapons = D.weapons.filter(function (x) { return x !== w; }); D.wkeys = D.wkeys.filter(function (k) { return k.w !== w.id; }); S.follow.delete(w.id); if (S.armed === w.id) S.armed = null; touch({ now: true }); fillWeapons(); }
+    });
+    tr.appendChild(h('td', {}, [name])); tr.appendChild(h('td', {}, [note])); tr.appendChild(h('td', { 'class': 'muted', text: n ? String(n) : '' })); tr.appendChild(h('td', {}, [del]));
+    tbody.appendChild(tr);
+  });
+  tb.appendChild(tbody); body.appendChild(tb);
+  var nn = h('input', { type: 'text', placeholder: 'New weapon', maxlength: 80, 'aria-label': 'New weapon' }), nb = h('button', { 'class': 'btn', type: 'button', text: 'Add' });
+  nb.addEventListener('click', function () {
+    var nm = nn.value.trim(); if (!nm) return;
+    if (D.weapons.some(function (x) { return x.id.toLowerCase() === nm.toLowerCase(); }) || D.entities.some(function (e) { return e.id.toLowerCase() === nm.toLowerCase(); })) { alert('That name is already used.'); return; }
+    D.weapons.push({ id: nm, note: '' }); touch({ now: true }); fillWeapons();
+  });
+  nn.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') nb.click(); });
+  body.appendChild(h('div', { 'class': 'addrow' }, [nn, nb])); sh.restore();
+}
+function openWeapons() { fillWeapons(); var d = $('#dlgWeap'); if (!d.open) d.showModal(); }
+
+/* ---------- copies in and out ---------- */
+function stampName() { var d = new Date(), p = function (n) { return String(n).padStart(2, '0'); }; return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()); }
+function exportCopy() { toApp({ type: 'export', name: 'timeline-' + stampName() + '.json', json: JSON.stringify(D, null, 2) }); }
+$('#fileIn').addEventListener('change', function (ev) {
+  var file = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (!file) return;
+  var rd = new FileReader();
+  rd.onload = function () {
+    var clean;
+    try { clean = validateData(JSON.parse(rd.result), EMBEDDED.groups); } catch (e) { alert('That file cannot be used: ' + e.message); return; }
+    if (!confirm('Replace everything with “' + file.name + '”? Undo brings your current version back.')) return;
+    clearTimeout(histTimer); pushHistory();
+    clean.meta.id = EMBEDDED.meta.id || clean.meta.id; D = clean; derive(); S.armed = null;
+    pushHistory(); renderAll(); renderArmed(); scheduleSave();
+  };
+  rd.readAsText(file);
+});
+
+/* ---------- panels, focus, zoom, buttons ---------- */
+function applyCollapsed() {
+  qa('.panel').forEach(function (p) {
+    var name = p.getAttribute('data-name'); p.classList.toggle('collapsed', !!UI.collapsed[name]);
+    var b = p.querySelector('.ph'); if (b) b.setAttribute('aria-expanded', UI.collapsed[name] ? 'false' : 'true');
+  });
+}
+qa('.panel > .ph').forEach(function (b) {
+  b.addEventListener('click', function () { var name = b.parentNode.getAttribute('data-name'); UI.collapsed[name] = !UI.collapsed[name]; applyCollapsed(); persistPrefs(); });
+});
+function setFocus(on) { UI.focus = on; document.body.classList.toggle('focus', on); $('#focusBtn').setAttribute('aria-pressed', String(on)); $('#focusBtn2').textContent = on ? '⤡' : '⤢'; }
+function setEdit(on) {
+  if (!APP) return;
+  S.edit = on; $('#editBtn').setAttribute('aria-pressed', String(on)); $('#editBtn2').setAttribute('aria-pressed', String(on)); $('#pEdit').hidden = !on; document.body.classList.toggle('editing', on);
+  buildEditBar(); renderArmed(); render(); buildCast(); persistPrefs();
+}
+function setTable(on) { S.table = on; $('#tableBtn').setAttribute('aria-pressed', String(on)); $('#tableBtn').textContent = on ? 'Chart' : 'Table'; $('#work').hidden = on; $('#tableView').hidden = !on; }
+function zoomBy(f) { G.colW = clamp(Math.round(G.colW * f), 18, 200); G.slotH = clamp(Math.round(G.slotH * f * 10) / 10, 5, 32); render(); persistPrefs(); }
+function zoomFit() {
+  var aw = plot.clientWidth - LEFT - 30, ah = plot.clientHeight - TOP - G.goneH - G.bottom - 6, slots = 0, pad = 0;
+  PLACES.forEach(function (p, i) { slots += Math.max(1, VISITORS[i].length); pad += 2 * G.padY; });
+  G.colW = clamp(Math.floor(aw / Math.max(M, 1)), 18, 200);
+  G.slotH = clamp(Math.floor(((ah - pad) / Math.max(slots, 1)) * 10) / 10, 5, 32);
+  render(); plot.scrollLeft = 0; plot.scrollTop = 0; applySticky(); persistPrefs();
+}
+$('#editBtn').addEventListener('click', function () { setEdit(!S.edit); });
+$('#editBtn2').addEventListener('click', function () { setEdit(!S.edit); });
+$('#tableBtn').addEventListener('click', function () { setTable(!S.table); });
+$('#focusBtn').addEventListener('click', function () { setFocus(!UI.focus); });
+$('#focusBtn2').addEventListener('click', function () { setFocus(!UI.focus); });
+$('#zIn').addEventListener('click', function () { zoomBy(1.15); });
+$('#zOut').addEventListener('click', function () { zoomBy(1 / 1.15); });
+$('#zFit').addEventListener('click', zoomFit);
+$('#themeBtn').addEventListener('click', function () {
+  var cur = document.documentElement.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  document.documentElement.setAttribute('data-theme', cur === 'dark' ? 'light' : 'dark'); persistPrefs(); renderAll();
+});
+try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { renderAll(); }); } catch (e) {}
+if (APP && PREFS.theme) document.documentElement.setAttribute('data-theme', PREFS.theme);
+if (!APP) { $('#editBtn2').hidden = true; var eb = $('#editBtn'); eb.disabled = true; eb.title = 'This is a read-only copy. Open the Story Timeline app to edit.'; }
+window.__tlMenu = function (cmd) {
+  if (cmd === 'blackout') toggleBlackSelected(); else if (cmd === 'hide') toggleHideSelected(); else if (cmd === 'edit') setEdit(!S.edit); else if (cmd === 'export') exportCopy(); else if (cmd === 'import') $('#fileIn').click();
+  else if (cmd === 'undo' || cmd === 'redo') { var ae = document.activeElement; if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) document.execCommand(cmd); else if (APP) { if (cmd === 'undo') undo(); else redo(); } } else if (cmd === 'table') setTable(!S.table);
+  else if (cmd === 'focus') setFocus(!UI.focus); else if (cmd === 'zoomin') zoomBy(1.15); else if (cmd === 'zoomout') zoomBy(1 / 1.15); else if (cmd === 'zoomfit') zoomFit();
+};
+window.__tlTest = {   // read-only helpers for the build checks
+  cell: function (t, ri) { var r = svg.getBoundingClientRect(); return { x: r.left + X(t), y: r.top + (ri === 'gone' ? GONE.y0 + GONE.h / 2 : BAND[ri].y0 + BAND[ri].h / 2) }; },
+  point: function (t, ri, slot) { var r = svg.getBoundingClientRect(); return { x: r.left + X(t), y: r.top + BAND[ri].y0 + G.padY + (slot || 0) * G.slotH + G.slotH / 2 }; },
+  geo: function () { return { LEFT: LEFT, TOP: TOP, colW: G.colW, slotH: G.slotH, bands: BAND.length, M: M, height: TOTAL_H }; },
+  flush: function () { clearTimeout(renderTimer); clearTimeout(histTimer); pushHistory(); renderAll(); },
+  history: function () { return { n: hist.length, future: future.length, sizes: hist.map(function (s) { var d = JSON.parse(s); return d.keys.length + '/' + d.wkeys.length + '/' + d.moments.length; }), fut: future.map(function (s) { var d = JSON.parse(s); return d.keys.length + '/' + d.wkeys.length + '/' + d.moments.length; }) }; },
+  data: function () { return D; }, state: function () { return { edit: S.edit, armed: S.armed, collapsed: UI.collapsed, focus: UI.focus }; }
+};
+
+/* ---------- start ---------- */
+buildCaption(); buildEditBar(); applyCollapsed(); derive(); renderAll(); renderArmed();
+if (APP && PREFS.edit) setEdit(true);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,454 @@
+#!/usr/bin/env python3
+"""Story timeline: who was where, and when.
+
+The app is the way to use it: double-click "Story Timeline.app" (built by app-src/build.py), edit in its window,
+and every change is saved into user-data/data.json (the last 60 versions are kept in user-data/backups/).
+Everything you create lives in user-data/; the rest of this folder is the app and its sources.
+
+This script is the command-line side:
+
+    python3 timeline.py --build      rewrite user-data/timeline.html (a read-only copy of the page) from data.json
+    python3 timeline.py --adopt FILE make a copy exported from the app (File > Export a Copy) the folder's data.json;
+                                         with no FILE it takes the newest timeline-*.json from Downloads
+    python3 timeline.py --reimport   start again: data.json keeps only the lists of characters, weapons and places,
+                                         read from the Obsidian story notes (the old data.json goes to backups/)
+
+Everything stays on your machine; nothing is sent anywhere.
+data.json is the story data. timeline.html is a copy that is rewritten whenever data.json changes.
+
+Data shape (version 4; version 3 files are upgraded when read): the chart is a set of time points ("moments", the columns) and places (the rows). A key says where
+a character was at a moment; until their next key they stay there. A weapon key says where a weapon was, or who held it.
+"""
+import argparse, datetime, glob, json, os, re, secrets, shutil, sys, time
+
+HERE = os.environ.get("TIMELINE_DIR") or os.path.dirname(os.path.abspath(__file__))
+ROOT = os.environ.get("TIMELINE_ROOT") or os.path.dirname(HERE)      # the TL folder (the one that holds timeline/)
+VAULT = f"{ROOT}/StoryLine/Story Timeline"
+DATA_DIR = os.environ.get("TIMELINE_DATA_DIR") or f"{HERE}/user-data"   # everything the author creates; the rest of the folder is the app
+DATA = f"{DATA_DIR}/data.json"
+BACKUPS = f"{DATA_DIR}/backups"
+STATIC = f"{DATA_DIR}/timeline.html"
+
+
+def tidy_legacy():
+    """Older versions kept the author's files next to the app: move them into user-data/ once (nothing is overwritten)."""
+    for name in ("data.json", "backups", "timeline.html"):
+        old, new = f"{HERE}/{name}", f"{DATA_DIR}/{name}"
+        if os.path.exists(old) and not os.path.exists(new):
+            shutil.move(old, new)
+
+# Colour slots 1-8 are the validated categorical palette (slot 0 = neutral). Groups can also carry their own hex colour.
+GROUPS = [   # the starting character groups; from then on the groups live in data.json and are edited in the app
+    {"id": "main",    "label": "Main characters",       "kind": "char", "slot": 1, "color": "", "icon": "circle"},
+    {"id": "support", "label": "Supporting characters", "kind": "char", "slot": 2, "color": "", "icon": "square"},
+    {"id": "antag",   "label": "Antagonists",           "kind": "char", "slot": 3, "color": "", "icon": "invtriangle"},
+    {"id": "other",   "label": "Others",                "kind": "char", "slot": 4, "color": "", "icon": "ring"},
+]
+
+# ---- the starting lists, read from the Obsidian story notes ------------------------------------------------------------
+SECTION_GROUP = {}
+HEADING_GROUP = {}
+NAME_GROUP = {}
+
+WEAPONS = []   # name, note
+
+
+def _frontmatter(path):
+    t = open(path, encoding="utf-8").read()
+    m = re.match(r"^---\n([\s\S]*?)\n---\n?", t)
+    d = {}
+    for line in m.group(1).splitlines():
+        k, _, v = line.partition(":")
+        v = v.strip()
+        try:
+            d[k.strip()] = json.loads(v)
+        except Exception:
+            d[k.strip()] = v.strip('"')
+    return d, t[m.end():]
+
+
+def _clean(x):
+    return re.sub(r"\|.*$", "", re.sub(r"^\[\[|\]\]$", "", str(x))).split("#")[0].strip()
+
+
+def place_names(used_in_order):
+    """Every place from the story notes: the ones the old episodes used first (in story order), then the rest A to Z."""
+    names = list(used_in_order)
+    try:
+        extra = sorted(f[:-3] for f in os.listdir(f"{VAULT}/Codex/Locations") if f.endswith(".md"))
+    except OSError:
+        extra = []
+    return names + [n for n in extra if n not in names]
+
+
+def new_data(entities, weapons, places, meta_id="", source=""):
+    return {"version": 4,
+            "meta": {"nextId": len(places) + 1, "saved": "", "id": meta_id, "rev": "", "source": source},
+            "groups": [dict(g) for g in GROUPS], "places": [{"id": f"p{i + 1}", "name": n, "group": ""} for i, n in enumerate(places)],
+            "entities": entities, "weapons": [{"id": n, "note": note} for n, note in weapons],
+            "moments": [], "keys": [], "wkeys": [], "filters": []}
+
+
+def seed_from_notes():
+    sec, sections = None, {}
+    for line in open(f"{ROOT}/sheet-01-characters.md", encoding="utf-8"):
+        m = re.match(r"^(#{1,2}) (.+?)\s*$", line)
+        if m:
+            if m.group(1) == "#":
+                sec = m.group(2)
+                sections[sec] = sec
+            else:
+                sections[m.group(2)] = sec
+    used = []
+    for f in sorted(os.listdir(f"{VAULT}/Scenes")):
+        if f.endswith(".md"):
+            loc = _clean(_frontmatter(f"{VAULT}/Scenes/{f}")[0]["location"])
+            if loc not in used:
+                used.append(loc)
+    ents = []
+    for f in sorted(os.listdir(f"{VAULT}/Codex/Characters")):
+        if not f.endswith(".md"):
+            continue
+        d, body = _frontmatter(f"{VAULT}/Codex/Characters/{f}")
+        m = re.search(r"\[\[sheet-01-characters#([^\]|]+)", body)
+        heading = m.group(1).strip() if m else None
+        group = NAME_GROUP.get(d["name"]) or HEADING_GROUP.get(heading) or SECTION_GROUP.get(sections.get(heading, ""), None) or "other"
+        ents.append({"id": d["name"], "name": d["name"], "group": group, "role": d.get("role", "")})
+    return new_data(ents, WEAPONS, place_names(used), source="the lists were read from the story notes on " + datetime.date.today().isoformat())
+
+
+def migrate_v2(old):
+    """The earlier shape (one set of characters per episode). The chart is cleared: only the three lists are kept."""
+    used = []
+    for s in old.get("scenes", []):
+        if s.get("loc") and s["loc"] not in used:
+            used.append(s["loc"])
+    ents = [{"id": e["id"], "name": e["id"], "group": e["group"], "role": e.get("role", "")} for e in old["entities"]]
+    weapons = [(w["id"], w.get("note", "")) for w in old["weapons"]]
+    meta = old.get("meta") or {}
+    return new_data(ents, weapons, place_names(used), meta_id=str(meta.get("id") or ""),
+                    source="chart cleared on " + datetime.date.today().isoformat() + "; the lists were kept")
+
+
+# ---- validation: the app is the only writer, but never trust a file blindly --------------------------------------------
+ID = re.compile(r"[A-Za-z0-9_-]{1,20}$")
+
+
+def _s(v, field, maxlen):
+    if not isinstance(v, str):
+        raise ValueError(f"{field} must be text")
+    if len(v) > maxlen:
+        raise ValueError(f"{field} is too long")
+    return v
+
+
+ICON_MAX = 24
+
+
+def _t(i, label, typ="text"):
+    return {"id": i, "label": label, "type": typ}
+
+
+DEFAULT_TABS = {   # the columns (tabs) of the details panel
+    "episode": [_t("summary", "Summary"), _t("plot", "Plot", "plot"), _t("sidenotes", "Side notes", "notes")],
+    "char": [_t("summary", "Summary"), _t("appearance", "Appearance"), _t("abilities", "Weapons & abilities"), _t("backstory", "Backstory"), _t("notes", "Notes"), _t("sidenotes", "Side notes", "notes"), _t("images", "Pictures", "images")],
+    "weapon": [_t("summary", "Summary"), _t("appearance", "Appearance"), _t("powers", "Powers"), _t("history", "History & owners"), _t("notes", "Notes"), _t("sidenotes", "Side notes", "notes"), _t("images", "Pictures", "images")],
+    "place": [_t("summary", "Summary"), _t("appearance", "Appearance"), _t("history", "History"), _t("notes", "Notes"), _t("sidenotes", "Side notes", "notes"), _t("images", "Pictures", "images")],
+}
+FILE_OK = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,79}$")
+KINDS = ("char", "weapon", "place")
+
+
+def validate(d):
+    """Accepts version 3 and 4 files and returns version 4."""
+    if not isinstance(d, dict):
+        raise ValueError("data must be an object")
+    if d.get("version") not in (3, 4):
+        raise ValueError("this timeline file is from an older version")
+    for k in ("entities", "places", "moments", "weapons", "keys", "wkeys"):
+        if not isinstance(d.get(k), list):
+            raise ValueError(f'the file has no "{k}" list')
+    groups, gkind, gids = [], {}, set()
+    for g in (d.get("groups") or GROUPS):
+        if not isinstance(g, dict):
+            continue
+        gid = _s(g.get("id"), "group id", 20)
+        if not ID.match(gid) or gid in gids:
+            raise ValueError("bad or duplicate group id")
+        kind = g.get("kind", "char")
+        if kind not in KINDS:
+            kind = "char"
+        slot = g.get("slot", 0)
+        slot = slot if isinstance(slot, int) and not isinstance(slot, bool) and 0 <= slot <= 8 else 0
+        col = g.get("color") or ""
+        if col and not (isinstance(col, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", col)):
+            col = ""
+        icon = _s(g.get("icon") or g.get("shape") or "circle", "icon", ICON_MAX)
+        label = _s(g.get("label") or gid, "group name", 40).strip() or gid
+        gids.add(gid)
+        gkind[gid] = kind
+        groups.append({"id": gid, "label": label, "kind": kind, "slot": slot, "color": col.lower(), "icon": icon})
+    first_char = next((g["id"] for g in groups if g["kind"] == "char"), None)
+    if first_char is None:
+        groups.append({"id": "other", "label": "Others", "kind": "char", "slot": 8, "color": "", "icon": "ring"})
+        first_char = "other"
+    mids = set()
+    moments = []
+    for m in d["moments"]:
+        mid = _s(m["id"], "episode id", 20)
+        if not ID.match(mid) or mid in mids:
+            raise ValueError("bad or duplicate episode id")
+        mids.add(mid)
+        moments.append({"id": mid, "title": _s(m.get("title", ""), "episode title", 120)})
+    ents, names = [], set()
+    for e in d["entities"]:
+        i = _s(e["id"], "character name", 60).strip()
+        if not i or i in names:
+            raise ValueError(f"duplicate or empty character name {i!r}")
+        names.add(i)
+        grp = e.get("group") if gkind.get(e.get("group")) == "char" else first_char
+        col = e.get("color", "")
+        if col not in ("", None) and not (isinstance(col, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", col)):
+            raise ValueError("bad colour for " + i)
+        ent = {"id": i, "name": i, "group": grp, "role": _s(e.get("role", ""), "role", 120)}
+        if col:
+            ent["color"] = col.lower()
+        if isinstance(e.get("mini"), str) and re.fullmatch(r"[a-z0-9]{1,12}", e["mini"]):
+            ent["mini"] = e["mini"]
+        if isinstance(e.get("miniColor"), str) and re.fullmatch(r"#[0-9a-fA-F]{6}", e["miniColor"]):
+            ent["miniColor"] = e["miniColor"].lower()
+        al = []
+        for a in (e.get("aliases") or []):
+            if isinstance(a, dict) and a.get("m") in mids and str(a.get("name", "")).strip():
+                o = {"m": a["m"], "name": _s(a.get("name", ""), "alias", 60).strip()}
+                if a.get("to") in mids:
+                    o["to"] = a["to"]
+                al.append(o)
+        if al:
+            ent["aliases"] = al
+        ents.append(ent)
+    places, pids, pnames = [], set(), set()
+    for p in d["places"]:
+        pid, nm = _s(p["id"], "place id", 20), _s(p["name"], "place name", 80).strip()
+        if not ID.match(pid) or pid in pids:
+            raise ValueError("bad or duplicate place id")
+        if not nm or nm.lower() in pnames:
+            raise ValueError(f"duplicate or empty place name {nm!r}")
+        pids.add(pid)
+        pnames.add(nm.lower())
+        pg = p.get("group") if gkind.get(p.get("group")) == "place" else ""
+        places.append({"id": pid, "name": nm, "group": pg})
+    weapons, wids = [], set()
+    for w in d["weapons"]:
+        wid = _s(w["id"], "weapon name", 80).strip()
+        if not wid or wid in wids:
+            raise ValueError(f"duplicate or empty weapon name {wid!r}")
+        if wid in names:
+            raise ValueError(f"a weapon and a character are both called {wid!r}")
+        wids.add(wid)
+        wg = w.get("group") if gkind.get(w.get("group")) == "weapon" else ""
+        nw = {"id": wid, "note": _s(w.get("note", ""), "note", 600), "group": wg}
+        if isinstance(w.get("mini"), str) and re.fullmatch(r"[a-z0-9]{1,12}", w["mini"]):
+            nw["mini"] = w["mini"]
+        if isinstance(w.get("miniColor"), str) and re.fullmatch(r"#[0-9a-fA-F]{6}", w["miniColor"]):
+            nw["miniColor"] = w["miniColor"].lower()
+        weapons.append(nw)
+    keys, seen = [], set()
+    for k in d["keys"]:
+        if k["e"] not in names or k["m"] not in mids or not isinstance(k["p"], str) or (k["p"] != "" and k["p"] not in pids):
+            raise ValueError("a position points at something that does not exist")
+        if (k["e"], k["m"]) in seen:
+            raise ValueError("a character has two positions at the same episode")
+        seen.add((k["e"], k["m"]))
+        keys.append({"e": k["e"], "m": k["m"], "p": k["p"]})
+    wkeys, wseen = [], set()
+    for k in d["wkeys"]:
+        if k["w"] not in wids or k["m"] not in mids:
+            raise ValueError("a weapon position points at something that does not exist")
+        if (k["w"], k["m"]) in wseen:
+            raise ValueError("a weapon has two positions at the same episode")
+        wseen.add((k["w"], k["m"]))
+        if "h" in k:
+            if k["h"] not in names:
+                raise ValueError("a weapon is held by someone who does not exist")
+            wkeys.append({"w": k["w"], "m": k["m"], "h": k["h"]})
+        elif isinstance(k.get("p"), str) and (k["p"] == "" or k["p"] in pids):
+            wkeys.append({"w": k["w"], "m": k["m"], "p": k["p"]})
+        else:
+            raise ValueError("a weapon position needs a place or a holder")
+    filters, fids = [], set()
+    for f in (d.get("filters") or []):
+        if not isinstance(f, dict):
+            continue
+        fid = _s(f.get("id"), "filter id", 20)
+        if not ID.match(fid) or fid in fids:
+            raise ValueError("bad or duplicate filter id")
+        fids.add(fid)
+        filters.append({"id": fid, "name": _s(f.get("name", ""), "filter name", 40).strip() or fid,
+                        "members": [m for m in (f.get("members") or []) if m in names or m in wids]})
+    tabs = {}
+    for kind, dflt in DEFAULT_TABS.items():
+        src = (d.get("tabs") or {}).get(kind) if isinstance(d.get("tabs"), dict) else None
+        out, seen_t = [], set()
+        for tb in (src if isinstance(src, list) else []):
+            if not isinstance(tb, dict) or not isinstance(tb.get("id"), str) or not ID.match(tb["id"]) or tb["id"] in seen_t:
+                continue
+            seen_t.add(tb["id"])
+            out.append({"id": tb["id"], "label": (str(tb.get("label") or tb["id"]).strip()[:40] or tb["id"]), "type": tb.get("type") if tb.get("type") in ("text", "plot", "notes", "images") else "text"})
+        tabs[kind] = out or [dict(x) for x in dflt]
+        if not (isinstance(d.get("tabsRev"), int) and d["tabsRev"] >= 2) and kind != "episode" and not any(x["type"] == "notes" for x in tabs[kind]):
+            nid = "sidenotes"
+            while any(x["id"] == nid for x in tabs[kind]):
+                nid += "x"
+            at = next((i for i, x in enumerate(tabs[kind]) if x["type"] == "images"), len(tabs[kind]))
+            tabs[kind].insert(at, {"id": nid, "label": "Side notes", "type": "notes"})
+    if not (isinstance(d.get("tabsRev"), int) and d["tabsRev"] >= 3):
+        for x in tabs["episode"]:
+            if x["id"] == "notes" and x["type"] == "notes" and not any(y["id"] == "sidenotes" for y in tabs["episode"]):
+                x["id"] = "sidenotes"
+        first_of = {}
+        for k in ("char", "weapon", "place", "episode"):
+            for x in tabs[k]:
+                f = first_of.get(x["id"])
+                if f is None:
+                    first_of[x["id"]] = x
+                elif f["type"] == x["type"]:
+                    x["label"] = f["label"]
+    details = {}
+    raw_d = d.get("details") if isinstance(d.get("details"), dict) else {}
+    exists = {"episode": mids, "char": names, "weapon": wids, "place": pids}
+    for key, v in raw_d.items():
+        kind, _, ident = str(key).partition(":")
+        if kind not in exists or ident not in exists[kind] or not isinstance(v, dict):
+            continue
+        o = {"text": {}, "notes": [], "images": [], "scenes": {}}
+        for tid, lst in (v.get("scenes") or {}).items():
+            if isinstance(tid, str) and ID.match(tid) and isinstance(lst, list):
+                out_s, sids = [], set()
+                for sc in lst[:60]:
+                    if isinstance(sc, dict) and isinstance(sc.get("id"), str) and ID.match(sc["id"]) and sc["id"] not in sids and isinstance(sc.get("text"), str):
+                        sids.add(sc["id"])
+                        out_s.append({"id": sc["id"], "title": str(sc.get("title") or "")[:120], "text": sc["text"][:30000]})
+                if out_s:
+                    o["scenes"][tid] = out_s
+        for tid, txt in (v.get("text") or {}).items():
+            if isinstance(tid, str) and ID.match(tid) and isinstance(txt, str) and txt.strip():
+                o["text"][tid] = txt[:30000]
+        for n in (v.get("notes") or [])[:200]:
+            if isinstance(n, dict) and isinstance(n.get("id"), str) and ID.match(n["id"]) and isinstance(n.get("text"), str):
+                o["notes"].append({"id": n["id"], "text": n["text"][:12000]})
+        for im in (v.get("images") or [])[:60]:
+            if isinstance(im, dict) and isinstance(im.get("f"), str) and FILE_OK.match(im["f"]):
+                o["images"].append({"f": im["f"], "cap": str(im.get("cap") or "")[:200]})
+        if o["text"] or o["notes"] or o["images"] or o["scenes"]:
+            details[key] = o
+    if len(ents) > 400 or len(places) > 300 or len(moments) > 400 or len(weapons) > 200 or len(keys) > 20000 or len(wkeys) > 5000 or len(groups) > 80 or len(filters) > 100:
+        raise ValueError("the timeline is larger than expected")
+    meta = d.get("meta") or {}
+    nxt = meta.get("nextId", len(places) + len(moments) + 1)
+    if not isinstance(nxt, int) or isinstance(nxt, bool) or nxt < 1:
+        raise ValueError("bad id counter")
+    return {"version": 4, "meta": {"nextId": nxt, "saved": str(meta.get("saved", ""))[:40], "source": str(meta.get("source", ""))[:120],
+                                   "id": str(meta.get("id") or "")[:40], "rev": str(meta.get("rev") or "")[:40]},
+            "groups": groups, "places": places, "entities": ents, "weapons": weapons, "moments": moments, "keys": keys, "wkeys": wkeys, "filters": filters, "tabs": tabs, "tabsRev": 3, "details": details}
+
+
+# ---- files -------------------------------------------------------------------------------------------------------------
+PAGE = None  # __PAGE__ (filled in when this script is packaged)
+
+
+def render_page(data):
+    page = PAGE or open(os.environ["TIMELINE_TEMPLATE"], encoding="utf-8").read()
+    return page.replace("__TOKEN__", "").replace("__DATA__", json.dumps(data, ensure_ascii=False).replace("</", "<\\/"))
+
+
+def write_data(data):
+    data["meta"]["saved"] = datetime.datetime.now().isoformat(timespec="seconds")
+    data["meta"]["id"] = data["meta"].get("id") or secrets.token_hex(8)   # identity of this story file, never changes
+    data["meta"]["rev"] = secrets.token_hex(4)                           # changes on every write
+    tmp = DATA + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=1)
+        f.write("\n")
+    os.replace(tmp, DATA)
+
+
+def write_static(data):
+    tmp = STATIC + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(render_page(data))
+    os.replace(tmp, STATIC)
+
+
+def keep_copy(label):
+    os.makedirs(BACKUPS, exist_ok=True)
+    keep = f"{BACKUPS}/data-{label}-{time.strftime('%Y%m%d-%H%M%S')}.json"
+    shutil.copy2(DATA, keep)
+    return keep
+
+
+def load_data():
+    with open(DATA, encoding="utf-8") as f:
+        raw = json.load(f)
+    if isinstance(raw, dict) and raw.get("version") == 2:      # the earlier shape: clear the chart, keep the lists
+        print("Kept your earlier chart in", keep_copy("before-reset"))
+        new = validate(migrate_v2(raw))
+        write_data(new)
+        print(f"The chart is cleared. data.json keeps {len(new['entities'])} characters, {len(new['weapons'])} weapons and {len(new['places'])} places.")
+        return new
+    return validate(raw)
+
+
+def adopt(path):
+    if not path:
+        found = sorted(glob.glob(os.path.expanduser("~/Downloads/timeline-*.json")), key=os.path.getmtime)
+        if not found:
+            sys.exit("No exported copy found in Downloads. In the app use File > Export a Copy, then run this again.")
+        path = found[-1]
+    try:
+        with open(path, encoding="utf-8") as f:
+            new = validate(json.load(f))
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+        sys.exit(f"{path} cannot be used: {e}")
+    if os.path.exists(DATA):
+        print("Kept the previous data.json in", keep_copy("before-adopt"))
+        new["meta"]["id"] = load_data()["meta"]["id"] or new["meta"]["id"]
+    write_data(new)
+    write_static(new)
+    print(f"data.json now holds {path}: {len(new['moments'])} episodes, {len(new['entities'])} characters, {len(new['places'])} places.")
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Story timeline tools")
+    ap.add_argument("--build", action="store_true", help="rewrite timeline.html from data.json")
+    ap.add_argument("--reimport", action="store_true", help="start again: keep only the lists, read from the Obsidian story notes")
+    ap.add_argument("--adopt", nargs="?", const="", metavar="FILE", help="make a copy exported from the app the folder's data.json")
+    a = ap.parse_args()
+    os.makedirs(DATA_DIR, exist_ok=True)
+    tidy_legacy()
+    if a.adopt is not None:
+        adopt(a.adopt)
+        return 0
+    old_id = ""
+    if os.path.exists(DATA):
+        try:
+            old_id = str((json.load(open(DATA, encoding="utf-8")).get("meta") or {}).get("id") or "")
+        except (OSError, ValueError):
+            pass
+    if a.reimport and os.path.exists(DATA):
+        print("Kept the current data in", keep_copy("before-reimport"))
+    if a.reimport or not os.path.exists(DATA):
+        seeded = validate(seed_from_notes())
+        seeded["meta"]["id"] = old_id or seeded["meta"]["id"]
+        write_data(seeded)
+        print("Read the story notes and wrote data.json (lists only).")
+    data = load_data()
+    if not data["meta"]["id"] or not data["meta"]["rev"]:
+        write_data(data)
+    write_static(data)
+    print(f"Wrote {STATIC}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
