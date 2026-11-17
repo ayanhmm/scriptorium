@@ -210,7 +210,7 @@ body.board #side, body.board #sideResize, body.board #chartArea { display: none;
 .bcols { display: flex; gap: 12px; align-items: flex-start; width: max-content; min-height: calc(100% - 30px); }
 .bcol { width: 270px; flex: none; background: var(--surface-1); border: 1px solid var(--card-ring); border-radius: 12px; padding: 8px; }
 .bcol.over { outline: 2px solid var(--s1); }
-.bhead { padding: 2px 4px 8px; border-bottom: 1px solid var(--card-ring); margin-bottom: 8px; overflow-wrap: anywhere; }
+.bhead { cursor: grab; touch-action: none; padding: 2px 4px 8px; border-bottom: 1px solid var(--card-ring); margin-bottom: 8px; overflow-wrap: anywhere; }
 .bhead .bt { font-weight: 700; font-size: 13.5px; cursor: pointer; }
 .bhead .bt:hover { text-decoration: underline; }
 .bhead .bn { color: var(--text-muted); font-weight: 400; font-size: 12px; margin-left: 6px; }
@@ -289,6 +289,7 @@ a.nlink.broken { color: var(--critical); }
 .sgrip { cursor: grab; color: var(--text-muted); padding: 0 4px; letter-spacing: -2px; user-select: none; touch-action: none; }
 .sgrip:hover { color: var(--text-primary); }
 .ncard.dragging { opacity: .45; }
+.dropcol { position: fixed; width: 4px; border-radius: 2px; background: var(--s1); z-index: 90; pointer-events: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--s1) 30%, transparent); }
 .dropline { position: fixed; height: 4px; border-radius: 2px; background: var(--s1); z-index: 90; pointer-events: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--s1) 30%, transparent); }
 .dropline[hidden] { display: none; }
 .ncard .rte, .ncard textarea { background: var(--surface-1); }
@@ -1420,6 +1421,27 @@ function arcDragEnd(ev, cancel) {
   if (!cancel) createSpan(d.row, Math.min(d.t0, d.t1), Math.max(d.t0, d.t1));
 }
 svg.addEventListener('pointerup', function (ev) { arcDragEnd(ev, false); }); svg.addEventListener('pointercancel', function (ev) { arcDragEnd(ev, true); });
+var chdrag = null;
+function chPreview() {   // while dragging a chapter name along the top: its column is tinted and a line shows where it will land
+  var d = chdrag; if (!d) return; (d.els || []).forEach(function (e) { e.remove(); });
+  var t0 = MIDX[d.mid], x = LEFT + d.ins * G.colW;
+  d.els = [sv('rect', { x: X(t0) - G.colW / 2, y: ARCH, width: G.colW, height: TOTAL_H - ARCH, fill: 'var(--s1)', 'fill-opacity': 0.12, 'pointer-events': 'none' }, gTop), sv('line', { x1: x, x2: x, y1: ARCH, y2: TOTAL_H, stroke: 'var(--s1)', 'stroke-width': 3, 'stroke-linecap': 'round', 'pointer-events': 'none' }, gTop)];
+}
+svg.addEventListener('pointerdown', function (ev) {   // drag a chapter's name left or right to move its column (a plain click still opens the chapter)
+  if (!APP || ev.button !== 0) return; var m = ev.target.closest ? ev.target.closest('[data-m]') : null; if (!m || M < 2) return;
+  chdrag = { mid: m.getAttribute('data-m'), x0: ev.clientX, moved: false, ins: MIDX[m.getAttribute('data-m')], els: [], pid: ev.pointerId };
+});
+svg.addEventListener('pointermove', function (ev) {
+  var d = chdrag; if (!d) return;
+  if (!d.moved) { if (Math.abs(ev.clientX - d.x0) < 7) return; d.moved = true; tip.hidden = true; document.body.style.cursor = 'grabbing'; try { svg.setPointerCapture(d.pid); } catch (e) {} }
+  var pr = plot.getBoundingClientRect(); if (ev.clientX < pr.left + LEFT + 30) plot.scrollLeft -= 14; else if (ev.clientX > pr.right - 30) plot.scrollLeft += 14;
+  d.ins = clamp(Math.round((svgPoint(ev).x - LEFT) / G.colW), 0, M); chPreview();
+});
+function chEnd(ev, cancel) {
+  var d = chdrag; if (!d) return; chdrag = null; (d.els || []).forEach(function (e) { e.remove(); }); document.body.style.cursor = ''; try { svg.releasePointerCapture(ev.pointerId); } catch (e) {}
+  if (!d.moved) return; suppressClick = true; setTimeout(function () { suppressClick = false; }, 60); if (!cancel) moveChapter(d.mid, d.ins);
+}
+svg.addEventListener('pointerup', function (ev) { chEnd(ev, false); }); svg.addEventListener('pointercancel', function (ev) { chEnd(ev, true); });
 var rz = null, rzTimer = 0;
 svg.addEventListener('pointerdown', function (ev) {   // drag the edge of the place names (left) or of the chapter names (top) to resize them
   if (ev.button !== 0) return; var r = ev.target.closest ? ev.target.closest('.rsz') : null; if (!r) return;
@@ -1671,6 +1693,19 @@ function removePlace(id) {
   D.places = D.places.filter(function (p) { return p.id !== id; }); dropDetails('place', id);
   D.keys = D.keys.filter(function (k) { return k.p !== id; }); D.wkeys = D.wkeys.filter(function (k) { return k.p !== id; });
   touch({ now: true }); return true;
+}
+function moveChapter(mid, to) {   // put chapter mid before the chapter now at index `to` (0..M = the end); the chart, the board and Chapters… all read this one order
+  var from = MIDX[mid]; if (from === undefined) return false; var dest = to > from ? to - 1 : to; dest = clamp(dest, 0, D.moments.length - 1); if (dest === from) return false;
+  var ids = D.moments.map(function (x) { return x.id; }), keep = {};
+  ['arcs', 'subarcs'].forEach(function (k) {   // a group that ended on this chapter keeps the chapters that were really in it, instead of stretching to wherever it lands
+    (D[k] || []).forEach(function (g) {
+      var a = ids.indexOf(g.from), b = ids.indexOf(g.to); if (a > b) { var t = a; a = b; b = t; }
+      if (a < b && (g.from === mid || g.to === mid)) { var rest = ids.slice(a, b + 1).filter(function (i) { return i !== mid; }); keep[k + ':' + g.id] = [rest[0], rest[rest.length - 1]]; }
+    });
+  });
+  var m = D.moments.splice(from, 1)[0]; D.moments.splice(dest, 0, m);
+  ['arcs', 'subarcs'].forEach(function (k) { (D[k] || []).forEach(function (g) { var kk = keep[k + ':' + g.id]; if (kk) { g.from = kk[0]; g.to = kk[1]; } }); });
+  touch({ now: true }); toast('Moved “' + (m.title || 'Chapter') + '” to position ' + (dest + 1) + '. ⌘Z undoes it.'); return true;
 }
 function removeMoment(id) {
   var m = D.moments.filter(function (x) { return x.id === id; })[0];
@@ -3618,7 +3653,8 @@ function buildBoard() {
     var en = D.details && D.details['episode:' + m.id], list = (en && en.scenes && en.scenes[pt.id]) || (en && en.text && en.text[pt.id] ? [{ id: 's1', title: 'Scene 1', text: en.text[pt.id] }] : []);
     var col = h('div', { 'class': 'bcol', 'data-mid': m.id }), head = h('div', { 'class': 'bhead' }), words = 0;
     list.forEach(function (sc) { words += (stripLinks(sc.text).match(/\S+/g) || []).length; });
-    var bt = h('span', { 'class': 'bt', title: 'Open this chapter', text: (i + 1) + '. ' + (m.title || 'Chapter ' + (i + 1)) }); bt.addEventListener('click', function () { openDetail('episode', m.id); selectTab(pt.id); });
+    var bt = h('span', { 'class': 'bt', title: 'Open this chapter (drag the heading to move the whole chapter)', text: (i + 1) + '. ' + (m.title || 'Chapter ' + (i + 1)) }); bt.addEventListener('click', function () { openDetail('episode', m.id); selectTab(pt.id); });
+    if (APP && M > 1) head.addEventListener('pointerdown', function (ev) { startColDrag(ev, head, col, m.id); });
     head.appendChild(bt); head.appendChild(h('span', { 'class': 'bn', text: list.length + (list.length === 1 ? ' scene' : ' scenes') }));
     var where = []; [ARCI, SUBI].forEach(function (l, r) { var g = l.filter(function (x) { return i >= x.a && i <= x.b; })[0]; if (g) where.push(spanLabel(r, g, l.indexOf(g))); });
     if (where.length || words) head.appendChild(h('div', { 'class': 'bw', text: where.concat(words ? [words + ' words'] : []).join(' · ') }));
@@ -3662,6 +3698,26 @@ function boardFit() { var host = $('#boardView'), cols = host.querySelector('.bc
   host.addEventListener('gestureend', function (ev) { ev.preventDefault(); persistPrefs(); }, { passive: false });
   var wt = 0; host.addEventListener('wheel', function (ev) { if (!ev.ctrlKey) return; ev.preventDefault(); boardZoomTo(boardZ() * Math.exp(-ev.deltaY * 0.035), ev.clientX, ev.clientY); clearTimeout(wt); wt = setTimeout(persistPrefs, 200); }, { passive: false });
 })();
+function startColDrag(ev, head, col, mid) {   // drag a chapter's heading along the board to move the whole chapter (the chart follows)
+  if (ev.button !== 0) return; var host = $('#boardView'), x0 = ev.clientX, y0 = ev.clientY, moved = false, ghost = null, line = null, ins = MIDX[mid];
+  var move = function (e) {
+    if (!moved) { if (Math.hypot(e.clientX - x0, e.clientY - y0) < 7) return; moved = true; document.body.style.cursor = 'grabbing'; try { head.setPointerCapture(ev.pointerId); } catch (x) {}
+      var r = col.getBoundingClientRect(), z = boardZ(); ghost = col.cloneNode(true); ghost.classList.add('bghost'); ghost.style.width = (r.width / z) + 'px'; ghost.style.transformOrigin = '0 0'; ghost.style.transform = 'rotate(1deg) scale(' + z + ')'; ghost.style.left = r.left + 'px'; ghost.style.top = r.top + 'px'; ghost.dataset.dx = (x0 - r.left); document.body.appendChild(ghost);
+      col.style.opacity = '.35'; line = h('div', { 'class': 'dropcol' }); document.body.appendChild(line); }
+    ghost.style.left = (e.clientX - (+ghost.dataset.dx || 0)) + 'px'; ghost.style.top = (col.getBoundingClientRect().top + (e.clientY - y0)) + 'px';
+    var hr = host.getBoundingClientRect(); if (e.clientX < hr.left + 50) host.scrollLeft -= 18; else if (e.clientX > hr.right - 50) host.scrollLeft += 18;
+    var cols = Array.prototype.slice.call(host.querySelectorAll('.bcol')), n = 0; cols.forEach(function (c) { var r2 = c.getBoundingClientRect(); if (r2.left + r2.width / 2 < e.clientX) n++; }); ins = n;
+    var ref = cols[Math.min(n, cols.length - 1)].getBoundingClientRect(), x = n >= cols.length ? ref.right + 6 : ref.left - 7; line.style.left = x + 'px'; line.style.top = ref.top + 'px'; line.style.height = ref.height + 'px';
+  };
+  var end = function (e, cancel) {
+    head.removeEventListener('pointermove', move); head.removeEventListener('pointerup', up); head.removeEventListener('pointercancel', cx);
+    try { head.releasePointerCapture(ev.pointerId); } catch (x) {} document.body.style.cursor = ''; if (ghost) ghost.remove(); if (line) line.remove(); col.style.opacity = '';
+    if (!moved) return; var sup = function (c) { c.stopPropagation(); c.preventDefault(); }; head.addEventListener('click', sup, { capture: true, once: true }); setTimeout(function () { head.removeEventListener('click', sup, true); }, 80);
+    if (!cancel) moveChapter(mid, ins);
+  };
+  var up = function (e) { end(e, false); }, cx = function (e) { end(e, true); };
+  head.addEventListener('pointermove', move); head.addEventListener('pointerup', up); head.addEventListener('pointercancel', cx);
+}
 function openChapterScene(mid, sid) { var pt = planTab(); openDetail('episode', mid); if (pt) { DT.closed.delete(sid); DT.flashScene = sid; selectTab(pt.id); } }
 function moveSceneTo(sid, fromMid, toMid, idx) {   // reorder within a chapter, or move to another one (its linked side notes are copied along)
   var pt = planTab(); if (!pt) return; var src = dEntry('episode', fromMid, true), dst = fromMid === toMid ? src : dEntry('episode', toMid, true);

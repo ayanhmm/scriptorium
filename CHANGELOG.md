@@ -189,5 +189,11 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - README rewritten into 22 sections with screenshots made from a demo copy of the data; the Cast boxes show what you actually see.
 - Suggested commit: `docs: rewrite the guide with screenshots; fix: cast boxes follow filters`
 
+## F27 · Reorder chapters from the chart and the board
+*finished 2026-11-18 00:01*
+
+- Drag a chapter heading on the chart or the board; both stay in sync (`moveChapter`); arcs keep their real members.
+- Suggested commit: `feat: reorder chapters from chart and board`
+
 
 *(entries for later features are added by the commits that make them)*
