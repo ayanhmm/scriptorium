@@ -119,5 +119,11 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - Hovering linked words shows the side note.
 - Suggested commit: `feat: keep old names as aliases, note tooltips`
 
+## F16 · Note comments; resizable details panel
+*finished 2026-11-17 22:19*
+
+- Side notes get **titles and comments**; the details panel can be dragged wider; default 'Not born' and 'Dead' places; restyled toasts.
+- Suggested commit: `feat: note comments and resizable details panel`
+
 
 *(entries for later features are added by the commits that make them)*

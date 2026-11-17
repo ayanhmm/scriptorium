@@ -438,7 +438,16 @@ def validate(d):
                 o["text"][tid] = txt[:60000]
         for n in (v.get("notes") or [])[:200]:
             if isinstance(n, dict) and isinstance(n.get("id"), str) and ID.match(n["id"]) and isinstance(n.get("text"), str):
-                o["notes"].append({"id": n["id"], "text": n["text"][:24000]})
+                on = {"id": n["id"], "text": n["text"][:24000]}
+                if isinstance(n.get("title"), str) and n["title"].strip():
+                    on["title"] = n["title"].strip()[:120]
+                cms = []
+                for c in (n.get("comments") if isinstance(n.get("comments"), list) else [])[:100]:
+                    if isinstance(c, dict) and isinstance(c.get("text"), str) and c["text"].strip() and isinstance(c.get("id"), str) and ID.match(c["id"]) and not any(x["id"] == c["id"] for x in cms):
+                        cms.append({"id": c["id"], "text": c["text"][:2000], "at": c["at"][:40] if isinstance(c.get("at"), str) else ""})
+                if cms:
+                    on["comments"] = cms
+                o["notes"].append(on)
         for im in (v.get("images") or [])[:60]:
             if isinstance(im, dict) and isinstance(im.get("f"), str) and FILE_OK.match(im["f"]):
                 o["images"].append({"f": im["f"], "cap": str(im.get("cap") or "")[:200]})
@@ -454,9 +463,18 @@ def validate(d):
     nxt = meta.get("nextId", len(places) + len(moments) + 1)
     if not isinstance(nxt, int) or isinstance(nxt, bool) or nxt < 1:
         raise ValueError("bad id counter")
+    if not (isinstance(d.get("placesRev"), int) and d["placesRev"] >= 1):   # two places every story has: before someone is born and after they die
+        for nm in ("Not born", "Dead"):
+            if any(p["name"].lower() == nm.lower() for p in places):
+                continue
+            while "p%d" % nxt in pids:
+                nxt += 1
+            pids.add("p%d" % nxt)
+            places.append({"id": "p%d" % nxt, "name": nm, "group": ""})
+            nxt += 1
     return {"version": 4, "meta": {"nextId": nxt, "saved": str(meta.get("saved", ""))[:40], "source": str(meta.get("source", ""))[:120],
                                    "id": str(meta.get("id") or "")[:40], "rev": str(meta.get("rev") or "")[:40]},
-            "groups": groups, "places": places, "entities": ents, "weapons": weapons, "moments": moments, "arcs": spans["arcs"], "subarcs": spans["subarcs"], "keys": keys, "wkeys": wkeys, "filters": filters, "tabs": tabs, "tabsRev": 9, "details": details}
+            "groups": groups, "places": places, "entities": ents, "weapons": weapons, "moments": moments, "arcs": spans["arcs"], "subarcs": spans["subarcs"], "keys": keys, "wkeys": wkeys, "filters": filters, "tabs": tabs, "tabsRev": 9, "placesRev": 1, "details": details}
 
 
 # ---- files -------------------------------------------------------------------------------------------------------------
