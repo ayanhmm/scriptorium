@@ -30,5 +30,13 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - Data gains `tabs` and `details`; `tabsRev` migrations begin.
 - Suggested commit: `feat: details panel with tabs, side notes and pictures`
 
+## F3 · Mini icons, scenes with folding headings, link chips
+*finished 2026-11-17 17:46*
+
+- Every item gets a small coloured **mini icon** inside its mark (`drawMini`).
+- Plot column holds **scenes** (title + text, fold/unfold); an old plot text becomes Scene 1.
+- Linked words show as chips under the text; jump from a note to its words.
+- Suggested commit: `feat: mini icons and plot scenes`
+
 
 *(entries for later features are added by the commits that make them)*
