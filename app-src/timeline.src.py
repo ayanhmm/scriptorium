@@ -159,6 +159,35 @@ FILE_OK = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,79}$")
 KINDS = ("char", "weapon", "place")
 
 
+def clean_spans(moments, arcs, subs):
+    """Arcs group consecutive chapters, sub-arcs sit inside them. Keep only well-formed groups (same rules as the page)."""
+    idx = {m["id"]: i for i, m in enumerate(moments)}
+    def norm(lst):
+        seen, out = set(), []
+        for sp in (lst if isinstance(lst, list) else [])[:300]:
+            if not isinstance(sp, dict) or not isinstance(sp.get("id"), str) or not ID.match(sp["id"]) or sp["id"] in seen:
+                continue
+            if sp.get("from") not in idx or sp.get("to") not in idx:
+                continue
+            seen.add(sp["id"])
+            a, b = sorted((idx[sp["from"]], idx[sp["to"]]))
+            o = {"id": sp["id"], "name": (sp.get("name") if isinstance(sp.get("name"), str) else "")[:80], "from": moments[a]["id"], "to": moments[b]["id"], "a": a, "b": b}
+            if isinstance(sp.get("color"), str) and re.fullmatch(r"#[0-9a-fA-F]{6}", sp["color"]):
+                o["color"] = sp["color"].lower()
+            out.append(o)
+        out.sort(key=lambda o: o["a"])
+        res = []
+        for o in out:
+            if not res or o["a"] > res[-1]["b"]:
+                res.append(o)
+        return res
+    A = norm(arcs)
+    B = [sb for sb in norm(subs) if not any(sb["a"] <= ar["b"] and sb["b"] >= ar["a"] and not (sb["a"] >= ar["a"] and sb["b"] <= ar["b"]) for ar in A)]
+    def strip(l):
+        return [{k: v for k, v in o.items() if k not in ("a", "b")} for o in l]
+    return {"arcs": strip(A), "subarcs": strip(B)}
+
+
 def validate(d):
     """Accepts version 3 and 4 files and returns version 4."""
     if not isinstance(d, dict):
@@ -199,7 +228,8 @@ def validate(d):
         if not ID.match(mid) or mid in mids:
             raise ValueError("bad or duplicate episode id")
         mids.add(mid)
-        moments.append({"id": mid, "title": _s(m.get("title", ""), "episode title", 120)})
+        moments.append({"id": mid, "title": re.sub(r"^Episode (\d+)$", r"Chapter \1", _s(m.get("title", ""), "episode title", 120))})
+    spans = clean_spans(moments, d.get("arcs"), d.get("subarcs"))
     ents, names = [], set()
     for e in d["entities"]:
         i = _s(e["id"], "character name", 60).strip()
@@ -350,7 +380,7 @@ def validate(d):
         raise ValueError("bad id counter")
     return {"version": 4, "meta": {"nextId": nxt, "saved": str(meta.get("saved", ""))[:40], "source": str(meta.get("source", ""))[:120],
                                    "id": str(meta.get("id") or "")[:40], "rev": str(meta.get("rev") or "")[:40]},
-            "groups": groups, "places": places, "entities": ents, "weapons": weapons, "moments": moments, "keys": keys, "wkeys": wkeys, "filters": filters, "tabs": tabs, "tabsRev": 3, "details": details}
+            "groups": groups, "places": places, "entities": ents, "weapons": weapons, "moments": moments, "arcs": spans["arcs"], "subarcs": spans["subarcs"], "keys": keys, "wkeys": wkeys, "filters": filters, "tabs": tabs, "tabsRev": 3, "details": details}
 
 
 # ---- files -------------------------------------------------------------------------------------------------------------
@@ -415,7 +445,7 @@ def adopt(path):
         new["meta"]["id"] = load_data()["meta"]["id"] or new["meta"]["id"]
     write_data(new)
     write_static(new)
-    print(f"data.json now holds {path}: {len(new['moments'])} episodes, {len(new['entities'])} characters, {len(new['places'])} places.")
+    print(f"data.json now holds {path}: {len(new['moments'])} chapters, {len(new['entities'])} characters, {len(new['places'])} places.")
 
 
 def main():

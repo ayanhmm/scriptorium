@@ -58,5 +58,12 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - Pinch (or ctrl+scroll) zooms the chart around the fingers.
 - Suggested commit: `feat: pinch zoom on the chart`
 
+## F7 · Arcs and sub-arcs
+*finished 2026-11-17 20:27*
+
+- Group consecutive chapters into **arcs**, and sub-arcs inside them, in two header rows (drag to make, click to rename/colour/remove).
+- `cleanSpans` keeps them well-formed (no overlaps, sub-arcs inside arcs) in JS and Python.
+- Suggested commit: `feat: arcs and sub-arcs`
+
 
 *(entries for later features are added by the commits that make them)*
