@@ -150,7 +150,7 @@ def _t(i, label, typ="text"):
 
 
 DEFAULT_TABS = {   # the columns (tabs) of the details panel
-    "episode": [_t("premise", "Premise"), _t("plot", "Plot", "plot"), _t("appears", "Appearances", "appearances"), _t("sidenotes", "Side notes", "notes")],
+    "episode": [_t("premise", "Premise"), _t("plot", "Plot", "plot"), _t("appears", "Appearances", "appearances"), _t("foreshadow", "Foreshadowing", "foreshadow"), _t("sidenotes", "Side notes", "notes")],
     "char": [_t("premise", "Premise"), _t("aliases", "Aliases", "aliases"), _t("appearance", "Appearance"), _t("abilities", "Weapons & abilities", "weapons"), _t("backstory", "Backstory"), _t("notes", "Notes"), _t("sidenotes", "Side notes", "notes"), _t("images", "Pictures", "images")],
     "weapon": [_t("premise", "Premise"), _t("aliases", "Aliases", "aliases"), _t("appearance", "Appearance"), _t("powers", "Powers"), _t("owners", "Owners", "owners"), _t("notes", "Notes"), _t("sidenotes", "Side notes", "notes"), _t("images", "Pictures", "images")],
     "place": [_t("premise", "Premise"), _t("aliases", "Aliases", "aliases"), _t("appearance", "Appearance"), _t("history", "History"), _t("notes", "Notes"), _t("sidenotes", "Side notes", "notes"), _t("images", "Pictures", "images")],
@@ -171,6 +171,10 @@ def _aliases(raw, mids):
                     o["to"] = a["to"]
             out.append(o)
     return out[:60]
+
+
+STATUSES = ("idea", "outlined", "draft", "written", "revised", "final")
+PLOT_COLORS = ("#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948")
 
 
 def clean_spans(moments, arcs, subs):
@@ -244,6 +248,13 @@ def validate(d):
         mids.add(mid)
         moments.append({"id": mid, "title": re.sub(r"^Episode (\d+)$", r"Chapter \1", _s(m.get("title", ""), "episode title", 120))})
     spans = clean_spans(moments, d.get("arcs"), d.get("subarcs"))
+    plotlines, pl_ids = [], set()   # storylines you can put scenes on
+    for i, pl in enumerate((d.get("plotlines") if isinstance(d.get("plotlines"), list) else [])[:80]):
+        if not isinstance(pl, dict) or not isinstance(pl.get("id"), str) or not ID.match(pl["id"]) or pl["id"] in pl_ids:
+            continue
+        pl_ids.add(pl["id"])
+        col = pl.get("color") if isinstance(pl.get("color"), str) and re.fullmatch(r"#[0-9a-fA-F]{6}", pl.get("color")) else PLOT_COLORS[i % 8]
+        plotlines.append({"id": pl["id"], "name": (str(pl.get("name") or pl["id"]).strip()[:60] or pl["id"]), "color": col.lower()})
     ents, names, arms_raw = [], set(), {}
     for e in d["entities"]:
         i = _s(e["id"], "character name", 60).strip()
@@ -351,7 +362,7 @@ def validate(d):
             if not isinstance(tb, dict) or not isinstance(tb.get("id"), str) or not ID.match(tb["id"]) or tb["id"] in seen_t:
                 continue
             seen_t.add(tb["id"])
-            out.append({"id": tb["id"], "label": (str(tb.get("label") or tb["id"]).strip()[:40] or tb["id"]), "type": tb.get("type") if tb.get("type") in ("text", "plot", "notes", "images", "appearances", "aliases", "weapons", "owners") else "text"})
+            out.append({"id": tb["id"], "label": (str(tb.get("label") or tb["id"]).strip()[:40] or tb["id"]), "type": tb.get("type") if tb.get("type") in ("text", "plot", "notes", "images", "appearances", "aliases", "weapons", "owners", "foreshadow") else "text"})
         tabs[kind] = out or [dict(x) for x in dflt]
         if not (isinstance(d.get("tabsRev"), int) and d["tabsRev"] >= 2) and kind != "episode" and not any(x["type"] == "notes" for x in tabs[kind]):
             nid = "sidenotes"
@@ -388,6 +399,14 @@ def validate(d):
         for x in tabs["char"]:
             if x["id"] == "abilities" and x["type"] == "text":
                 x["type"] = "weapons"
+    if not (isinstance(d.get("tabsRev"), int) and d["tabsRev"] >= 10) and not any(x["type"] == "foreshadow" for x in tabs["episode"]):
+        fid = "foreshadow"
+        while any(x["id"] == fid for x in tabs["episode"]):
+            fid += "x"
+        ai = next((i for i, x in enumerate(tabs["episode"]) if x["type"] == "appearances"), None)
+        if ai is None:
+            ai = next((i for i, x in enumerate(tabs["episode"]) if x["type"] == "plot"), None)
+        tabs["episode"].insert(len(tabs["episode"]) if ai is None else ai + 1, {"id": fid, "label": "Foreshadowing", "type": "foreshadow"})
     owners_mig = False
     if not (isinstance(d.get("tabsRev"), int) and d["tabsRev"] >= 9):
         ht = next((x for x in tabs["weapon"] if x["id"] == "history" and x["type"] == "text"), None)
@@ -430,7 +449,18 @@ def validate(d):
                 for sc in lst[:60]:
                     if isinstance(sc, dict) and isinstance(sc.get("id"), str) and ID.match(sc["id"]) and sc["id"] not in sids and isinstance(sc.get("text"), str):
                         sids.add(sc["id"])
-                        out_s.append({"id": sc["id"], "title": str(sc.get("title") or "")[:120], "text": sc["text"][:60000]})
+                        ns = {"id": sc["id"], "title": str(sc.get("title") or "")[:120], "text": sc["text"][:60000]}
+                        if sc.get("status") in STATUSES:
+                            ns["status"] = sc["status"]
+                        if isinstance(sc.get("t"), (int, float)) and not isinstance(sc.get("t"), bool) and abs(sc["t"]) < 1e9 and sc["t"] == sc["t"]:
+                            ns["t"] = sc["t"]
+                        pls = []
+                        for x in (sc.get("plotlines") if isinstance(sc.get("plotlines"), list) else []):
+                            if isinstance(x, str) and x in pl_ids and x not in pls:
+                                pls.append(x)
+                        if pls:
+                            ns["plotlines"] = pls
+                        out_s.append(ns)
                 if out_s:
                     o["scenes"][tid] = out_s
         for tid, txt in (v.get("text") or {}).items():
@@ -457,6 +487,39 @@ def validate(d):
             o["text"]["premise"] = o["text"].pop("summary")
         if o["text"] or o["notes"] or o["images"] or o["scenes"] or o["appears"]:
             details[key] = o
+    plot_tab = next((x for x in tabs["episode"] if x["type"] == "plot"), None)
+    if plot_tab:   # every scene has a story time (a float); scenes without one get one between their neighbours in reading order
+        flat_t = []
+        for m in moments:
+            en = details.get("episode:" + m["id"])
+            if en:
+                flat_t.extend(en["scenes"].get(plot_tab["id"], []))
+        prev_t = None
+        for i, sc in enumerate(flat_t):
+            if "t" in sc:
+                prev_t = sc["t"]
+                continue
+            nx = next((x["t"] for x in flat_t[i + 1:] if "t" in x), None)
+            sc["t"] = (prev_t + nx) / 2 if prev_t is not None and nx is not None else (prev_t + 1 if prev_t is not None else (nx - 1 if nx is not None else 1))
+            prev_t = sc["t"]
+    links, lids = [], set()   # setup -> payoff links between chapters (and optionally scenes)
+    def has_scene(mid, sid):
+        en = details.get("episode:" + mid)
+        return bool(en and any(x["id"] == sid for lst in en["scenes"].values() for x in lst))
+    for l in (d.get("links") if isinstance(d.get("links"), list) else [])[:600]:
+        if not isinstance(l, dict) or not isinstance(l.get("id"), str) or not ID.match(l["id"]) or l["id"] in lids or not isinstance(l.get("a"), dict) or not isinstance(l.get("b"), dict):
+            continue
+        if l["a"].get("m") not in mids or l["b"].get("m") not in mids:
+            continue
+        A, Bn = {"m": l["a"]["m"]}, {"m": l["b"]["m"]}
+        if isinstance(l["a"].get("s"), str) and has_scene(A["m"], l["a"]["s"]):
+            A["s"] = l["a"]["s"]
+        if isinstance(l["b"].get("s"), str) and has_scene(Bn["m"], l["b"]["s"]):
+            Bn["s"] = l["b"]["s"]
+        if A == Bn:
+            continue
+        lids.add(l["id"])
+        links.append({"id": l["id"], "a": A, "b": Bn, "note": (l.get("note") if isinstance(l.get("note"), str) else "")[:600]})
     if len(ents) > 400 or len(places) > 300 or len(moments) > 400 or len(weapons) > 200 or len(keys) > 20000 or len(wkeys) > 5000 or len(groups) > 80 or len(filters) > 100:
         raise ValueError("the timeline is larger than expected")
     meta = d.get("meta") or {}
@@ -474,7 +537,7 @@ def validate(d):
             nxt += 1
     return {"version": 4, "meta": {"nextId": nxt, "saved": str(meta.get("saved", ""))[:40], "source": str(meta.get("source", ""))[:120],
                                    "id": str(meta.get("id") or "")[:40], "rev": str(meta.get("rev") or "")[:40]},
-            "groups": groups, "places": places, "entities": ents, "weapons": weapons, "moments": moments, "arcs": spans["arcs"], "subarcs": spans["subarcs"], "keys": keys, "wkeys": wkeys, "filters": filters, "tabs": tabs, "tabsRev": 9, "placesRev": 1, "details": details}
+            "groups": groups, "places": places, "entities": ents, "weapons": weapons, "moments": moments, "arcs": spans["arcs"], "subarcs": spans["subarcs"], "keys": keys, "wkeys": wkeys, "filters": filters, "tabs": tabs, "tabsRev": 10, "placesRev": 1, "plotlines": plotlines, "links": links, "details": details}
 
 
 # ---- files -------------------------------------------------------------------------------------------------------------

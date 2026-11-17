@@ -202,6 +202,11 @@ button.chip-link { border: 1px solid var(--ring); border-radius: 999px; padding:
 #boardView { flex: 1; min-width: 0; overflow: auto; padding: 12px 14px 20px; background: var(--page); }
 #boardView[hidden] { display: none; }
 body.board #side, body.board #sideResize, body.board #chartArea { display: none; }
+.bfilt { display: inline-flex; gap: 6px; }
+.bfilt select { background: var(--surface-1); border: 1px solid var(--ring); border-radius: 8px; padding: 3px 6px; font-size: 12px; }
+.bprog { display: flex; height: 5px; border-radius: 3px; overflow: hidden; margin-top: 6px; gap: 1px; }
+.bcard .bct { display: flex; align-items: center; gap: 2px; }
+.bcard .bct .sdots { margin-left: auto; padding-left: 6px; }
 .bbar { display: flex; align-items: center; gap: 14px; margin: 0 0 10px; flex-wrap: wrap; }
 .bbar .hintline { flex: 1 1 320px; }
 .bzoom { display: inline-flex; align-items: center; gap: 6px; }
@@ -289,6 +294,16 @@ a.nlink.broken { color: var(--critical); }
 .sgrip { cursor: grab; color: var(--text-muted); padding: 0 4px; letter-spacing: -2px; user-select: none; touch-action: none; }
 .sgrip:hover { color: var(--text-primary); }
 .ncard.dragging { opacity: .45; }
+.lkgrid { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; margin-top: 6px; }
+.lkgrid select { min-width: 0; background: var(--surface-1); border: 1px solid var(--ring); border-radius: 8px; padding: 3px 6px; }
+.ncard.lk { border-left-color: var(--s5); }
+.lkchip { border-color: var(--s5); }
+.smeta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px; }
+.sstatus { background: var(--surface-1); border: 1.5px solid var(--card-ring); border-radius: 999px; padding: 2px 8px; font-size: 12px; color: var(--text-primary); }
+.spill, .plchip { display: inline-block; border: 1.5px solid var(--card-ring); border-radius: 999px; padding: 1px 9px; font-size: 12px; }
+.sdots { display: inline-flex; gap: 4px; align-items: center; margin-left: 4px; }
+.sdot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.sdot.sq { border-radius: 3px; }
 .dropcol { position: fixed; width: 4px; border-radius: 2px; background: var(--s1); z-index: 90; pointer-events: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--s1) 30%, transparent); }
 .dropline { position: fixed; height: 4px; border-radius: 2px; background: var(--s1); z-index: 90; pointer-events: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--s1) 30%, transparent); }
 .dropline[hidden] { display: none; }
@@ -435,6 +450,7 @@ table.ed input[type=text], table.ed select { width: 100%; }
 <dialog id="dlgMoments" aria-label="Chapters"></dialog>
 <dialog id="dlgBible" aria-label="Export the story"></dialog>
 <dialog id="dlgPlaces" aria-label="Places"></dialog>
+<dialog id="dlgPlotlines" aria-label="Plotlines"></dialog>
 <dialog id="dlgChars" aria-label="Characters"></dialog>
 <dialog id="dlgWeap" aria-label="Weapons"></dialog>
 <dialog id="dlgGroups" aria-label="Groups"></dialog>
@@ -472,12 +488,12 @@ function clock() { var d = new Date(), p = function (n) { return String(n).padSt
 /* ---------- validation (version 4 of the data file; version 3 is upgraded) ---------- */
 var ID_RE = /^[A-Za-z0-9_-]{1,20}$/;
 var DEFAULT_TABS = {   // the "columns" of the details panel; the author can rename, reorder, remove and add more
-  episode: [{ id: 'premise', label: 'Premise', type: 'text' }, { id: 'plot', label: 'Plot', type: 'plot' }, { id: 'appears', label: 'Appearances', type: 'appearances' }, { id: 'sidenotes', label: 'Side notes', type: 'notes' }],
+  episode: [{ id: 'premise', label: 'Premise', type: 'text' }, { id: 'plot', label: 'Plot', type: 'plot' }, { id: 'appears', label: 'Appearances', type: 'appearances' }, { id: 'foreshadow', label: 'Foreshadowing', type: 'foreshadow' }, { id: 'sidenotes', label: 'Side notes', type: 'notes' }],
   char: [{ id: 'premise', label: 'Premise', type: 'text' }, { id: 'aliases', label: 'Aliases', type: 'aliases' }, { id: 'appearance', label: 'Appearance', type: 'text' }, { id: 'abilities', label: 'Weapons & abilities', type: 'weapons' }, { id: 'backstory', label: 'Backstory', type: 'text' }, { id: 'notes', label: 'Notes', type: 'text' }, { id: 'sidenotes', label: 'Side notes', type: 'notes' }, { id: 'images', label: 'Pictures', type: 'images' }],
   weapon: [{ id: 'premise', label: 'Premise', type: 'text' }, { id: 'aliases', label: 'Aliases', type: 'aliases' }, { id: 'appearance', label: 'Appearance', type: 'text' }, { id: 'powers', label: 'Powers', type: 'text' }, { id: 'owners', label: 'Owners', type: 'owners' }, { id: 'notes', label: 'Notes', type: 'text' }, { id: 'sidenotes', label: 'Side notes', type: 'notes' }, { id: 'images', label: 'Pictures', type: 'images' }],
   place: [{ id: 'premise', label: 'Premise', type: 'text' }, { id: 'aliases', label: 'Aliases', type: 'aliases' }, { id: 'appearance', label: 'Appearance', type: 'text' }, { id: 'history', label: 'History', type: 'text' }, { id: 'notes', label: 'Notes', type: 'text' }, { id: 'sidenotes', label: 'Side notes', type: 'notes' }, { id: 'images', label: 'Pictures', type: 'images' }]
 };
-var TAB_TYPES = ['text', 'plot', 'notes', 'images', 'appearances', 'aliases', 'weapons', 'owners'], DKINDS = ['episode', 'char', 'weapon', 'place'];
+var TAB_TYPES = ['text', 'plot', 'notes', 'images', 'appearances', 'aliases', 'weapons', 'owners', 'foreshadow'], DKINDS = ['episode', 'char', 'weapon', 'place'];
 var DEFAULT_GROUPS = [
   { id: 'main', label: 'Main characters', kind: 'char', slot: 1, color: '', icon: 'circle' },
   { id: 'support', label: 'Supporting characters', kind: 'char', slot: 2, color: '', icon: 'square' },
@@ -611,6 +627,8 @@ function drawArcSel() {
   adrag.sel = sv('rect', { x: X(a) - G.colW / 2, y: adrag.row * ARC_H + 1, width: (b - a + 1) * G.colW, height: ARC_H - 2, rx: 5, fill: 'var(--s1)', 'fill-opacity': 0.3, stroke: 'var(--s1)', 'stroke-dasharray': '4 3', 'pointer-events': 'none' }, gTop);
 }
 
+var STATUSES = [{ k: 'idea', label: 'Idea', c: '#8a8a8a' }, { k: 'outlined', label: 'Outlined', c: '#3987e5' }, { k: 'draft', label: 'Draft', c: '#d9a400' }, { k: 'written', label: 'Written', c: '#1fa6a0' }, { k: 'revised', label: 'Revised', c: '#9b5de5' }, { k: 'final', label: 'Final', c: '#2f9e5f' }];
+function statusOf(k) { return STATUSES.filter(function (x) { return x.k === k; })[0] || null; }
 function cleanAliases(raw, mids) {   // other names for something, each for a stretch of chapters: {m: first chapter, to: last chapter (optional), name}
   return (Array.isArray(raw) ? raw : []).filter(function (a) { return a && (a.m === undefined || mids[a.m]) && typeof a.name === 'string' && a.name.trim(); }).map(function (a) { var o = { name: a.name.trim().slice(0, 60) }; if (a.m !== undefined) { o.m = a.m; if (typeof a.to === 'string' && mids[a.to]) o.to = a.to; } return o; }).slice(0, 60);   // an alias without chapters is just another name for it (not shown on the chart)
 }
@@ -638,6 +656,11 @@ function validateData(d) {
     mids[mid] = true; moments.push({ id: mid, title: str(m.title == null ? '' : m.title, 'episode title', 120).replace(/^Episode (\d+)$/, 'Chapter $1') });
   });
   var spans = cleanSpans(moments, d.arcs, d.subarcs);
+  var plotlines = [], plIds = {};   // storylines you can put scenes on (like places or characters, a list of their own)
+  (Array.isArray(d.plotlines) ? d.plotlines : []).slice(0, 80).forEach(function (pl, i) {
+    if (!pl || typeof pl.id !== 'string' || !ID_RE.test(pl.id) || plIds[pl.id]) return; plIds[pl.id] = 1;
+    plotlines.push({ id: pl.id, name: (typeof pl.name === 'string' ? pl.name : pl.id).trim().slice(0, 60) || pl.id, color: typeof pl.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(pl.color) ? pl.color.toLowerCase() : ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#6250d6', '#e34948'][i % 8] });
+  });
   var names = {}, ents = [], armsRaw = {};
   d.entities.forEach(function (e) {
     var id = str(e && e.id, 'character name', 60).trim();
@@ -720,6 +743,11 @@ function validateData(d) {
     });
   }
   if (!(d.tabsRev >= 8)) tabs.char.forEach(function (x) { if (x.id === 'abilities' && x.type === 'text') x.type = 'weapons'; });   // "Weapons & abilities" becomes a list of weapons by chapter (its text stays below it)
+  if (!(d.tabsRev >= 10) && !tabs.episode.some(function (x) { return x.type === 'foreshadow'; })) {   // chapters get a Foreshadowing column (setup and payoff links), after Appearances
+    var fid = 'foreshadow', usedF = {}; tabs.episode.forEach(function (x) { usedF[x.id] = 1; }); while (usedF[fid]) fid += 'x';
+    var ai = tabs.episode.findIndex(function (x) { return x.type === 'appearances'; }); if (ai < 0) ai = tabs.episode.findIndex(function (x) { return x.type === 'plot'; });
+    tabs.episode.splice(ai < 0 ? tabs.episode.length : ai + 1, 0, { id: fid, label: 'Foreshadowing', type: 'foreshadow' });
+  }
   var ownersMig = false;
   if (!(d.tabsRev >= 9)) {   // a weapon's "History & owners" becomes "Owners": the characters who carried it, in sync with each character's Weapons (its text stays below)
     var ht = tabs.weapon.filter(function (x) { return x.id === 'history' && x.type === 'text'; })[0];
@@ -740,7 +768,8 @@ function validateData(d) {
     var o = { text: {}, notes: [], images: [], scenes: {} };
     if (v.scenes && typeof v.scenes === 'object') Object.keys(v.scenes).forEach(function (tid) {
       if (!ID_RE.test(tid) || !Array.isArray(v.scenes[tid])) return; var list = [], sid = {};
-      v.scenes[tid].slice(0, 60).forEach(function (sc) { if (sc && typeof sc.id === 'string' && ID_RE.test(sc.id) && !sid[sc.id] && typeof sc.text === 'string') { sid[sc.id] = 1; list.push({ id: sc.id, title: (typeof sc.title === 'string' ? sc.title : '').slice(0, 120), text: sc.text.slice(0, 60000) }); } });
+      v.scenes[tid].slice(0, 60).forEach(function (sc) { if (sc && typeof sc.id === 'string' && ID_RE.test(sc.id) && !sid[sc.id] && typeof sc.text === 'string') { sid[sc.id] = 1; var ns = { id: sc.id, title: (typeof sc.title === 'string' ? sc.title : '').slice(0, 120), text: sc.text.slice(0, 60000) }; if (statusOf(sc.status)) ns.status = sc.status;
+        var pls = []; (Array.isArray(sc.plotlines) ? sc.plotlines : []).forEach(function (x) { if (typeof x === 'string' && plIds[x] && pls.indexOf(x) < 0) pls.push(x); }); if (pls.length) ns.plotlines = pls; list.push(ns); } });
       if (list.length) o.scenes[tid] = list;
     });
     if (v.text && typeof v.text === 'object') Object.keys(v.text).forEach(function (tid) { if (ID_RE.test(tid) && typeof v.text[tid] === 'string' && v.text[tid].trim()) o.text[tid] = v.text[tid].slice(0, 60000); });
@@ -758,6 +787,13 @@ function validateData(d) {
     });
     if (Object.keys(o.text).length || o.notes.length || o.images.length || Object.keys(o.scenes).length || o.appears.length) details[key] = o;
   });
+  var links = [], lids = {};   // setup -> payoff links between chapters (and optionally scenes); one record, seen from both chapters
+  var hasScene = function (mid, sid) { var en = details['episode:' + mid]; return !!(en && Object.keys(en.scenes || {}).some(function (t) { return en.scenes[t].some(function (x) { return x.id === sid; }); })); };
+  (Array.isArray(d.links) ? d.links : []).slice(0, 600).forEach(function (l) {
+    if (!l || typeof l.id !== 'string' || !ID_RE.test(l.id) || lids[l.id] || !l.a || !l.b || !mids[l.a.m] || !mids[l.b.m]) return;
+    var A = { m: l.a.m }, Bn = { m: l.b.m }; if (typeof l.a.s === 'string' && hasScene(l.a.m, l.a.s)) A.s = l.a.s; if (typeof l.b.s === 'string' && hasScene(l.b.m, l.b.s)) Bn.s = l.b.s;
+    if (A.m === Bn.m && A.s === Bn.s) return; lids[l.id] = 1; links.push({ id: l.id, a: A, b: Bn, note: (typeof l.note === 'string' ? l.note : '').slice(0, 600) });
+  });
   if (ents.length > 400 || places.length > 300 || moments.length > 400 || weapons.length > 200 || keys.length > 20000 || wkeys.length > 5000 || groups.length > 80 || filters.length > 100) bad('the timeline is larger than expected');
   var meta = d.meta || {}, nxt = meta.nextId == null ? places.length + moments.length + 1 : meta.nextId;
   if (typeof nxt !== 'number' || nxt % 1 !== 0 || nxt < 1) bad('bad id counter');
@@ -768,7 +804,7 @@ function validateData(d) {
     });
   }
   return { version: 4, meta: { nextId: nxt, saved: String(meta.saved || '').slice(0, 40), source: String(meta.source || '').slice(0, 120), id: String(meta.id || '').slice(0, 40), rev: String(meta.rev || '').slice(0, 40) },
-    groups: groups, places: places, entities: ents, weapons: weapons, moments: moments, arcs: spans.arcs, subarcs: spans.subarcs, keys: keys, wkeys: wkeys, filters: filters, tabs: tabs, tabsRev: 9, placesRev: 1, details: details };
+    groups: groups, places: places, entities: ents, weapons: weapons, moments: moments, arcs: spans.arcs, subarcs: spans.subarcs, keys: keys, wkeys: wkeys, filters: filters, tabs: tabs, tabsRev: 10, placesRev: 1, plotlines: plotlines, links: links, details: details };
 }
 var KINDS = ['char', 'weapon', 'place'];
 
@@ -868,7 +904,7 @@ function derive() {
   PLACES = FOCUS ? D.places.filter(function (p) { return FOCUS.places[p.id]; }).concat(D.places.filter(function (p) { return !FOCUS.places[p.id]; })) : D.places;
   PIDX = {}; PLACES.forEach(function (p, i) { PIDX[p.id] = i; });
   MOM = D.moments; MIDX = {}; MOM.forEach(function (m, i) { MIDX[m.id] = i; }); M = MOM.length;
-  if (!D.arcs) D.arcs = []; if (!D.subarcs) D.subarcs = []; ARCI = spanIdx(D.arcs); SUBI = spanIdx(D.subarcs);
+  if (!D.plotlines) D.plotlines = []; if (!D.links) D.links = []; if (!D.arcs) D.arcs = []; if (!D.subarcs) D.subarcs = []; ARCI = spanIdx(D.arcs); SUBI = spanIdx(D.subarcs);
   [ENT, WEP].forEach(function (mp) { mp.forEach(function (e) { e.aliases = e.aliasRaw.map(function (a) { var to = (a.to && MIDX[a.to] !== undefined && MIDX[a.to] >= MIDX[a.m]) ? MIDX[a.to] : Infinity; return { t: MIDX[a.m], to: to, name: a.name }; }).filter(function (a) { return a.t !== undefined; }).sort(function (x, y) { return x.t - y.t; }); }); });
   KEYS_C = new Map(); D.keys.forEach(function (k) { var t = MIDX[k.m]; if (t === undefined || !ENT.has(k.e)) return; var a = KEYS_C.get(k.e); if (!a) KEYS_C.set(k.e, a = []); a.push({ t: t, p: k.p }); });
   KEYS_C.forEach(function (a) { a.sort(function (x, y) { return x.t - y.t; }); });
@@ -1714,6 +1750,7 @@ function removeMoment(id) {
   var ix = MIDX[id]; ['arcs', 'subarcs'].forEach(function (k) {   // a group that ends on the removed chapter shrinks; one that was only that chapter goes
     D[k] = D[k].filter(function (g) { return !(g.from === id && g.to === id); }).map(function (g) { if (g.from === id) g.from = D.moments[ix + 1].id; else if (g.to === id) g.to = D.moments[ix - 1].id; return g; });
   });
+  D.links = (D.links || []).filter(function (l) { return l.a.m !== id && l.b.m !== id; });
   D.moments = D.moments.filter(function (x) { return x.id !== id; }); dropDetails('episode', id);
   D.keys = D.keys.filter(function (k) { return k.m !== id; }); D.wkeys = D.wkeys.filter(function (k) { return k.m !== id; });
   D.entities.forEach(function (e) { if (e.aliases) { e.aliases = e.aliases.filter(function (a) { return a.m !== id; }).map(function (a) { if (a.to === id) delete a.to; return a; }); if (!e.aliases.length) delete e.aliases; } });
@@ -2027,7 +2064,7 @@ function buildEditBar() {
   bar.appendChild(h('span', { 'class': 'hint', text: hintText() }));
   var mk = function (id, text, fn, title) { var b = h('button', { 'class': 'btn small', type: 'button', text: text }); if (id) b.id = id; if (title) b.title = title; b.addEventListener('click', fn); bar.appendChild(b); return b; };
   mk('', '＋ Chapter', function () { addMoment(); }, 'Add a new column at the end');
-  mk('', 'Chapters…', openMoments); mk('', 'Places…', openPlaces); mk('', 'Characters…', openChars); mk('', 'Weapons…', openWeapons); mk('', 'Groups…', openGroups, 'Groups, colours and icons for characters, weapons and places');
+  mk('', 'Chapters…', openMoments); mk('', 'Places…', openPlaces); mk('', 'Plotlines…', openPlotlines, 'The storylines you can put scenes on'); mk('', 'Characters…', openChars); mk('', 'Weapons…', openWeapons); mk('', 'Groups…', openGroups, 'Groups, colours and icons for characters, weapons and places');
 }
 function buildCaption() {
   var cap = $('#cap'); cap.replaceChildren();
@@ -2047,6 +2084,7 @@ function colItems(kind) {
 }
 function colValue(kind, id, col, raw) {
   if (col.type === 'appearances') return appearsText(kind, id);
+  if (col.type === 'foreshadow') return kind === 'episode' ? foreshadowText(id) : '';
   if (col.type === 'owners') { var ol = []; D.entities.forEach(function (e) { (e.arms || []).forEach(function (a) { if (kind === 'weapon' && a.w === id) ol.push(e.id + ' (' + aliasSpanText(a) + ')'); }); }); var ot = D.details && D.details[kind + ':' + id] ? stripLinks(D.details[kind + ':' + id].text[col.id]) : ''; return (ol.join('\n') + (ol.length && ot ? '\n\n' : '') + ot).trim(); }
   if (col.type === 'weapons') { var wr = aliasRec(kind, id), wl = wr && wr.arms ? wr.arms.map(function (a) { return a.w + ' (' + aliasSpanText(a) + ')'; }).join('\n') : '', wt = D.details && D.details[kind + ':' + id] ? stripLinks(D.details[kind + ':' + id].text[col.id]) : ''; return (wl + (wl && wt ? '\n\n' : '') + wt).trim(); }
   if (col.type === 'aliases') { var ar = aliasRec(kind, id); return ar && ar.aliases ? ar.aliases.map(function (a) { return a.name + ' (' + aliasSpanText(a) + ')'; }).join('\n') : ''; }
@@ -2867,7 +2905,7 @@ function buildDetailBody() {
   var body = $('#dBody'); dropEditors(); body.replaceChildren(); if (RBAR) RBAR.refresh();
   var tb = tabsFor(DT.kind).filter(function (x) { return x.id === DT.tab; })[0]; if (!tb) return;
   var info = dInfo(); if (!info) return;
-  if (tb.type === 'owners') bodyOwners(body, tb, info); else if (tb.type === 'weapons') bodyWeapons(body, tb, info); else if (tb.type === 'aliases') bodyAliases(body, tb, info); else if (tb.type === 'appearances') bodyAppears(body, tb, info); else if (tb.type === 'plot') bodyPlot(body, tb, info); else if (tb.type === 'notes') bodyNotes(body, tb, info); else if (tb.type === 'images') bodyImages(body, tb, info); else bodyText(body, tb, info);
+  if (tb.type === 'foreshadow') bodyForeshadow(body, tb, info); else if (tb.type === 'owners') bodyOwners(body, tb, info); else if (tb.type === 'weapons') bodyWeapons(body, tb, info); else if (tb.type === 'aliases') bodyAliases(body, tb, info); else if (tb.type === 'appearances') bodyAppears(body, tb, info); else if (tb.type === 'plot') bodyPlot(body, tb, info); else if (tb.type === 'notes') bodyNotes(body, tb, info); else if (tb.type === 'images') bodyImages(body, tb, info); else bodyText(body, tb, info);
   if (DT.kind !== 'episode' && tb.type !== 'appearances') appearsFooter(body, DT.kind, DT.id);
   var tl = h('div', { 'class': 'hintline', style: 'margin-top:14px' }), tbn = h('button', { 'class': 'btn small', type: 'button', title: 'List this column for every character, weapon, place or chapter that has it', text: '▦ Table of every “' + tb.label + '”' });
   tbn.addEventListener('click', function () { S.tableMode = 'col:' + tb.id; persistPrefs(); setTable(true); }); tl.appendChild(tbn); body.appendChild(tl);
@@ -2918,6 +2956,145 @@ function scenesOf(en, tb, writable) {   // the scenes of a plot column; a plot w
   if (!l) { l = []; var old = en.text[tb.id]; if (old) l.push({ id: 's1', title: 'Scene 1', text: old }); if (writable) { en.scenes[tb.id] = l; if (old) { delete en.text[tb.id]; touch({ noRender: true }); } } }
   return l;
 }
+/* ---------- foreshadowing: a setup in one chapter, its payoff in another; one record, shown in both ---------- */
+function fsTab() { return tabsFor('episode').filter(function (x) { return x.type === 'foreshadow'; })[0]; }
+function goForeshadow(mid, lid) { var t = fsTab(); openDetail('episode', mid); if (t) { DT.flashLink = lid || null; selectTab(t.id); } }
+function scenesOfChapter(mid) { var pt = planTab(), en = D.details && D.details['episode:' + mid]; return (pt && en && en.scenes && en.scenes[pt.id]) || []; }
+function sceneTitleOf(mid, sid) { var sc = scenesOfChapter(mid).filter(function (x) { return x.id === sid; })[0]; return sc ? (sc.title || 'Scene') : ''; }
+function chapLabel(mid) { var i = MIDX[mid]; return i === undefined ? '?' : (i + 1) + '. ' + (MOM[i].title || 'Chapter ' + (i + 1)); }
+function endText(e) { return chapLabel(e.m) + (e.s ? ' › ' + sceneTitleOf(e.m, e.s) : ''); }
+function sceneLinkChips(row, mid, sid) {   // on a scene: where it sets up, or what it pays off
+  (D.links || []).forEach(function (l) {
+    var out = l.a.m === mid && l.a.s === sid, inn = l.b.m === mid && l.b.s === sid; if (!out && !inn) return; var other = out ? l.b : l.a;
+    var chip = h('button', { 'class': 'btn small lkchip', type: 'button', title: (out ? 'This scene sets up ' : 'This scene pays off ') + endText(other) + (l.note ? ': ' + l.note : '') + ' (click to open the link)', text: (out ? '▶ sets up ch ' : '◀ pays off ch ') + (MIDX[other.m] + 1) });
+    chip.addEventListener('click', function () { goForeshadow(mid, l.id); }); row.appendChild(chip);
+  });
+}
+function sceneOpts(sel, mid, cur) { sel.replaceChildren(); sel.appendChild(h('option', { value: '', text: '(the whole chapter)' })); scenesOfChapter(mid).forEach(function (sc) { sel.appendChild(h('option', { value: sc.id, text: sc.title || 'Scene' })); }); sel.value = cur || ''; if (sel.value !== (cur || '')) sel.value = ''; }
+function chapOpts2(sel, cur) { sel.replaceChildren(); D.moments.forEach(function (m, i) { sel.appendChild(h('option', { value: m.id, text: (i + 1) + '. ' + (m.title || 'Chapter ' + (i + 1)) })); }); sel.value = cur; }
+function bodyForeshadow(body, tb, info) {
+  if (DT.kind !== 'episode') { body.appendChild(h('div', { 'class': 'muted', text: 'Foreshadowing links chapters to each other, so it belongs to chapters.' })); return; }
+  var mid = DT.id, redo = function () { touch({ noRender: true }); buildDetailBody(); };
+  body.appendChild(h('div', { 'class': 'hintline', style: 'margin:0 0 8px', text: 'Link a setup (a hint, a promise, a planted object) to its payoff in another chapter, optionally down to the scenes. One link shows on both chapters: add it from either, change or remove it from either.' }));
+  var sets = D.links.filter(function (l) { return l.a.m === mid; }), pays = D.links.filter(function (l) { return l.b.m === mid; });
+  var row = function (l, side) {   // side 'out': this chapter holds the setup (a end); 'in': this chapter holds the payoff (b end)
+    var me = side === 'out' ? l.a : l.b, ot = side === 'out' ? l.b : l.a, card = h('div', { 'class': 'ncard lk', 'data-lid': l.id });
+    var head = h('div', { 'class': 'nh' }), warn = MIDX[l.a.m] > MIDX[l.b.m];
+    var go = h('button', { 'class': 'link', type: 'button', title: 'Open that chapter’s Foreshadowing', text: (side === 'out' ? '▶ pays off in  ' : '◀ set up in  ') + endText(ot) }); go.addEventListener('click', function () { goForeshadow(ot.m, l.id); });
+    head.appendChild(go); head.appendChild(h('span', { 'class': 'sp' }));
+    if (warn) head.appendChild(h('span', { 'class': 'abadge', style: 'color:var(--critical);border-color:var(--critical)', title: 'In the chapter order the payoff comes before its setup', text: '⚠ payoff before setup' }));
+    if (APP) { var rm = h('button', { 'class': 'btn small danger', type: 'button', text: 'Remove', title: 'Remove the link from both chapters' }); rm.addEventListener('click', function () { D.links = D.links.filter(function (x) { return x !== l; }); redo(); }); head.appendChild(rm); }
+    card.appendChild(head);
+    if (APP) {
+      var oc = h('select', { 'aria-label': 'The other chapter' }), os = h('select', { 'aria-label': 'Scene in the other chapter' }), ms = h('select', { 'aria-label': 'Scene in this chapter' });
+      chapOpts2(oc, ot.m); sceneOpts(os, ot.m, ot.s); sceneOpts(ms, mid, me.s);
+      oc.addEventListener('change', function () { ot.m = oc.value; delete ot.s; if (ot.m === me.m && !me.s) { /* same chapter needs a scene somewhere */ } redo(); });
+      os.addEventListener('change', function () { if (os.value) ot.s = os.value; else delete ot.s; redo(); }); ms.addEventListener('change', function () { if (ms.value) me.s = ms.value; else delete me.s; redo(); });
+      card.appendChild(h('div', { 'class': 'lkgrid' }, [h('span', { 'class': 'muted', text: side === 'out' ? 'Pays off in' : 'Set up in' }), oc, h('span', { 'class': 'muted', text: 'scene there' }), os, h('span', { 'class': 'muted', text: 'scene here' }), ms]));
+      var nt = h('input', { type: 'text', value: l.note || '', maxlength: 600, placeholder: 'What is planted / what pays it off…', 'aria-label': 'Note on this link', style: 'width:100%;margin-top:6px;background:var(--surface-1);border:1px solid var(--ring);border-radius:8px;padding:4px 8px' });
+      nt.addEventListener('input', function () { l.note = nt.value; touch({ noRender: true }); }); card.appendChild(nt);
+    } else {
+      if (me.s) card.appendChild(h('div', { 'class': 'muted', text: 'in this chapter: ' + sceneTitleOf(mid, me.s) })); if (l.note) card.appendChild(h('div', { text: l.note }));
+    }
+    return card;
+  };
+  var section = function (title, list, side) { body.appendChild(h('div', { 'class': 'agroup', text: title + ' · ' + list.length })); if (!list.length) body.appendChild(h('div', { 'class': 'muted', style: 'font-size:12px', text: side === 'out' ? 'Nothing planted here is linked to a payoff yet.' : 'Nothing here is linked to an earlier setup yet.' })); list.forEach(function (l) { body.appendChild(row(l, side)); }); };
+  section('This chapter sets up (planted here, paid off later)', sets, 'out'); section('This chapter pays off (planted earlier)', pays, 'in');
+  if (APP && M > 1) {
+    var form = function (dir, label) {
+      var btn = h('button', { 'class': 'btn small', type: 'button', style: 'margin-top:12px;margin-right:6px', 'aria-expanded': 'false', text: label + ' ▾' }), box = h('div', { 'class': 'aadd', style: 'margin-top:8px' }); box.hidden = true;
+      var mi = MIDX[mid], def = D.moments[dir === 'out' ? Math.min(mi + 1, M - 1) : Math.max(mi - 1, 0)].id;
+      var oc = h('select', { 'aria-label': 'The other chapter' }), os = h('select', { 'aria-label': 'Scene there' }), ms = h('select', { 'aria-label': 'Scene here' }), nt = h('input', { type: 'text', placeholder: 'Note (optional)', maxlength: 600, 'aria-label': 'Note' }), add = h('button', { 'class': 'btn small', type: 'button', text: 'Add the link' });
+      chapOpts2(oc, def); sceneOpts(os, def, ''); sceneOpts(ms, mid, ''); oc.addEventListener('change', function () { sceneOpts(os, oc.value, ''); });
+      add.addEventListener('click', function () {
+        var o = oc.value, os2 = os.value || undefined, ms2 = ms.value || undefined; if (o === mid && !os2 && !ms2) { toast('Pick two different scenes, or another chapter.'); return; }
+        var l = { id: nextId(D.links, 'lk'), a: dir === 'out' ? { m: mid } : { m: o }, b: dir === 'out' ? { m: o } : { m: mid }, note: nt.value.trim().slice(0, 600) };
+        if (dir === 'out') { if (ms2) l.a.s = ms2; if (os2) l.b.s = os2; } else { if (ms2) l.b.s = ms2; if (os2) l.a.s = os2; }
+        D.links.push(l); DT.flashLink = l.id; redo();
+      });
+      box.appendChild(h('span', { 'class': 'muted', text: dir === 'out' ? 'It pays off in chapter' : 'It was set up in chapter' })); box.appendChild(oc); box.appendChild(h('span', { 'class': 'muted', text: 'the scene there (optional)' })); box.appendChild(os);
+      box.appendChild(h('span', { 'class': 'muted', text: 'the scene here (optional)' })); box.appendChild(ms); box.appendChild(nt); box.appendChild(add);
+      btn.addEventListener('click', function () { box.hidden = !box.hidden; btn.textContent = label + (box.hidden ? ' ▾' : ' ▴'); btn.setAttribute('aria-expanded', String(!box.hidden)); });
+      body.appendChild(btn); body.appendChild(box);
+    };
+    form('out', '＋ This sets up a payoff'); form('in', '＋ This pays off a setup');
+  }
+  if (DT.flashLink) { var fc = body.querySelector('[data-lid="' + DT.flashLink + '"]'); DT.flashLink = null; if (fc) { fc.classList.add('flash'); fc.scrollIntoView({ block: 'nearest' }); setTimeout(function () { fc.classList.remove('flash'); }, 1600); } }
+}
+function foreshadowText(mid) { return D.links.map(function (l) { return l.a.m === mid ? 'Sets up ' + endText(l.b) + (l.note ? ': ' + l.note : '') : (l.b.m === mid ? 'Pays off ' + endText(l.a) + (l.note ? ': ' + l.note : '') : ''); }).filter(Boolean).join('\n'); }
+/* ---------- scene status, plotlines ---------- */
+function plotOf(id) { return (D.plotlines || []).filter(function (x) { return x.id === id; })[0] || null; }
+function sceneDots(sc) {   // a folded scene: just a coloured dot for its status and one per plotline
+  var w = h('span', { 'class': 'sdots' }), st = statusOf(sc.status);
+  if (st) w.appendChild(h('span', { 'class': 'sdot', title: st.label, style: 'background:' + st.c }));
+  (sc.plotlines || []).forEach(function (pid) { var pl = plotOf(pid); if (pl) w.appendChild(h('span', { 'class': 'sdot sq', title: pl.name, style: 'background:' + pl.color })); });
+  return w;
+}
+function openPlotPicker(anchor, sc, after) {   // which plotlines this scene is on
+  openPop(anchor, 'Plotlines', function (pop) {
+    var paint = function () {
+      pop.querySelectorAll('.pl-item').forEach(function (n) { n.remove(); });
+      var ref = pop.querySelector('.msep');
+      (D.plotlines || []).forEach(function (pl) {
+        var on = (sc.plotlines || []).indexOf(pl.id) >= 0, it = menuItem((on ? '✓  ' : '      ') + pl.name, function () {
+          var l = sc.plotlines || (sc.plotlines = []), i = l.indexOf(pl.id); if (i >= 0) l.splice(i, 1); else l.push(pl.id); if (!l.length) delete sc.plotlines; touch({ noRender: true }); paint(); if (after) after();
+        }, { style: 'border-left:5px solid ' + pl.color }); it.classList.add('pl-item'); pop.insertBefore(it, ref);
+      });
+    };
+    pop.appendChild(h('div', { 'class': 'msep' }));
+    var nn = h('input', { type: 'text', placeholder: '＋ New plotline… (Enter)', maxlength: 60, 'aria-label': 'New plotline', style: 'width:100%;background:var(--surface-1);border:1px solid var(--ring);border-radius:8px;padding:4px 8px;margin:4px 0' });
+    nn.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && nn.value.trim()) { var pl = addPlotline(nn.value); nn.value = ''; if (pl) { (sc.plotlines || (sc.plotlines = [])).push(pl.id); touch({ noRender: true }); paint(); if (after) after(); } } });
+    pop.appendChild(nn); pop.appendChild(menuItem('Manage plotlines…', function () { closePop(); openPlotlines(); }));
+    paint();
+  }, false, true);
+}
+function sceneMeta(sc, mid, scenes) {   // status, plotlines and foreshadowing links of one scene
+  var row = h('div', { 'class': 'smeta' }), st = statusOf(sc.status), refresh = function () { buildDetailBody(); };
+  if (APP) {
+    var sel = h('select', { 'class': 'sstatus', 'aria-label': 'Status of this scene', title: 'How far along this scene is' });
+    sel.appendChild(h('option', { value: '', text: 'No status' })); STATUSES.forEach(function (x) { sel.appendChild(h('option', { value: x.k, text: x.label })); }); sel.value = sc.status || '';
+    if (st) sel.style.borderColor = st.c; sel.addEventListener('change', function () { if (sel.value) sc.status = sel.value; else delete sc.status; touch({ noRender: true }); var s2 = statusOf(sc.status); sel.style.borderColor = s2 ? s2.c : ''; if (S.board) buildBoard(); });
+    row.appendChild(sel);
+  } else if (st) row.appendChild(h('span', { 'class': 'spill', style: 'border-color:' + st.c, text: st.label }));
+  (sc.plotlines || []).forEach(function (pid) {
+    var pl = plotOf(pid); if (!pl) return; var chip = h('span', { 'class': 'plchip', title: pl.name, text: pl.name, style: 'border-color:' + pl.color + ';background:color-mix(in srgb, ' + pl.color + ' 22%, transparent)' });
+    if (APP) { chip.style.cursor = 'pointer'; chip.addEventListener('click', function () { openPlotPicker(chip, sc, refresh); }); } row.appendChild(chip);
+  });
+  if (APP) { var pb = h('button', { 'class': 'btn small', type: 'button', title: 'Put this scene on a plotline', text: (sc.plotlines || []).length ? '＋' : '＋ Plotline' }); pb.addEventListener('click', function () { openPlotPicker(pb, sc, refresh); }); row.appendChild(pb); }
+  sceneLinkChips(row, mid, sc.id);
+  return row;
+}
+function addPlotline(name) {
+  name = (name || '').trim().slice(0, 60); if (!name) return null; var ex = D.plotlines.filter(function (x) { return x.name.toLowerCase() === name.toLowerCase(); })[0]; if (ex) return ex;
+  var pl = { id: newId('pl'), name: name, color: ARC_COLORS[D.plotlines.length % ARC_COLORS.length] }; D.plotlines.push(pl); touch({ now: true }); return pl;
+}
+function removePlotline(id) {
+  var used = 0; Object.keys(D.details || {}).forEach(function (k) { var en = D.details[k]; Object.keys(en.scenes || {}).forEach(function (t) { en.scenes[t].forEach(function (sc) { if ((sc.plotlines || []).indexOf(id) >= 0) used++; }); }); });
+  var pl = plotOf(id); if (!pl || (used && !confirm('Remove the plotline “' + pl.name + '”? It is on ' + used + ' scene' + (used > 1 ? 's' : '') + '; they stay, just without it. (Undo brings it back.)'))) return false;
+  D.plotlines = D.plotlines.filter(function (x) { return x.id !== id; });
+  Object.keys(D.details || {}).forEach(function (k) { var en = D.details[k]; Object.keys(en.scenes || {}).forEach(function (t) { en.scenes[t].forEach(function (sc) { if (sc.plotlines) { sc.plotlines = sc.plotlines.filter(function (x) { return x !== id; }); if (!sc.plotlines.length) delete sc.plotlines; } }); }); });
+  touch({ now: true }); return true;
+}
+function fillPlotlines() {
+  var dlg = $('#dlgPlotlines'), sh = dlgShell(dlg, 'Plotlines'), body = sh.body;
+  body.appendChild(h('p', { 'class': 'muted', text: 'A plotline is a storyline that runs through the story (“The main plot”, “A rivalry”…). Put a scene on one or several from the scene’s “＋ Plotline” button; the scenes board shows them as coloured edges and can show just one plotline.' }));
+  var tb = h('table', { 'class': 'ed' }), hr = h('tr'); ['Colour', 'Name', '', 'Scenes', ''].forEach(function (c) { hr.appendChild(h('th', { text: c })); }); tb.appendChild(h('thead', {}, [hr]));
+  var tbody = h('tbody');
+  D.plotlines.forEach(function (pl, i) {
+    var used = 0; Object.keys(D.details || {}).forEach(function (k) { var en = D.details[k]; Object.keys(en.scenes || {}).forEach(function (t) { en.scenes[t].forEach(function (sc) { if ((sc.plotlines || []).indexOf(pl.id) >= 0) used++; }); }); });
+    var col = h('input', { type: 'color', value: pl.color, 'aria-label': 'Colour of ' + pl.name }), nm = h('input', { type: 'text', value: pl.name, maxlength: 60, 'aria-label': 'Plotline name' });
+    col.addEventListener('change', function () { pl.color = col.value.toLowerCase(); touch({ now: true }); });
+    nm.addEventListener('change', function () { var v = nm.value.trim(); if (!v) { nm.value = pl.name; return; } pl.name = v.slice(0, 60); touch({ now: true }); });
+    var del = h('button', { 'class': 'btn small danger', type: 'button', text: 'Remove' }); del.addEventListener('click', function () { if (removePlotline(pl.id)) fillPlotlines(); });
+    tbody.appendChild(h('tr', {}, [h('td', {}, [col]), h('td', {}, [nm]), h('td', { style: 'white-space:nowrap' }, moveButtons(D.plotlines, i, fillPlotlines)), h('td', { 'class': 'muted', text: used ? String(used) : '' }), h('td', {}, [del])]));
+  });
+  tb.appendChild(tbody); body.appendChild(tb);
+  if (!D.plotlines.length) body.appendChild(h('p', { 'class': 'muted', text: 'No plotlines yet.' }));
+  var nn = h('input', { type: 'text', placeholder: 'New plotline', maxlength: 60, 'aria-label': 'New plotline' }), nb = h('button', { 'class': 'btn', type: 'button', text: 'Add' });
+  nb.addEventListener('click', function () { if (addPlotline(nn.value)) fillPlotlines(); }); nn.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') nb.click(); });
+  body.appendChild(h('div', { 'class': 'addrow' }, [nn, nb])); sh.restore();
+}
+function openPlotlines() { if (!APP) return; fillPlotlines(); var d = $('#dlgPlotlines'); if (!d.open) d.showModal(); }
 function startSceneDrag(ev, grip, sc, scenes, body) {   // drag a scene by its handle: a line shows where it will land
   if (ev.button !== 0) return; ev.preventDefault();
   var cards = Array.prototype.slice.call(body.querySelectorAll('.ncard.scene')), from = scenes.indexOf(sc), me = cards[from], line = h('div', { 'class': 'dropline' }), ins = from, moved = false, y0 = ev.clientY;
@@ -2967,13 +3144,14 @@ function bodyPlot(body, tb, info) {
       var ti = h('input', { type: 'text', value: sc.title, maxlength: 120, placeholder: 'Scene ' + (i + 1) + ' heading', 'aria-label': 'Scene heading', style: 'flex:1;min-width:0;font-weight:600' }); ti.addEventListener('input', function () { sc.title = ti.value; save(); }); head.appendChild(ti);
       var up = h('button', { 'class': 'btn small', type: 'button', text: '▲', 'aria-label': 'Move up' }), dn = h('button', { 'class': 'btn small', type: 'button', text: '▼', 'aria-label': 'Move down' }), rm = h('button', { 'class': 'btn small danger', type: 'button', text: '✕', 'aria-label': 'Remove this scene' });
       up.addEventListener('click', function () { if (swap(scenes, i, i - 1)) { save(); buildDetailBody(); } }); dn.addEventListener('click', function () { if (swap(scenes, i, i + 1)) { save(); buildDetailBody(); } });
-      rm.addEventListener('click', function () { if (sc.text.trim() && !confirm('Remove the scene “' + (sc.title || 'untitled') + '” and its text? (Undo brings it back.)')) return; scenes.splice(i, 1); save(); buildDetailBody(); });
+      rm.addEventListener('click', function () { if (sc.text.trim() && !confirm('Remove the scene “' + (sc.title || 'untitled') + '” and its text? (Undo brings it back.)')) return; (D.links || []).forEach(function (l) { ['a', 'b'].forEach(function (k) { if (l[k].m === id && l[k].s === sc.id) delete l[k].s; }); }); scenes.splice(i, 1); save(); buildDetailBody(); });
       head.appendChild(up); head.appendChild(dn); head.appendChild(rm);
     } else {
       var hd = h('strong', { style: 'flex:1;cursor:pointer;color:var(--text-primary);font-size:13.5px', text: sc.title || 'Scene ' + (i + 1) }); hd.addEventListener('click', function (ev) { if (ev.detail >= 2) return; tgl.click(); });
       if (APP) { hd.title = 'Double-click to rename or edit the scene'; hd.addEventListener('dblclick', function () { DT.editPlot = true; DT.closed.delete(sc.id); DT.focusScene = sc.id; buildDetailBody(); }); } head.appendChild(hd);
     }
-    card.appendChild(head);
+    if (closed) head.appendChild(sceneDots(sc)); card.appendChild(head);
+    if (!closed) card.appendChild(sceneMeta(sc, id, scenes));
     if (!closed) {
       if (editing) richEditor(card, en, function () { return sc.text; }, function (v) { sc.text = v; save(); }, { placeholder: 'What happens in this scene…', label: 'Scene text', links: true, small: true, dialog: true, mark: markOpt(), onChange: changeHook() });
       else { var rb = h('div', { 'class': 'rich' }); richInto(rb, sc.text || '(empty scene)', en.notes, goNote, markOf(en)); card.appendChild(rb); if (APP) { rb.title = 'Double-click to edit this scene'; rb.addEventListener('dblclick', function (ev) {
@@ -3384,7 +3562,7 @@ function bodyImages(body, tb, info) {
     body.appendChild(dz);
   }
 }
-var TAB_TYPE_WORDS = { text: 'Text', plot: 'Scenes (plot)', notes: 'Side notes', images: 'Pictures', appearances: 'Appearances (who and what is in it)', weapons: 'Weapons carried (by chapter)', owners: 'Owners (who carried it, by chapter)', aliases: 'Aliases (other names, by chapter)' };
+var TAB_TYPE_WORDS = { text: 'Text', plot: 'Scenes (plot)', notes: 'Side notes', images: 'Pictures', appearances: 'Appearances (who and what is in it)', weapons: 'Weapons carried (by chapter)', owners: 'Owners (who carried it, by chapter)', foreshadow: 'Foreshadowing (setups and payoffs)', aliases: 'Aliases (other names, by chapter)' };
 function openTabsDialog(kind) { fillTabs(kind); var d = $('#dlgTabs'); if (!d.open) d.showModal(); }
 function afterTabsChange(kind) {
   touch({ noRender: true });
@@ -3422,7 +3600,7 @@ function fillTabs(kind) {
 /* ---------- copies in and out ---------- */
 function stampName() { var d = new Date(), p = function (n) { return String(n).padStart(2, '0'); }; return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()); }
 /* ---------- story bible and script export ---------- */
-var BIBLE = { mode: 'bible', fmt: 'md', parts: { outline: true, premise: true, scenes: true, appears: true, notes: true, chars: true, weapons: true, places: true }, from: 0, to: -1 };
+var BIBLE = { mode: 'bible', fmt: 'md', parts: { outline: true, premise: true, scenes: true, appears: true, links: true, notes: true, chars: true, weapons: true, places: true }, from: 0, to: -1 };
 function inlineOut(text, fmt, notes) {   // the stored markup as Markdown or HTML
   var html = fmt === 'html', re = new RegExp(TAG_SRC, 'g'), out = '', last = 0, m, stack = [];
   var esc = function (t) { return html ? t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') : t.replace(/([\\*_`])/g, '\\$1'); };
@@ -3468,7 +3646,8 @@ function buildBible(o) {   // the document as blocks: {t: h1|h2|h3|p|dlg|li|meta
     if (!script && where.length) B.push({ t: 'meta', x: esc(where.join(' · ')) });
     if (!script && P.premise && en) colsOf('episode', ['text']).forEach(function (c) { if (en.text[c.id] && en.text[c.id].trim()) { B.push({ t: 'h3', x: esc(c.label) }); textBlocks(en.text[c.id], notes, fmt).forEach(function (b) { B.push(b); }); } });
     if (!script && P.appears) { var al = appearsList(m.id); if (al.length) { APP_KINDS.forEach(function (g) { var nm = al.filter(function (a) { return a.k === g[0]; }).map(function (a) { return esc(appearInfo(a.k, a.id).name + (a.via && a.via.length ? ' (as ' + a.via.join(', ') + ')' : '')); }); if (nm.length) B.push({ t: 'p', x: '<b>' + g[1] + ':</b> ' + nm.join(', ') }); }); } }
-    if ((script || P.scenes) && en) colsOf('episode', ['plot']).forEach(function (c) { (en.scenes && en.scenes[c.id] || []).forEach(function (sc) { B.push({ t: 'h3', x: esc(sc.title || 'Scene') }); textBlocks(sc.text, notes, fmt).forEach(function (b) { B.push(b); }); }); });
+    if ((script || P.scenes) && en) colsOf('episode', ['plot']).forEach(function (c) { (en.scenes && en.scenes[c.id] || []).forEach(function (sc) { B.push({ t: 'h3', x: esc(sc.title || 'Scene') }); if (!script) { var sm = [statusOf(sc.status) ? 'Status: ' + statusOf(sc.status).label : '', (sc.plotlines || []).map(plotOf).filter(Boolean).length ? 'Plotlines: ' + sc.plotlines.map(plotOf).filter(Boolean).map(function (p) { return p.name; }).join(', ') : ''].filter(Boolean); if (sm.length) B.push({ t: 'meta', x: esc(sm.join(' · ')) }); } textBlocks(sc.text, notes, fmt).forEach(function (b) { B.push(b); }); }); });
+    if (!script && P.links) { var fl = D.links.filter(function (l) { return l.a.m === m.id || l.b.m === m.id; }); if (fl.length) { B.push({ t: 'h3', x: 'Foreshadowing' }); fl.forEach(function (l) { B.push({ t: 'li', d: 0, x: (l.a.m === m.id ? 'Sets up ' + esc(endText(l.b)) : 'Pays off ' + esc(endText(l.a)) + ' (set up there)') + (l.note ? ': ' + esc(l.note) : '') }); }); } }
     if (!script && P.notes && notes.length) { B.push({ t: 'h3', x: 'Side notes' }); notes.forEach(function (n, ni) { B.push({ t: 'p', x: '<b>' + esc(noteName(n, ni)) + '</b> [note ' + (ni + 1) + ']' }); textBlocks(n.text, null, fmt).forEach(function (b) { B.push(b); }); (n.comments || []).forEach(function (c) { B.push({ t: 'li', d: 1, x: '<i>comment:</i> ' + esc(c.text) }); }); }); }
   }
   if (!script) {
@@ -3513,7 +3692,7 @@ function fillBible() {
   body.appendChild(radio('bmode', 'script', 'Script only: just the scenes, with the dialogue set out as a script', BIBLE.mode, function (v) { BIBLE.mode = v; }));
   if (BIBLE.mode === 'bible') {
     body.appendChild(h('h4', { text: 'Include' }));
-    [['outline', 'Arcs and sub-arcs outline'], ['premise', 'Chapter premises'], ['scenes', 'Plot scenes (with dialogue)'], ['appears', 'Who appears in each chapter'], ['notes', 'Side notes and their comments'], ['chars', 'Characters'], ['weapons', 'Weapons'], ['places', 'Places']].forEach(function (p) {
+    [['outline', 'Arcs and sub-arcs outline'], ['premise', 'Chapter premises'], ['scenes', 'Plot scenes (with dialogue)'], ['appears', 'Who appears in each chapter'], ['links', 'Foreshadowing: setups and payoffs'], ['notes', 'Side notes and their comments'], ['chars', 'Characters'], ['weapons', 'Weapons'], ['places', 'Places']].forEach(function (p) {
       var cb = h('input', { type: 'checkbox' }); cb.checked = !!BIBLE.parts[p[0]]; cb.addEventListener('change', function () { BIBLE.parts[p[0]] = cb.checked; }); body.appendChild(h('label', { style: 'display:block;margin:3px 0' }, [cb, ' ' + p[1]]));
     });
   }
@@ -3549,12 +3728,13 @@ function searchDocs() {   // every piece of text in the story, with where it liv
     else if (kind === 'char') { if (!ENT.has(id)) return; title = id; } else if (kind === 'weapon') { if (!WEP.has(id)) return; title = id; } else { if (PIDX[id] === undefined) return; title = D.places[D.places.findIndex(function (p) { return p.id === id; })].name; }
     var noteTab = (tabsFor(kind).filter(function (x) { return x.type === 'notes'; })[0] || {}).id;
     Object.keys(en.text || {}).forEach(function (tid) { add(kind, id, title, tl(tid), stripLinks(en.text[tid]), { tab: tid }, 20); });
-    Object.keys(en.scenes || {}).forEach(function (tid) { (en.scenes[tid] || []).forEach(function (sc) { add(kind, id, title, tl(tid) + ' › ' + (sc.title || 'scene'), (sc.title ? sc.title + '\n' : '') + stripLinks(sc.text), { tab: tid, scene: sc.id }, 25); }); });
+    Object.keys(en.scenes || {}).forEach(function (tid) { (en.scenes[tid] || []).forEach(function (sc) { add(kind, id, title, tl(tid) + ' › ' + (sc.title || 'scene'), (sc.title ? sc.title + '\n' : '') + stripLinks(sc.text) + (statusOf(sc.status) ? '\nstatus: ' + statusOf(sc.status).label : '') + ((sc.plotlines || []).map(plotOf).filter(Boolean).map(function (p) { return '\nplotline: ' + p.name; }).join('')), { tab: tid, scene: sc.id }, 25); }); });
     (en.notes || []).forEach(function (n, ni) {
       var nm = noteName(n, ni); add(kind, id, title, 'Side note › ' + nm, (n.title ? n.title + '\n' : '') + stripLinks(n.text), { tab: noteTab, note: n.id }, 25);
       (n.comments || []).forEach(function (c) { add(kind, id, title, 'Comment on ' + nm, c.text, { tab: noteTab, note: n.id, comment: true }, 15); });
     });
   });
+  var ft = fsTab(); (D.links || []).forEach(function (l) { [['a', l.b, 'Sets up'], ['b', l.a, 'Pays off']].forEach(function (x) { var me = l[x[0]]; if (MIDX[me.m] !== undefined) add('episode', me.m, chapLabel(me.m), 'Foreshadowing', x[2] + ' ' + endText(x[1]) + (l.note ? ': ' + l.note : ''), { tab: ft && ft.id }, 25); }); });
   return docs.map(function (d, i) { d.low = d.text.toLowerCase(); d.k = kw[d.kind]; return d; });
 }
 var SEARCH = { open: false, res: [], act: 0, docs: null };
@@ -3635,7 +3815,7 @@ function setEdit(on) {
   buildEditBar(); renderArmed(); render(); buildCast(); persistPrefs();
 }
 /* ---------- the scenes board: every scene, chapter by chapter ---------- */
-var BOARD_OPEN = new Set();   // scenes clicked open on the board (this session)
+var BOARD_OPEN = new Set(), BOARD_F = { s: '', p: '' };   // BOARD_F: show only one status / one plotline on the board   // scenes clicked open on the board (this session)
 function planTab() { return tabsFor('episode').filter(function (x) { return x.type === 'plot'; })[0]; }
 function sceneSnippet(sc) { return stripLinks(sc.text || '').replace(/\s*\n\s*/g, '  ·  ').trim(); }
 function buildBoard() {
@@ -3646,23 +3826,33 @@ function buildBoard() {
   var bbar = h('div', { 'class': 'bbar' }), zl = h('span', { 'class': 'bzl', text: Math.round(boardZ() * 100) + '%' });
   var zb = function (txt, title, fn) { var b = h('button', { 'class': 'btn small', type: 'button', title: title, 'aria-label': title, text: txt }); b.addEventListener('click', fn); return b; };
   bbar.appendChild(h('span', { 'class': 'hintline', style: 'margin:0', text: 'Every scene, chapter by chapter. Drag a card to reorder it, or onto another chapter to move it there. Click a card to read it.' }));
+  var fsS = h('select', { 'aria-label': 'Show only one status', title: 'Show only scenes with one status' }), fsP = h('select', { 'aria-label': 'Show only one plotline', title: 'Show only the scenes on one plotline' });
+  fsS.appendChild(h('option', { value: '', text: 'Any status' })); fsS.appendChild(h('option', { value: '-', text: 'No status yet' })); STATUSES.forEach(function (x) { fsS.appendChild(h('option', { value: x.k, text: x.label })); }); fsS.value = BOARD_F.s;
+  fsP.appendChild(h('option', { value: '', text: 'Any plotline' })); D.plotlines.forEach(function (pl) { fsP.appendChild(h('option', { value: pl.id, text: pl.name })); }); fsP.value = BOARD_F.p; if (fsP.value !== BOARD_F.p) { BOARD_F.p = ''; fsP.value = ''; }
+  fsS.addEventListener('change', function () { BOARD_F.s = fsS.value; buildBoard(); }); fsP.addEventListener('change', function () { BOARD_F.p = fsP.value; buildBoard(); });
+  bbar.appendChild(h('span', { 'class': 'bfilt' }, [fsS, fsP]));
   bbar.appendChild(h('span', { 'class': 'bzoom' }, [zb('−', 'Zoom the board out (⌘−)', function () { boardZoomBy(1 / 1.15); }), zl, zb('+', 'Zoom the board in (⌘+)', function () { boardZoomBy(1.15); }), zb('Fit', 'Fit every chapter in the window (⌘0)', boardFit)]));
   host.appendChild(bbar);
   var cols = h('div', { 'class': 'bcols' });
   MOM.forEach(function (m, i) {
     var en = D.details && D.details['episode:' + m.id], list = (en && en.scenes && en.scenes[pt.id]) || (en && en.text && en.text[pt.id] ? [{ id: 's1', title: 'Scene 1', text: en.text[pt.id] }] : []);
+    var allList = list, match = function (sc) { return (!BOARD_F.s || (BOARD_F.s === '-' ? !sc.status : sc.status === BOARD_F.s)) && (!BOARD_F.p || (sc.plotlines || []).indexOf(BOARD_F.p) >= 0); }; list = list.filter(match);
     var col = h('div', { 'class': 'bcol', 'data-mid': m.id }), head = h('div', { 'class': 'bhead' }), words = 0;
     list.forEach(function (sc) { words += (stripLinks(sc.text).match(/\S+/g) || []).length; });
     var bt = h('span', { 'class': 'bt', title: 'Open this chapter (drag the heading to move the whole chapter)', text: (i + 1) + '. ' + (m.title || 'Chapter ' + (i + 1)) }); bt.addEventListener('click', function () { openDetail('episode', m.id); selectTab(pt.id); });
     if (APP && M > 1) head.addEventListener('pointerdown', function (ev) { startColDrag(ev, head, col, m.id); });
-    head.appendChild(bt); head.appendChild(h('span', { 'class': 'bn', text: list.length + (list.length === 1 ? ' scene' : ' scenes') }));
+    head.appendChild(bt); head.appendChild(h('span', { 'class': 'bn', text: (list.length !== allList.length ? list.length + ' of ' + allList.length : list.length) + (allList.length === 1 ? ' scene' : ' scenes') }));
     var where = []; [ARCI, SUBI].forEach(function (l, r) { var g = l.filter(function (x) { return i >= x.a && i <= x.b; })[0]; if (g) where.push(spanLabel(r, g, l.indexOf(g))); });
     if (where.length || words) head.appendChild(h('div', { 'class': 'bw', text: where.concat(words ? [words + ' words'] : []).join(' · ') }));
+    if (allList.length) {   // how far along the chapter's scenes are
+      var prog = h('div', { 'class': 'bprog', title: 'Status of this chapter’s scenes' }); STATUSES.concat([{ k: '', label: 'No status', c: 'var(--grid)' }]).forEach(function (st) { var n = allList.filter(function (sc) { return (sc.status || '') === st.k; }).length; if (n) prog.appendChild(h('span', { style: 'flex:' + n + ';background:' + st.c, title: st.label + ': ' + n })); }); head.appendChild(prog);
+    }
     col.appendChild(head);
     var cards = h('div', { 'class': 'bcards', 'data-mid': m.id });
     list.forEach(function (sc) {
       var key = m.id + ':' + sc.id, openC = BOARD_OPEN.has(key), card = h('div', { 'class': 'bcard' + (openC ? ' open' : ''), 'data-sid': sc.id, 'data-mid': m.id, title: APP ? 'Drag to move · click to read it' : 'Click to read it' });
-      card.appendChild(h('div', { 'class': 'bct' }, [h('span', { 'class': 'bcar', text: openC ? '▾' : '▸' }), document.createTextNode(sc.title || 'Scene')]));
+      card.appendChild(h('div', { 'class': 'bct' }, [h('span', { 'class': 'bcar', text: openC ? '▾' : '▸' }), document.createTextNode(sc.title || 'Scene'), sceneDots(sc)]));
+      var pl0 = (sc.plotlines || []).map(plotOf).filter(Boolean)[0]; if (pl0) card.style.borderLeftColor = pl0.color;
       if (openC) {   // clicked open: the scene's words, and a way to open it in the details panel
         var snip = sceneSnippet(sc), dl = (String(sc.text || '').match(/(^|\n)\u27e6dn?[:\u27e7]/g) || []).length, wd = (stripLinks(sc.text).match(/\S+/g) || []).length;
         card.appendChild(h('div', { 'class': 'bcs open', text: snip ? (snip.length > 700 ? snip.slice(0, 700) + '…' : snip) : '(nothing written yet)' }));
@@ -3671,7 +3861,7 @@ function buildBoard() {
       }
       card.addEventListener('pointerdown', function (ev) { startBoardDrag(ev, card, sc.id, m.id); }); cards.appendChild(card);
     });
-    if (!list.length) cards.appendChild(h('div', { 'class': 'bempty', text: 'No scenes yet' }));
+    if (!list.length) cards.appendChild(h('div', { 'class': 'bempty', text: allList.length ? 'No scene matches the filter' : 'No scenes yet' }));
     col.appendChild(cards);
     if (APP) { var add = h('button', { 'class': 'btn small badd', type: 'button', text: '＋ Scene' }); add.addEventListener('click', function () { var e2 = dEntry('episode', m.id, true), arr = scenesOf(e2, pt, true); var nsc = { id: nextId(arr, 's'), title: 'Scene ' + (arr.length + 1), text: '' }; arr.push(nsc); touch({ noRender: true }); buildBoard(); openChapterScene(m.id, nsc.id); }); col.appendChild(add); }
     cols.appendChild(col);
@@ -3724,7 +3914,8 @@ function moveSceneTo(sid, fromMid, toMid, idx) {   // reorder within a chapter, 
   var sl = scenesOf(src, pt, true), from = sl.findIndex(function (x) { return x.id === sid; }); if (from < 0) return; var sc = sl[from];
   if (fromMid === toMid) { var to = idx > from ? idx - 1 : idx; if (to === from) return; sl.splice(from, 1); sl.splice(to, 0, sc); }
   else {
-    sl.splice(from, 1); var dl = scenesOf(dst, pt, true); if (dl.some(function (x) { return x.id === sc.id; })) sc.id = nextId(dl, 's');
+    sl.splice(from, 1); var dl = scenesOf(dst, pt, true), oldSid = sc.id; if (dl.some(function (x) { return x.id === sc.id; })) sc.id = nextId(dl, 's');
+    (D.links || []).forEach(function (l) { ['a', 'b'].forEach(function (k) { if (l[k].m === fromMid && l[k].s === oldSid) { l[k].m = toMid; l[k].s = sc.id; } }); });   // links to this scene follow it
     var map = {}, copied = 0; sc.text = String(sc.text || '').replace(linkRe(), function (all, phrase, nid) {
       var n = src.notes.filter(function (x) { return x.id === nid; })[0]; if (!n) return phrase;
       if (!map[nid]) { var nn = { id: nextNoteId(dst), text: n.text }; if (n.title) nn.title = n.title; if (n.comments) nn.comments = n.comments.map(function (c) { return { id: c.id, text: c.text, at: c.at }; }); dst.notes.push(nn); map[nid] = nn.id; copied++; }
@@ -3762,7 +3953,13 @@ function startBoardDrag(ev, card, sid, fromMid) {
     try { card.releasePointerCapture(ev.pointerId); } catch (x) {} document.body.style.cursor = ''; host.querySelectorAll('.bcol').forEach(function (c) { c.classList.remove('over'); });
     if (ghost) ghost.remove(); if (line) line.remove(); card.classList.remove('dragging');
     if (!moved) { if (!cancel) { var bk = fromMid + ':' + sid; if (BOARD_OPEN.has(bk)) BOARD_OPEN.delete(bk); else BOARD_OPEN.add(bk); buildBoard(); } return; }
-    if (!cancel && target) moveSceneTo(sid, fromMid, target.mid, target.idx);
+    if (!cancel && target) {
+      var ix = target.idx;
+      if (BOARD_F.s || BOARD_F.p) {   // with a filter on, the slot counts the cards you can see: translate it into the full list
+        var full = scenesOfChapter(target.mid), vis = target.cards; ix = ix < vis.length ? Math.max(0, full.findIndex(function (x) { return x.id === vis[ix].getAttribute('data-sid'); })) : full.length;
+      }
+      moveSceneTo(sid, fromMid, target.mid, ix);
+    }
   };
   var up = function (e) { end(e, false); }, cx = function (e) { end(e, true); };
   card.addEventListener('pointermove', move); card.addEventListener('pointerup', up); card.addEventListener('pointercancel', cx);

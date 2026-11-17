@@ -195,5 +195,13 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - Drag a chapter heading on the chart or the board; both stay in sync (`moveChapter`); arcs keep their real members.
 - Suggested commit: `feat: reorder chapters from chart and board`
 
+## F28 · Scene status, storylines, foreshadowing
+*finished 2026-11-18 01:43*
+
+- Every scene has a **status** and can sit on **storylines** (a list of its own, like places).
+- A **Foreshadowing** tab links a setup in one chapter to its payoff in another, two-way, down to scenes (`links`).
+- Scenes board gets a progress bar and filters.
+- Suggested commit: `feat: scene status, storylines and foreshadowing links`
+
 
 *(entries for later features are added by the commits that make them)*
