@@ -170,5 +170,11 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - Drag a scene's handle to reorder scenes.
 - Suggested commit: `feat: search, story bible export and scene reordering`
 
+## F24 · Scenes board
+*finished 2026-11-17 23:33*
+
+- A board of every scene, one column per chapter; drag cards between chapters (their linked notes are copied along). View ▸ Scenes Board (⌘J).
+- Suggested commit: `feat: scenes board`
+
 
 *(entries for later features are added by the commits that make them)*

@@ -418,6 +418,7 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
     func call(_ cmd: String) { web.evaluateJavaScript("window.__tlMenu && window.__tlMenu(\(jsLit(cmd)))") }
     @objc func menuExport() { call("export") }
     @objc func menuBible() { call("bible") }
+    @objc func menuBoard() { call("board") }
     @objc func menuSearch() { call("search") }
     @objc func menuImport() { call("import") }
     @objc func menuEdit() { call("edit") }
@@ -501,6 +502,7 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
         submenu("View") { m in
             add(m, "Toggle Edit Mode", #selector(menuEdit), "e", target: self)
             add(m, "Chart / Table", #selector(menuTable), "t", target: self)
+            add(m, "Scenes Board", #selector(menuBoard), "j", target: self)
             m.addItem(.separator())
             add(m, "Focus Chart", #selector(menuFocus), "\\", target: self)
             focusItem = m.items.last
