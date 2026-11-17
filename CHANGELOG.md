@@ -52,5 +52,11 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - Stored as plain text with markers (`⟦b⟧`, `⟦c:#hex⟧`, `⟦f:key⟧`, `⟦z:…⟧`…); renderer `markupInto`, serializer `serializeRich`.
 - Suggested commit: `feat: rich text editing`
 
+## F6 · Trackpad pinch zoom on the chart
+*finished 2026-11-17 20:12*
+
+- Pinch (or ctrl+scroll) zooms the chart around the fingers.
+- Suggested commit: `feat: pinch zoom on the chart`
+
 
 *(entries for later features are added by the commits that make them)*

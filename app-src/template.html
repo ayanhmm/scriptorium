@@ -2383,6 +2383,34 @@ function setEdit(on) {
 }
 function setTable(on) { S.table = on; if (on) buildTable(); $('#tableBtn').setAttribute('aria-pressed', String(on)); $('#tableBtn').textContent = on ? 'Chart' : 'Table'; $('#work').hidden = on; $('#tableView').hidden = !on; }
 function zoomBy(f) { G.colW = clamp(Math.round(G.colW * f), 18, 200); G.slotH = clamp(Math.round(G.slotH * f * 10) / 10, 5, 32); render(); persistPrefs(); }
+/* Pinch on the trackpad zooms the chart around the fingers (Safari-style gesture events; ctrl + wheel is the same pinch in other browsers). */
+var PINCH = null;
+function pinchTo(scale, cx, cy) {
+  if (!PINCH) PINCH = { colW: G.colW, slotH: G.slotH, sl: plot.scrollLeft, st: plot.scrollTop, cx: cx, cy: cy, scale: 1, raf: 0 };
+  PINCH.scale = clamp(scale, 0.2, 6);
+  if (PINCH.raf) return;
+  PINCH.raf = setTimeout(function () {
+    var P = PINCH; if (!P) return; P.raf = 0;
+    var c0 = G.colW, s0 = G.slotH;
+    G.colW = clamp(Math.round(P.colW * P.scale), 18, 200); G.slotH = clamp(Math.round(P.slotH * P.scale * 10) / 10, 5, 32);
+    if (G.colW === c0 && G.slotH === s0) return;
+    var kx = (G.colW - 0) / P.colW, ky = G.slotH / P.slotH;
+    render();
+    plot.scrollLeft = (P.sl + P.cx - LEFT) * kx + LEFT - P.cx; plot.scrollTop = (P.st + P.cy) * ky - P.cy; applySticky();
+  }, 16);
+}
+function pinchEnd() { if (!PINCH) return; if (PINCH.raf) clearTimeout(PINCH.raf); PINCH = null; persistPrefs(); }
+function pinchPoint(ev) { var r = plot.getBoundingClientRect(); return { x: (ev.clientX === undefined ? r.left + r.width / 2 : ev.clientX) - r.left, y: (ev.clientY === undefined ? r.top + r.height / 2 : ev.clientY) - r.top }; }
+plot.addEventListener('gesturestart', function (ev) { ev.preventDefault(); var pt = pinchPoint(ev); PINCH = null; pinchTo(1, pt.x, pt.y); }, { passive: false });
+plot.addEventListener('gesturechange', function (ev) { ev.preventDefault(); if (!PINCH) return; pinchTo(ev.scale, PINCH.cx, PINCH.cy); }, { passive: false });
+plot.addEventListener('gestureend', function (ev) { ev.preventDefault(); pinchEnd(); }, { passive: false });
+var wheelEnd = 0;
+plot.addEventListener('wheel', function (ev) {
+  if (!ev.ctrlKey) return; ev.preventDefault();
+  var pt = pinchPoint(ev); if (!PINCH) pinchTo(1, pt.x, pt.y);
+  pinchTo(PINCH.scale * Math.exp(-ev.deltaY * 0.01), PINCH.cx, PINCH.cy);
+  clearTimeout(wheelEnd); wheelEnd = setTimeout(pinchEnd, 160);
+}, { passive: false });
 function zoomFit() {
   var aw = plot.clientWidth - LEFT - 30, ah = plot.clientHeight - TOP - G.goneH - G.bottom - 6, slots = 0, pad = 0;
   PLACES.forEach(function (p, i) { slots += Math.max(1, VISITORS[i].length); pad += 2 * G.padY; });
