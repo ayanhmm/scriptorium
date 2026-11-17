@@ -150,7 +150,7 @@ def _t(i, label, typ="text"):
 
 
 DEFAULT_TABS = {   # the columns (tabs) of the details panel
-    "episode": [_t("summary", "Summary"), _t("plot", "Plot", "plot"), _t("sidenotes", "Side notes", "notes")],
+    "episode": [_t("summary", "Summary"), _t("plot", "Plot", "plot"), _t("appears", "Appearances", "appearances"), _t("sidenotes", "Side notes", "notes")],
     "char": [_t("summary", "Summary"), _t("appearance", "Appearance"), _t("abilities", "Weapons & abilities"), _t("backstory", "Backstory"), _t("notes", "Notes"), _t("sidenotes", "Side notes", "notes"), _t("images", "Pictures", "images")],
     "weapon": [_t("summary", "Summary"), _t("appearance", "Appearance"), _t("powers", "Powers"), _t("history", "History & owners"), _t("notes", "Notes"), _t("sidenotes", "Side notes", "notes"), _t("images", "Pictures", "images")],
     "place": [_t("summary", "Summary"), _t("appearance", "Appearance"), _t("history", "History"), _t("notes", "Notes"), _t("sidenotes", "Side notes", "notes"), _t("images", "Pictures", "images")],
@@ -324,7 +324,7 @@ def validate(d):
             if not isinstance(tb, dict) or not isinstance(tb.get("id"), str) or not ID.match(tb["id"]) or tb["id"] in seen_t:
                 continue
             seen_t.add(tb["id"])
-            out.append({"id": tb["id"], "label": (str(tb.get("label") or tb["id"]).strip()[:40] or tb["id"]), "type": tb.get("type") if tb.get("type") in ("text", "plot", "notes", "images") else "text"})
+            out.append({"id": tb["id"], "label": (str(tb.get("label") or tb["id"]).strip()[:40] or tb["id"]), "type": tb.get("type") if tb.get("type") in ("text", "plot", "notes", "images", "appearances") else "text"})
         tabs[kind] = out or [dict(x) for x in dflt]
         if not (isinstance(d.get("tabsRev"), int) and d["tabsRev"] >= 2) and kind != "episode" and not any(x["type"] == "notes" for x in tabs[kind]):
             nid = "sidenotes"
@@ -344,6 +344,12 @@ def validate(d):
                     first_of[x["id"]] = x
                 elif f["type"] == x["type"]:
                     x["label"] = f["label"]
+    if not (isinstance(d.get("tabsRev"), int) and d["tabsRev"] >= 4) and not any(x["type"] == "appearances" for x in tabs["episode"]):
+        ap = "appears"
+        while any(x["id"] == ap for x in tabs["episode"]):
+            ap += "x"
+        pi = next((i for i, x in enumerate(tabs["episode"]) if x["type"] == "plot"), None)
+        tabs["episode"].insert(min(1, len(tabs["episode"])) if pi is None else pi + 1, {"id": ap, "label": "Appearances", "type": "appearances"})
     details = {}
     raw_d = d.get("details") if isinstance(d.get("details"), dict) else {}
     exists = {"episode": mids, "char": names, "weapon": wids, "place": pids}
@@ -351,7 +357,17 @@ def validate(d):
         kind, _, ident = str(key).partition(":")
         if kind not in exists or ident not in exists[kind] or not isinstance(v, dict):
             continue
-        o = {"text": {}, "notes": [], "images": [], "scenes": {}}
+        o = {"text": {}, "notes": [], "images": [], "scenes": {}, "appears": []}
+        aseen = set()
+        for a in (v.get("appears") or [])[:600]:
+            if isinstance(a, dict) and a.get("k") in ("char", "weapon", "place") and isinstance(a.get("id"), str) and a["id"] in exists[{"char": "char", "weapon": "weapon", "place": "place"}[a["k"]]] and (a["k"], a["id"]) not in aseen:
+                aseen.add((a["k"], a["id"]))
+                oa = {"k": a["k"], "id": a["id"]}
+                if a.get("src") == "plot":
+                    oa["src"] = "plot"
+                o["appears"].append(oa)
+        if v.get("markApp") is True:
+            o["markApp"] = True
         for tid, lst in (v.get("scenes") or {}).items():
             if isinstance(tid, str) and ID.match(tid) and isinstance(lst, list):
                 out_s, sids = [], set()
@@ -370,7 +386,7 @@ def validate(d):
         for im in (v.get("images") or [])[:60]:
             if isinstance(im, dict) and isinstance(im.get("f"), str) and FILE_OK.match(im["f"]):
                 o["images"].append({"f": im["f"], "cap": str(im.get("cap") or "")[:200]})
-        if o["text"] or o["notes"] or o["images"] or o["scenes"]:
+        if o["text"] or o["notes"] or o["images"] or o["scenes"] or o["appears"] or o.get("markApp"):
             details[key] = o
     if len(ents) > 400 or len(places) > 300 or len(moments) > 400 or len(weapons) > 200 or len(keys) > 20000 or len(wkeys) > 5000 or len(groups) > 80 or len(filters) > 100:
         raise ValueError("the timeline is larger than expected")
@@ -380,7 +396,7 @@ def validate(d):
         raise ValueError("bad id counter")
     return {"version": 4, "meta": {"nextId": nxt, "saved": str(meta.get("saved", ""))[:40], "source": str(meta.get("source", ""))[:120],
                                    "id": str(meta.get("id") or "")[:40], "rev": str(meta.get("rev") or "")[:40]},
-            "groups": groups, "places": places, "entities": ents, "weapons": weapons, "moments": moments, "arcs": spans["arcs"], "subarcs": spans["subarcs"], "keys": keys, "wkeys": wkeys, "filters": filters, "tabs": tabs, "tabsRev": 3, "details": details}
+            "groups": groups, "places": places, "entities": ents, "weapons": weapons, "moments": moments, "arcs": spans["arcs"], "subarcs": spans["subarcs"], "keys": keys, "wkeys": wkeys, "filters": filters, "tabs": tabs, "tabsRev": 4, "details": details}
 
 
 # ---- files -------------------------------------------------------------------------------------------------------------

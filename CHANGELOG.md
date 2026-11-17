@@ -65,5 +65,12 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - `cleanSpans` keeps them well-formed (no overlaps, sub-arcs inside arcs) in JS and Python.
 - Suggested commit: `feat: arcs and sub-arcs`
 
+## F8 · Appearances tab and 'mark from the text'
+*finished 2026-11-17 20:35*
+
+- Chapters list the characters, belongings and places that **appear** in them; names written in the plot can be marked automatically (aliases included).
+- Characters/belongings/places show 'Appears in…' footers.
+- Suggested commit: `feat: appearances per chapter`
+
 
 *(entries for later features are added by the commits that make them)*
