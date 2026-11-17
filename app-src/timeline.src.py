@@ -152,7 +152,7 @@ def _t(i, label, typ="text"):
 DEFAULT_TABS = {   # the columns (tabs) of the details panel
     "episode": [_t("premise", "Premise"), _t("plot", "Plot", "plot"), _t("appears", "Appearances", "appearances"), _t("sidenotes", "Side notes", "notes")],
     "char": [_t("premise", "Premise"), _t("aliases", "Aliases", "aliases"), _t("appearance", "Appearance"), _t("abilities", "Weapons & abilities", "weapons"), _t("backstory", "Backstory"), _t("notes", "Notes"), _t("sidenotes", "Side notes", "notes"), _t("images", "Pictures", "images")],
-    "weapon": [_t("premise", "Premise"), _t("aliases", "Aliases", "aliases"), _t("appearance", "Appearance"), _t("powers", "Powers"), _t("history", "History & owners"), _t("notes", "Notes"), _t("sidenotes", "Side notes", "notes"), _t("images", "Pictures", "images")],
+    "weapon": [_t("premise", "Premise"), _t("aliases", "Aliases", "aliases"), _t("appearance", "Appearance"), _t("powers", "Powers"), _t("owners", "Owners", "owners"), _t("notes", "Notes"), _t("sidenotes", "Side notes", "notes"), _t("images", "Pictures", "images")],
     "place": [_t("premise", "Premise"), _t("aliases", "Aliases", "aliases"), _t("appearance", "Appearance"), _t("history", "History"), _t("notes", "Notes"), _t("sidenotes", "Side notes", "notes"), _t("images", "Pictures", "images")],
 }
 FILE_OK = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,79}$")
@@ -349,7 +349,7 @@ def validate(d):
             if not isinstance(tb, dict) or not isinstance(tb.get("id"), str) or not ID.match(tb["id"]) or tb["id"] in seen_t:
                 continue
             seen_t.add(tb["id"])
-            out.append({"id": tb["id"], "label": (str(tb.get("label") or tb["id"]).strip()[:40] or tb["id"]), "type": tb.get("type") if tb.get("type") in ("text", "plot", "notes", "images", "appearances", "aliases", "weapons") else "text"})
+            out.append({"id": tb["id"], "label": (str(tb.get("label") or tb["id"]).strip()[:40] or tb["id"]), "type": tb.get("type") if tb.get("type") in ("text", "plot", "notes", "images", "appearances", "aliases", "weapons", "owners") else "text"})
         tabs[kind] = out or [dict(x) for x in dflt]
         if not (isinstance(d.get("tabsRev"), int) and d["tabsRev"] >= 2) and kind != "episode" and not any(x["type"] == "notes" for x in tabs[kind]):
             nid = "sidenotes"
@@ -386,6 +386,14 @@ def validate(d):
         for x in tabs["char"]:
             if x["id"] == "abilities" and x["type"] == "text":
                 x["type"] = "weapons"
+    owners_mig = False
+    if not (isinstance(d.get("tabsRev"), int) and d["tabsRev"] >= 9):
+        ht = next((x for x in tabs["weapon"] if x["id"] == "history" and x["type"] == "text"), None)
+        if ht and not any(x["id"] == "owners" for x in tabs["weapon"]):
+            ht["id"], ht["type"] = "owners", "owners"
+            if ht["label"] == "History & owners":
+                ht["label"] = "Owners"
+            owners_mig = True
     premise_mig = {}
     if not (isinstance(d.get("tabsRev"), int) and d["tabsRev"] >= 6):
         for k in tabs:
@@ -414,8 +422,6 @@ def validate(d):
                 if via:
                     oa["via"] = via
                 o["appears"].append(oa)
-        if v.get("markApp") is True:
-            o["markApp"] = True
         for tid, lst in (v.get("scenes") or {}).items():
             if isinstance(tid, str) and ID.match(tid) and isinstance(lst, list):
                 out_s, sids = [], set()
@@ -434,9 +440,11 @@ def validate(d):
         for im in (v.get("images") or [])[:60]:
             if isinstance(im, dict) and isinstance(im.get("f"), str) and FILE_OK.match(im["f"]):
                 o["images"].append({"f": im["f"], "cap": str(im.get("cap") or "")[:200]})
+        if owners_mig and kind == "weapon" and "history" in o["text"] and "owners" not in o["text"]:
+            o["text"]["owners"] = o["text"].pop("history")
         if premise_mig.get(kind) and "summary" in o["text"] and "premise" not in o["text"]:
             o["text"]["premise"] = o["text"].pop("summary")
-        if o["text"] or o["notes"] or o["images"] or o["scenes"] or o["appears"] or o.get("markApp"):
+        if o["text"] or o["notes"] or o["images"] or o["scenes"] or o["appears"]:
             details[key] = o
     if len(ents) > 400 or len(places) > 300 or len(moments) > 400 or len(weapons) > 200 or len(keys) > 20000 or len(wkeys) > 5000 or len(groups) > 80 or len(filters) > 100:
         raise ValueError("the timeline is larger than expected")
@@ -446,7 +454,7 @@ def validate(d):
         raise ValueError("bad id counter")
     return {"version": 4, "meta": {"nextId": nxt, "saved": str(meta.get("saved", ""))[:40], "source": str(meta.get("source", ""))[:120],
                                    "id": str(meta.get("id") or "")[:40], "rev": str(meta.get("rev") or "")[:40]},
-            "groups": groups, "places": places, "entities": ents, "weapons": weapons, "moments": moments, "arcs": spans["arcs"], "subarcs": spans["subarcs"], "keys": keys, "wkeys": wkeys, "filters": filters, "tabs": tabs, "tabsRev": 8, "details": details}
+            "groups": groups, "places": places, "entities": ents, "weapons": weapons, "moments": moments, "arcs": spans["arcs"], "subarcs": spans["subarcs"], "keys": keys, "wkeys": wkeys, "filters": filters, "tabs": tabs, "tabsRev": 9, "details": details}
 
 
 # ---- files -------------------------------------------------------------------------------------------------------------

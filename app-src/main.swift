@@ -159,6 +159,7 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
     var template = ""
     var waitingToQuit = false
     var pendingReload = false
+    var focusItem: NSMenuItem?   // View ▸ Focus Chart: ticked while the panels are hidden
     var testStarted = false
 
     init(opts: Options) { self.opts = opts }
@@ -303,6 +304,8 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
                     let a = NSAlert(); a.alertStyle = .warning; a.messageText = "The copy could not be saved."; a.informativeText = friendly(error); a.runModal()
                 }
             }
+        case "state":
+            if let f = body["focus"] as? Bool { focusItem?.state = f ? .on : .off }
         case "prefs":
             if !opts.ephemeral, let j = body["json"] as? String { UserDefaults.standard.set(j, forKey: "prefs") }
         case "snapshot":
@@ -479,7 +482,8 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
             add(m, "Toggle Edit Mode", #selector(menuEdit), "e", target: self)
             add(m, "Chart / Table", #selector(menuTable), "t", target: self)
             m.addItem(.separator())
-            add(m, "Hide / Show Panels (Focus Chart)", #selector(menuFocus), "\\", target: self)
+            add(m, "Focus Chart", #selector(menuFocus), "\\", target: self)
+            focusItem = m.items.last
             m.addItem(.separator())
             add(m, "Appearance: Match System", #selector(menuThemeSystem), "", [], target: self)
             add(m, "Appearance: Light", #selector(menuThemeLight), "", [], target: self)

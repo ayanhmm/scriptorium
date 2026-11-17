@@ -105,5 +105,12 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - Resizable Cast column, resizable place-name width and chapter-name height, dropdown footers.
 - Suggested commit: `feat: belongings carried and resizable panels`
 
+## F14 · Owners column and one-press 'Mark from the text'
+*finished 2026-11-17 22:01*
+
+- A belonging's **Owners** column edits the same list as each character's.
+- Marking appearances adds names only (never removes); Filters live in the Cast column.
+- Suggested commit: `feat: owners column and one-press marking`
+
 
 *(entries for later features are added by the commits that make them)*

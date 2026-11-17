@@ -74,8 +74,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 #pEdit { border-bottom-color: var(--s1); }
 #editbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 #editbar .hint { flex: 1 1 340px; color: var(--text-secondary); }
-#pFilters { position: relative; z-index: 30; }
-#pFilters > .pb { position: absolute; left: 8px; top: 100%; width: 330px; max-width: calc(100vw - 16px); max-height: 72vh; overflow: auto; background: var(--surface-1); border: 1px solid var(--ring); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.35); padding: 6px; }
+#pFilters { margin: 0 -8px 6px; border-bottom: 1px solid var(--ring); }
+#pFilters > .pb { padding: 0 4px 6px; }
 #filters { display: flex; flex-direction: column; }
 #filters .fhead { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); padding: 8px 10px 2px; }
 .frow { display: flex; align-items: center; gap: 8px; padding: 5px 10px; border-radius: 6px; cursor: pointer; font-size: 13px; }
@@ -312,13 +312,11 @@ table.ed input[type=text], table.ed select { width: 100%; }
     <span id="armedChip" class="chip" hidden></span>
     <button class="btn" id="editBtn" aria-pressed="false">Edit</button>
     <button class="btn" id="tableBtn" aria-pressed="false">Table</button>
-    <button class="btn" id="focusBtn" title="Hide everything except the chart (⌘\)">Focus chart</button>
   </header>
   <section class="panel" id="pEdit" hidden data-name="edit"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Editing tools</span></button><div class="pb" id="editbar"></div></section>
   <section class="panel" id="pFormat" hidden data-name="format"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Formatting</span></button><div class="pb" id="formatBar"></div></section>
-  <section class="panel collapsed" id="pFilters" data-name="filters"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Filters</span></button><div class="pb" id="filters"></div></section>
   <div id="work">
-    <aside class="panel" id="side" data-name="side"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Cast</span></button><div class="pb"><input id="castSearch" type="search" placeholder="Find a character or weapon…" aria-label="Find a character or weapon"><div id="cast"></div></div></aside>
+    <aside class="panel" id="side" data-name="side"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Cast</span></button><div class="pb"><section class="panel collapsed" id="pFilters" data-name="filters"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Filters</span></button><div class="pb" id="filters"></div></section><input id="castSearch" type="search" placeholder="Find a character or weapon…" aria-label="Find a character or weapon"><div id="cast"></div></div></aside>
     <div id="sideResize" role="separator" aria-orientation="vertical" aria-label="Drag to resize the Cast column" title="Drag to resize the Cast column (double-click: back to normal)"></div>
     <main id="chartArea">
       <div id="plot"><svg id="chart" role="group" aria-label="Who was where, when: one line per character across the chapters. Use the Table view for the same information as text."></svg></div>
@@ -376,10 +374,10 @@ var ID_RE = /^[A-Za-z0-9_-]{1,20}$/;
 var DEFAULT_TABS = {   // the "columns" of the details panel; the author can rename, reorder, remove and add more
   episode: [{ id: 'premise', label: 'Premise', type: 'text' }, { id: 'plot', label: 'Plot', type: 'plot' }, { id: 'appears', label: 'Appearances', type: 'appearances' }, { id: 'sidenotes', label: 'Side notes', type: 'notes' }],
   char: [{ id: 'premise', label: 'Premise', type: 'text' }, { id: 'aliases', label: 'Aliases', type: 'aliases' }, { id: 'appearance', label: 'Appearance', type: 'text' }, { id: 'abilities', label: 'Weapons & abilities', type: 'weapons' }, { id: 'backstory', label: 'Backstory', type: 'text' }, { id: 'notes', label: 'Notes', type: 'text' }, { id: 'sidenotes', label: 'Side notes', type: 'notes' }, { id: 'images', label: 'Pictures', type: 'images' }],
-  weapon: [{ id: 'premise', label: 'Premise', type: 'text' }, { id: 'aliases', label: 'Aliases', type: 'aliases' }, { id: 'appearance', label: 'Appearance', type: 'text' }, { id: 'powers', label: 'Powers', type: 'text' }, { id: 'history', label: 'History & owners', type: 'text' }, { id: 'notes', label: 'Notes', type: 'text' }, { id: 'sidenotes', label: 'Side notes', type: 'notes' }, { id: 'images', label: 'Pictures', type: 'images' }],
+  weapon: [{ id: 'premise', label: 'Premise', type: 'text' }, { id: 'aliases', label: 'Aliases', type: 'aliases' }, { id: 'appearance', label: 'Appearance', type: 'text' }, { id: 'powers', label: 'Powers', type: 'text' }, { id: 'owners', label: 'Owners', type: 'owners' }, { id: 'notes', label: 'Notes', type: 'text' }, { id: 'sidenotes', label: 'Side notes', type: 'notes' }, { id: 'images', label: 'Pictures', type: 'images' }],
   place: [{ id: 'premise', label: 'Premise', type: 'text' }, { id: 'aliases', label: 'Aliases', type: 'aliases' }, { id: 'appearance', label: 'Appearance', type: 'text' }, { id: 'history', label: 'History', type: 'text' }, { id: 'notes', label: 'Notes', type: 'text' }, { id: 'sidenotes', label: 'Side notes', type: 'notes' }, { id: 'images', label: 'Pictures', type: 'images' }]
 };
-var TAB_TYPES = ['text', 'plot', 'notes', 'images', 'appearances', 'aliases', 'weapons'], DKINDS = ['episode', 'char', 'weapon', 'place'];
+var TAB_TYPES = ['text', 'plot', 'notes', 'images', 'appearances', 'aliases', 'weapons', 'owners'], DKINDS = ['episode', 'char', 'weapon', 'place'];
 var DEFAULT_GROUPS = [
   { id: 'main', label: 'Main characters', kind: 'char', slot: 1, color: '', icon: 'circle' },
   { id: 'support', label: 'Supporting characters', kind: 'char', slot: 2, color: '', icon: 'square' },
@@ -622,6 +620,11 @@ function validateData(d) {
     });
   }
   if (!(d.tabsRev >= 8)) tabs.char.forEach(function (x) { if (x.id === 'abilities' && x.type === 'text') x.type = 'weapons'; });   // "Weapons & abilities" becomes a list of weapons by chapter (its text stays below it)
+  var ownersMig = false;
+  if (!(d.tabsRev >= 9)) {   // a weapon's "History & owners" becomes "Owners": the characters who carried it, in sync with each character's Weapons (its text stays below)
+    var ht = tabs.weapon.filter(function (x) { return x.id === 'history' && x.type === 'text'; })[0];
+    if (ht && !tabs.weapon.some(function (x) { return x.id === 'owners'; })) { ht.id = 'owners'; ht.type = 'owners'; if (ht.label === 'History & owners') ht.label = 'Owners'; ownersMig = true; }
+  }
   var premiseMig = {};
   if (!(d.tabsRev >= 6)) {   // "Summary" is now "Premise" for every kind (one column, one name); what was written there moves across
     DKINDS.forEach(function (k) {
@@ -644,20 +647,20 @@ function validateData(d) {
     (Array.isArray(v.notes) ? v.notes : []).slice(0, 200).forEach(function (n) { if (n && typeof n.id === 'string' && ID_RE.test(n.id) && typeof n.text === 'string') o.notes.push({ id: n.id, text: n.text.slice(0, 24000) }); });
     (Array.isArray(v.images) ? v.images : []).slice(0, 60).forEach(function (im) { if (im && typeof im.f === 'string' && FILE_RE.test(im.f)) o.images.push({ f: im.f, cap: (typeof im.cap === 'string' ? im.cap : '').slice(0, 200) }); });
     if (premiseMig[m[1]] && o.text.summary !== undefined && o.text.premise === undefined) { o.text.premise = o.text.summary; delete o.text.summary; }
+    if (ownersMig && m[1] === 'weapon' && o.text.history !== undefined && o.text.owners === undefined) { o.text.owners = o.text.history; delete o.text.history; }
     o.appears = []; var aseen = {};
     (Array.isArray(v.appears) ? v.appears : []).slice(0, 600).forEach(function (a) {
       if (!a || typeof a.id !== 'string' || ['char', 'weapon', 'place'].indexOf(a.k) < 0) return;
       var ex = a.k === 'char' ? names[a.id] : a.k === 'weapon' ? wids[a.id] : pids[a.id], ak = a.k + ':' + a.id; if (!ex || aseen[ak]) return; aseen[ak] = 1;
       var oa = { k: a.k, id: a.id }; if (a.src === 'plot') oa.src = 'plot'; if (Array.isArray(a.via)) { var vv = a.via.filter(function (q) { return typeof q === 'string' && q.trim(); }).map(function (q) { return q.slice(0, 60); }).slice(0, 8); if (vv.length) oa.via = vv; } o.appears.push(oa);
     });
-    if (v.markApp === true) o.markApp = true;
-    if (Object.keys(o.text).length || o.notes.length || o.images.length || Object.keys(o.scenes).length || o.appears.length || o.markApp) details[key] = o;
+    if (Object.keys(o.text).length || o.notes.length || o.images.length || Object.keys(o.scenes).length || o.appears.length) details[key] = o;
   });
   if (ents.length > 400 || places.length > 300 || moments.length > 400 || weapons.length > 200 || keys.length > 20000 || wkeys.length > 5000 || groups.length > 80 || filters.length > 100) bad('the timeline is larger than expected');
   var meta = d.meta || {}, nxt = meta.nextId == null ? places.length + moments.length + 1 : meta.nextId;
   if (typeof nxt !== 'number' || nxt % 1 !== 0 || nxt < 1) bad('bad id counter');
   return { version: 4, meta: { nextId: nxt, saved: String(meta.saved || '').slice(0, 40), source: String(meta.source || '').slice(0, 120), id: String(meta.id || '').slice(0, 40), rev: String(meta.rev || '').slice(0, 40) },
-    groups: groups, places: places, entities: ents, weapons: weapons, moments: moments, arcs: spans.arcs, subarcs: spans.subarcs, keys: keys, wkeys: wkeys, filters: filters, tabs: tabs, tabsRev: 8, details: details };
+    groups: groups, places: places, entities: ents, weapons: weapons, moments: moments, arcs: spans.arcs, subarcs: spans.subarcs, keys: keys, wkeys: wkeys, filters: filters, tabs: tabs, tabsRev: 9, details: details };
 }
 var KINDS = ['char', 'weapon', 'place'];
 
@@ -1107,9 +1110,6 @@ function applySticky() {
   bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', end);
   bar.addEventListener('dblclick', function () { UI.sideW = 262; document.documentElement.style.setProperty('--sideW', '262px'); persistPrefs(); renderAll(); });
 })();
-document.addEventListener('mousedown', function (ev) {   // the Filters list is a dropdown: a click anywhere else closes it
-  if (UI.collapsed.filters) return; var pf = $('#pFilters'); if (pf && !pf.contains(ev.target) && !(ev.target.closest && ev.target.closest('dialog'))) { UI.collapsed.filters = true; applyCollapsed(); persistPrefs(); }
-}, true);
 var stickyQueued = false;
 plot.addEventListener('scroll', function () { if (stickyQueued) return; stickyQueued = true; requestAnimationFrame(function () { stickyQueued = false; applySticky(); }); });
 function updateEmpty() {
@@ -1844,6 +1844,7 @@ function colItems(kind) {
 }
 function colValue(kind, id, col, raw) {
   if (col.type === 'appearances') return appearsText(kind, id);
+  if (col.type === 'owners') { var ol = []; D.entities.forEach(function (e) { (e.arms || []).forEach(function (a) { if (kind === 'weapon' && a.w === id) ol.push(e.id + ' (' + aliasSpanText(a) + ')'); }); }); var ot = D.details && D.details[kind + ':' + id] ? stripLinks(D.details[kind + ':' + id].text[col.id]) : ''; return (ol.join('\n') + (ol.length && ot ? '\n\n' : '') + ot).trim(); }
   if (col.type === 'weapons') { var wr = aliasRec(kind, id), wl = wr && wr.arms ? wr.arms.map(function (a) { return a.w + ' (' + aliasSpanText(a) + ')'; }).join('\n') : '', wt = D.details && D.details[kind + ':' + id] ? stripLinks(D.details[kind + ':' + id].text[col.id]) : ''; return (wl + (wl && wt ? '\n\n' : '') + wt).trim(); }
   if (col.type === 'aliases') { var ar = aliasRec(kind, id); return ar && ar.aliases ? ar.aliases.map(function (a) { return a.name + ' (' + aliasSpanText(a) + ')'; }).join('\n') : ''; }
   var en = D.details && D.details[kind + ':' + id]; if (!en) return '';
@@ -2425,8 +2426,8 @@ function richBar() {
   btn('⛓', 'Remove the side-note link from the selected words', function () { var c = cur(); if (c && c.links) c.exec('unlink'); });
   {
     var msep = h('span', { 'class': 'tsep' }); bar.appendChild(msep);
-    btns.mark = btn('👥', 'Mark appearances: while on, character, weapon and place names written in this chapter’s text are added to its Appearances tab, and shown marked when you read it', function () { toggleMark(DT.id); });
-    api.refresh = function () { var ep = DT.kind === 'episode', e0 = ep ? dEntry('episode', DT.id, false) : null; msep.hidden = btns.mark.hidden = !ep; btns.mark.setAttribute('aria-pressed', e0 && e0.markApp ? 'true' : 'false'); };
+    btns.mark = btn('👥', 'Mark appearances: add every character, weapon and place named in this chapter’s text to its Appearances tab (one press, nothing is removed)', function () { markNow(DT.id); });
+    api.refresh = function () { msep.hidden = btns.mark.hidden = DT.kind !== 'episode'; };
   }
   api.sync = function () { ['bold', 'italic', 'underline', 'strikeThrough'].forEach(function (c) { var b = btns[c], on = false; try { on = document.queryCommandState(c); } catch (e) {} b.setAttribute('aria-pressed', on ? 'true' : 'false'); }); };
   var onSel = function () { var s0 = getSelection(); if (api.cur && api.cur.ed.isConnected && s0.rangeCount && api.cur.ed.contains(s0.anchorNode)) api.sync(); };
@@ -2516,7 +2517,7 @@ function buildDetailBody() {
   var body = $('#dBody'); dropEditors(); body.replaceChildren(); if (RBAR) RBAR.refresh();
   var tb = tabsFor(DT.kind).filter(function (x) { return x.id === DT.tab; })[0]; if (!tb) return;
   var info = dInfo(); if (!info) return;
-  if (tb.type === 'weapons') bodyWeapons(body, tb, info); else if (tb.type === 'aliases') bodyAliases(body, tb, info); else if (tb.type === 'appearances') bodyAppears(body, tb, info); else if (tb.type === 'plot') bodyPlot(body, tb, info); else if (tb.type === 'notes') bodyNotes(body, tb, info); else if (tb.type === 'images') bodyImages(body, tb, info); else bodyText(body, tb, info);
+  if (tb.type === 'owners') bodyOwners(body, tb, info); else if (tb.type === 'weapons') bodyWeapons(body, tb, info); else if (tb.type === 'aliases') bodyAliases(body, tb, info); else if (tb.type === 'appearances') bodyAppears(body, tb, info); else if (tb.type === 'plot') bodyPlot(body, tb, info); else if (tb.type === 'notes') bodyNotes(body, tb, info); else if (tb.type === 'images') bodyImages(body, tb, info); else bodyText(body, tb, info);
   if (DT.kind !== 'episode' && tb.type !== 'appearances') appearsFooter(body, DT.kind, DT.id);
   var tl = h('div', { 'class': 'hintline', style: 'margin-top:14px' }), tbn = h('button', { 'class': 'btn small', type: 'button', title: 'List this column for every character, weapon, place or chapter that has it', text: '▦ Table of every “' + tb.label + '”' });
   tbn.addEventListener('click', function () { S.tableMode = 'col:' + tb.id; persistPrefs(); setTable(true); }); tl.appendChild(tbn); body.appendChild(tl);
@@ -2587,34 +2588,31 @@ function appearInfo(k, id) {   // name and little icon of a character, weapon or
   var pi = PIDX[id]; if (pi === undefined) return null; var p = PLACES[pi], pg = p.group && GBY[p.group] ? GBY[p.group] : null;
   return { name: p.name, icon: pg ? keyIcon(pg.icon, gcolor(pg), 14) : null };
 }
-function nameIndex() {   // every name the text can mention: characters (and their other names), weapons, places
+function nameIndex(only) {   // every name the text can mention: characters (and their other names), weapons, places (only: limit to a set of 'kind:id')
   var map = {}, names = [];
-  function add(nm, k, id, isAlias) { nm = (nm || '').trim(); var lk = nm.toLowerCase(); if (nm.length < 2 || map[lk]) return; map[lk] = { k: k, id: id, alias: !!isAlias, label: nm }; names.push(nm); }
+  function add(nm, k, id, isAlias) { nm = (nm || '').trim(); var lk = nm.toLowerCase(); if (nm.length < 2 || map[lk] || (only && !only[k + ':' + id])) return; map[lk] = { k: k, id: id, alias: !!isAlias, label: nm }; names.push(nm); }
   D.entities.forEach(function (e) { add(e.id, 'char', e.id); (e.aliases || []).forEach(function (a) { add(a.name, 'char', e.id, true); }); });
   D.weapons.forEach(function (w) { add(w.id, 'weapon', w.id); (w.aliases || []).forEach(function (a) { add(a.name, 'weapon', w.id, true); }); }); D.places.forEach(function (p) { add(p.name, 'place', p.id); (p.aliases || []).forEach(function (a) { add(a.name, 'place', p.id, true); }); });
   if (!names.length) return null;
   names.sort(function (a, b) { return b.length - a.length; });
   return { map: map, re: new RegExp('(^|[^\\p{L}\\p{N}_])(' + names.map(function (n) { return n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|') + ')(?![\\p{L}\\p{N}_])', 'giu') };
 }
-function markOf(en) { return (DT.kind === 'episode' && en && en.markApp) ? nameIndex() : null; }
-function markOpt() { if (DT.kind !== 'episode' || !APP) return null; var mid = DT.id; return { on: function () { var e = dEntry('episode', mid, false); return !!(e && e.markApp); }, toggle: function () { toggleMark(mid); } }; }
-function changeHook() { if (DT.kind !== 'episode') return null; var mid = DT.id; return function () { clearTimeout(scanTimer); scanTimer = setTimeout(function () { rescanAppears(mid); }, 300); }; }
-function rescanAppears(mid) {   // with marking on: whatever the chapter's text names is in its Appearances, and what is no longer named leaves
-  var en = dEntry('episode', mid, false); if (!en || !en.markApp) return 0;
-  var ix = nameIndex(), found = {}, n = 0;
-  if (ix) textsOf(en).forEach(function (it) { var re = new RegExp(ix.re.source, 'giu'), m, t = stripLinks(it.text); while ((m = re.exec(t))) { var hit = ix.map[m[2].toLowerCase()]; if (hit) { var fk = hit.k + ':' + hit.id, fo = found[fk] || (found[fk] = { k: hit.k, id: hit.id, via: {} }); if (hit.alias) fo.via[hit.label] = 1; } } });
-  var before = JSON.stringify(en.appears);
-  en.appears = en.appears.filter(function (a) { return a.src !== 'plot' || found[a.k + ':' + a.id]; });
-  Object.keys(found).forEach(function (key) { n++; if (!en.appears.some(function (a) { return a.k + ':' + a.id === key; })) en.appears.push({ k: found[key].k, id: found[key].id, src: 'plot' }); });
-  en.appears.forEach(function (a) { var f = found[a.k + ':' + a.id], v = f ? Object.keys(f.via).slice(0, 8) : []; if (v.length) a.via = v; else delete a.via; });
-  if (JSON.stringify(en.appears) !== before) touch({ noRender: true });
-  return n;
+function markOf(en) {   // reading a chapter's text: the names of what is listed in its Appearances are drawn marked
+  if (DT.kind !== 'episode' || !en || !en.appears || !en.appears.length) return null;
+  var only = {}; en.appears.forEach(function (a) { only[a.k + ':' + a.id] = 1; }); return nameIndex(only);
 }
-function toggleMark(mid) {
-  var en = dEntry('episode', mid, true); en.markApp = !en.markApp;
-  if (en.markApp) { var n = rescanAppears(mid); toast('Marking appearances: ' + n + ' name' + (n === 1 ? '' : 's') + ' found in this chapter’s text so far.'); }
-  else { en.appears.forEach(function (a) { delete a.src; }); toast('Stopped marking. What was marked stays in Appearances.'); }
+function markOpt() { return null; }
+function changeHook() { return null; }
+function markNow(mid) {   // one press: whatever characters, weapons and places the chapter's text names are added to its Appearances (nothing is ever removed)
+  var en = dEntry('episode', mid, true), ix = nameIndex(), found = {}, added = [];
+  if (ix) textsOf(en).forEach(function (it) { var re = new RegExp(ix.re.source, 'giu'), m, t = stripLinks(it.text); while ((m = re.exec(t))) { var hit = ix.map[m[2].toLowerCase()]; if (hit) { var fk = hit.k + ':' + hit.id, fo = found[fk] || (found[fk] = { k: hit.k, id: hit.id, via: {} }); if (hit.alias) fo.via[hit.label] = 1; } } });
+  Object.keys(found).forEach(function (key) {
+    var f = found[key], cur = en.appears.filter(function (a) { return a.k === f.k && a.id === f.id; })[0];
+    if (!cur) { cur = { k: f.k, id: f.id, src: 'plot' }; en.appears.push(cur); var inf = appearInfo(f.k, f.id); if (inf) added.push(inf.name); }
+    var v = Object.keys(f.via).slice(0, 8); if (v.length) cur.via = v;
+  });
   touch({ noRender: true }); buildDetailBody();
+  toast(Object.keys(found).length ? (added.length ? 'Added to Appearances: ' + added.slice(0, 6).join(', ') + (added.length > 6 ? ' and ' + (added.length - 6) + ' more' : '') + '.' : 'Everything named in the text is already in Appearances.') : 'No character, weapon or place is named in this chapter’s text yet.');
 }
 function setAppear(mid, k, id, on) {
   var en = dEntry('episode', mid, true), i = en.appears.findIndex(function (a) { return a.k === k && a.id === id; });
@@ -2672,7 +2670,7 @@ function appearRow(k, id, a, mid) {
   if (a && a.via && a.via.length) row.appendChild(h('span', { 'class': 'avia', title: 'These other names of ' + inf.name + ' are written in the chapter’s text', text: 'as ' + a.via.map(function (q) { return '“' + q + '”'; }).join(', ') }));
   if (a && a.src === 'plot') row.appendChild(h('span', { 'class': 'abadge', title: 'Added because the name is written in this chapter’s text', text: 'from the text' }));
   row.appendChild(h('span', { 'class': 'sp' }));
-  if (APP && mid) { var x = h('button', { 'class': 'btn small', type: 'button', 'aria-label': 'Remove ' + inf.name, title: a && a.src === 'plot' ? 'Remove (it comes back while its name is written in the text and marking is on)' : 'Remove from this chapter', text: '✕' }); x.addEventListener('click', function () { setAppear(mid, k, id, false); buildDetailBody(); }); row.appendChild(x); }
+  if (APP && mid) { var x = h('button', { 'class': 'btn small', type: 'button', 'aria-label': 'Remove ' + inf.name, title: 'Remove from this chapter', text: '✕' }); x.addEventListener('click', function () { setAppear(mid, k, id, false); buildDetailBody(); }); row.appendChild(x); }
   return row;
 }
 function bodyAppears(body, tb, info) {
@@ -2688,10 +2686,10 @@ function bodyAppears(body, tb, info) {
   var en = dEntry('episode', id, false), list = appearsList(id), bar = h('div', { 'class': 'bar' });
   if (APP) {
     var ab = h('button', { 'class': 'btn small', type: 'button', text: '＋ Add…' }); ab.addEventListener('click', function () { openAppearPicker(ab, id); }); bar.appendChild(ab);
-    var mk = h('button', { 'class': 'btn small', type: 'button', 'aria-pressed': en && en.markApp ? 'true' : 'false', title: 'When on, names written in this chapter’s plot and text are added here automatically', text: '👥 Mark from the text' }); mk.addEventListener('click', function () { toggleMark(id); }); bar.appendChild(mk);
+    var mk = h('button', { 'class': 'btn small', type: 'button', title: 'Add every character, weapon and place named in this chapter’s plot and text (one press; nothing is removed)', text: '👥 Mark from the text' }); mk.addEventListener('click', function () { markNow(id); }); bar.appendChild(mk);
   }
   body.appendChild(bar);
-  if (!list.length) body.appendChild(h('div', { 'class': 'muted', text: 'Nobody and nothing is listed yet. Press ＋ Add… to choose characters, weapons and places, or turn on “Mark from the text” and write them into the plot.' }));
+  if (!list.length) body.appendChild(h('div', { 'class': 'muted', text: 'Nobody and nothing is listed yet. Press ＋ Add… to choose characters, weapons and places, or write them into the plot and press “Mark from the text”.' }));
   APP_KINDS.forEach(function (g) {
     var items = list.filter(function (a) { return a.k === g[0]; }).sort(function (x, y) { var a = appearInfo(x.k, x.id).name.toLowerCase(), b = appearInfo(y.k, y.id).name.toLowerCase(); return a < b ? -1 : a > b ? 1 : 0; });
     if (!items.length) return; body.appendChild(h('div', { 'class': 'agroup', text: g[1] + ' · ' + items.length }));
@@ -2703,12 +2701,6 @@ function appearsFooter(body, kind, id) {   // under every character / weapon / p
   if (cs.length) dropRow(body, 'Appears in ' + cs.length + ' chapter' + (cs.length === 1 ? '' : 's'), function (box) {
     cs.forEach(function (c) { var b = h('button', { 'class': 'chip-link', type: 'button', title: 'Open that chapter’s Appearances', text: chapName(c.i) }); b.addEventListener('click', function () { goChapterAppears(c.id); }); box.appendChild(b); });
   });
-  if (kind === 'weapon') {
-    var by = []; D.entities.forEach(function (e) { (e.arms || []).forEach(function (a) { if (a.w === id) by.push({ e: e, a: a }); }); });
-    if (by.length) dropRow(body, 'Carried by ' + by.length, function (box) {
-      by.forEach(function (x) { var b = h('button', { 'class': 'chip-link', type: 'button', title: 'Open ' + x.e.id, text: x.e.id + ' (' + aliasSpanText(x.a) + ')' }); b.addEventListener('click', function () { openDetail('char', x.e.id); }); box.appendChild(b); });
-    });
-  }
 }
 function purgeArms() { var ok = {}; D.weapons.forEach(function (w) { ok[w.id] = 1; }); D.entities.forEach(function (e) { if (e.arms) { e.arms = e.arms.filter(function (a) { return ok[a.w]; }); if (!e.arms.length) delete e.arms; } }); }
 function purgeAppears() {   // appearances that point at someone / something that was deleted
@@ -2791,6 +2783,49 @@ function bodyWeapons(body, tb, info) {   // weapons a character carries, each fo
     }
   }
   body.appendChild(h('div', { 'class': 'agroup', text: 'Abilities and notes' }));
+  bodyText(body, tb, info);
+}
+function bodyOwners(body, tb, info) {   // the characters who carried this weapon, each for a stretch of chapters: the same list as each character's Weapons column
+  var kind = DT.kind, id = DT.id;
+  if (kind !== 'weapon') { bodyText(body, tb, info); return; }
+  var redo = function () { touch({ now: true }); buildDetailBody(); };
+  body.appendChild(h('div', { 'class': 'hintline', style: 'margin:0 0 8px', text: 'Who has carried ' + info.name + ', and in which chapters. This is the same list as each character’s Weapons column: change it here or there and both stay in step.' }));
+  var rows = []; D.entities.forEach(function (e) { (e.arms || []).forEach(function (a) { if (a.w === id) rows.push({ e: e, a: a }); }); });
+  var chars = D.entities.slice().sort(function (x, y) { var a = x.id.toLowerCase(), b = y.id.toLowerCase(); return a < b ? -1 : a > b ? 1 : 0; });
+  var copt = function (sel, cur) { sel.replaceChildren(); chars.forEach(function (e) { sel.appendChild(h('option', { value: e.id, text: e.id })); }); sel.value = cur || (chars[0] && chars[0].id) || ''; };
+  if (!chars.length) body.appendChild(h('div', { 'class': 'muted', text: 'No characters yet.' }));
+  else if (!M) body.appendChild(h('div', { 'class': 'muted', text: 'Add chapters first, then a character can carry it for a stretch of them.' }));
+  else {
+    var order = function (r) { return MIDX[r.a.m] === undefined ? 1e9 : MIDX[r.a.m]; };
+    var tbl = h('table', { 'class': 'ed alias' }), hr = h('tr'); ['Owner, and the chapters they carried it in', ''].forEach(function (c) { hr.appendChild(h('th', { text: c })); }); tbl.appendChild(h('thead', {}, [hr]));
+    var tbody = h('tbody');
+    rows.sort(function (x, y) { return order(x) - order(y); }).forEach(function (r) {
+      var a = r.a;
+      if (!APP) { tbody.appendChild(h('tr', {}, [h('td', {}, [h('div', { text: r.e.id }), h('div', { 'class': 'muted', text: aliasSpanText(a) })]), h('td')])); return; }
+      var cs = h('select', { 'aria-label': 'Owner', style: 'width:100%;margin-bottom:4px' }), fs = h('select', { 'aria-label': 'From chapter' }), ts = h('select', { 'aria-label': 'To chapter' });
+      copt(cs, r.e.id); chapOpts(fs, null, false, a.m); chapOpts(ts, MIDX[a.m], true, a.to);
+      cs.addEventListener('change', function () {   // hand it to another character: the entry moves to that character's list
+        var i = r.e.arms.indexOf(a); if (i >= 0) r.e.arms.splice(i, 1); if (!r.e.arms.length) delete r.e.arms;
+        var ne = D.entities.filter(function (x) { return x.id === cs.value; })[0]; if (ne) { if (!ne.arms) ne.arms = []; ne.arms.push(a); } redo();
+      });
+      fs.addEventListener('change', function () { a.m = fs.value; if (a.to && MIDX[a.to] < MIDX[a.m]) delete a.to; redo(); });
+      ts.addEventListener('change', function () { if (ts.value) a.to = ts.value; else delete a.to; redo(); });
+      var del = h('button', { 'class': 'btn small danger', type: 'button', 'aria-label': 'Remove', text: '✕' }); del.addEventListener('click', function () { var i = r.e.arms.indexOf(a); if (i >= 0) r.e.arms.splice(i, 1); if (!r.e.arms.length) delete r.e.arms; redo(); });
+      tbody.appendChild(h('tr', {}, [h('td', {}, [cs, h('div', { 'class': 'aspan' }, [fs, h('span', { 'class': 'muted', text: 'to' }), ts])]), h('td', {}, [del])]));
+    });
+    tbl.appendChild(tbody); body.appendChild(tbl);
+    if (!rows.length) body.appendChild(h('div', { 'class': 'muted', style: 'margin-top:6px', text: 'No owners yet.' }));
+    if (APP) {
+      var addBtn = h('button', { 'class': 'btn small', type: 'button', style: 'margin-top:12px', 'aria-expanded': 'false', text: '＋ Add an owner ▾' }); body.appendChild(addBtn);
+      var cs2 = h('select', { 'aria-label': 'Owner', style: 'width:100%' }), fs2 = h('select', { 'aria-label': 'From chapter' }), ts2 = h('select', { 'aria-label': 'To chapter' }), ab = h('button', { 'class': 'btn small', type: 'button', text: 'Add' });
+      copt(cs2); chapOpts(fs2, null, false, D.moments[0].id); chapOpts(ts2, 0, true, '');
+      fs2.addEventListener('change', function () { chapOpts(ts2, MIDX[fs2.value], true, ''); });
+      ab.addEventListener('click', function () { var ne = D.entities.filter(function (x) { return x.id === cs2.value; })[0]; if (!ne) return; if (!ne.arms) ne.arms = []; var o = { w: id, m: fs2.value }; if (ts2.value) o.to = ts2.value; ne.arms.push(o); redo(); });
+      var form = h('div', { 'class': 'aadd', style: 'margin-top:8px' }, [cs2, h('div', { 'class': 'aspan' }, [fs2, h('span', { 'class': 'muted', text: 'to' }), ts2]), ab]); form.hidden = true; body.appendChild(form);
+      addBtn.addEventListener('click', function () { form.hidden = !form.hidden; addBtn.textContent = form.hidden ? '＋ Add an owner ▾' : '＋ Add an owner ▴'; addBtn.setAttribute('aria-expanded', String(!form.hidden)); });
+    }
+  }
+  body.appendChild(h('div', { 'class': 'agroup', text: 'History and notes' }));
   bodyText(body, tb, info);
 }
 function dropRow(body, label, build) {   // a line that is a button with ▾; pressing it opens the list underneath
@@ -2886,7 +2921,7 @@ function bodyImages(body, tb, info) {
     body.appendChild(dz);
   }
 }
-var TAB_TYPE_WORDS = { text: 'Text', plot: 'Scenes (plot)', notes: 'Side notes', images: 'Pictures', appearances: 'Appearances (who and what is in it)', weapons: 'Weapons carried (by chapter)', aliases: 'Aliases (other names, by chapter)' };
+var TAB_TYPE_WORDS = { text: 'Text', plot: 'Scenes (plot)', notes: 'Side notes', images: 'Pictures', appearances: 'Appearances (who and what is in it)', weapons: 'Weapons carried (by chapter)', owners: 'Owners (who carried it, by chapter)', aliases: 'Aliases (other names, by chapter)' };
 function openTabsDialog(kind) { fillTabs(kind); var d = $('#dlgTabs'); if (!d.open) d.showModal(); }
 function afterTabsChange(kind) {
   touch({ noRender: true });
@@ -2948,7 +2983,7 @@ function applyCollapsed() {
 qa('.panel > .ph').forEach(function (b) {
   b.addEventListener('click', function () { var name = b.parentNode.getAttribute('data-name'); UI.collapsed[name] = !UI.collapsed[name]; applyCollapsed(); persistPrefs(); });
 });
-function setFocus(on) { UI.focus = on; document.body.classList.toggle('focus', on); $('#focusBtn').setAttribute('aria-pressed', String(on)); $('#focusBtn2').textContent = on ? '⤡' : '⤢'; }
+function setFocus(on) { UI.focus = on; document.body.classList.toggle('focus', on); $('#focusBtn2').textContent = on ? '⤡' : '⤢'; toApp({ type: 'state', focus: on }); }   // the View menu's Focus Chart shows the tick
 function setEdit(on) {
   if (!APP) return;
   S.edit = on; $('#editBtn').setAttribute('aria-pressed', String(on)); $('#editBtn2').setAttribute('aria-pressed', String(on)); $('#pEdit').hidden = !on; document.body.classList.toggle('editing', on);
@@ -3003,7 +3038,6 @@ function zoomFit() {
 $('#editBtn').addEventListener('click', function () { setEdit(!S.edit); });
 $('#editBtn2').addEventListener('click', function () { setEdit(!S.edit); });
 $('#tableBtn').addEventListener('click', function () { setTable(!S.table); });
-$('#focusBtn').addEventListener('click', function () { setFocus(!UI.focus); });
 $('#focusBtn2').addEventListener('click', function () { setFocus(!UI.focus); });
 $('#zIn').addEventListener('click', function () { zoomBy(1.15); });
 $('#zOut').addEventListener('click', function () { zoomBy(1 / 1.15); });
