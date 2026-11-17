@@ -11,5 +11,15 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - Data in `user-data/data.json` with rolling backups; `timeline.py` data tool; a hidden test harness (`--test-script`, `--smoke`).
 - Suggested commit: `feat: initial timeline app (chart, cast, edit mode, native shell)` = `history/states/00_v4` (the earliest saved state).
 
+## F1 · Groups, filters, aliases and theme (data v4)
+*finished 2026-11-17 17:06*
+
+- Characters, belongings and places belong to **groups** you can add, rename, recolour and give an icon from a 28-icon catalogue (Groups… dialog).
+- **Custom filters** (named sets of characters) switched on from the Filters panel.
+- **Aliases**: a character can have another chart name from a chapter on.
+- Light / dark / system appearance; rename in place; popover and menu helpers.
+- Data file becomes version 4 (`groups`, `filters`, `aliases`); old files are upgraded on load (JS and Python validators).
+- Suggested commit: `feat: groups, filters, aliases and theme (data v4)`
+
 
 *(entries for later features are added by the commits that make them)*

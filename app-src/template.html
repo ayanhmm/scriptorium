@@ -98,6 +98,22 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .crow .sw { flex: none; display: inline-flex; padding: 2px; border-radius: 6px; cursor: pointer; }
 .crow .sw:hover { background: var(--page); outline: 1px solid var(--ring); }
 #colPop { position: fixed; z-index: 60; width: 262px; background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--ring); border-radius: 12px; padding: 10px 12px 12px; box-shadow: 0 10px 34px rgba(0,0,0,.3); }
+#colPop .icons { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 6px 0 2px; }
+#colPop .icons button { border: 1px solid var(--ring); background: none; border-radius: 7px; padding: 4px; cursor: pointer; display: flex; justify-content: center; }
+#colPop .icons button:hover, #colPop .icons button.cur { background: var(--grid); outline: 1.5px solid var(--s1); }
+.crow.drop-before { box-shadow: 0 -2px 0 var(--s1); }
+.crow.drop-after { box-shadow: 0 2px 0 var(--s1); }
+.ghead.dropin { outline: 2px solid var(--s1); border-radius: 6px; background: var(--grid); }
+.ghead .cnt { margin-left: auto; font-weight: 400; }
+.crow input.rn { flex: 1; min-width: 0; background: var(--surface-1); border: 1px solid var(--s1); border-radius: 6px; padding: 1px 5px; }
+.brk { flex-basis: 100%; height: 0; }
+.chip.cf[aria-pressed="false"] { opacity: 1; border-style: dashed; }
+.chip.cf[aria-pressed="true"] { border-color: var(--s1); background: var(--grid); font-weight: 600; }
+.chip .pen { background: none; border: 0; cursor: pointer; color: var(--text-muted); padding: 0 0 0 2px; }
+.iconbtn, .colbtn { border: 1px solid var(--ring); background: var(--surface-1); border-radius: 7px; padding: 3px; cursor: pointer; display: inline-flex; }
+.colbtn span { width: 18px; height: 18px; border-radius: 4px; display: block; }
+.flist { max-height: 46vh; overflow: auto; border: 1px solid var(--grid); border-radius: 8px; padding: 4px 8px; margin-top: 8px; }
+.flist label { display: flex; align-items: center; gap: 8px; padding: 2px 0; cursor: pointer; }
 #colPop h3 { margin: 0 0 6px; font-size: 13.5px; display: flex; align-items: center; gap: 8px; }
 #colPop h3 .x { margin-left: auto; background: none; border: 0; cursor: pointer; color: var(--text-muted); font-size: 14px; }
 #colPop .grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin: 6px 0 8px; }
@@ -109,6 +125,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 #colPop .small { font-size: 12px; color: var(--text-secondary); }
 #toast { position: fixed; left: 50%; bottom: 46px; transform: translateX(-50%); z-index: 70; background: var(--text-primary); color: var(--page); padding: 7px 14px; border-radius: 999px; font-size: 13px; box-shadow: 0 6px 24px rgba(0,0,0,.28); pointer-events: none; }
 .crow.sel { box-shadow: inset 3px 0 0 var(--s1); }
+svg .fan-bg { fill: var(--surface-1); stroke: var(--baseline); stroke-width: 1; opacity: .97; filter: drop-shadow(0 4px 10px rgba(0,0,0,.25)); }
 svg .pie { stroke: var(--surface-1); stroke-width: 1; }
 svg .pie-ring { fill: none; stroke: var(--surface-1); stroke-width: 1.6; }
 
@@ -135,7 +152,8 @@ svg .mk.w { fill: var(--surface-1); stroke: var(--text-primary); stroke-width: 1
 svg .mk-hole { fill: var(--surface-1); }
 svg .pdrag, svg .kdrag { cursor: grab; }
 svg .lh { fill: none; stroke: transparent; stroke-width: 9; pointer-events: stroke; cursor: pointer; }
-svg.dim [data-ent] { opacity: .12; }
+svg.dim [data-ent] { opacity: .2; }
+svg.dim.soft [data-ent] { opacity: .55; }
 svg.dim [data-ent].on { opacity: 1; }
 svg .grid { stroke: var(--grid); stroke-width: 1; }
 svg .band { fill: var(--grid); opacity: .32; }
@@ -184,7 +202,6 @@ table.ed input[type=text], table.ed select { width: 100%; }
     <button class="btn" id="editBtn" aria-pressed="false">Edit</button>
     <button class="btn" id="tableBtn" aria-pressed="false">Table</button>
     <button class="btn" id="focusBtn" title="Hide everything except the chart (⌘\)">Focus chart</button>
-    <button class="btn" id="themeBtn" aria-label="Switch between light and dark">Light / dark</button>
   </header>
   <section class="panel" id="pEdit" hidden data-name="edit"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Editing tools</span></button><div class="pb" id="editbar"></div></section>
   <section class="panel collapsed" id="pFilters" data-name="filters"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Filters</span></button><div class="pb" id="filters"></div></section>
@@ -209,6 +226,9 @@ table.ed input[type=text], table.ed select { width: 100%; }
 <dialog id="dlgPlaces" aria-label="Places"></dialog>
 <dialog id="dlgChars" aria-label="Characters"></dialog>
 <dialog id="dlgWeap" aria-label="Weapons"></dialog>
+<dialog id="dlgGroups" aria-label="Groups"></dialog>
+<dialog id="dlgAlias" aria-label="Names on the chart"></dialog>
+<dialog id="dlgFilter" aria-label="Filter"></dialog>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 <div id="tip" role="tooltip" hidden></div>
 <div id="toast" role="status" hidden></div>
@@ -236,44 +256,59 @@ function rand(n) { var s = ''; while (s.length < n) s += Math.floor(Math.random(
 function localISO() { var d = new Date(), p = function (n) { return String(n).padStart(2, '0'); }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); }
 function clock() { var d = new Date(), p = function (n) { return String(n).padStart(2, '0'); }; return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); }
 
-/* ---------- validation (version 3 of the data file) ---------- */
+/* ---------- validation (version 4 of the data file; version 3 is upgraded) ---------- */
 var ID_RE = /^[A-Za-z0-9_-]{1,20}$/;
-function validateData(d, groupDefs) {
+var DEFAULT_GROUPS = [
+  { id: 'main', label: 'Main characters', kind: 'char', slot: 1, color: '', icon: 'circle' },
+  { id: 'support', label: 'Supporting characters', kind: 'char', slot: 2, color: '', icon: 'square' },
+  { id: 'antag', label: 'Antagonists', kind: 'char', slot: 3, color: '', icon: 'invtriangle' },
+  { id: 'other', label: 'Others', kind: 'char', slot: 4, color: '', icon: 'ring' }
+];
+function validateData(d) {
   function bad(m) { throw new Error(m); }
   function str(v, f, n) { if (typeof v !== 'string') bad(f + ' must be text'); if (v.length > n) bad(f + ' is too long'); return v; }
   if (!d || typeof d !== 'object' || Array.isArray(d)) bad('this is not a timeline file');
-  if (d.version !== 3) bad('this timeline file is from an older version');
+  if (d.version !== 3 && d.version !== 4) bad('this timeline file is from an older version');
   ['entities', 'places', 'moments', 'weapons', 'keys', 'wkeys'].forEach(function (k) { if (!Array.isArray(d[k])) bad('the file has no "' + k + '" list'); });
-  var labels = {}; (Array.isArray(d.groups) ? d.groups : []).forEach(function (g) { if (g && typeof g.id === 'string' && typeof g.label === 'string') labels[g.id] = g.label; });
-  var groups = groupDefs.map(function (g) { var l = (labels[g.id] || '').trim().slice(0, 40); return { id: g.id, label: l || g.label, slot: g.slot, shape: g.shape }; });
-  var gids = {}; groups.forEach(function (g) { gids[g.id] = true; });
-  var names = {}, ents = [];
-  d.entities.forEach(function (e) {
-    var id = str(e && e.id, 'character name', 60).trim();
-    if (!id || names[id]) bad('duplicate or empty character name ' + JSON.stringify(id));
-    if (!gids[e.group]) bad('unknown group for ' + id);
-    var ecol = e.color == null ? '' : e.color; if (ecol !== '' && !/^#[0-9a-fA-F]{6}$/.test(ecol)) bad('bad colour for ' + id);
-    names[id] = true; var ne = { id: id, name: id, group: e.group, role: str(e.role == null ? '' : e.role, 'role', 120) }; if (ecol) ne.color = ecol.toLowerCase(); ents.push(ne);
+  var groups = [], gkind = {};
+  (Array.isArray(d.groups) && d.groups.length ? d.groups : DEFAULT_GROUPS).forEach(function (g) {
+    if (!g || typeof g !== 'object') return;
+    var gid = str(g.id, 'group id', 20); if (!ID_RE.test(gid) || gkind[gid]) bad('bad or duplicate group id');
+    var kind = KINDS.indexOf(g.kind) >= 0 ? g.kind : 'char', slot = (typeof g.slot === 'number' && g.slot % 1 === 0 && g.slot >= 0 && g.slot <= 8) ? g.slot : 0;
+    var col = typeof g.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(g.color) ? g.color.toLowerCase() : '';
+    var label = (typeof g.label === 'string' ? g.label : gid).trim().slice(0, 40) || gid, icon = typeof g.icon === 'string' && g.icon ? g.icon.slice(0, 24) : (typeof g.shape === 'string' ? g.shape.slice(0, 24) : 'circle');
+    gkind[gid] = kind; groups.push({ id: gid, label: label, kind: kind, slot: slot, color: col, icon: icon });
   });
-  var pids = {}, pnames = {}, places = [];
-  d.places.forEach(function (p) {
-    var pid = str(p && p.id, 'place id', 20), nm = str(p.name, 'place name', 80).trim();
-    if (!ID_RE.test(pid) || pids[pid]) bad('bad or duplicate place id');
-    if (!nm || pnames[nm.toLowerCase()]) bad('duplicate or empty place name ' + JSON.stringify(nm));
-    pids[pid] = true; pnames[nm.toLowerCase()] = true; places.push({ id: pid, name: nm });
-  });
+  var firstChar = null; groups.forEach(function (g) { if (!firstChar && g.kind === 'char') firstChar = g.id; });
+  if (!firstChar) { groups.push({ id: 'other', label: 'Others', kind: 'char', slot: 8, color: '', icon: 'ring' }); gkind.other = 'char'; firstChar = 'other'; }
   var mids = {}, moments = [];
   d.moments.forEach(function (m) {
     var mid = str(m && m.id, 'episode id', 20);
     if (!ID_RE.test(mid) || mids[mid]) bad('bad or duplicate episode id');
     mids[mid] = true; moments.push({ id: mid, title: str(m.title == null ? '' : m.title, 'episode title', 120) });
   });
+  var names = {}, ents = [];
+  d.entities.forEach(function (e) {
+    var id = str(e && e.id, 'character name', 60).trim();
+    if (!id || names[id]) bad('duplicate or empty character name ' + JSON.stringify(id));
+    var ecol = e.color == null ? '' : e.color; if (ecol !== '' && !/^#[0-9a-fA-F]{6}$/.test(ecol)) bad('bad colour for ' + id);
+    names[id] = true; var ne = { id: id, name: id, group: gkind[e.group] === 'char' ? e.group : firstChar, role: str(e.role == null ? '' : e.role, 'role', 120) }; if (ecol) ne.color = ecol.toLowerCase();
+    var al = (Array.isArray(e.aliases) ? e.aliases : []).filter(function (a) { return a && mids[a.m] && typeof a.name === 'string' && a.name.trim(); }).map(function (a) { return { m: a.m, name: a.name.trim().slice(0, 60) }; });
+    if (al.length) ne.aliases = al; ents.push(ne);
+  });
+  var pids = {}, pnames = {}, places = [];
+  d.places.forEach(function (p) {
+    var pid = str(p && p.id, 'place id', 20), nm = str(p.name, 'place name', 80).trim();
+    if (!ID_RE.test(pid) || pids[pid]) bad('bad or duplicate place id');
+    if (!nm || pnames[nm.toLowerCase()]) bad('duplicate or empty place name ' + JSON.stringify(nm));
+    pids[pid] = true; pnames[nm.toLowerCase()] = true; places.push({ id: pid, name: nm, group: gkind[p.group] === 'place' ? p.group : '' });
+  });
   var wids = {}, weapons = [];
   d.weapons.forEach(function (w) {
     var wid = str(w && w.id, 'weapon name', 80).trim();
     if (!wid || wids[wid]) bad('duplicate or empty weapon name ' + JSON.stringify(wid));
     if (names[wid]) bad('a weapon and a character are both called ' + JSON.stringify(wid));
-    wids[wid] = true; weapons.push({ id: wid, note: str(w.note == null ? '' : w.note, 'note', 600) });
+    wids[wid] = true; weapons.push({ id: wid, note: str(w.note == null ? '' : w.note, 'note', 600), group: gkind[w.group] === 'weapon' ? w.group : '' });
   });
   var seen = {}, keys = [];
   d.keys.forEach(function (k) {
@@ -289,16 +324,23 @@ function validateData(d, groupDefs) {
     else if (typeof k.p === 'string' && (k.p === '' || pids[k.p])) wkeys.push({ w: k.w, m: k.m, p: k.p });
     else bad('a weapon position needs a place or a holder');
   });
-  if (ents.length > 400 || places.length > 300 || moments.length > 400 || weapons.length > 200 || keys.length > 20000 || wkeys.length > 5000) bad('the timeline is larger than expected');
+  var filters = [], fids = {};
+  (Array.isArray(d.filters) ? d.filters : []).forEach(function (f) {
+    if (!f || typeof f !== 'object') return;
+    var fid = str(f.id, 'filter id', 20); if (!ID_RE.test(fid) || fids[fid]) bad('bad or duplicate filter id'); fids[fid] = true;
+    filters.push({ id: fid, name: (typeof f.name === 'string' ? f.name : fid).trim().slice(0, 40) || fid, members: (Array.isArray(f.members) ? f.members : []).filter(function (m) { return names[m] || wids[m]; }) });
+  });
+  if (ents.length > 400 || places.length > 300 || moments.length > 400 || weapons.length > 200 || keys.length > 20000 || wkeys.length > 5000 || groups.length > 80 || filters.length > 100) bad('the timeline is larger than expected');
   var meta = d.meta || {}, nxt = meta.nextId == null ? places.length + moments.length + 1 : meta.nextId;
   if (typeof nxt !== 'number' || nxt % 1 !== 0 || nxt < 1) bad('bad id counter');
-  return { version: 3, meta: { nextId: nxt, saved: String(meta.saved || '').slice(0, 40), source: String(meta.source || '').slice(0, 120), id: String(meta.id || '').slice(0, 40), rev: String(meta.rev || '').slice(0, 40) },
-    groups: groups, places: places, entities: ents, weapons: weapons, moments: moments, keys: keys, wkeys: wkeys };
+  return { version: 4, meta: { nextId: nxt, saved: String(meta.saved || '').slice(0, 40), source: String(meta.source || '').slice(0, 120), id: String(meta.id || '').slice(0, 40), rev: String(meta.rev || '').slice(0, 40) },
+    groups: groups, places: places, entities: ents, weapons: weapons, moments: moments, keys: keys, wkeys: wkeys, filters: filters };
 }
+var KINDS = ['char', 'weapon', 'place'];
 
 /* ---------- state ---------- */
-var D = EMBEDDED;
-var S = { hoverIds: [], hoverKey: '', sel: null, dragEnt: null, blackEnt: new Set(), hidden: new Set(), hiddenEnt: new Set(), showWeapons: true, names: true, edit: false, armed: null, follow: new Set(), hover: null, hoverEnt: null, table: false };
+var D; try { D = validateData(EMBEDDED); } catch (e) { D = EMBEDDED; }
+var S = { filterOn: new Set(), hoverIds: [], hoverKey: '', sel: null, dragEnt: null, blackEnt: new Set(), hidden: new Set(), hiddenEnt: new Set(), names: true, edit: false, armed: null, follow: new Set(), hover: null, hoverEnt: null, table: false };
 var UI = { collapsed: { edit: false, filters: true, side: false, cap: true }, focus: false };
 var G = { colW: 64, slotH: 11, padY: 5, goneH: 28, bottom: 30 };
 (function loadPrefs() {
@@ -306,7 +348,8 @@ var G = { colW: 64, slotH: 11, padY: 5, goneH: 28, bottom: 30 };
   if (Array.isArray(p.hidden)) S.hidden = new Set(p.hidden);
   if (Array.isArray(p.hiddenEnt)) S.hiddenEnt = new Set(p.hiddenEnt);
   if (Array.isArray(p.blackEnt)) S.blackEnt = new Set(p.blackEnt);
-  if (p.showWeapons === false) S.showWeapons = false;
+  if (p.showWeapons === false) S.hidden.add('_w');
+  if (Array.isArray(p.filterOn)) S.filterOn = new Set(p.filterOn);
   if (p.names === false) S.names = false;
   if (p.collapsed && typeof p.collapsed === 'object') Object.keys(UI.collapsed).forEach(function (k) { if (typeof p.collapsed[k] === 'boolean') UI.collapsed[k] = p.collapsed[k]; });
   if (typeof p.colW === 'number') G.colW = clamp(p.colW, 18, 200);
@@ -314,13 +357,15 @@ var G = { colW: 64, slotH: 11, padY: 5, goneH: 28, bottom: 30 };
 })();
 function persistPrefs() {
   if (!APP) return;
-  toApp({ type: 'prefs', json: JSON.stringify({ hidden: Array.from(S.hidden), hiddenEnt: Array.from(S.hiddenEnt), blackEnt: Array.from(S.blackEnt), showWeapons: S.showWeapons, names: S.names, edit: S.edit,
+  toApp({ type: 'prefs', json: JSON.stringify({ hidden: Array.from(S.hidden), hiddenEnt: Array.from(S.hiddenEnt), blackEnt: Array.from(S.blackEnt), filterOn: Array.from(S.filterOn), names: S.names, edit: S.edit,
     theme: document.documentElement.getAttribute('data-theme') || '', collapsed: UI.collapsed, colW: G.colW, slotH: G.slotH }) });
 }
 
 /* ---------- derived data (rebuilt after every edit) ---------- */
-var GROUPS, GBY, ENT, WEP, ORDER, PLACES, PIDX, MOM, MIDX, M, KEYS_C, KEYS_W, POS_C, POS_W, VISITORS, SLOT;
-function gcol(id) { return 'var(--s' + GBY[id].slot + ')'; }
+var GROUPS, CGROUPS, WGROUPS, PGROUPS, FIRSTC, FILTERSET, GBY, ENT, WEP, ORDER, PLACES, PIDX, MOM, MIDX, M, KEYS_C, KEYS_W, POS_C, POS_W, VISITORS, SLOT;
+function gcolor(g) { return g.color || (g.slot ? 'var(--s' + g.slot + ')' : 'var(--text-secondary)'); }
+function gcol(id) { return gcolor(GBY[id]); }
+function groupBase(g) { return g.color || (g.slot ? BASE[g.slot] : '#8a8985'); }
 var BASE = {};
 function refreshBase() { var cs = getComputedStyle(document.body); for (var i = 1; i <= 8; i++) BASE[i] = (cs.getPropertyValue('--s' + i) || '').trim(); }
 function hexToHsl(hx) {
@@ -333,27 +378,32 @@ function hslToHex(hh, s, l) {
   return '#' + f(0) + f(8) + f(4);
 }
 function slotHex(slot, off) { var b = BASE[slot]; if (!/^#[0-9a-fA-F]{6}$/.test(b || '')) return null; var c = hexToHsl(b); return hslToHex(c[0], c[1], clamp(c[2] + off, 0.16, 0.84)); }
-function shadeFor(slot, idx) {   // every character of a group gets its own lightness of the group's colour (stable: depends only on creation order)
+function shadeFor(g, idx) {   // every character of a group gets its own lightness of the group's colour (stable: depends only on creation order)
   var v = 0, bit = 0.5, n = idx; while (n) { if (n & 1) v += bit; bit /= 2; n >>= 1; }   // 0, .5, .25, .75, .125 ...: spreads out evenly however many there are
   var u = ((v + 0.5) % 1) - 0.5, off = u < 0 ? u * 0.24 : u * 0.44;     // a little darker, a fair bit lighter than the group colour
-  var b = BASE[slot]; if (!/^#[0-9a-fA-F]{6}$/.test(b || '')) return 'var(--s' + slot + ')';
+  var b = groupBase(g); if (!/^#[0-9a-fA-F]{6}$/.test(b || '')) return gcolor(g);
   var c = hexToHsl(b), floor = Math.min(c[2], 0.3); return hslToHex(c[0], c[1], clamp(c[2] + off, floor, 0.8));
 }
 function colOf(e) {
   if (S.blackEnt.has(e.id)) return 'var(--blackout)';
-  if (e.kind === 'weapon') return 'var(--text-primary)';
-  return e.color || shadeFor(GBY[e.group].slot, e.idx || 0);
+  if (e.kind === 'weapon') return (e.group && GBY[e.group]) ? gcolor(GBY[e.group]) : 'var(--text-primary)';
+  return e.color || shadeFor(GBY[e.group], e.idx || 0);
 }
+function iconOfEnt(e) { return e.kind === 'weapon' ? ((e.group && GBY[e.group]) ? GBY[e.group].icon : 'diamond') : GBY[e.group].icon; }
 function isVisible(e) {
   if (S.hiddenEnt.has(e.id)) return false;
-  return e.kind === 'weapon' ? S.showWeapons : !S.hidden.has(e.group);
+  if (FILTERSET && !FILTERSET.has(e.id)) return false;
+  return !S.hidden.has(e.kind === 'weapon' ? (e.group || '_w') : e.group);
 }
 function derive() {
   GROUPS = D.groups; GBY = {}; GROUPS.forEach(function (g) { GBY[g.id] = g; });
-  var gcount = {}; ENT = new Map(); D.entities.forEach(function (e) { var gk = GBY[e.group] ? e.group : 'other'; gcount[gk] = gcount[gk] === undefined ? 0 : gcount[gk] + 1; ENT.set(e.id, { id: e.id, name: e.name, group: gk, role: e.role || '', kind: 'char', color: e.color || '', idx: gcount[gk] }); });
-  WEP = new Map(); D.weapons.forEach(function (w) { WEP.set(w.id, { id: w.id, name: w.id, note: w.note || '', kind: 'weapon', group: null }); });
+  CGROUPS = GROUPS.filter(function (g) { return g.kind === 'char'; }); WGROUPS = GROUPS.filter(function (g) { return g.kind === 'weapon'; }); PGROUPS = GROUPS.filter(function (g) { return g.kind === 'place'; }); FIRSTC = CGROUPS[0] ? CGROUPS[0].id : '';
+  FILTERSET = null; if (S.filterOn.size) { FILTERSET = new Set(); (D.filters || []).forEach(function (f) { if (S.filterOn.has(f.id)) f.members.forEach(function (m) { FILTERSET.add(m); }); }); }
+  var gcount = {}; ENT = new Map(); D.entities.forEach(function (e) { var gk = (GBY[e.group] && GBY[e.group].kind === 'char') ? e.group : FIRSTC; gcount[gk] = gcount[gk] === undefined ? 0 : gcount[gk] + 1; ENT.set(e.id, { id: e.id, name: e.name, group: gk, role: e.role || '', kind: 'char', color: e.color || '', idx: gcount[gk], aliasRaw: e.aliases || [] }); });
+  WEP = new Map(); D.weapons.forEach(function (w) { WEP.set(w.id, { id: w.id, name: w.id, note: w.note || '', kind: 'weapon', group: (w.group && GBY[w.group] && GBY[w.group].kind === 'weapon') ? w.group : '' }); });
   PLACES = D.places; PIDX = {}; PLACES.forEach(function (p, i) { PIDX[p.id] = i; });
   MOM = D.moments; MIDX = {}; MOM.forEach(function (m, i) { MIDX[m.id] = i; }); M = MOM.length;
+  ENT.forEach(function (e) { e.aliases = e.aliasRaw.map(function (a) { return { t: MIDX[a.m], name: a.name }; }).filter(function (a) { return a.t !== undefined; }).sort(function (x, y) { return x.t - y.t; }); });
   KEYS_C = new Map(); D.keys.forEach(function (k) { var t = MIDX[k.m]; if (t === undefined || !ENT.has(k.e)) return; var a = KEYS_C.get(k.e); if (!a) KEYS_C.set(k.e, a = []); a.push({ t: t, p: k.p }); });
   KEYS_C.forEach(function (a) { a.sort(function (x, y) { return x.t - y.t; }); });
   KEYS_W = new Map(); D.wkeys.forEach(function (k) { var t = MIDX[k.m]; if (t === undefined || !WEP.has(k.w)) return; var a = KEYS_W.get(k.w); if (!a) KEYS_W.set(k.w, a = []); a.push({ t: t, p: k.p, h: k.h }); });
@@ -385,6 +435,11 @@ function derive() {
   });
   SLOT = VISITORS.map(function (list) { var o = {}; list.forEach(function (id, k) { o[id] = k; }); return o; });
 }
+function aliasAt(e, t) {   // the name the chart shows for this character at episode t (their main name until an alias starts)
+  var nm = e.name; if (e.kind === 'weapon' || !e.aliases) return nm;
+  for (var i = 0; i < e.aliases.length; i++) if (e.aliases[i].t <= t) nm = e.aliases[i].name;
+  return nm;
+}
 function posOf(e) { return (e.kind === 'weapon' ? POS_W : POS_C).get(e.id); }
 function entOf(id) { return ENT.get(id) || WEP.get(id) || null; }
 derive();
@@ -395,35 +450,69 @@ function layoutChart() {
   var maxT = 0; MOM.forEach(function (m) { maxT = Math.max(maxT, (m.title || '').length); });
   TOP = M ? clamp(26 + 0.82 * Math.min(maxT * 6.2, 190), 58, 220) : 58;
   var maxP = 0; PLACES.forEach(function (p) { maxP = Math.max(maxP, p.name.length); });
-  LEFT = clamp(maxP * 6.8 + 34, 130, 300);
+  var anyPG = PLACES.some(function (p) { return p.group && GBY[p.group]; });
+  LEFT = clamp(maxP * 6.8 + 34 + (anyPG ? 18 : 0), 130, 320);
   var y = TOP; BAND = [];
   PLACES.forEach(function (p, i) { var K = Math.max(1, VISITORS[i].length), hh = K * G.slotH + 2 * G.padY; BAND.push({ y0: y, h: hh, K: K }); y += hh; });
   GONE = { y0: y, h: G.goneH }; TOTAL_H = y + G.goneH + G.bottom;
 }
 function X(t) { return LEFT + t * G.colW + G.colW / 2; }
 function yOf(ri, id) { var b = BAND[ri], s = SLOT[ri][id]; return b.y0 + G.padY + (s === undefined ? (b.K - 1) / 2 : s) * G.slotH + G.slotH / 2; }
-var CELLM = {}, EXPLODED = new Set(), tipExtra = '';   // EXPLODED: cells the user pulled apart with a double-click, until the next edit
+var CELLM = {}, EXPLODED = new Set(), FANBOX = {}, tipExtra = '', fanTimer = null, fanTimerCk = '';   // EXPLODED: shared cells currently fanned out (while the pointer is on them)
+var mctx = document.createElement('canvas').getContext('2d'), mcache = {};
+function textW(s, px) { var k = px + '|' + s; if (mcache[k] === undefined) { mctx.font = px + 'px system-ui, -apple-system, "Segoe UI", sans-serif'; mcache[k] = mctx.measureText(s).width; } return mcache[k]; }
+function hashOf(s) { var h0 = 7; for (var i = 0; i < s.length; i++) h0 = (h0 * 31 + s.charCodeAt(i)) >>> 0; return h0; }
 function computeCells() {
   CELLM = {};
   ORDER.forEach(function (e) { if (!isVisible(e)) return; var arr = posOf(e); for (var t = 0; t < M; t++) { var p = arr[t], ri = p ? PIDX[p] : undefined; if (ri === undefined) continue; var k = ri + '|' + t; (CELLM[k] = CELLM[k] || []).push(e.id); } });
 }
 function memAt(ri, t) { return CELLM[ri + '|' + t] || []; }
 function yAt(id, ri, t) {   // people in the same cell are drawn at one shared height: their lines meet
-  var m = memAt(ri, t); if (m.length < 2 || EXPLODED.has(ri + '|' + t)) return yOf(ri, id);
+  var m = memAt(ri, t); if (m.length < 2) return yOf(ri, id);
   var s = 0; m.forEach(function (x) { s += yOf(ri, x); }); return s / m.length;
 }
 function markR() { return clamp(G.slotH * 0.3, 2.4, 4.4); }
 
 /* ---------- marks ---------- */
+var ICONS = {   // the catalogue: the first eleven are drawn as plain shapes, the rest from a 24 x 24 outline
+  circle: { label: 'Circle' }, ring: { label: 'Ring' }, square: { label: 'Square' }, diamond: { label: 'Diamond' }, triangle: { label: 'Triangle' }, invtriangle: { label: 'Down triangle' },
+  pentagon: { label: 'Pentagon' }, hexagon: { label: 'Hexagon' }, star: { label: 'Star' }, burst: { label: 'Sun burst' }, cross: { label: 'Cross' },
+  heart: { label: 'Heart', d: 'M12 21.5C4 15 1.5 11 1.5 7.5A5.2 5.2 0 0 1 12 5.5A5.2 5.2 0 0 1 22.5 7.5C22.5 11 20 15 12 21.5Z' },
+  moon: { label: 'Moon', d: 'M15.5 2.5A10 10 0 1 0 21.5 16.5A8.2 8.2 0 0 1 15.5 2.5Z' },
+  drop: { label: 'Drop', d: 'M12 1.5C12 1.5 5 9.5 5 15A7 7 0 0 0 19 15C19 9.5 12 1.5 12 1.5Z' },
+  bolt: { label: 'Lightning', d: 'M13.5 1.5L4.5 13.5H11L9.5 22.5L19.5 9.5H13Z' },
+  flame: { label: 'Flame', d: 'M13 1C13.5 5 19.5 8 19.5 14.5A7.5 7.5 0 0 1 4.5 14.5C4.5 11.5 6 9.5 7.5 8C7.8 10 8.8 11 10 10.8C10.5 7 11 4 13 1ZM12 21A3 3 0 0 1 9 18C9 16.5 10.5 15.5 12 13.5C13.5 15.5 15 16.5 15 18A3 3 0 0 1 12 21Z', evenodd: true },
+  shield: { label: 'Shield', d: 'M12 1.5L21 4.5V12C21 17 17.5 20.5 12 22.5C6.5 20.5 3 17 3 12V4.5Z' },
+  crown: { label: 'Crown', d: 'M2.5 19L1.5 6.5L7.5 11.5L12 3.5L16.5 11.5L22.5 6.5L21.5 19Z' },
+  flag: { label: 'Flag', d: 'M4.5 1.5H6.5V22.5H4.5ZM6.5 2.5H20.5L16.5 7.5L20.5 12.5H6.5Z' },
+  mountain: { label: 'Mountain', d: 'M0.5 21L9 5.5L13 13L16 9L23.5 21Z' },
+  house: { label: 'House / temple', d: 'M1.5 11.5L12 2L22.5 11.5H19.5V21.5H4.5V11.5Z' },
+  tower: { label: 'Fort / tower', d: 'M3 22.5V8H6V4.5H9V8H10.5V4.5H13.5V8H15V4.5H18V8H21V22.5Z' },
+  tree: { label: 'Tree', d: 'M12 1L19 11H15.5L21 18.5H13V23H11V18.5H3L8.5 11H5Z' },
+  sword: { label: 'Sword', d: 'M12 1L14.2 4V15.5H17.5V17.5H13V22.5H11V17.5H6.5V15.5H9.8V4Z' },
+  spear: { label: 'Spear', d: 'M12 1L16.5 9H13V23H11V9H7.5Z' },
+  book: { label: 'Book', d: 'M2 5C6 3 10 3.5 12 5.5C14 3.5 18 3 22 5V20C18 18 14 18.5 12 20.5C10 18.5 6 18 2 20Z' },
+  eye: { label: 'Eye', d: 'M1 12C5 5 19 5 23 12C19 19 5 19 1 12ZM12 8.3A3.7 3.7 0 1 0 12.01 8.3Z', evenodd: true },
+  gem: { label: 'Gem', d: 'M6 3H18L22.5 9L12 22L1.5 9Z' }
+};
+var ICON_ORDER = Object.keys(ICONS);
 function marker(shape, x, y, r, parent, cls) {
   var a = { 'class': cls || 'mk' }, n;
   var poly = function (pts) { return sv('polygon', Object.assign({ points: pts.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ') }, a), parent); };
+  var ic = ICONS[shape];
+  if (ic && ic.d) {
+    var k = r * 2.7 / 24;
+    n = sv('path', Object.assign({ d: ic.d, transform: 'translate(' + x.toFixed(1) + ',' + y.toFixed(1) + ') scale(' + k.toFixed(3) + ') translate(-12,-12)', 'vector-effect': 'non-scaling-stroke' }, ic.evenodd ? { 'fill-rule': 'evenodd' } : {}, a), parent);
+    return n;
+  }
   if (shape === 'square') n = sv('rect', Object.assign({ x: x - r, y: y - r, width: 2 * r, height: 2 * r, rx: 1 }, a), parent);
   else if (shape === 'triangle') n = poly([[x, y - r * 1.2], [x + r * 1.15, y + r * 0.95], [x - r * 1.15, y + r * 0.95]]);
   else if (shape === 'invtriangle') n = poly([[x, y + r * 1.2], [x + r * 1.15, y - r * 0.95], [x - r * 1.15, y - r * 0.95]]);
   else if (shape === 'diamond') n = poly([[x, y - r * 1.35], [x + r * 1.35, y], [x, y + r * 1.35], [x - r * 1.35, y]]);
-  else if (shape === 'star') { var sp = []; for (var k = 0; k < 10; k++) { var rr = (k % 2 ? 0.62 : 1.45) * r, an = -Math.PI / 2 + k * Math.PI / 5; sp.push([x + rr * Math.cos(an), y + rr * Math.sin(an)]); } n = poly(sp); }
+  else if (shape === 'star') { var sp = []; for (var k2 = 0; k2 < 10; k2++) { var rr = (k2 % 2 ? 0.62 : 1.45) * r, an = -Math.PI / 2 + k2 * Math.PI / 5; sp.push([x + rr * Math.cos(an), y + rr * Math.sin(an)]); } n = poly(sp); }
+  else if (shape === 'burst') { var bp = []; for (var k3 = 0; k3 < 16; k3++) { var r3 = (k3 % 2 ? 0.7 : 1.5) * r, a3 = -Math.PI / 2 + k3 * Math.PI / 8; bp.push([x + r3 * Math.cos(a3), y + r3 * Math.sin(a3)]); } n = poly(bp); }
   else if (shape === 'pentagon') { var pp = []; for (var j = 0; j < 5; j++) pp.push([x + r * 1.2 * Math.cos(-Math.PI / 2 + j * 2 * Math.PI / 5), y + r * 1.2 * Math.sin(-Math.PI / 2 + j * 2 * Math.PI / 5)]); n = poly(pp); }
+  else if (shape === 'hexagon') { var hp = []; for (var j2 = 0; j2 < 6; j2++) hp.push([x + r * 1.25 * Math.cos(j2 * Math.PI / 3), y + r * 1.25 * Math.sin(j2 * Math.PI / 3)]); n = poly(hp); }
   else if (shape === 'cross') { var u = r * 1.3, w = r * 0.55; n = poly([[x - w, y - u], [x + w, y - u], [x + w, y - w], [x + u, y - w], [x + u, y + w], [x + w, y + w], [x + w, y + u], [x - w, y + u], [x - w, y + w], [x - u, y + w], [x - u, y - w], [x - w, y - w]]); }
   else n = sv('circle', Object.assign({ cx: x, cy: y, r: r }, a), parent);
   return n;
@@ -434,8 +523,14 @@ function keyIcon(shape, color, size) {
   if (shape === 'ring') sv('circle', { cx: s / 2, cy: s / 2, r: s * 0.14, 'class': 'mk-hole' }, svg);
   return svg;
 }
-function weaponIcon(size) { var s = size || 13, svg = sv('svg', { width: s, height: s, viewBox: '0 0 ' + s + ' ' + s, 'aria-hidden': 'true' }); marker('diamond', s / 2, s / 2, s * 0.27, svg, 'mk w'); return svg; }
-function iconFor(e, size) { if (e.kind === 'weapon') { var w = weaponIcon(size); if (S.blackEnt.has(e.id)) w.firstChild.setAttribute('style', 'fill:var(--blackout);stroke:var(--blackout)'); return w; } return keyIcon(GBY[e.group].shape, colOf(e), size); }
+function iconFor(e, size) {
+  var s = size || 13, shape = iconOfEnt(e);
+  if (e.kind === 'weapon') {
+    var svg = sv('svg', { width: s, height: s, viewBox: '0 0 ' + s + ' ' + s, 'aria-hidden': 'true' }), m = marker(shape, s / 2, s / 2, s * 0.27, svg, 'mk w');
+    m.setAttribute('style', 'stroke:' + colOf(e)); return svg;
+  }
+  return keyIcon(shape, colOf(e), size);
+}
 
 /* ---------- drawing the chart ---------- */
 var dragG = null, drag = null;
@@ -450,7 +545,7 @@ function render() {
   gLeft = gTop = gCorner = ghostG = colHl = rowHl = null;
   updateEmpty();
   if (!M || !PLACES.length) return;
-  var gBand = sv('g', {}, svg), gGrid = sv('g', {}, svg), gLines = sv('g', {}, svg), gMarks = sv('g', {}, svg), gLab = sv('g', {}, svg), gGhost = sv('g', {}, svg), gHit = sv('g', {}, svg);
+  var gBand = sv('g', {}, svg), gGrid = sv('g', {}, svg), gLines = sv('g', {}, svg), gMarks = sv('g', {}, svg), gLab = sv('g', {}, svg), gGhost = sv('g', {}, svg), gHit = sv('g', {}, svg), gFan = sv('g', {}, svg);
   sv('rect', { x: LEFT, y: TOP, width: W - LEFT, height: TOTAL_H - TOP - G.bottom, fill: 'transparent', id: 'hitrect' }, gHit);
   gLeft = sv('g', { 'class': 'stick' }, svg); gTop = sv('g', { 'class': 'stick' }, svg); gCorner = sv('g', { 'class': 'stick' }, svg);
 
@@ -463,18 +558,19 @@ function render() {
   rowHl = sv('rect', { 'class': 'rowhl', x: LEFT, y: 0, width: W - LEFT, height: 10, visibility: 'hidden' }, gGrid);
 
   // one straight-segment line per run of positions
-  var R = markR(), boxes = [];
+  var R = markR(), LINES = {};
   ORDER.forEach(function (e) {
     if (!isVisible(e)) return;
     var arr = posOf(e), runs = [], cur = null;
     for (var t2 = 0; t2 < M; t2++) {
       var p = arr[t2], ri = p ? PIDX[p] : undefined;
       if (ri === undefined) { cur = null; continue; }
-      var mem = memAt(ri, t2), pt = { x: X(t2), y: yAt(e.id, ri, t2), t: t2, n: EXPLODED.has(ri + '|' + t2) ? 1 : mem.length, k: mem.indexOf(e.id) };
+      var mem = memAt(ri, t2), pt = { x: X(t2), y: yAt(e.id, ri, t2), t: t2, n: mem.length, k: mem.indexOf(e.id) };
       if (!cur) { cur = []; runs.push(cur); }
       cur.push(pt);
     }
-    var isW = e.kind === 'weapon', col = colOf(e), lineStyle = (isW && !S.blackEnt.has(e.id)) ? '' : 'stroke:' + col, cls = 'ln' + (isW ? ' w' : '');
+    LINES[e.id] = runs;
+    var isW = e.kind === 'weapon', col = colOf(e), lineStyle = 'stroke:' + col, cls = 'ln' + (isW ? ' w' : '');
     var pathOf = function (pts) { return pts.map(function (q, i) { return (i ? 'L' : 'M') + q.x.toFixed(1) + ',' + q.y.toFixed(1); }).join(''); };
     runs.forEach(function (run) {
       if (run.length > 1) {
@@ -493,30 +589,42 @@ function render() {
       var last = run[run.length - 1];
       if (last.t < M - 1) sv('line', { x1: last.x, x2: last.x, y1: last.y - R - 1, y2: last.y + R + 1, 'class': cls, 'data-ent': e.id, style: 'stroke-dasharray:none;' + lineStyle }, gLines);
     });
-    // the name, at the start of the line
-    if (S.names || S.follow.has(e.id) || (S.armed && S.armed === e.id)) {
-      var first = null; for (var tt = 0; tt < M && !first; tt++) if (arr[tt] && PIDX[arr[tt]] !== undefined) first = { t: tt, ri: PIDX[arr[tt]] };
-      if (first) {
-        var lx = X(first.t) - R - 5, ly = yAt(e.id, first.ri, first.t), wd = e.name.length * 6 + 6, anchor = 'end', b = { x0: lx - wd, x1: lx, y0: ly - 6, y1: ly + 6 };
-        if (lx - wd < LEFT + 2) {   // no room before the first point: write the name after the last one instead
-          var lt = M - 1; while (lt > first.t && !(arr[lt] && PIDX[arr[lt]] !== undefined)) lt--;
-          var lri = PIDX[arr[lt]]; lx = X(lt) + R + 5; ly = yAt(e.id, lri, lt); anchor = 'start'; b = { x0: lx, x1: lx + wd, y0: ly - 6, y1: ly + 6 };
-        }
-        var clash = boxes.some(function (o) { return !(b.x1 < o.x0 || b.x0 > o.x1 || b.y1 < o.y0 || b.y0 > o.y1); });
-        if (!clash || S.follow.has(e.id) || S.armed === e.id) {
-          boxes.push(b);
-          var tx = sv('text', { x: lx, y: ly + 3.6, 'text-anchor': anchor, 'class': 'halo', 'data-ent': e.id }, gLab); tx.textContent = e.name; tx.setAttribute('style', 'fill:' + (S.blackEnt.has(e.id) ? 'var(--text-muted)' : 'var(--text-primary)') + ';font-size:10.5px');
-        }
-      }
+  });
+
+  // names: one per line, put where there is room: inside the chart, never on top of another name
+  var placed = [], vis0 = plot.scrollLeft + LEFT + 6, vis1 = plot.scrollLeft + plot.clientWidth - 6, prio = {};
+  S.follow.forEach(function (i) { prio[i] = 1; }); if (S.armed) prio[S.armed] = 1; if (S.sel) prio[S.sel] = 1;
+  ORDER.filter(isVisible).sort(function (a, b) { return (prio[b.id] ? 1 : 0) - (prio[a.id] ? 1 : 0); }).forEach(function (e) {
+    var forced = !!prio[e.id]; if (!S.names && !forced) return;
+    var cands = [];
+    (LINES[e.id] || []).forEach(function (run) {
+      if (run.length === 1) cands.push({ x: run[0].x + R + 6, y: run[0].y, t: run[0].t, side: 1 });
+      else for (var i = 0; i < run.length - 1; i++) cands.push({ x: (run[i].x + run[i + 1].x) / 2, y: (run[i].y + run[i + 1].y) / 2, t: run[i].t, side: 0 });
+    });
+    if (!cands.length) return;
+    var start = hashOf(e.id) % cands.length, done = false;
+    function boxOf(c) { var w = textW(aliasAt(e, c.t), 10.5) + 6, x0 = c.side ? c.x : c.x - w / 2; return { x0: x0, x1: x0 + w, y0: c.y - 8, y1: c.y + 8 }; }
+    function fits(bx, onlyVisible) {
+      if (bx.x0 < LEFT + 4 || bx.x1 > W - 4) return false;
+      if (onlyVisible && (bx.x0 < vis0 || bx.x1 > vis1)) return false;
+      return !placed.some(function (o) { return !(bx.x1 + 2 < o.x0 || bx.x0 - 2 > o.x1 || bx.y1 < o.y0 || bx.y0 > o.y1); });
     }
+    function put(c, bx) {
+      placed.push(bx);
+      var tx = sv('text', { x: bx.x0 + 3, y: c.y + 3.6, 'text-anchor': 'start', 'class': 'halo', 'data-ent': e.id }, gLab); tx.textContent = aliasAt(e, c.t);
+      tx.setAttribute('style', 'fill:' + (S.blackEnt.has(e.id) ? 'var(--text-muted)' : 'var(--text-primary)') + ';font-size:10.5px'); done = true;
+    }
+    for (var pass = 0; pass < 2 && !done; pass++)
+      for (var k = 0; k < cands.length && !done; k++) { var c = cands[(start + k) % cands.length], bx = boxOf(c); if (fits(bx, pass === 0)) put(c, bx); }
+    if (!done && forced) { var c0 = cands[start], b0 = boxOf(c0); put(c0, b0); }
   });
 
   // stretches where two or more people travel together (same cell at both ends): one hover target that names all of them
   for (var st0 = 0; st0 < M - 1; st0++) {
     Object.keys(CELLM).forEach(function (ck) {
-      var pr = ck.split('|'); if (+pr[1] !== st0 || CELLM[ck].length < 2 || EXPLODED.has(ck)) return;
+      var pr = ck.split('|'); if (+pr[1] !== st0 || CELLM[ck].length < 2) return;
       var byDest = {};
-      CELLM[ck].forEach(function (id) { var e2 = entOf(id), p2 = e2 ? posOf(e2)[st0 + 1] : null, r2 = p2 ? PIDX[p2] : undefined; if (r2 === undefined || EXPLODED.has(r2 + '|' + (st0 + 1))) return; (byDest[r2] = byDest[r2] || []).push(id); });
+      CELLM[ck].forEach(function (id) { var e2 = entOf(id), p2 = e2 ? posOf(e2)[st0 + 1] : null, r2 = p2 ? PIDX[p2] : undefined; if (r2 === undefined) return; (byDest[r2] = byDest[r2] || []).push(id); });
       Object.keys(byDest).forEach(function (r2) {
         var ids = byDest[r2]; if (ids.length < 2) return;
         var x1 = X(st0), x2 = X(st0 + 1), y1 = yAt(ids[0], +pr[0], st0), y2 = yAt(ids[0], +r2, st0 + 1);
@@ -536,11 +644,11 @@ function render() {
   });
   function oneMark(e1, x, y1, tk, ck, solid) {
     var c1 = colOf(e1), mk, isW = e1.kind === 'weapon', rr1 = solid ? R : R * 0.78;
-    if (isW) { mk = marker('diamond', x, y1, rr1 * 1.05, gMarks, 'mk w'); if (S.blackEnt.has(e1.id)) mk.setAttribute('style', 'stroke:var(--blackout)'); }
-    else if (solid) { mk = marker(GBY[e1.group].shape, x, y1, rr1, gMarks); mk.setAttribute('style', 'fill:' + c1); }
-    else { mk = marker(GBY[e1.group].shape, x, y1, rr1, gMarks); mk.setAttribute('style', 'fill:var(--surface-1);stroke:' + c1 + ';stroke-width:1.3'); }
+    if (isW) { mk = marker(iconOfEnt(e1), x, y1, rr1 * 1.05, gMarks, 'mk w'); mk.setAttribute('style', 'stroke:' + c1); }
+    else if (solid) { mk = marker(iconOfEnt(e1), x, y1, rr1, gMarks); mk.setAttribute('style', 'fill:' + c1); }
+    else { mk = marker(iconOfEnt(e1), x, y1, rr1, gMarks); mk.setAttribute('style', 'fill:var(--surface-1);stroke:' + c1 + ';stroke-width:1.3'); }
     mk.setAttribute('data-ent', e1.id);
-    if (solid && !isW && GBY[e1.group].shape === 'ring') sv('circle', { cx: x, cy: y1, r: R * 0.42, 'class': 'mk-hole', 'data-ent': e1.id }, gMarks);
+    if (solid && !isW && iconOfEnt(e1) === 'ring') sv('circle', { cx: x, cy: y1, r: R * 0.42, 'class': 'mk-hole', 'data-ent': e1.id }, gMarks);
     sv('circle', { cx: x, cy: y1, r: Math.max(R * 1.9, 6.5), fill: 'transparent', 'data-ent': e1.id, 'data-kd': tk, 'data-cell': ck, 'class': 'kdrag' }, gHit);
   }
   function pie(list, x, y, tk, ck, solid) {
@@ -548,7 +656,7 @@ function render() {
     if (solid) {
       list.forEach(function (q, i) {
         var a0 = -Math.PI / 2 + i * 2 * Math.PI / n, a1 = -Math.PI / 2 + (i + 1) * 2 * Math.PI / n;
-        var fill = q.kind === 'weapon' ? (S.blackEnt.has(q.id) ? 'var(--blackout)' : 'var(--text-secondary)') : colOf(q);
+        var fill = colOf(q);
         sv('path', { d: 'M' + x.toFixed(1) + ',' + y.toFixed(1) + ' L' + (x + Rp * Math.cos(a0)).toFixed(2) + ',' + (y + Rp * Math.sin(a0)).toFixed(2) + ' A' + Rp.toFixed(2) + ',' + Rp.toFixed(2) + ' 0 ' + (a1 - a0 > Math.PI ? 1 : 0) + ' 1 ' + (x + Rp * Math.cos(a1)).toFixed(2) + ',' + (y + Rp * Math.sin(a1)).toFixed(2) + ' Z', 'class': 'pie', style: 'fill:' + fill }, g);
       });
       sv('circle', { cx: x, cy: y, r: Rp, 'class': 'pie-ring' }, g);
@@ -559,12 +667,31 @@ function render() {
   }
   Object.keys(CELLM).forEach(function (ck) {
     var parts = ck.split('|'), rr = +parts[0], tk = +parts[1], x = X(tk), members = CELLM[ck].map(function (id) { return entOf(id); }).filter(Boolean);
-    var withKey = members.filter(function (q) { return keyed[ck + '|' + q.id]; }), merged = members.length >= 2 && !EXPLODED.has(ck);
+    var withKey = members.filter(function (q) { return keyed[ck + '|' + q.id]; }), merged = members.length >= 2;
     if (!merged) { members.forEach(function (q) { oneMark(q, x, yAt(q.id, rr, tk), tk, ck, !!keyed[ck + '|' + q.id]); }); return; }
     var y = yAt(members[0].id, rr, tk);
     if (withKey.length >= 2) pie(withKey, x, y, tk, ck, true);
     else if (withKey.length === 1) oneMark(withKey[0], x, y, tk, ck, true);
     else pie(members, x, y, tk, ck, false);
+  });
+
+  // fan: while the pointer rests on a shared mark, everyone in that cell is laid out with their names, ready to be dragged one by one
+  FANBOX = {};
+  Array.from(EXPLODED).forEach(function (ck) {
+    var pr = ck.split('|'), rr = +pr[0], tk = +pr[1], members = memAt(rr, tk).map(function (id) { return entOf(id); }).filter(Boolean);
+    if (members.length < 2) { EXPLODED.delete(ck); return; }
+    var x = X(tk), n = members.length, sp = 21, total = (n - 1) * sp, cy = yAt(members[0].id, rr, tk), maxw = 0;
+    var y0 = clamp(cy - total / 2, TOP + 16, Math.max(TOP + 16, TOTAL_H - G.bottom - total - 16));
+    members.forEach(function (q) { maxw = Math.max(maxw, textW(aliasAt(q, tk), 11.5)); });
+    var bx = { x0: x - 17, x1: x + 22 + maxw + 12, y0: y0 - 15, y1: y0 + total + 15 }; FANBOX[ck] = bx;
+    sv('rect', { x: bx.x0, y: bx.y0, width: bx.x1 - bx.x0, height: bx.y1 - bx.y0, rx: 9, 'class': 'fan-bg' }, gFan);
+    members.forEach(function (q, i) {
+      var y = y0 + i * sp, solid = !!keyed[ck + '|' + q.id], c1 = colOf(q), isW = q.kind === 'weapon', mk = marker(iconOfEnt(q), x, y, R * 1.7, gFan, isW ? 'mk w' : 'mk');
+      mk.setAttribute('style', isW ? 'stroke:' + c1 : (solid ? 'fill:' + c1 : 'fill:var(--surface-1);stroke:' + c1 + ';stroke-width:1.4'));
+      mk.setAttribute('data-ent', q.id);
+      var tx = sv('text', { x: x + 15, y: y + 4, 'class': 'halo', 'data-ent': q.id }, gFan); tx.textContent = aliasAt(q, tk); tx.setAttribute('style', 'font-size:11.5px;fill:var(--text-primary)');
+      sv('circle', { cx: x, cy: y, r: 10, fill: 'transparent', 'data-ent': q.id, 'data-kd': tk, 'data-cell': ck, 'class': 'kdrag' }, gFan);
+    });
   });
 
   // pointer feedback
@@ -576,7 +703,12 @@ function render() {
   PLACES.forEach(function (p, i) {
     var b = BAND[i], tx = sv('text', { x: LEFT - 10, y: b.y0 + b.h / 2 + 4, 'text-anchor': 'end', 'class': 'plc' }, gLeft); tx.textContent = p.name;
     if (!VISITORS[i].length) tx.setAttribute('style', 'fill:var(--text-muted)');
-    sv('title', {}, tx).textContent = p.name + (VISITORS[i].length ? ' · ' + VISITORS[i].length + ' visitors' : ' · nobody yet');
+    var pg = p.group && GBY[p.group] ? GBY[p.group] : null;
+    sv('title', {}, tx).textContent = p.name + (pg ? ' · ' + pg.label : '') + (VISITORS[i].length ? ' · ' + VISITORS[i].length + ' visitors' : ' · nobody yet');
+    if (pg) {
+      var pm = marker(pg.icon, LEFT - 18 - textW(p.name, 12), b.y0 + b.h / 2, 3.4, gLeft); pm.setAttribute('style', 'fill:' + gcolor(pg) + ';stroke:none');
+      sv('rect', { x: LEFT - 4, y: b.y0 + 2, width: 3, height: Math.max(4, b.h - 4), rx: 1.5, style: 'fill:' + gcolor(pg) }, gLeft);
+    }
     if (APP) {   // drag a place by its name to move its row
       var gr = sv('text', { x: 9, y: b.y0 + b.h / 2 + 4, 'class': 'muted', style: 'font-size:11px;letter-spacing:-1px' }, gLeft); gr.textContent = '⋮⋮';
       var hit = sv('rect', { x: 0, y: b.y0, width: LEFT, height: b.h, fill: 'transparent', 'data-pi': i, 'class': 'pdrag' }, gLeft);
@@ -645,8 +777,8 @@ function moveGhost(cell, ent) {
   var e = ent || entOf(S.armed); if (!e) return;
   var x = X(cell.t), y = cell.gone ? GONE.y0 + GONE.h / 2 : (SLOT[cell.ri][e.id] !== undefined ? yOf(cell.ri, e.id) : BAND[cell.ri].y0 + BAND[cell.ri].h / 2);
   var R = markR() * 1.25;
-  var m = e.kind === 'weapon' ? marker('diamond', x, y, R, ghostG, 'mk w') : marker(GBY[e.group].shape, x, y, R, ghostG);
-  if (e.kind !== 'weapon') m.setAttribute('style', 'fill:' + colOf(e));
+  var m = marker(iconOfEnt(e), x, y, R, ghostG, e.kind === 'weapon' ? 'mk w' : 'mk');
+  m.setAttribute('style', e.kind === 'weapon' ? 'stroke:' + colOf(e) : 'fill:' + colOf(e));
   ghostG.setAttribute('visibility', 'visible');
 }
 function moveHighlights(cell) {
@@ -713,20 +845,20 @@ svg.addEventListener('pointermove', function (ev) {
   var segAttr = ee ? ee.getAttribute('data-seg') : null;
   if (segAttr) { showSegTip(ev, hids, JSON.parse(segAttr)); return; }
   if (!cell) { tip.hidden = true; return; }
-  var kdEl = ev.target.closest ? ev.target.closest('[data-kd]') : null, kcell = kdEl ? kdEl.getAttribute('data-cell') : null, kp = (kcell || '').split('|');
-  tipExtra = !kdEl ? '' : (EXPLODED.has(kcell) ? 'Double-click to put them back together' : (memAt(+kp[0], +kp[1]).length > 1 ? 'Double-click to pull them apart' : ''));
+  var kdEl = ev.target.closest ? ev.target.closest('[data-kd]') : null, kcell = kdEl ? kdEl.getAttribute('data-cell') : null;
+  if (kdEl && kdEl.hasAttribute('data-ents') && !EXPLODED.has(kcell)) {          // resting on a shared mark: fan everyone out (after a moment, so passing over it does nothing)
+    if (fanTimerCk !== kcell) { clearTimeout(fanTimer); fanTimerCk = kcell; fanTimer = setTimeout(function () { fanTimerCk = ''; if (!cdrag && !drag) { EXPLODED.add(kcell); tip.hidden = true; render(); } }, 170); }
+  } else if (fanTimerCk && kcell !== fanTimerCk) { clearTimeout(fanTimer); fanTimerCk = ''; }
+  tipExtra = '';
   showTip(ev, cell, (ee && ee.hasAttribute('data-ents')) ? null : id, pt); tipExtra = '';
 });
 svg.addEventListener('pointerleave', function () {
-  if (!cdrag && EXPLODED.size) collapseExploded(null); S.hover = null; S.hoverEnt = null; S.hoverIds = []; S.hoverKey = ''; moveHighlights(null); moveGhost(null); tip.hidden = true; applyFocus(); });
+  if (!cdrag && EXPLODED.size) collapseExploded(null); clearTimeout(fanTimer); fanTimerCk = ''; S.hover = null; S.hoverEnt = null; S.hoverIds = []; S.hoverKey = ''; moveHighlights(null); moveGhost(null); tip.hidden = true; applyFocus(); });
 var pendingClick = null;
-function explodedBox(ck) {
-  var parts = ck.split('|'), ri = +parts[0], t = +parts[1], ys = memAt(ri, t).map(function (id) { return yOf(ri, id); });
-  if (!ys.length) return null; return { x: X(t), y0: Math.min.apply(null, ys) - 12, y1: Math.max.apply(null, ys) + 12 };
-}
+function explodedBox(ck) { var b = FANBOX[ck]; return b ? { x0: b.x0 - 8, x1: b.x1 + 8, y0: b.y0 - 8, y1: b.y1 + 8 } : null; }
 function collapseExploded(pt) {   // pt null = collapse everything
   var changed = false;
-  Array.from(EXPLODED).forEach(function (ck) { var b = explodedBox(ck); if (!pt || !b || Math.abs(pt.x - b.x) > 16 || pt.y < b.y0 || pt.y > b.y1) { EXPLODED.delete(ck); changed = true; } });
+  Array.from(EXPLODED).forEach(function (ck) { var b = explodedBox(ck); if (!pt || !b || pt.x < b.x0 || pt.x > b.x1 || pt.y < b.y0 || pt.y > b.y1) { EXPLODED.delete(ck); changed = true; } });
   if (changed) render();
 }
 function markUnder(ev) {
@@ -735,7 +867,7 @@ function markUnder(ev) {
   for (var i = 0; i < all.length; i++) if (all[i].hasAttribute && all[i].hasAttribute('data-kd')) return all[i];
   return null;
 }
-function toggleExplode(kd) {
+function toggleExplode(kd) {   // double-click still works as a manual toggle
   var ck = kd.getAttribute('data-cell'), parts = (ck || '').split('|');
   if (EXPLODED.has(ck)) EXPLODED.delete(ck); else if (memAt(+parts[0], +parts[1]).length > 1) EXPLODED.add(ck); else return false;
   tip.hidden = true; render(); return true;
@@ -783,8 +915,9 @@ function showTip(ev, cell, id, pt) {
   if (id) {
     var e = entOf(id);
     if (e) {
-      tip.appendChild(h('strong', { text: e.name }));
-      tip.appendChild(h('div', { 'class': 'l', text: e.kind === 'weapon' ? 'Weapon' : GBY[e.group].label + (e.role ? ' · ' + e.role : '') }));
+      var an = aliasAt(e, cell.t); tip.appendChild(h('strong', { text: e.name }));
+      if (an !== e.name) tip.appendChild(h('div', { 'class': 'l', text: 'shown as “' + an + '” at this point' }));
+      tip.appendChild(h('div', { 'class': 'l', text: e.kind === 'weapon' ? 'Weapon' + (e.group ? ' · ' + GBY[e.group].label : '') : GBY[e.group].label + (e.role ? ' · ' + e.role : '') }));
       var p = posOf(e)[cell.t];
       tip.appendChild(h('div', { text: (p && PIDX[p] !== undefined ? PLACES[PIDX[p]].name : 'Not in the story yet / gone') + ' · ' + title }));
       if (e.kind === 'weapon') { var hk = holderOf(e.id, cell.t); if (hk) tip.appendChild(h('div', { 'class': 'l', text: 'Held by ' + hk })); }
@@ -821,7 +954,8 @@ function place(ev) {
 }
 function applyFocus() {
   var act = new Set(S.follow); if (S.hoverEnt) act.add(S.hoverEnt); (S.hoverIds || []).forEach(function (i) { act.add(i); }); if (APP && S.armed) act.add(S.armed);
-  svg.classList.toggle('dim', S.follow.size > 0 || !!S.hoverEnt || !!(APP && S.armed && !S.edit));
+  var strong = S.follow.size > 0 || !!S.hoverEnt, soft = !!(APP && S.armed && !S.edit);
+  svg.classList.toggle('dim', strong || soft); svg.classList.toggle('soft', !strong && soft);
   qa('[data-ent]', svg).forEach(function (n) { var many = n.getAttribute('data-ents'), ids = many ? JSON.parse(many) : [n.getAttribute('data-ent')]; n.classList.toggle('on', ids.some(function (i) { return act.has(i); })); });
 }
 
@@ -846,7 +980,7 @@ function scheduleSave() {
   clearTimeout(saveTimer); saveTimer = setTimeout(saveToApp, 450);
 }
 function saveToApp() {
-  var clean; try { clean = validateData(D, EMBEDDED.groups); } catch (e) { setStatus('NOT SAVED: ' + e.message, 'err'); return; }
+  var clean; try { clean = validateData(D); } catch (e) { setStatus('NOT SAVED: ' + e.message, 'err'); return; }
   clean.meta.id = clean.meta.id || EMBEDDED.meta.id || rand(16); clean.meta.rev = rand(8); clean.meta.saved = localISO();
   sentSeq = editSeq; setStatus('Saving…');
   if (!toApp({ type: 'save', json: JSON.stringify(clean, null, 1) })) setStatus('NOT SAVED: the app could not be reached.', 'err');
@@ -929,13 +1063,13 @@ function addPlace(name) {
   name = (name || '').trim(); if (!name) return false;
   if (name.length > 80) { alert('Keep place names under 80 characters.'); return false; }
   if (D.places.some(function (p) { return p.name.toLowerCase() === name.toLowerCase(); })) { alert('There is already a place called “' + name + '”.'); return false; }
-  D.places.push({ id: newId('p'), name: name }); touch({ now: true }); return true;
+  D.places.push({ id: newId('p'), name: name, group: '' }); touch({ now: true }); return true;
 }
 function addEntity(name, group) {
   name = (name || '').trim(); if (!name) return null;
   if (name.length > 60) { alert('Keep names under 60 characters.'); return null; }
   if (D.entities.some(function (e) { return e.id.toLowerCase() === name.toLowerCase(); }) || D.weapons.some(function (w) { return w.id.toLowerCase() === name.toLowerCase(); })) { alert('There is already a character or weapon called “' + name + '”.'); return null; }
-  D.entities.push({ id: name, name: name, group: group || 'other', role: '' }); touch({ now: true }); return name;
+  D.entities.push({ id: name, name: name, group: group || FIRSTC, role: '' }); touch({ now: true }); return name;
 }
 function renameEntity(oldId, name) {
   name = (name || '').trim(); if (!name || name === oldId) return false;
@@ -944,6 +1078,7 @@ function renameEntity(oldId, name) {
   D.entities.forEach(function (e) { if (e.id === oldId) { e.id = name; e.name = name; } });
   D.keys.forEach(function (k) { if (k.e === oldId) k.e = name; });
   D.wkeys.forEach(function (k) { if (k.h === oldId) k.h = name; });
+  (D.filters || []).forEach(function (fl) { fl.members = fl.members.map(function (m) { return m === oldId ? name : m; }); });
   if (S.follow.has(oldId)) { S.follow.delete(oldId); S.follow.add(name); } if (S.armed === oldId) S.armed = name; if (S.hiddenEnt.has(oldId)) { S.hiddenEnt.delete(oldId); S.hiddenEnt.add(name); } if (S.blackEnt.has(oldId)) { S.blackEnt.delete(oldId); S.blackEnt.add(name); }
   touch({ now: true }); return true;
 }
@@ -952,6 +1087,7 @@ function removeEntity(id) {
   if (!confirm('Remove “' + id + '”' + (n ? ' and its ' + n + ' position' + (n > 1 ? 's' : '') : '') + '? (Undo brings it back.)')) return false;
   D.entities = D.entities.filter(function (e) { return e.id !== id; });
   D.keys = D.keys.filter(function (k) { return k.e !== id; }); D.wkeys = D.wkeys.filter(function (k) { return k.h !== id; });
+  (D.filters || []).forEach(function (fl) { fl.members = fl.members.filter(function (m) { return m !== id; }); });
   S.follow.delete(id); S.hiddenEnt.delete(id); S.blackEnt.delete(id); if (S.armed === id) S.armed = null; touch({ now: true }); return true;
 }
 function removePlace(id) {
@@ -968,7 +1104,16 @@ function removeMoment(id) {
   if (!confirm('Remove the episode “' + (m.title || '') + '”' + (used ? ' and its ' + used + ' position' + (used > 1 ? 's' : '') : '') + '? (Undo brings it back.)')) return false;
   D.moments = D.moments.filter(function (x) { return x.id !== id; });
   D.keys = D.keys.filter(function (k) { return k.m !== id; }); D.wkeys = D.wkeys.filter(function (k) { return k.m !== id; });
+  D.entities.forEach(function (e) { if (e.aliases) { e.aliases = e.aliases.filter(function (a) { return a.m !== id; }); if (!e.aliases.length) delete e.aliases; } });
   touch({ now: true }); return true;
+}
+function renameWeapon(oldId, nm) {
+  nm = (nm || '').trim(); if (!nm || nm === oldId) return false;
+  if (nm.length > 80) { alert('Keep names under 80 characters.'); return false; }
+  if (D.weapons.some(function (x) { return x.id !== oldId && x.id.toLowerCase() === nm.toLowerCase(); }) || D.entities.some(function (e) { return e.id.toLowerCase() === nm.toLowerCase(); })) { alert('That name is already used.'); return false; }
+  D.wkeys.forEach(function (k) { if (k.w === oldId) k.w = nm; }); (D.filters || []).forEach(function (fl) { fl.members = fl.members.map(function (m) { return m === oldId ? nm : m; }); });
+  if (S.armed === oldId) S.armed = nm; if (S.sel === oldId) S.sel = nm; [S.follow, S.hiddenEnt, S.blackEnt].forEach(function (set) { if (set.has(oldId)) { set.delete(oldId); set.add(nm); } });
+  D.weapons.forEach(function (w) { if (w.id === oldId) w.id = nm; }); touch({ now: true }); return true;
 }
 function swap(arr, i, j) { if (j < 0 || j >= arr.length) return false; var t = arr[i]; arr[i] = arr[j]; arr[j] = t; return true; }
 
@@ -1010,68 +1155,141 @@ function cycleVis(id) {   // the box in the Cast list: shown -> blacked out -> h
   if (s === 'show') S.blackEnt.add(id); else if (s === 'black') S.hiddenEnt.add(id); else { S.hiddenEnt.delete(id); S.blackEnt.delete(id); }
   persistPrefs(); derive(); renderAll();
 }
-function closeColorPop() { var o = $('#colPop'); if (o) o.remove(); document.removeEventListener('mousedown', popOutside, true); document.removeEventListener('keydown', popKey, true); }
-function popOutside(ev) { var o = $('#colPop'); if (o && !o.contains(ev.target) && !(ev.target.closest && ev.target.closest('.sw'))) closeColorPop(); }
-function popKey(ev) { if (ev.key === 'Escape') closeColorPop(); }
+var popAnchor = null;
+function closePop() { var o = $('#colPop'); if (o) o.remove(); popAnchor = null; document.removeEventListener('mousedown', popOutside, true); document.removeEventListener('keydown', popKey, true); }
+function popOutside(ev) { var o = $('#colPop'); if (o && !o.contains(ev.target) && !(popAnchor && popAnchor.contains && popAnchor.contains(ev.target))) closePop(); }
+function popKey(ev) { if (ev.key === 'Escape') { ev.stopPropagation(); closePop(); } }
+function openPop(anchor, title, fill, wide) {
+  closePop(); refreshBase(); popAnchor = anchor;
+  var pop = h('div', { id: 'colPop', role: 'dialog', 'aria-label': title }), close = h('button', { 'class': 'x', type: 'button', 'aria-label': 'Close', text: '✕' });
+  close.addEventListener('click', closePop); pop.appendChild(h('h3', {}, [h('span', { text: title }), close]));
+  if (wide) pop.style.width = '300px';
+  fill(pop);
+  (document.querySelector('dialog[open]') || document.body).appendChild(pop);   // inside an open dialog, or it would hide behind it
+  var r = anchor.getBoundingClientRect(), w = pop.offsetWidth, hh = pop.offsetHeight;
+  pop.style.left = clamp(r.right + 8, 8, innerWidth - w - 8) + 'px'; pop.style.top = clamp(r.top - 10, 8, innerHeight - hh - 8) + 'px';
+  setTimeout(function () { document.addEventListener('mousedown', popOutside, true); document.addEventListener('keydown', popKey, true); }, 0);
+  return pop;
+}
 function setColor(id, hex) {
   var rec = D.entities.filter(function (x) { return x.id === id; })[0]; if (!rec) return;
   if (hex) rec.color = hex.toLowerCase(); else delete rec.color;
   touch({ now: true });
 }
-function openColorPop(id, anchor) {
-  var e = ENT.get(id); if (!e) return; closeColorPop(); refreshBase();
-  var pop = h('div', { id: 'colPop', role: 'dialog', 'aria-label': 'Colour for ' + e.name }), cur = (e.color || '').toLowerCase();
-  var close = h('button', { 'class': 'x', type: 'button', 'aria-label': 'Close', text: '✕' }); close.addEventListener('click', closeColorPop);
-  var head = h('h3', {}, [h('span', { text: e.name }), close]); pop.appendChild(head);
-  var dflt = h('button', { 'class': 'btn small', type: 'button', text: 'Use the group’s shade' }); dflt.disabled = !cur;
-  dflt.addEventListener('click', function () { setColor(id, ''); closeColorPop(); });
-  pop.appendChild(h('div', { 'class': 'small', text: cur ? 'Custom colour: ' + cur : 'Using the default shade of ' + GBY[e.group].label + '.' })); 
-  var grid = h('div', { 'class': 'grid' });
-  [-0.24, -0.12, 0, 0.12, 0.24].forEach(function (off) {
-    for (var s = 1; s <= 8; s++) {
-      var hx = slotHex(s, off); if (!hx) continue;
-      var b = h('button', { type: 'button', title: hx, 'aria-label': 'Colour ' + hx, style: 'background:' + hx }); if (hx === cur) b.className = 'cur';
-      b.addEventListener('click', function (hx2) { return function () { setColor(id, hx2); closeColorPop(); }; }(hx)); grid.appendChild(b);
-    }
+function hexRow(pop, cur, apply) {
+  var hexIn = h('input', { type: 'text', placeholder: '#rrggbb', maxlength: 7, 'aria-label': 'Colour as #rrggbb', value: cur || '' }), pick = h('input', { type: 'color', 'aria-label': 'Pick a colour', value: cur || '#888888' }), go = h('button', { 'class': 'btn small', type: 'button', text: 'Set' });
+  var run = function (v) { v = (v || '').trim(); if (v && v[0] !== '#') v = '#' + v; if (/^#[0-9a-fA-F]{6}$/.test(v)) apply(v.toLowerCase()); else hexIn.style.borderColor = 'var(--critical)'; };
+  go.addEventListener('click', function () { run(hexIn.value); }); hexIn.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') run(hexIn.value); }); pick.addEventListener('change', function () { run(pick.value); });
+  pop.appendChild(h('div', { 'class': 'row' }, [hexIn, pick, go]));
+}
+function openColorPop(id, anchor) {   // a character's own colour
+  var e = ENT.get(id); if (!e) return; var cur = (e.color || '').toLowerCase();
+  openPop(anchor, e.name, function (pop) {
+    pop.appendChild(h('div', { 'class': 'small', text: cur ? 'Custom colour: ' + cur : 'Using the default shade of ' + GBY[e.group].label + '.' }));
+    var grid = h('div', { 'class': 'grid' });
+    [-0.24, -0.12, 0, 0.12, 0.24].forEach(function (off) {
+      for (var s = 1; s <= 8; s++) {
+        var hx = slotHex(s, off); if (!hx) continue;
+        var b = h('button', { type: 'button', title: hx, 'aria-label': 'Colour ' + hx, style: 'background:' + hx }); if (hx === cur) b.className = 'cur';
+        b.addEventListener('click', function (hx2) { return function () { setColor(id, hx2); closePop(); }; }(hx)); grid.appendChild(b);
+      }
+    });
+    pop.appendChild(grid); hexRow(pop, cur, function (v) { setColor(id, v); closePop(); });
+    var dflt = h('button', { 'class': 'btn small', type: 'button', text: 'Use the group’s shade' }); dflt.disabled = !cur; dflt.addEventListener('click', function () { setColor(id, ''); closePop(); });
+    pop.appendChild(h('div', { 'class': 'row' }, [dflt]));
   });
-  pop.appendChild(grid);
-  var hexIn = h('input', { type: 'text', placeholder: '#rrggbb', maxlength: 7, 'aria-label': 'Colour as #rrggbb', value: cur }), pick = h('input', { type: 'color', 'aria-label': 'Pick a colour', value: cur || '#888888' }), go = h('button', { 'class': 'btn small', type: 'button', text: 'Set' });
-  var apply = function (v) { v = (v || '').trim(); if (v && v[0] !== '#') v = '#' + v; if (/^#[0-9a-fA-F]{6}$/.test(v)) { setColor(id, v); closeColorPop(); } else { hexIn.style.borderColor = 'var(--critical)'; } };
-  go.addEventListener('click', function () { apply(hexIn.value); }); hexIn.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') apply(hexIn.value); });
-  pick.addEventListener('change', function () { apply(pick.value); });
-  pop.appendChild(h('div', { 'class': 'row' }, [hexIn, pick, go])); pop.appendChild(h('div', { 'class': 'row' }, [dflt]));
-  document.body.appendChild(pop);
-  var r = anchor.getBoundingClientRect(), w = pop.offsetWidth, hh = pop.offsetHeight;
-  pop.style.left = clamp(r.right + 8, 8, innerWidth - w - 8) + 'px'; pop.style.top = clamp(r.top - 10, 8, innerHeight - hh - 8) + 'px';
-  setTimeout(function () { document.addEventListener('mousedown', popOutside, true); document.addEventListener('keydown', popKey, true); }, 0);
+}
+function openGroupColor(g, anchor) {   // a group's colour: a palette slot (follows light/dark) or your own
+  openPop(anchor, 'Colour of “' + g.label + '”', function (pop) {
+    pop.appendChild(h('div', { 'class': 'small', text: 'Palette colours follow light and dark mode; or choose your own.' }));
+    var grid = h('div', { 'class': 'grid' });
+    for (var s = 1; s <= 8; s++) {
+      var b = h('button', { type: 'button', title: 'Palette colour ' + s, 'aria-label': 'Palette colour ' + s, style: 'background:var(--s' + s + ')' }); if (!g.color && g.slot === s) b.className = 'cur';
+      b.addEventListener('click', function (s2) { return function () { g.slot = s2; g.color = ''; touch({ now: true }); closePop(); refreshGroups(); }; }(s)); grid.appendChild(b);
+    }
+    var nb = h('button', { type: 'button', title: 'Neutral grey', 'aria-label': 'Neutral grey', style: 'background:var(--text-secondary)' }); if (!g.color && !g.slot) nb.className = 'cur';
+    nb.addEventListener('click', function () { g.slot = 0; g.color = ''; touch({ now: true }); closePop(); refreshGroups(); }); grid.appendChild(nb);
+    pop.appendChild(grid); hexRow(pop, g.color, function (v) { g.color = v; touch({ now: true }); closePop(); refreshGroups(); });
+  });
+}
+function openIconPop(g, anchor) {   // the catalogue of icons
+  openPop(anchor, 'Icon for “' + g.label + '”', function (pop) {
+    var grid = h('div', { 'class': 'icons' });
+    ICON_ORDER.forEach(function (name) {
+      var b = h('button', { type: 'button', title: ICONS[name].label, 'aria-label': ICONS[name].label }); b.appendChild(keyIcon(name, gcolor(g), 22)); if (name === g.icon) b.className = 'cur';
+      b.addEventListener('click', function () { g.icon = name; touch({ now: true }); closePop(); refreshGroups(); }); grid.appendChild(b);
+    });
+    pop.appendChild(grid);
+  }, true);
+}
+function refreshGroups() { if ($('#dlgGroups').open) fillGroups(); }
+
+function clearDropMarks() { qa('.drop-before,.drop-after,.dropin').forEach(function (n) { n.classList.remove('drop-before', 'drop-after', 'dropin'); }); }
+function listOf(kind) { return kind === 'weapon' ? D.weapons : D.entities; }
+function moveEntityTo(id, groupId, beforeId) {   // the Cast list: rearrange, and change group by dropping on another group
+  var e = entOf(id); if (!e) return;
+  var list = listOf(e.kind), i = list.findIndex(function (x) { return x.id === id; }); if (i < 0) return;
+  var rec = list.splice(i, 1)[0]; rec.group = groupId || '';
+  var j = beforeId ? list.findIndex(function (x) { return x.id === beforeId; }) : -1;
+  if (j < 0) { var last = -1; list.forEach(function (x, k) { if ((x.group || '') === (groupId || '')) last = k; }); j = last >= 0 ? last + 1 : list.length; }
+  list.splice(j, 0, rec); touch({ now: true });
+}
+function startRename(r, e) {
+  var nm = r.querySelector('.nm'); if (!nm || r.querySelector('input.rn')) return;
+  var inp = h('input', { type: 'text', 'class': 'rn', value: e.name, maxlength: 80, 'aria-label': 'New name for ' + e.name }), done = false;
+  var finish = function (ok) { if (done) return; done = true; var v = inp.value.trim(); if (ok && v && v !== e.name) { var res = e.kind === 'weapon' ? renameWeapon(e.id, v) : renameEntity(e.id, v); if (!res) buildCast(); } else buildCast(); };
+  inp.addEventListener('keydown', function (ev) { ev.stopPropagation(); if (ev.key === 'Enter') finish(true); else if (ev.key === 'Escape') finish(false); });
+  inp.addEventListener('click', function (ev) { ev.stopPropagation(); }); inp.addEventListener('dblclick', function (ev) { ev.stopPropagation(); });
+  inp.addEventListener('blur', function () { finish(true); });
+  r.draggable = false; r.removeAttribute('draggable'); nm.replaceWith(inp); inp.focus(); inp.select();
 }
 function buildCast() {
   var box = $('#cast'), f = ($('#castSearch').value || '').trim().toLowerCase(); box.replaceChildren();
-  function row(e) {
+  function membersOf(kind, gid) { return Array.from(kind === 'weapon' ? WEP.values() : ENT.values()).filter(function (e) { return (e.group || '') === gid; }); }
+  function row(e, siblings) {
     var counts = e.kind === 'weapon' ? (KEYS_W.get(e.id) || []).length : (KEYS_C.get(e.id) || []).length;
-    var r = h('div', { 'class': 'crow' + (S.armed === e.id ? ' armed' : '') + (S.follow.has(e.id) ? ' follow' : '') + (S.hiddenEnt.has(e.id) ? ' off' : '') + (S.blackEnt.has(e.id) ? ' blk' : '') + (S.sel === e.id ? ' sel' : ''), role: 'button', tabindex: '0', 'data-id': e.id, title: S.edit ? 'Click to pick ' + e.name + ', then click the chart to place them' : (APP ? 'Click to select ' + e.name : 'Click to follow ' + e.name) });
+    var r = h('div', { 'class': 'crow' + (S.armed === e.id ? ' armed' : '') + (S.follow.has(e.id) ? ' follow' : '') + (S.hiddenEnt.has(e.id) ? ' off' : '') + (S.blackEnt.has(e.id) ? ' blk' : '') + (S.sel === e.id ? ' sel' : ''), role: 'button', tabindex: '0', 'data-id': e.id, title: S.edit ? 'Click to pick ' + e.name + ', then click the chart to place them. Double-click to rename; drag to rearrange.' : (APP ? 'Click to select ' + e.name + '. Double-click to rename; drag to rearrange or change group.' : 'Click to follow ' + e.name) });
     var vs = visState(e.id), vb = h('button', { 'class': 'vis ' + vs, type: 'button', 'aria-label': e.name + ': ' + visWords[vs], title: visWords[vs] + ' (click to change)' });
     vb.addEventListener('click', function (ev) { ev.stopPropagation(); cycleVis(e.id); });
     vb.addEventListener('keydown', function (ev) { ev.stopPropagation(); });
     var sw = h('span', { 'class': 'sw', title: e.kind === 'weapon' ? '' : 'Click to choose a colour for ' + e.name }, [iconFor(e, 13)]);
-    if (e.kind !== 'weapon' && APP) { sw.addEventListener('click', function (ev) { ev.stopPropagation(); openColorPop(e.id, sw); }); r.addEventListener('dblclick', function () { openColorPop(e.id, sw); }); }
+    if (e.kind !== 'weapon' && APP) sw.addEventListener('click', function (ev) { ev.stopPropagation(); openColorPop(e.id, sw); });
     r.appendChild(vb); r.appendChild(sw); r.appendChild(h('span', { 'class': 'nm', text: e.name })); r.appendChild(h('span', { 'class': 'ct', text: counts ? String(counts) : '' }));
     var act = function () { if (APP) arm(S.armed === e.id ? null : e.id); else toggleFollow(e.id); };
     if (APP) {
-      if (S.edit) r.setAttribute('draggable', 'true');
-      r.addEventListener('dragstart', function (ev) { S.dragEnt = e.id; try { ev.dataTransfer.setData('text/plain', e.id); ev.dataTransfer.effectAllowed = 'copy'; } catch (x) {} });
-      r.addEventListener('dragend', function () { S.dragEnt = null; moveHighlights(null); moveGhost(null); });
+      r.setAttribute('draggable', 'true');
+      r.addEventListener('dragstart', function (ev) { S.dragEnt = e.id; try { ev.dataTransfer.setData('text/plain', e.id); ev.dataTransfer.effectAllowed = 'copyMove'; } catch (x) {} });
+      r.addEventListener('dragend', function () { S.dragEnt = null; clearDropMarks(); moveHighlights(null); moveGhost(null); });
+      r.addEventListener('dragover', function (ev) {
+        var d = S.dragEnt ? entOf(S.dragEnt) : null; if (!d || d.kind !== e.kind || d.id === e.id) return;
+        ev.preventDefault(); ev.stopPropagation(); var rc = r.getBoundingClientRect(); clearDropMarks(); r.classList.add(ev.clientY < rc.top + rc.height / 2 ? 'drop-before' : 'drop-after');
+      });
+      r.addEventListener('dragleave', function () { r.classList.remove('drop-before', 'drop-after'); });
+      r.addEventListener('drop', function (ev) {
+        var d = S.dragEnt ? entOf(S.dragEnt) : null; if (!d || d.kind !== e.kind || d.id === e.id) return; ev.preventDefault(); ev.stopPropagation();
+        var rc = r.getBoundingClientRect(), before = ev.clientY < rc.top + rc.height / 2, idx = siblings.indexOf(e), nxt = before ? e : siblings[idx + 1];
+        S.dragEnt = null; clearDropMarks(); moveEntityTo(d.id, e.group || '', nxt && nxt.id !== d.id ? nxt.id : (nxt ? (siblings[siblings.indexOf(nxt) + 1] || {}).id : null));
+      });
     }
-    r.addEventListener('click', act); r.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); act(); } });
+    r.addEventListener('click', function (ev) { if (ev.detail >= 2 && APP) { startRename(r, e); return; } act(); });
+    r.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); act(); } else if (ev.key === 'F2' && APP) { ev.preventDefault(); startRename(r, e); } });
     return r;
   }
-  GROUPS.forEach(function (g) {
-    var members = Array.from(ENT.values()).filter(function (e) { return e.group === g.id && (!f || e.name.toLowerCase().indexOf(f) >= 0); }).sort(byName); if (!members.length) return;
-    box.appendChild(h('div', { 'class': 'ghead' }, [keyIcon(g.shape, gcol(g.id), 11), g.label]));
-    members.forEach(function (e) { box.appendChild(row(e)); });
-  });
-  var ws = Array.from(WEP.values()).filter(function (w) { return !f || w.name.toLowerCase().indexOf(f) >= 0; }).sort(byName);
-  if (ws.length) { box.appendChild(h('div', { 'class': 'ghead' }, [weaponIcon(11), 'Weapons'])); ws.forEach(function (w) { box.appendChild(row(w)); }); }
+  function section(g, kind, gid, label, iconEl) {
+    var all = membersOf(kind, gid), members = all.filter(function (e) { return !f || e.name.toLowerCase().indexOf(f) >= 0; });
+    if (f && !members.length) return;
+    var head = h('div', { 'class': 'ghead', 'data-gid': gid }, [iconEl, label, h('span', { 'class': 'cnt', text: String(all.length) })]);
+    if (APP) {
+      head.addEventListener('dragover', function (ev) { var d = S.dragEnt ? entOf(S.dragEnt) : null; if (!d || d.kind !== kind) return; ev.preventDefault(); clearDropMarks(); head.classList.add('dropin'); });
+      head.addEventListener('dragleave', function () { head.classList.remove('dropin'); });
+      head.addEventListener('drop', function (ev) { var d = S.dragEnt ? entOf(S.dragEnt) : null; if (!d || d.kind !== kind) return; ev.preventDefault(); S.dragEnt = null; clearDropMarks(); moveEntityTo(d.id, gid, null); });
+    }
+    box.appendChild(head); members.forEach(function (e) { box.appendChild(row(e, members)); });
+  }
+  CGROUPS.forEach(function (g) { section(g, 'char', g.id, g.label, keyIcon(g.icon, gcolor(g), 11)); });
+  var wi = sv('svg', { width: 11, height: 11, viewBox: '0 0 11 11', 'aria-hidden': 'true' }); marker('diamond', 5.5, 5.5, 3, wi, 'mk w');
+  WGROUPS.forEach(function (g) { var ic = keyIcon(g.icon, gcolor(g), 11); section(g, 'weapon', g.id, g.label, ic); });
+  if (!WGROUPS.length || membersOf('weapon', '').length) section(null, 'weapon', '', WGROUPS.length ? 'Weapons (no group)' : 'Weapons', wi);
   if (!box.children.length) box.appendChild(h('div', { 'class': 'muted', text: f ? 'Nobody matches “' + f + '”.' : 'No characters or weapons yet. Use Characters… or Weapons… in the editing tools.' }));
 }
 $('#castSearch').addEventListener('input', buildCast);
@@ -1079,31 +1297,66 @@ $('#castSearch').addEventListener('input', buildCast);
 /* ---------- filters, editing tools, legend, table ---------- */
 function buildFilters() {
   var f = $('#filters'); f.replaceChildren();
-  GROUPS.forEach(function (g) {
+  var chip = function (icon, label, n, pressed, title, fn) {
+    var b = h('button', { 'class': 'chip', type: 'button', 'aria-pressed': pressed ? 'true' : 'false', title: title }); b.appendChild(icon); b.appendChild(h('span', { text: label })); b.appendChild(h('span', { 'class': 'n', text: String(n) })); b.addEventListener('click', fn); f.appendChild(b); return b;
+  };
+  CGROUPS.forEach(function (g) {
     var n = Array.from(ENT.values()).filter(function (e) { return e.group === g.id; }).length; if (!n) return;
-    var b = h('button', { 'class': 'chip', type: 'button', 'aria-pressed': S.hidden.has(g.id) ? 'false' : 'true', title: 'Show or hide ' + g.label });
-    b.appendChild(keyIcon(g.shape, gcol(g.id), 13)); b.appendChild(h('span', { text: g.label })); b.appendChild(h('span', { 'class': 'n', text: String(n) }));
-    b.addEventListener('click', function () { if (S.hidden.has(g.id)) S.hidden.delete(g.id); else S.hidden.add(g.id); persistPrefs(); derive(); renderAll(); });
+    chip(keyIcon(g.icon, gcolor(g), 13), g.label, n, !S.hidden.has(g.id), 'Show or hide ' + g.label, function () { if (S.hidden.has(g.id)) S.hidden.delete(g.id); else S.hidden.add(g.id); persistPrefs(); derive(); renderAll(); });
+  });
+  var wcount = function (gid) { return D.weapons.filter(function (w) { return (w.group || '') === gid; }).length; };
+  WGROUPS.forEach(function (g) { var n = wcount(g.id); if (!n) return; chip(keyIcon(g.icon, gcolor(g), 13), g.label, n, !S.hidden.has(g.id), 'Show or hide ' + g.label, function () { if (S.hidden.has(g.id)) S.hidden.delete(g.id); else S.hidden.add(g.id); persistPrefs(); derive(); renderAll(); }); });
+  if (wcount('')) { var wi = sv('svg', { width: 13, height: 13, viewBox: '0 0 13 13', 'aria-hidden': 'true' }); marker('diamond', 6.5, 6.5, 3.4, wi, 'mk w'); chip(wi, WGROUPS.length ? 'Weapons (no group)' : 'Weapons', wcount(''), !S.hidden.has('_w'), 'Show or hide these weapons', function () { if (S.hidden.has('_w')) S.hidden.delete('_w'); else S.hidden.add('_w'); persistPrefs(); derive(); renderAll(); }); }
+  f.appendChild(h('span', { 'class': 'brk' }));
+  f.appendChild(h('span', { 'class': 'muted', text: 'Custom filters (show only these):' }));
+  (D.filters || []).forEach(function (fl) {
+    var on = S.filterOn.has(fl.id), b = h('button', { 'class': 'chip cf', type: 'button', 'aria-pressed': on ? 'true' : 'false', title: 'Show only the ' + fl.members.length + ' in “' + fl.name + '” (click again to stop)' });
+    b.appendChild(h('span', { text: fl.name })); b.appendChild(h('span', { 'class': 'n', text: String(fl.members.length) }));
+    var pen = h('span', { 'class': 'pen', role: 'button', title: 'Edit this filter', 'aria-label': 'Edit filter ' + fl.name, text: '✎' }); pen.addEventListener('click', function (ev) { ev.stopPropagation(); openFilter(fl.id); }); b.appendChild(pen);
+    b.addEventListener('click', function () { if (S.filterOn.has(fl.id)) S.filterOn.delete(fl.id); else S.filterOn.add(fl.id); persistPrefs(); derive(); renderAll(); });
     f.appendChild(b);
   });
-  var wb = h('button', { 'class': 'chip', type: 'button', 'aria-pressed': S.showWeapons ? 'true' : 'false', title: 'Show or hide all weapons' });
-  wb.appendChild(weaponIcon(13)); wb.appendChild(h('span', { text: 'Weapons' })); wb.appendChild(h('span', { 'class': 'n', text: String(WEP.size) }));
-  wb.addEventListener('click', function () { S.showWeapons = !S.showWeapons; persistPrefs(); derive(); renderAll(); }); f.appendChild(wb);
-  f.appendChild(h('span', { 'class': 'sep' }));
+  var nf = h('button', { 'class': 'btn small', type: 'button', text: '＋ New filter' }); nf.addEventListener('click', function () { var fl = { id: newId('f'), name: 'New filter', members: [] }; D.filters.push(fl); touch({ now: true }); openFilter(fl.id); }); f.appendChild(nf);
+  f.appendChild(h('span', { 'class': 'brk' }));
   var nm = h('input', { type: 'checkbox', checked: S.names }); nm.addEventListener('change', function () { S.names = nm.checked; persistPrefs(); render(); });
   f.appendChild(h('label', { 'class': 'tog' }, [nm, 'Names on the chart']));
-  var all = h('button', { 'class': 'btn small', type: 'button', text: 'Show everyone' }); all.addEventListener('click', function () { S.hidden.clear(); S.hiddenEnt.clear(); S.blackEnt.clear(); S.showWeapons = true; persistPrefs(); derive(); renderAll(); }); f.appendChild(all);
+  var all = h('button', { 'class': 'btn small', type: 'button', text: 'Show everyone' }); all.addEventListener('click', function () { S.hidden.clear(); S.hiddenEnt.clear(); S.blackEnt.clear(); S.filterOn.clear(); persistPrefs(); derive(); renderAll(); }); f.appendChild(all);
   var clr = h('button', { 'class': 'btn small', type: 'button', text: 'Stop following' }); clr.addEventListener('click', function () { S.follow.clear(); render(); buildCast(); }); f.appendChild(clr);
+}
+function openFilter(id) { fillFilter(id); var d = $('#dlgFilter'); if (!d.open) d.showModal(); }
+function fillFilter(id) {
+  var fl = (D.filters || []).filter(function (x) { return x.id === id; })[0]; if (!fl) return;
+  var dlg = $('#dlgFilter'), sh = dlgShell(dlg, 'Custom filter'), body = sh.body;
+  body.appendChild(h('p', { 'class': 'muted', text: 'A filter is a named set of characters and weapons. Switch it on in the Filters panel to show only them (switch on several to show all of them together).' }));
+  var nm = h('input', { type: 'text', value: fl.name, maxlength: 40, 'aria-label': 'Filter name', style: 'width:100%' }); nm.addEventListener('input', function () { fl.name = nm.value.trim() || fl.name; touch(); });
+  body.appendChild(nm);
+  var sr = h('input', { type: 'search', placeholder: 'Find someone…', 'aria-label': 'Find someone', style: 'width:100%;margin-top:8px' }); body.appendChild(sr);
+  var list = h('div', { 'class': 'flist' }); body.appendChild(list);
+  var members = new Set(fl.members);
+  function paint() {
+    list.replaceChildren(); var q0 = sr.value.trim().toLowerCase();
+    var add = function (title, items) {
+      items = items.filter(function (e) { return !q0 || e.name.toLowerCase().indexOf(q0) >= 0; }); if (!items.length) return;
+      var all = h('button', { 'class': 'btn small', type: 'button', text: 'all' }), none = h('button', { 'class': 'btn small', type: 'button', text: 'none' });
+      all.addEventListener('click', function () { items.forEach(function (e) { members.add(e.id); }); commit(); }); none.addEventListener('click', function () { items.forEach(function (e) { members.delete(e.id); }); commit(); });
+      list.appendChild(h('div', { 'class': 'ghead' }, [title, h('span', { 'class': 'cnt' }, [all, ' ', none])]));
+      items.forEach(function (e) { var cb = h('input', { type: 'checkbox', checked: members.has(e.id) }); cb.addEventListener('change', function () { if (cb.checked) members.add(e.id); else members.delete(e.id); commit(false); }); list.appendChild(h('label', {}, [cb, iconFor(e, 13), e.name])); });
+    };
+    CGROUPS.forEach(function (g) { add(g.label, Array.from(ENT.values()).filter(function (e) { return e.group === g.id; })); });
+    add('Weapons', Array.from(WEP.values()));
+  }
+  function commit(repaint) { fl.members = Array.from(members); touch(); if (repaint !== false) paint(); }
+  sr.addEventListener('input', paint); paint();
+  var del = h('button', { 'class': 'btn danger', type: 'button', text: 'Delete this filter' });
+  del.addEventListener('click', function () { if (!confirm('Delete the filter “' + fl.name + '”? (Undo brings it back.)')) return; D.filters = D.filters.filter(function (x) { return x.id !== id; }); S.filterOn.delete(id); persistPrefs(); touch({ now: true }); dlg.close(); });
+  body.appendChild(h('div', { 'class': 'addrow' }, [del])); sh.restore();
 }
 function buildEditBar() {
   var bar = $('#editbar'); bar.replaceChildren();
   bar.appendChild(h('span', { 'class': 'hint', text: hintText() }));
   var mk = function (id, text, fn, title) { var b = h('button', { 'class': 'btn small', type: 'button', text: text }); if (id) b.id = id; if (title) b.title = title; b.addEventListener('click', fn); bar.appendChild(b); return b; };
-  mk('undoBtn', '↶ Undo', undo); mk('redoBtn', '↷ Redo', redo);
   mk('', '＋ Episode', function () { addMoment(); }, 'Add a new column at the end');
-  mk('', 'Episodes…', openMoments); mk('', 'Places…', openPlaces); mk('', 'Characters…', openChars); mk('', 'Weapons…', openWeapons);
-  mk('', 'Export a copy…', exportCopy); mk('', 'Import a copy…', function () { $('#fileIn').click(); });
-  updateUndo();
+  mk('', 'Episodes…', openMoments); mk('', 'Places…', openPlaces); mk('', 'Characters…', openChars); mk('', 'Weapons…', openWeapons); mk('', 'Groups…', openGroups, 'Groups, colours and icons for characters, weapons and places');
 }
 function buildCaption() {
   var cap = $('#cap'); cap.replaceChildren();
@@ -1111,7 +1364,7 @@ function buildCaption() {
   var s1 = sv('svg', { width: 28, height: 10 }); sv('line', { x1: 1, x2: 27, y1: 5, y2: 5, stroke: 'var(--text-secondary)', 'stroke-width': 2, 'stroke-linecap': 'round' }, s1);
   var s2 = sv('svg', { width: 28, height: 12 }); sv('line', { x1: 1, x2: 27, y1: 6, y2: 6, 'class': 'ln w' }, s2); marker('diamond', 14, 6, 3.4, s2, 'mk w');
   line(s1, 'a character: level while they stay put, slanting straight to the next place when they move');
-  line(s2, 'a weapon, dashed; it follows whoever holds it');
+  line(s2, 'a weapon, dashed, in its group’s colour and icon; it follows whoever holds it');
   line(document.createTextNode(''), 'Click a line or a name to select it, then ⌘B blacks it out (or brings its colour back) and ⌘V hides it (or shows it again). Each character is a different shade of the group’s colour; click the colour next to a name to choose your own. The box beside a name cycles shown, shown blacked out, hidden. People in the same place at the same time share one line and one round mark split in their colours. A small mark shows where a position was set by hand. A short bar ends a line where someone is marked gone. Rows are places, columns are episodes in the order you list them.');
   line(document.createTextNode(''), 'Drag a place by its name (left edge) to move its row. With Edit on: drag a mark to move that position, drag a name from the Cast list onto the chart to place it, ⌥-click a solid mark to remove it. Double-click a shared mark to pull the people apart while the pointer stays on it. To edit: turn on Edit, pick someone in the Cast list (or click their line), then click the chart. ⌘\\ hides every panel; ⌘+ and ⌘− zoom the chart; Fit shows it all.');
 }
@@ -1170,10 +1423,16 @@ function fillMoments() {
   sh.restore();
 }
 function openMoments() { fillMoments(); var d = $('#dlgMoments'); if (!d.open) d.showModal(); }
+function groupSelect(kind, current, onChange, noneLabel) {
+  var sel = h('select', { 'aria-label': 'Group' });
+  if (kind !== 'char') sel.appendChild(h('option', { value: '', text: noneLabel || '(no group)' }));
+  GROUPS.filter(function (g) { return g.kind === kind; }).forEach(function (g) { sel.appendChild(h('option', { value: g.id, text: g.label })); });
+  sel.value = current || ''; sel.addEventListener('change', function () { onChange(sel.value); }); return sel;
+}
 function fillPlaces() {
   var dlg = $('#dlgPlaces'), sh = dlgShell(dlg, 'Places (the rows)'), body = sh.body;
-  body.appendChild(h('p', { 'class': 'muted', text: 'The order here is the order of the rows, top to bottom.' }));
-  var tb = h('table', { 'class': 'ed' }), hr = h('tr'); ['Name', '', 'Used', ''].forEach(function (c) { hr.appendChild(h('th', { text: c })); }); tb.appendChild(h('thead', {}, [hr]));
+  body.appendChild(h('p', { 'class': 'muted', text: 'The order here is the order of the rows, top to bottom (you can also drag a place by its name on the chart). Groups (Groups…) give places an icon and a colour.' }));
+  var tb = h('table', { 'class': 'ed' }), hr = h('tr'); ['Name', 'Group', '', 'Used', ''].forEach(function (c) { hr.appendChild(h('th', { text: c })); }); tb.appendChild(h('thead', {}, [hr]));
   var tbody = h('tbody');
   D.places.forEach(function (p, i) {
     var tr = h('tr'), inp = h('input', { type: 'text', value: p.name, maxlength: 80, 'aria-label': 'Name of the place' });
@@ -1184,68 +1443,90 @@ function fillPlaces() {
     });
     var used = D.keys.filter(function (k) { return k.p === p.id; }).length + D.wkeys.filter(function (k) { return k.p === p.id; }).length;
     var del = h('button', { 'class': 'btn small danger', type: 'button', text: 'Remove' }); del.addEventListener('click', function () { if (removePlace(p.id)) fillPlaces(); });
-    tr.appendChild(h('td', {}, [inp])); tr.appendChild(h('td', { style: 'white-space:nowrap' }, moveButtons(D.places, i, fillPlaces))); tr.appendChild(h('td', { 'class': 'muted', text: used ? String(used) : '' })); tr.appendChild(h('td', {}, [del]));
+    var gs = groupSelect('place', p.group, function (v) { p.group = v; touch({ now: true }); });
+    tr.appendChild(h('td', {}, [inp])); tr.appendChild(h('td', {}, [gs])); tr.appendChild(h('td', { style: 'white-space:nowrap' }, moveButtons(D.places, i, fillPlaces))); tr.appendChild(h('td', { 'class': 'muted', text: used ? String(used) : '' })); tr.appendChild(h('td', {}, [del]));
     tbody.appendChild(tr);
   });
   tb.appendChild(tbody); body.appendChild(tb);
   var nn = h('input', { type: 'text', placeholder: 'New place', maxlength: 80, 'aria-label': 'New place' }), nb = h('button', { 'class': 'btn', type: 'button', text: 'Add' });
   nb.addEventListener('click', function () { if (addPlace(nn.value)) fillPlaces(); }); nn.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') nb.click(); });
   body.appendChild(h('div', { 'class': 'addrow' }, [nn, nb]));
-  bulkAdd('Add several at once (one name per line)', 'The castle\nThe harbour\n…', function (lines) { lines.forEach(function (l) { if (l.length <= 80 && !D.places.some(function (p) { return p.name.toLowerCase() === l.toLowerCase(); })) D.places.push({ id: newId('p'), name: l }); }); touch({ now: true }); fillPlaces(); }).forEach(function (n) { body.appendChild(n); });
+  bulkAdd('Add several at once (one name per line)', 'The castle\nThe harbour\n…', function (lines) { lines.forEach(function (l) { if (l.length <= 80 && !D.places.some(function (p) { return p.name.toLowerCase() === l.toLowerCase(); })) D.places.push({ id: newId('p'), name: l, group: '' }); }); touch({ now: true }); fillPlaces(); }).forEach(function (n) { body.appendChild(n); });
   sh.restore();
 }
 function openPlaces() { fillPlaces(); var d = $('#dlgPlaces'); if (!d.open) d.showModal(); }
 function fillChars() {
-  var dlg = $('#dlgChars'), sh = dlgShell(dlg, 'Characters and groups'), body = sh.body;
-  body.appendChild(h('h4', { text: 'Group names (the eight colours and shapes are fixed so the chart stays readable)' }));
-  var gn = h('div', { 'class': 'gnames' });
-  D.groups.forEach(function (g) {
-    var inp = h('input', { type: 'text', value: g.label, maxlength: 40, 'aria-label': 'Name of the ' + g.label + ' group' });
-    inp.addEventListener('change', function () { if (inp.value.trim()) { g.label = inp.value.trim(); touch({ now: true }); } });
-    gn.appendChild(h('label', { 'class': 'gname' }, [keyIcon(g.shape, gcol(g.id), 14), inp]));
-  });
-  body.appendChild(gn);
+  var dlg = $('#dlgChars'), sh = dlg.querySelector('.dlg-b') ? dlgShell(dlg, 'Characters') : dlgShell(dlg, 'Characters'), body = sh.body;
+  body.appendChild(h('p', { 'class': 'muted', text: 'The main name is what the Cast list shows. “Names…” lets a character be called something else on the chart from an episode onwards. Groups (colour and icon) are edited under Groups…' }));
   body.appendChild(h('h4', { text: 'Add a character' }));
-  var nn = h('input', { type: 'text', placeholder: 'Name', maxlength: 60 }), ng = h('select', {}), nr = h('input', { type: 'text', placeholder: 'Role (optional)', maxlength: 120 }), nb = h('button', { 'class': 'btn', type: 'button', text: 'Add' });
-  GROUPS.forEach(function (g) { ng.appendChild(h('option', { value: g.id, text: g.label })); });
+  var nn = h('input', { type: 'text', placeholder: 'Name', maxlength: 60 }), ng = groupSelect('char', FIRSTC, function () {}), nr = h('input', { type: 'text', placeholder: 'Role (optional)', maxlength: 120 }), nb = h('button', { 'class': 'btn', type: 'button', text: 'Add' });
   nb.addEventListener('click', function () { var id = addEntity(nn.value, ng.value); if (id) { if (nr.value.trim()) D.entities.filter(function (e) { return e.id === id; })[0].role = nr.value.trim(); touch({ now: true }); fillChars(); } });
   body.appendChild(h('div', { 'class': 'addrow' }, [nn, ng, nr, nb]));
   body.appendChild(h('h4', { text: 'Everyone (' + D.entities.length + ')' }));
-  var tb = h('table', { 'class': 'ed' }), hr = h('tr'); ['Name', 'Group', 'Role', 'Positions', ''].forEach(function (c) { hr.appendChild(h('th', { text: c })); }); tb.appendChild(h('thead', {}, [hr]));
+  var tb = h('table', { 'class': 'ed' }), hr = h('tr'); ['Main name', 'Group', 'Role', 'On the chart', 'Positions', ''].forEach(function (c) { hr.appendChild(h('th', { text: c })); }); tb.appendChild(h('thead', {}, [hr]));
   var tbody = h('tbody');
-  D.entities.slice().sort(function (a, b) { return GROUPS.findIndex(function (g) { return g.id === a.group; }) - GROUPS.findIndex(function (g) { return g.id === b.group; }) || byName(a, b); }).forEach(function (e) {
+  D.entities.slice().sort(function (a, b) { return CGROUPS.findIndex(function (g) { return g.id === a.group; }) - CGROUPS.findIndex(function (g) { return g.id === b.group; }); }).forEach(function (e) {
     var tr = h('tr'), n = (KEYS_C.get(e.id) || []).length;
     var name = h('input', { type: 'text', value: e.name, maxlength: 60 }); name.addEventListener('change', function () { if (renameEntity(e.id, name.value)) fillChars(); else name.value = e.name; });
-    var grp = h('select', {}); GROUPS.forEach(function (g) { grp.appendChild(h('option', { value: g.id, text: g.label })); }); grp.value = e.group;
-    grp.addEventListener('change', function () { e.group = grp.value; touch({ now: true }); fillChars(); });
+    var grp = groupSelect('char', e.group, function (v) { e.group = v; touch({ now: true }); fillChars(); });
     var role = h('input', { type: 'text', value: e.role || '', maxlength: 120 }); role.addEventListener('change', function () { e.role = role.value; touch(); });
+    var na = (e.aliases || []).length, al = h('button', { 'class': 'btn small', type: 'button', text: na ? 'Names… (' + na + ')' : 'Names…' }); al.addEventListener('click', function () { openAlias(e.id); });
     var del = h('button', { 'class': 'btn small danger', type: 'button', text: 'Remove' }); del.addEventListener('click', function () { if (removeEntity(e.id)) fillChars(); });
-    tr.appendChild(h('td', {}, [name])); tr.appendChild(h('td', {}, [grp])); tr.appendChild(h('td', {}, [role])); tr.appendChild(h('td', { 'class': 'muted', text: n ? String(n) : '' })); tr.appendChild(h('td', {}, [del]));
+    tr.appendChild(h('td', {}, [name])); tr.appendChild(h('td', {}, [grp])); tr.appendChild(h('td', {}, [role])); tr.appendChild(h('td', {}, [al])); tr.appendChild(h('td', { 'class': 'muted', text: n ? String(n) : '' })); tr.appendChild(h('td', {}, [del]));
     tbody.appendChild(tr);
   });
   tb.appendChild(tbody); body.appendChild(tb); sh.restore();
 }
 function openChars() { fillChars(); var d = $('#dlgChars'); if (!d.open) d.showModal(); }
+function openAlias(id) { fillAlias(id); var d = $('#dlgAlias'); if (!d.open) d.showModal(); }
+function fillAlias(id) {
+  var rec = D.entities.filter(function (x) { return x.id === id; })[0]; if (!rec) return;
+  var dlg = $('#dlgAlias'), sh = dlgShell(dlg, 'Names of ' + rec.id + ' on the chart'), body = sh.body;
+  body.appendChild(h('p', { 'class': 'muted', text: 'The main name (“' + rec.id + '”) is used everywhere. On the chart, the name can change from an episode onwards: each row below applies from its episode until the next row. Before the first row the main name is shown.' }));
+  var al = rec.aliases = rec.aliases || [], order = function (a) { return MIDX[a.m] === undefined ? 1e9 : MIDX[a.m]; };
+  al.sort(function (x, y) { return order(x) - order(y); });
+  var tb = h('table', { 'class': 'ed' }), hr = h('tr'); ['From episode', 'Shown as', ''].forEach(function (c) { hr.appendChild(h('th', { text: c })); }); tb.appendChild(h('thead', {}, [hr]));
+  var tbody = h('tbody');
+  tbody.appendChild(h('tr', {}, [h('td', { 'class': 'muted', text: 'the start' }), h('td', { 'class': 'muted', text: rec.id + ' (main name)' }), h('td')]));
+  var momSel = function (cur, skipUsed) {
+    var s = h('select', { 'aria-label': 'From episode' });
+    D.moments.forEach(function (m, i) { if (skipUsed && al.some(function (a) { return a.m === m.id; }) && m.id !== cur) return; s.appendChild(h('option', { value: m.id, text: (i + 1) + '. ' + (m.title || 'Episode ' + (i + 1)) })); });
+    s.value = cur; return s;
+  };
+  al.forEach(function (a, i) {
+    var ms = momSel(a.m, true), nm = h('input', { type: 'text', value: a.name, maxlength: 60, 'aria-label': 'Name shown on the chart' });
+    ms.addEventListener('change', function () { if (al.some(function (x, j) { return j !== i && x.m === ms.value; })) { ms.value = a.m; return; } a.m = ms.value; touch({ now: true }); fillAlias(id); });
+    nm.addEventListener('change', function () { var v = nm.value.trim(); if (!v) { nm.value = a.name; return; } a.name = v; touch({ now: true }); });
+    var del = h('button', { 'class': 'btn small danger', type: 'button', text: 'Remove' }); del.addEventListener('click', function () { al.splice(i, 1); if (!al.length) delete rec.aliases; touch({ now: true }); fillAlias(id); });
+    tbody.appendChild(h('tr', {}, [h('td', {}, [ms]), h('td', {}, [nm]), h('td', {}, [del])]));
+  });
+  tb.appendChild(tbody); body.appendChild(tb);
+  var free = D.moments.filter(function (m) { return !al.some(function (a) { return a.m === m.id; }); });
+  if (!D.moments.length) body.appendChild(h('p', { 'class': 'muted', text: 'Add episodes first, then names can change from an episode onwards.' }));
+  else if (free.length) {
+    var ms2 = h('select', { 'aria-label': 'From episode' }); free.forEach(function (m) { ms2.appendChild(h('option', { value: m.id, text: (MIDX[m.id] + 1) + '. ' + (m.title || 'Episode ' + (MIDX[m.id] + 1)) })); });
+    var nn = h('input', { type: 'text', placeholder: 'Name from that episode on', maxlength: 60 }), ab = h('button', { 'class': 'btn', type: 'button', text: 'Add' });
+    ab.addEventListener('click', function () { var v = nn.value.trim(); if (!v) return; if (!rec.aliases) rec.aliases = []; rec.aliases.push({ m: ms2.value, name: v }); touch({ now: true }); fillAlias(id); fillChars(); });
+    nn.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') ab.click(); });
+    body.appendChild(h('div', { 'class': 'addrow' }, [ms2, nn, ab]));
+  }
+  sh.restore();
+}
 function fillWeapons() {
   var dlg = $('#dlgWeap'), sh = dlgShell(dlg, 'Weapons'), body = sh.body;
-  body.appendChild(h('p', { 'class': 'muted', text: 'A weapon is a dashed line on the chart. Place it like a character: where it was, or who held it.' }));
-  var tb = h('table', { 'class': 'ed' }), hr = h('tr'); ['Name', 'Note', 'Positions', ''].forEach(function (c) { hr.appendChild(h('th', { text: c })); }); tb.appendChild(h('thead', {}, [hr]));
+  body.appendChild(h('p', { 'class': 'muted', text: 'A weapon is a dashed line on the chart. Place it like a character: where it was, or who held it. A weapon group (Groups…) gives it an icon and a colour.' }));
+  var tb = h('table', { 'class': 'ed' }), hr = h('tr'); ['Name', 'Group', 'Note', 'Positions', ''].forEach(function (c) { hr.appendChild(h('th', { text: c })); }); tb.appendChild(h('thead', {}, [hr]));
   var tbody = h('tbody');
   D.weapons.forEach(function (w) {
     var tr = h('tr'), n = (KEYS_W.get(w.id) || []).length;
     var name = h('input', { type: 'text', value: w.id, maxlength: 80, 'aria-label': 'Weapon name' });
-    name.addEventListener('change', function () {
-      var nm = name.value.trim();
-      if (!nm || nm === w.id) { name.value = w.id; return; }
-      if (D.weapons.some(function (x) { return x !== w && x.id.toLowerCase() === nm.toLowerCase(); }) || D.entities.some(function (e) { return e.id.toLowerCase() === nm.toLowerCase(); })) { alert('That name is already used.'); name.value = w.id; return; }
-      D.wkeys.forEach(function (k) { if (k.w === w.id) k.w = nm; }); if (S.armed === w.id) S.armed = nm; if (S.follow.has(w.id)) { S.follow.delete(w.id); S.follow.add(nm); } if (S.hiddenEnt.has(w.id)) { S.hiddenEnt.delete(w.id); S.hiddenEnt.add(nm); } if (S.blackEnt.has(w.id)) { S.blackEnt.delete(w.id); S.blackEnt.add(nm); }
-      w.id = nm; touch({ now: true });
-    });
+    name.addEventListener('change', function () { if (renameWeapon(w.id, name.value)) fillWeapons(); else name.value = w.id; });
+    var gs = groupSelect('weapon', w.group, function (v) { w.group = v; touch({ now: true }); });
     var note = h('input', { type: 'text', value: w.note || '', maxlength: 600, 'aria-label': 'Note' }); note.addEventListener('input', function () { w.note = note.value; touch(); });
     var del = h('button', { 'class': 'btn small danger', type: 'button', text: 'Remove' }); del.addEventListener('click', function () {
-      if (confirm('Remove “' + w.id + '”' + (n ? ' and its ' + n + ' position' + (n > 1 ? 's' : '') : '') + '? (Undo brings it back.)')) { D.weapons = D.weapons.filter(function (x) { return x !== w; }); D.wkeys = D.wkeys.filter(function (k) { return k.w !== w.id; }); S.follow.delete(w.id); if (S.armed === w.id) S.armed = null; touch({ now: true }); fillWeapons(); }
+      if (confirm('Remove “' + w.id + '”' + (n ? ' and its ' + n + ' position' + (n > 1 ? 's' : '') : '') + '? (Undo brings it back.)')) { D.weapons = D.weapons.filter(function (x) { return x !== w; }); D.wkeys = D.wkeys.filter(function (k) { return k.w !== w.id; }); (D.filters || []).forEach(function (fl) { fl.members = fl.members.filter(function (m) { return m !== w.id; }); }); S.follow.delete(w.id); if (S.armed === w.id) S.armed = null; touch({ now: true }); fillWeapons(); }
     });
-    tr.appendChild(h('td', {}, [name])); tr.appendChild(h('td', {}, [note])); tr.appendChild(h('td', { 'class': 'muted', text: n ? String(n) : '' })); tr.appendChild(h('td', {}, [del]));
+    tr.appendChild(h('td', {}, [name])); tr.appendChild(h('td', {}, [gs])); tr.appendChild(h('td', {}, [note])); tr.appendChild(h('td', { 'class': 'muted', text: n ? String(n) : '' })); tr.appendChild(h('td', {}, [del]));
     tbody.appendChild(tr);
   });
   tb.appendChild(tbody); body.appendChild(tb);
@@ -1253,12 +1534,48 @@ function fillWeapons() {
   nb.addEventListener('click', function () {
     var nm = nn.value.trim(); if (!nm) return;
     if (D.weapons.some(function (x) { return x.id.toLowerCase() === nm.toLowerCase(); }) || D.entities.some(function (e) { return e.id.toLowerCase() === nm.toLowerCase(); })) { alert('That name is already used.'); return; }
-    D.weapons.push({ id: nm, note: '' }); touch({ now: true }); fillWeapons();
+    D.weapons.push({ id: nm, note: '', group: '' }); touch({ now: true }); fillWeapons();
   });
   nn.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') nb.click(); });
   body.appendChild(h('div', { 'class': 'addrow' }, [nn, nb])); sh.restore();
 }
 function openWeapons() { fillWeapons(); var d = $('#dlgWeap'); if (!d.open) d.showModal(); }
+function openGroups() { fillGroups(); var d = $('#dlgGroups'); if (!d.open) d.showModal(); }
+function membersCount(g) { return g.kind === 'char' ? D.entities.filter(function (e) { return e.group === g.id; }).length : g.kind === 'weapon' ? D.weapons.filter(function (w) { return w.group === g.id; }).length : D.places.filter(function (p) { return p.group === g.id; }).length; }
+function fillGroups() {
+  var dlg = $('#dlgGroups'), sh = dlgShell(dlg, 'Groups'), body = sh.body;
+  body.appendChild(h('p', { 'class': 'muted', text: 'Groups give characters, weapons and places a colour and an icon, and keep the Cast list tidy. Rename them, pick their icon from the catalogue and their colour, add your own. Everything is saved in your timeline file.' }));
+  [['char', 'Character groups', 'circle', 'Characters get a shade of the group colour each.'], ['weapon', 'Weapon groups', 'diamond', 'Weapons take the group colour and icon (still dashed lines).'], ['place', 'Place groups', 'square', 'Places show the group icon and a colour stripe beside their name.']].forEach(function (spec) {
+    var kind = spec[0]; body.appendChild(h('h4', { text: spec[1] })); body.appendChild(h('div', { 'class': 'muted', style: 'font-size:12px;margin-bottom:4px', text: spec[3] }));
+    var tb = h('table', { 'class': 'ed' }), hr = h('tr'); ['Icon', 'Colour', 'Name', 'Members', '', ''].forEach(function (c) { hr.appendChild(h('th', { text: c })); }); tb.appendChild(h('thead', {}, [hr]));
+    var tbody = h('tbody'), mine = D.groups.filter(function (g) { return g.kind === kind; });
+    mine.forEach(function (g) {
+      var ib = h('button', { 'class': 'iconbtn', type: 'button', title: 'Choose an icon', 'aria-label': 'Choose an icon for ' + g.label }, [keyIcon(g.icon, gcolor(g), 20)]);
+      ib.addEventListener('click', function () { openIconPop(g, ib); });
+      var cb = h('button', { 'class': 'colbtn', type: 'button', title: 'Choose a colour', 'aria-label': 'Choose a colour for ' + g.label }, [h('span', { style: 'background:' + gcolor(g) })]);
+      cb.addEventListener('click', function () { openGroupColor(g, cb); });
+      var nm = h('input', { type: 'text', value: g.label, maxlength: 40, 'aria-label': 'Group name' }); nm.addEventListener('change', function () { var v = nm.value.trim(); if (v) { g.label = v; touch({ now: true }); } else nm.value = g.label; });
+      var up = h('button', { 'class': 'btn small', type: 'button', text: '▲', 'aria-label': 'Move up' }), dn = h('button', { 'class': 'btn small', type: 'button', text: '▼', 'aria-label': 'Move down' });
+      var shift = function (dir) { var i = D.groups.indexOf(g), j = i + dir; while (j >= 0 && j < D.groups.length && D.groups[j].kind !== kind) j += dir; if (j >= 0 && j < D.groups.length) { swap(D.groups, i, j); touch({ now: true }); fillGroups(); } };
+      up.addEventListener('click', function () { shift(-1); }); dn.addEventListener('click', function () { shift(1); });
+      var del = h('button', { 'class': 'btn small danger', type: 'button', text: 'Remove' });
+      del.addEventListener('click', function () {
+        if (kind === 'char' && mine.length < 2) { alert('Keep at least one character group.'); return; }
+        var n = membersCount(g);
+        if (!confirm('Remove the group “' + g.label + '”?' + (n ? ' Its ' + n + (kind === 'char' ? ' characters move to the first remaining group.' : kind === 'weapon' ? ' weapons become ungrouped.' : ' places become ungrouped.') : '') + ' (Undo brings it back.)')) return;
+        var fallback = kind === 'char' ? (mine.filter(function (x) { return x !== g; })[0] || {}).id : '';
+        (kind === 'char' ? D.entities : kind === 'weapon' ? D.weapons : D.places).forEach(function (x) { if (x.group === g.id) x.group = fallback; });
+        D.groups = D.groups.filter(function (x) { return x !== g; }); S.hidden.delete(g.id); touch({ now: true }); fillGroups();
+      });
+      tbody.appendChild(h('tr', {}, [h('td', {}, [ib]), h('td', {}, [cb]), h('td', {}, [nm]), h('td', { 'class': 'muted', text: String(membersCount(g)) }), h('td', { style: 'white-space:nowrap' }, [up, dn]), h('td', {}, [del])]));
+    });
+    tb.appendChild(tbody); body.appendChild(tb);
+    var add = h('button', { 'class': 'btn', type: 'button', text: '＋ New ' + (kind === 'char' ? 'character' : kind) + ' group' });
+    add.addEventListener('click', function () { D.groups.push({ id: newId('g'), label: 'New group', kind: kind, slot: kind === 'weapon' ? 0 : ((mine.length % 8) + 1), color: '', icon: spec[2] }); touch({ now: true }); fillGroups(); });
+    body.appendChild(h('div', { 'class': 'addrow' }, [add]));
+  });
+  sh.restore();
+}
 
 /* ---------- copies in and out ---------- */
 function stampName() { var d = new Date(), p = function (n) { return String(n).padStart(2, '0'); }; return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()); }
@@ -1268,7 +1585,7 @@ $('#fileIn').addEventListener('change', function (ev) {
   var rd = new FileReader();
   rd.onload = function () {
     var clean;
-    try { clean = validateData(JSON.parse(rd.result), EMBEDDED.groups); } catch (e) { alert('That file cannot be used: ' + e.message); return; }
+    try { clean = validateData(JSON.parse(rd.result)); } catch (e) { alert('That file cannot be used: ' + e.message); return; }
     if (!confirm('Replace everything with “' + file.name + '”? Undo brings your current version back.')) return;
     clearTimeout(histTimer); pushHistory();
     clean.meta.id = EMBEDDED.meta.id || clean.meta.id; D = clean; derive(); S.armed = null;
@@ -1310,15 +1627,12 @@ $('#focusBtn2').addEventListener('click', function () { setFocus(!UI.focus); });
 $('#zIn').addEventListener('click', function () { zoomBy(1.15); });
 $('#zOut').addEventListener('click', function () { zoomBy(1 / 1.15); });
 $('#zFit').addEventListener('click', zoomFit);
-$('#themeBtn').addEventListener('click', function () {
-  var cur = document.documentElement.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-  document.documentElement.setAttribute('data-theme', cur === 'dark' ? 'light' : 'dark'); persistPrefs(); renderAll();
-});
+function setTheme(mode) { if (mode === 'light' || mode === 'dark') document.documentElement.setAttribute('data-theme', mode); else document.documentElement.removeAttribute('data-theme'); persistPrefs(); renderAll(); }
 try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { renderAll(); }); } catch (e) {}
 if (APP && PREFS.theme) document.documentElement.setAttribute('data-theme', PREFS.theme);
 if (!APP) { $('#editBtn2').hidden = true; var eb = $('#editBtn'); eb.disabled = true; eb.title = 'This is a read-only copy. Open the Story Timeline app to edit.'; }
 window.__tlMenu = function (cmd) {
-  if (cmd === 'blackout') toggleBlackSelected(); else if (cmd === 'hide') toggleHideSelected(); else if (cmd === 'edit') setEdit(!S.edit); else if (cmd === 'export') exportCopy(); else if (cmd === 'import') $('#fileIn').click();
+  if (cmd.indexOf('theme:') === 0) setTheme(cmd.slice(6)); else if (cmd === 'blackout') toggleBlackSelected(); else if (cmd === 'hide') toggleHideSelected(); else if (cmd === 'edit') setEdit(!S.edit); else if (cmd === 'export') exportCopy(); else if (cmd === 'import') $('#fileIn').click();
   else if (cmd === 'undo' || cmd === 'redo') { var ae = document.activeElement; if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) document.execCommand(cmd); else if (APP) { if (cmd === 'undo') undo(); else redo(); } } else if (cmd === 'table') setTable(!S.table);
   else if (cmd === 'focus') setFocus(!UI.focus); else if (cmd === 'zoomin') zoomBy(1.15); else if (cmd === 'zoomout') zoomBy(1 / 1.15); else if (cmd === 'zoomfit') zoomFit();
 };
