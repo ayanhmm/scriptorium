@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scriptorium</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root { color-scheme: light; --page: #f9f9f7; --card: #ffffff; --card-ring: #c9c8c0; --text-primary: #0b0b0b; --text-secondary: #52514e; --text-muted: #898781; --grid: #e1e0d9; --s1: #2a78d6; --accent: #1a1a19; --accent-ink: #fcfcfb; --critical: #d03b3b; }
+@media (prefers-color-scheme: dark) { :root { color-scheme: dark; --page: #0d0d0d; --card: #1f1f1e; --card-ring: #43433f; --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #898781; --grid: #2c2c2a; --s1: #3987e5; --accent: #f0efec; --accent-ink: #0d0d0d; --critical: #ec6a6a; } }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--page); color: var(--text-primary); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { width: min(560px, 100% - 32px); padding: 28px 0; }
+h1 { font-size: 28px; font-weight: 650; letter-spacing: -0.02em; margin: 0 0 6px; }
+p { margin: 0 0 12px; color: var(--text-secondary); }
+.card { background: var(--card); border: 1px solid var(--card-ring); border-radius: 14px; padding: 22px 24px; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+button { font: inherit; border: 1px solid var(--card-ring); background: var(--card); color: var(--text-primary); border-radius: 9px; padding: 8px 16px; cursor: pointer; }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+button:hover { border-color: var(--s1); }
+:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
+.note { font-size: 13px; color: var(--text-muted); }
+.warn { color: var(--critical); }
+code { background: var(--grid); border-radius: 5px; padding: 1px 5px; }
+a { color: var(--s1); }
+</style>
+</head>
+<body>
+<main id="m"><div class="card"><p>Opening Scriptorium…</p></div></main>
+<script>
+// for trying the page without choosing a folder (the browser's own private storage): ?store=test, ?store=test2 (two folders), ?store=off. Must run before the store loads.
+try { var sv = new URLSearchParams(location.search).get('store'); if (sv === 'test') sessionStorage.setItem('scriptorium:store', 'browser-test'); if (sv === 'test2') sessionStorage.setItem('scriptorium:store', 'browser-test2'); if (sv === 'off') sessionStorage.removeItem('scriptorium:store'); } catch (e) {}
+</script>
+<script src="config.js"></script>
+<script src="webstore.js"></script>
+<script>
+(function () {
+  'use strict';
+  var WS = window.WS, M = document.getElementById('m'), q = new URLSearchParams(location.search);
+
+  function el(tag, attrs, kids) { var n = document.createElement(tag); for (var k in (attrs || {})) { if (k === 'text') n.textContent = attrs[k]; else n.setAttribute(k, attrs[k]); } (kids || []).forEach(function (c) { n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); }); return n; }
+  function btn(label, fn, primary) { var b = el('button', { type: 'button', text: label, 'class': primary ? 'primary' : '' }); b.addEventListener('click', fn); return b; }
+  function screen(title, paras, buttons, note) {
+    var c = el('div', { 'class': 'card' }, [el('h1', { text: title })]);
+    paras.forEach(function (t) { c.appendChild(el('p', { text: t })); });
+    if (buttons && buttons.length) c.appendChild(el('div', { 'class': 'row' }, buttons));
+    if (note) c.appendChild(el('p', { 'class': 'note', text: note, style: 'margin-top:14px' }));
+    M.replaceChildren(c); document.title = 'Scriptorium';
+  }
+  function fail(text) { screen('Something went wrong', [text], [btn('Back to the start', function () { location.href = location.pathname; }, true)]); }
+
+  function chooseScreen(why) {
+    var paras = ['Scriptorium keeps your stories in a folder on this computer, so they stay yours: nothing is uploaded, and there is no server holding them. This page only runs in your browser.',
+      'Pick an empty folder to start, or the folder that already holds your stories (the Mac app keeps them in its “user-data” folder). You can add more folders later.'];
+    if (why) paras.unshift(why);
+    var bs = [btn('Choose a folder…', function () { WS.addFolder().then(function () { location.href = location.pathname; }, function (e) { if (e && e.name !== 'AbortError') fail('The folder could not be opened: ' + (e.message || e.name)); }); }, true)];
+    if (WS.folders().length) bs.push(btn('Back', function () { location.href = location.pathname; }));
+    screen('Where should your stories live?', paras, bs, 'Your browser will ask whether this page may edit the files in that folder. Allow it, or nothing can be saved.');
+  }
+  function reconnectScreen(why) {   // every folder needs the browser's permission again (a click each: the browser insists)
+    var c = el('div', { 'class': 'card' }, [el('h1', { text: 'Welcome back' }), el('p', { text: why || 'Your browser asks for permission again each time you come back, so that no website can keep editing your files unseen. Press the button below to let Scriptorium open your stories again.' })]);
+    var rows = el('div', { 'class': 'row', style: 'flex-direction:column;align-items:stretch' });
+    WS.folders().forEach(function (f) {
+      if (f.perm === 'granted') return;
+      rows.appendChild(btn((f.kind === 'drive' ? 'Sign in to “' : 'Reconnect “') + f.name + '”', function () { WS.grantFolder(f.id).then(function () { location.reload(); }, function () { fail('The folder “' + f.name + '” could not be opened.'); }); }, true));
+    });
+    rows.appendChild(btn('All stories', function () { location.href = location.pathname; }));
+    c.appendChild(rows); M.replaceChildren(c);
+  }
+  function unsupportedScreen() {
+    screen('This browser cannot save to a folder', ['Scriptorium needs to read and write a folder on your computer, which Chrome, Edge, Brave and Opera can do on a desktop or laptop. Safari and Firefox cannot yet, and phones and tablets cannot either.',
+      'Open this page in one of those browsers. Other ways of keeping stories are planned.']);
+  }
+  function text(url) { return fetch(url).then(function (r) { if (!r.ok) throw new Error('Could not load ' + url); return r.text(); }); }
+  function safe(json) { return json.replace(/</g, '\\u003c').replace(new RegExp('[\\u2028\\u2029]', 'g'), function (c) { return c === '\\u2028' ? '\\u2028' : '\\u2029'; }); }
+  function show(html) { document.open(); document.write(html); document.close(); }
+
+  function home() {
+    Promise.all([WS.list(), text('home-page.html'), text('demo-story.json')]).then(function (r) {
+      if (!r[0].length) return WS.looksLikeStory().then(function (one) { return one ? chooseScreen('This folder looks like a single story (it has a data.json inside). Pick the folder that contains your story folders instead.') : go(r); });
+      go(r);
+    }).catch(function (e) { fail('Your stories could not be read: ' + (e && e.message ? e.message : e)); });
+    function go(r) {
+      var lib = { name: 'Scriptorium', root: WS.state().name, folders: WS.folders(), theme: '', stories: r[0] };
+      var boot = '<link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><script>window.__LIB=' + safe(JSON.stringify(lib)) + ';window.__TL_SERVER={};window.__TL_WEB=true;window.__TL_DEMO=' + safe(r[2]) + ';<\/script><script src="config.js"><\/script><script src="webstore.js"><\/script>';
+      show(r[1].replace('<!--__BOOT__-->', function () { return boot; }));
+    }
+  }
+  function story(folder) {
+    Promise.all([WS.openStory(folder), text('story-page.html')]).then(function (r) {
+      if (!r[0]) return screen('No such story', ['There is no story called “' + folder + '” in this folder.'], [btn('All stories', function () { location.href = location.pathname; }, true)]);
+      var data; try { JSON.parse(r[0].text); data = r[0].text; } catch (e) { return fail('This story file is damaged and cannot be opened: ' + e.message); }
+      var cfg = { web: true, story: folder, stamp: r[0].stamp };
+      var page = r[1].replace('</head>', function () { return '<link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"></head>'; }).replace('__SERVER__', function () { return safe(JSON.stringify(cfg)); }).replace('__DATA__', function () { return safe(data); }).replace('<script id="data"', function () { return '<script src="config.js"><\/script><script src="webstore.js"><\/script><script id="data"'; });
+      show(page);
+    }).catch(function (e) { fail('The story could not be opened: ' + (e && e.message ? e.message : e)); });
+  }
+
+  WS.ready().then(function (st) {
+    if (!st.supported && !WS.driveAvailable()) return unsupportedScreen();
+    if (st.perm === 'none') return home();   // nothing connected yet: the stories screen explains it and offers the choices (a folder, or Google Drive)
+    var ref = q.get('story');
+    if (st.perm !== 'granted' && !ref) return home();   // none of the folders is open yet: the stories screen says so and has the Reconnect / Sign in buttons
+    if (st.perm !== 'granted') return reconnectScreen('This story is in a place that needs your permission again.');
+    if (ref) { var id = ref.split('/')[0], f = WS.folders().filter(function (x) { return x.id === id; })[0]; if (f && f.perm !== 'granted') return reconnectScreen('This story is in the folder “' + f.name + '”, which needs your permission again.'); return story(ref); }
+    home();
+  }).catch(function (e) { fail(String(e && e.message || e)); });
+})();
+</script>
+</body>
+</html>
