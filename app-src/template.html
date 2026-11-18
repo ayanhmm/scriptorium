@@ -377,14 +377,29 @@ body.editing #chartArea::after { content: ''; position: absolute; inset: 0; bord
 #empty h2 { margin: 0; font-size: 16px; color: var(--text-primary); }
 body.focus #bar, body.focus .panel, body.focus #detail { display: none; }
 #pScene { display: none; }
-body.writing #pScene { display: block; }
-#sceneBar { padding: 6px 12px 8px; }
-#sceneBar .smeta { margin: 0; }
+body.writing #pScene { display: flex; flex-direction: column; width: var(--sideW, 262px); flex: none; border-right: 1px solid var(--ring); border-bottom: 0; }
+#pScene.collapsed { width: 30px !important; } #pScene.collapsed .ph .t { display: none; } #pScene.collapsed #sceneBar { display: none; }
+#sceneBar { flex: 1; min-height: 0; overflow: auto; padding: 6px 12px 14px; }
+#sceneBar .smeta { margin: 0; flex-direction: column; align-items: stretch; gap: 14px; }
+.sfield .sflab { font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 5px; }
+.sfield .sfv { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+#sceneBar select, #sceneBar input[type=number] { width: 100%; box-sizing: border-box; }
+#wrSide { display: none; }
+body.writing #wrSide:not([hidden]) { display: flex; flex-direction: column; width: 400px; flex: none; border-left: 1px solid var(--ring); background: var(--surface-1); min-height: 0; }
+#wrSideHead { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border-bottom: 1px solid var(--ring); }
+#wrSideTabs { display: flex; gap: 2px; padding: 4px 8px 0; border-bottom: 1px solid var(--ring); flex-wrap: wrap; }
+#wrSideTabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 6px 8px; color: var(--text-secondary); cursor: pointer; font-size: 13px; }
+#wrSideTabs button.on { color: var(--text-primary); border-bottom-color: var(--s1); font-weight: 600; }
+#wrSideBody { flex: 1; min-height: 0; overflow: auto; padding: 12px; }
 #writeBar select { background: var(--surface-1); border: 1px solid var(--ring); border-radius: 8px; padding: 3px 6px; font-size: 12px; }
 #writeBar { display: none; }
 body.writing #app { padding-top: 44px; box-sizing: border-box; }
-body.writing #writeBar { position: fixed; top: 0; left: 0; right: 0; z-index: 60; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 8px 12px; background: var(--surface-1); border-bottom: 1px solid var(--ring); font-size: 13px; }
-body.writing #writeBar #wrTitle { font-weight: 600; max-width: 55vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.writing #writeBar { position: fixed; top: 0; left: 0; right: 0; z-index: 60; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; background: var(--surface-1); border-bottom: 1px solid var(--ring); font-size: 13px; }
+body.writing #writeBar .wrL { display: flex; align-items: baseline; gap: 10px; min-width: 0; overflow: hidden; white-space: nowrap; }
+body.writing #writeBar #wrChap { color: var(--text-secondary); font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
+body.writing #writeBar #wrScene { font-size: 15px; overflow: hidden; text-overflow: ellipsis; }
+body.writing #writeBar .wrR { display: flex; align-items: center; gap: 12px; flex: none; }
+body.writing #writeBar .wrNav { display: inline-flex; gap: 4px; }
 body.writing #bar, body.writing .panel:not(#pFormat):not(#pScene), body.writing #side, body.writing #sideResize, body.writing #chartArea, body.writing #boardView, body.writing #relView, body.writing #tableView, body.writing #detailResize, body.writing #dHead, body.writing #dTabs { display: none !important; }
 body.writing #pFormat:not([hidden]) { display: block !important; }
 body.writing #detail { width: 100%; flex: 1; border-left: none; align-items: center; }
@@ -466,10 +481,10 @@ table.ed input[type=text], table.ed select { width: 100%; }
     <button class="btn" id="scenesBtn" hidden aria-pressed="false">Scenes</button><button class="btn" id="relBtn" hidden aria-pressed="false">Relationships</button><button class="btn" id="tableBtn" hidden aria-pressed="false">Table</button>
   </header>
   <section class="panel" id="pEdit" hidden data-name="edit"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Editing tools</span></button><div class="pb" id="editbar"></div></section>
-  <section class="panel" id="pScene" data-name="scene"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Scene settings</span></button><div class="pb" id="sceneBar"></div></section>
   <section class="panel" id="pFormat" hidden data-name="format"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Formatting</span></button><div class="pb" id="formatBar"></div></section>
     <section class="panel collapsed" id="pFilters" data-name="filters"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Filters</span></button><div class="pb" id="filters"></div></section>
   <div id="work">
+    <aside class="panel" id="pScene" data-name="scene" aria-label="Scene settings"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Scene settings</span></button><div class="pb" id="sceneBar"></div></aside>
     <aside class="panel" id="side" data-name="side"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Cast</span></button><div class="pb"><input id="castSearch" type="search" placeholder="Find a character or belonging…" aria-label="Find a character or belonging"><div id="cast"></div></div></aside>
     <div id="sideResize" role="separator" aria-orientation="vertical" aria-label="Drag to resize the Cast column" title="Drag to resize the Cast column (double-click: back to normal)"></div>
     <main id="chartArea">
@@ -487,6 +502,7 @@ table.ed input[type=text], table.ed select { width: 100%; }
     <main id="relView" hidden aria-label="Character relationships"></main>
     <div id="detailResize" hidden role="separator" aria-orientation="vertical" aria-label="Drag to resize the details panel" title="Drag to resize the details panel (double-click: back to normal)"></div>
     <aside id="detail" hidden aria-label="Details"><div id="dHead"></div><div id="dTabs" role="tablist" aria-label="Columns"></div><div id="dBody"></div></aside>
+    <aside id="wrSide" hidden aria-label="Notes and links for this scene"><div id="wrSideHead"><strong id="wrSideTitle">Notes and links</strong><button class="btn small" id="wrSideClose" type="button" aria-label="Close this panel" title="Close">✕</button></div><div id="wrSideTabs" role="tablist"></div><div id="wrSideBody"></div></aside>
   </div>
   <section class="panel collapsed" id="pCap" data-name="cap"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Legend and help</span></button><div class="pb" id="cap"></div></section>
   <section id="tableView" hidden aria-label="Table view"></section>
@@ -507,7 +523,7 @@ table.ed input[type=text], table.ed select { width: 100%; }
 <div id="search" hidden><div class="sbox" role="dialog" aria-label="Search the story"><input id="searchIn" type="search" placeholder="Search names, premises, scenes, dialogue, side notes, comments…" aria-label="Search the story" autocomplete="off"><div id="searchRes" role="listbox"></div><div class="shint">↑ ↓ to choose · Enter to open · Esc to close</div></div></div>
 <div id="toast" role="status" hidden></div>
 <div id="undoNote" role="status" aria-live="polite" hidden></div>
-<div id="writeBar"><button class="btn small" id="wrPrev" type="button" title="The scene before this one">◀</button><span id="wrTitle"></span><button class="btn small" id="wrNext" type="button" title="The scene after this one">▶</button><select id="wrOrder" aria-label="Order of the arrows" title="Which scene the arrows move to: the next one in reading order, or the next one in the order things happen"><option value="read">Reading order</option><option value="chrono">Chronological order</option></select><span id="wrWords" class="muted"></span><button class="btn small" id="wrExit" type="button" title="Leave writing mode (Esc)">Done writing</button></div>
+<div id="writeBar"><div class="wrL"><span id="wrChap"></span><strong id="wrScene"></strong></div><div class="wrR"><span class="wrNav"><button class="btn small" id="wrPrev" type="button" title="The scene before this one">◀</button><button class="btn small" id="wrNext" type="button" title="The scene after this one">▶</button></span><select id="wrOrder" aria-label="Order of the arrows" title="Which scene the arrows move to: the next one in reading order, or the next one in the order things happen"><option value="read">Reading order</option><option value="chrono">Chronological order</option></select><span id="wrWords" class="muted"></span><button class="btn small" id="wrExit" type="button" title="Leave writing mode (Esc)">Done writing</button></div></div>
 <script id="data" type="application/json">__DATA__</script>
 <script>
 (function () {
@@ -2792,7 +2808,7 @@ function markedText(holder, str, marks) {   // names of characters, weapons and 
   while ((m = re.exec(str))) {
     var at = m.index + m[1].length, nm = m[2], hit = marks.map[nm.toLowerCase()]; if (!hit) continue;
     if (at > last) holder.appendChild(document.createTextNode(str.slice(last, at)));
-    var sp = h('span', { 'class': 'appmk', title: nm + ' appears in this chapter (click to open)', text: nm }); sp.addEventListener('click', function (k2, i2) { return function () { openDetail(k2, i2); }; }(hit.k, hit.id)); holder.appendChild(sp);
+    var sp = h('span', { 'class': 'appmk', title: nm + ' appears in this chapter (click to open)', text: nm }); sp.addEventListener('click', function (k2, i2) { return function () { if (WR) openWrSide('entity', { k: k2, id: i2 }); else openDetail(k2, i2); }; }(hit.k, hit.id)); holder.appendChild(sp);
     last = at + nm.length;
   }
   if (last < str.length) holder.appendChild(document.createTextNode(str.slice(last)));
@@ -3189,7 +3205,7 @@ function richEditor(parent, en, getVal, setVal, o) {
       if (cmd) { ev.preventDefault(); exec(cmd); }
     }
   });
-  ed.addEventListener('click', function (ev) { var a = ev.target.closest && ev.target.closest('a'); if (a && inEd(a)) { ev.preventDefault(); var mm = /#n:([A-Za-z0-9_-]{1,20})$/.exec(a.getAttribute('href') || ''); if (mm && (ev.metaKey || ev.ctrlKey)) goNote(mm[1]); } });
+  ed.addEventListener('click', function (ev) { var a = ev.target.closest && ev.target.closest('a'); if (a && inEd(a)) { ev.preventDefault(); var mm = /#n:([A-Za-z0-9_-]{1,20})$/.exec(a.getAttribute('href') || ''); if (mm && (WR || ev.metaKey || ev.ctrlKey)) goNote(mm[1]); else if (WR) { var mf2 = /#f:([A-Za-z0-9_-]{1,20})$/.exec(a.getAttribute('href') || ''); if (mf2) openWrSide('fs', mf2[1]); } } });
   ed.addEventListener('paste', function (ev) { var t = ev.clipboardData && ev.clipboardData.getData('text/plain'); ev.preventDefault(); if (t) { t = t.replace(/\r\n?/g, '\n'); if (currentDl()) t = t.replace(/\n+/g, ' '); document.execCommand('insertText', false, t); tidy(); commit(); } });
   ed.addEventListener('drop', function (ev) { ev.preventDefault(); });
   ed.addEventListener('dblclick', function (ev) {   // double-click the name of a line of dialogue to change who is speaking
@@ -3209,6 +3225,7 @@ var EDITORS = [];
 function dropEditors() { EDITORS.forEach(function (x) { x.dispose(); }); EDITORS = []; RTE_ACTIVE = null; if (RBAR) RBAR.cur = null; }
 
 function goNote(nid) {
+  if (WR) { openWrSide('notes', nid); return; }
   var nt = tabsFor(DT.kind).filter(function (x) { return x.type === 'notes'; })[0]; if (!nt) { toast('This panel has no side-notes column (Columns… → add one).'); return; }
   DT.flash = nid; selectTab(nt.id);
 }
@@ -3230,6 +3247,7 @@ function buildDetailBody() {
   if (DT.kind !== 'episode' && tb.type !== 'appearances') appearsFooter(body, DT.kind, DT.id);
   var tl = h('div', { 'class': 'hintline', style: 'margin-top:14px' }), tbn = h('button', { 'class': 'btn small', type: 'button', title: 'List this column for every character, belonging, place or chapter that has it', text: '▦ Table of every “' + tb.label + '”' });
   tbn.addEventListener('click', function () { S.tableMode = 'col:' + tb.id; persistPrefs(); setTable(true); }); tl.appendChild(tbn); body.appendChild(tl);
+  if (WR && WSIDE) buildWrSide();
 }
 function editingState() {   // 'plot' while scenes are being edited, 'text' while a text column is a text box, else null
   if (!APP || !DT.kind || !$('#dBody')) return null;
@@ -3299,9 +3317,10 @@ function showFsTip(el, lid) {
 function goFsAnchor(lid, el) {   // click on tied words: go to the other end (its scene, with the matching words lit)
   var l = (D.links || []).filter(function (x) { return x.id === lid; })[0]; if (!l) return;
   var card = el && el.closest ? el.closest('.ncard.scene') : null, sid = card ? card.getAttribute('data-sid') : '', mine = l.a.m === DT.id && (!sid || !l.a.s || l.a.s === sid) ? 'a' : 'b', ot = mine === 'a' ? l.b : l.a;
+  if (WR) { openWrSide('fs', lid); return; }
   DT.flashAnchor = lid; if (ot.s) openChapterScene(ot.m, ot.s); else goForeshadow(ot.m, lid);
 }
-function goForeshadow(mid, lid) { var t = fsTab(); openDetail('episode', mid); if (t) { DT.flashLink = lid || null; selectTab(t.id); } }
+function goForeshadow(mid, lid) { if (WR) { openWrSide('fs', lid); return; } var t = fsTab(); openDetail('episode', mid); if (t) { DT.flashLink = lid || null; selectTab(t.id); } }
 function scenesOfChapter(mid) { var pt = planTab(), en = D.details && D.details['episode:' + mid]; return (pt && en && en.scenes && en.scenes[pt.id]) || []; }
 function sceneTitleOf(mid, sid) { var sc = scenesOfChapter(mid).filter(function (x) { return x.id === sid; })[0]; return sc ? (sc.title || 'Scene') : ''; }
 function chapLabel(mid) { var i = CIDX[mid]; return i === undefined ? '?' : (i + 1) + '. ' + (CH[i].title || 'Chapter ' + (i + 1)); }
@@ -3394,29 +3413,31 @@ function openPlotPicker(anchor, sc, after) {   // which plotlines this scene is 
     paint();
   }, false, true);
 }
-function sceneMeta(sc, mid, scenes, editing, refreshFn) {   // while editing a scene: its status, plotlines and chronological order; always: its foreshadowing links
-  var row = h('div', { 'class': 'smeta' }), refresh = refreshFn || function () { buildDetailBody(); };
-  if (APP && editing) {
+function sceneMeta(sc, mid, scenes, editing, refreshFn) {   // while editing a scene: its status, place, storylines, chronological order, snapshots; always: its foreshadowing links. refreshFn: in the Scene settings panel (laid out as labelled fields)
+  var V = !!refreshFn, row = h('div', { 'class': 'smeta' }), refresh = refreshFn || function () { buildDetailBody(); };
+  var put = function (label, nodes) { nodes = [].concat(nodes); if (!V) { nodes.forEach(function (n) { row.appendChild(n); }); return; } var f = h('div', { 'class': 'sfield' }), v = h('div', { 'class': 'sfv' }); f.appendChild(h('div', { 'class': 'sflab', text: label })); nodes.forEach(function (n) { v.appendChild(n); }); f.appendChild(v); row.appendChild(f); };
+  if (APP && (editing || V)) {
     var st = statusOf(sc.status), sel = h('select', { 'class': 'sstatus', 'aria-label': 'Status of this scene', title: 'How far along this scene is. Reading it, the colour of its side edge shows this' });
     sel.appendChild(h('option', { value: '', text: 'No status' })); STATUSES.forEach(function (x) { sel.appendChild(h('option', { value: x.k, text: x.label })); }); sel.value = sc.status || '';
     if (st) sel.style.borderColor = st.c;
     sel.addEventListener('change', function () { if (sel.value) sc.status = sel.value; else delete sc.status; touch({ noRender: true }); var s2 = statusOf(sc.status); sel.style.borderColor = s2 ? s2.c : ''; var cd = sel.closest('.ncard'); if (cd) cd.style.borderLeftColor = s2 ? s2.c : ''; if (S.board) buildBoard(); });
-    row.appendChild(sel);
-    (sc.plotlines || []).forEach(function (pid) {
-      var pl = plotOf(pid); if (!pl) return; var chip = h('span', { 'class': 'plchip', title: pl.name + ' (click to change)', text: pl.name, style: 'border-color:' + pl.color + ';background:color-mix(in srgb, ' + pl.color + ' 22%, transparent);cursor:pointer' });
-      chip.addEventListener('click', function () { openPlotPicker(chip, sc, refresh); }); row.appendChild(chip);
-    });
+    put('Status', [sel]);
     var ps = h('select', { 'class': 'sstatus', 'aria-label': 'Place of this scene', title: 'Where this scene happens' }); ps.appendChild(h('option', { value: '', text: 'No place' })); D.places.forEach(function (x) { ps.appendChild(h('option', { value: x.id, text: x.name })); }); ps.value = sc.place || '';
-    ps.addEventListener('change', function () { if (ps.value) sc.place = ps.value; else delete sc.place; touch({ noRender: true }); if (S.board) buildBoard(); }); row.appendChild(ps);
-    var pb = h('button', { 'class': 'btn small', type: 'button', title: 'Put this scene on a storyline', text: (sc.plotlines || []).length ? '＋' : '＋ Storyline' }); pb.addEventListener('click', function () { openPlotPicker(pb, sc, refresh); }); row.appendChild(pb);
-    var fl = flatScenes().filter(function (f) { return f.mid === mid && f.sc.id === sc.id; })[0], tl = h('label', { 'class': 'stime', title: 'When this scene happens in the story. Any number: scenes are ordered by it in Chronological order. Drag a scene along the chart’s top in Chronological order to set it from its neighbours.' }, [document.createTextNode('Chronological order ')]);
-    var ti = h('input', { type: 'number', step: 'any', value: fl ? fmtT(fl.t) : '', 'aria-label': 'Chronological order of this scene' }); tl.appendChild(ti);
+    ps.addEventListener('change', function () { if (ps.value) sc.place = ps.value; else delete sc.place; touch({ noRender: true }); if (S.board) buildBoard(); });
+    var chips = []; (sc.plotlines || []).forEach(function (pid) {
+      var pl = plotOf(pid); if (!pl) return; var chip = h('span', { 'class': 'plchip', title: pl.name + ' (click to change)', text: pl.name, style: 'border-color:' + pl.color + ';background:color-mix(in srgb, ' + pl.color + ' 22%, transparent);cursor:pointer' });
+      chip.addEventListener('click', function () { openPlotPicker(chip, sc, refresh); }); chips.push(chip);
+    });
+    var pb = h('button', { 'class': 'btn small', type: 'button', title: 'Put this scene on a storyline', text: (sc.plotlines || []).length ? '＋' : '＋ Storyline' }); pb.addEventListener('click', function () { openPlotPicker(pb, sc, refresh); });
+    if (V) { put('Place', [ps]); put('Storylines', chips.concat([pb])); } else { put('', [ps]); put('', chips); put('', [pb]); }
+    var fl = flatScenes().filter(function (f) { return f.mid === mid && f.sc.id === sc.id; })[0];
+    var ti = h('input', { type: 'number', step: 'any', value: fl ? fmtT(fl.t) : '', 'aria-label': 'Chronological order of this scene', title: 'When this scene happens in the story. Any number: scenes are ordered by it in Chronological order. Drag a scene along the chart’s top in Chronological order to set it from its neighbours.' });
     ti.addEventListener('change', function () { var v = parseFloat(ti.value); if (!isFinite(v) || Math.abs(v) >= 1e9) { ti.value = fl ? fmtT(fl.t) : ''; return; } sc.t = v; touch(); });
-    row.appendChild(tl);
-    var snb = h('button', { 'class': 'btn small', type: 'button', title: 'Save a named copy of this scene, compare it with the scene later, or go back to it', text: 'Snapshots' + ((sc.snaps || []).length ? ' (' + sc.snaps.length + ')' : '') + ' ▾' }); snb.addEventListener('click', function () { openSnapshots(snb, sc, refresh); }); row.appendChild(snb);
+    if (V) put('Chronological order', [ti]); else { var tl = h('label', { 'class': 'stime' }, [document.createTextNode('Chronological order ')]); tl.appendChild(ti); row.appendChild(tl); }
+    var snb = h('button', { 'class': 'btn small', type: 'button', title: 'Save a named copy of this scene, compare it with the scene later, or go back to it', text: 'Snapshots' + ((sc.snaps || []).length ? ' (' + sc.snaps.length + ')' : '') + ' ▾' }); snb.addEventListener('click', function () { openSnapshots(snb, sc, refresh); }); put('Snapshots', [snb]);
     if (!WR) { var wb = h('button', { 'class': 'btn small', type: 'button', title: 'Write this scene with everything else out of the way (Esc leaves)', text: '✎ Write' }); wb.addEventListener('click', function () { enterWriting(mid, sc.id); }); row.appendChild(wb); }
   }
-  sceneLinkChips(row, mid, sc.id);
+  if (V) { var lb = h('div', { 'class': 'sfv' }); sceneLinkChips(lb, mid, sc.id); if (lb.firstChild) { var f2 = h('div', { 'class': 'sfield' }); f2.appendChild(h('div', { 'class': 'sflab', text: 'Foreshadowing' })); f2.appendChild(lb); row.appendChild(f2); } } else sceneLinkChips(row, mid, sc.id);
   return row.firstChild ? row : null;
 }
 /* ---------- scene snapshots: a named copy of a scene to compare with and go back to ---------- */
@@ -3498,6 +3519,32 @@ function buildSceneBar() {   // writing mode: the scene's settings (status, plac
   var l = scenesOfChapter(WR.mid), sc = l.filter(function (x) { return x.id === WR.sid; })[0]; if (!sc) return;
   var row = sceneMeta(sc, WR.mid, l, true, buildSceneBar); if (row) bar.appendChild(row);
 }
+var WSIDE = null;   // writing mode's right-hand tab: { tab: 'notes' | 'fs' | 'appears' | 'entity', nid, lid, ent }
+function openWrSide(tab, arg) {
+  if (!WR) return; WSIDE = { tab: tab, nid: tab === 'notes' ? arg : null, lid: tab === 'fs' ? arg : null, ent: tab === 'entity' ? arg : null }; buildWrSide();
+  var sb = $('#wrSideBody'); var fl = sb && sb.querySelector('.flash'); if (fl && fl.scrollIntoView) fl.scrollIntoView({ block: 'nearest' });
+}
+function buildWrSide() {
+  var sd = $('#wrSide'); if (!sd) return; if (!WR || !WSIDE) { sd.hidden = true; return; }
+  sd.hidden = false; var tabsEl = $('#wrSideTabs'), body = $('#wrSideBody'), info = dInfo(); tabsEl.replaceChildren(); body.replaceChildren(); if (!info) return;
+  var kinds = [['notes', 'notes', 'Side notes'], ['fs', 'foreshadow', 'Foreshadowing'], ['appears', 'appearances', 'Appearances']];
+  kinds.forEach(function (k) { var tb = tabsFor('episode').filter(function (x) { return x.type === k[1]; })[0]; if (!tb) return; var b = h('button', { type: 'button', role: 'tab', 'class': WSIDE.tab === k[0] ? 'on' : '', text: tb.label || k[2] }); b.addEventListener('click', function () { WSIDE = { tab: k[0] }; buildWrSide(); }); tabsEl.appendChild(b); });
+  if (WSIDE.tab === 'entity') { var eb = h('button', { type: 'button', role: 'tab', 'class': 'on', text: 'Info' }); tabsEl.appendChild(eb); }
+  var title = $('#wrSideTitle'); title.textContent = 'Notes and links · ' + (CH[CIDX[WR.mid]].title || 'Chapter');
+  if (WSIDE.tab === 'entity') { wrEntity(body, WSIDE.ent); return; }
+  var type = WSIDE.tab === 'notes' ? 'notes' : WSIDE.tab === 'fs' ? 'foreshadow' : 'appearances', tb = tabsFor('episode').filter(function (x) { return x.type === type; })[0];
+  if (!tb) { body.appendChild(h('div', { 'class': 'muted', text: 'This panel has no such column (Columns… in the chapter details).' })); return; }
+  if (WSIDE.tab === 'notes') { DT.flash = WSIDE.nid || null; bodyNotes(body, tb, info); } else if (WSIDE.tab === 'fs') { DT.flashLink = WSIDE.lid || null; bodyForeshadow(body, tb, info); } else bodyAppears(body, tb, info);
+  WSIDE.nid = null; WSIDE.lid = null;
+}
+function wrEntity(body, ent) {   // a name clicked in the text: what the story says about it, with a way to open its full details
+  if (!ent) return; var inf = appearInfo(ent.k, ent.id); if (!inf) { body.appendChild(h('div', { 'class': 'muted', text: 'That no longer exists.' })); return; }
+  var top = h('div', { style: 'display:flex;gap:8px;align-items:center;margin-bottom:8px' }); if (inf.icon) top.appendChild(inf.icon); top.appendChild(h('strong', { style: 'font-size:16px', text: inf.name })); body.appendChild(top);
+  var en = D.details && D.details[ent.k + ':' + ent.id], pt = tabsFor(ent.k).filter(function (x) { return x.id === 'premise'; })[0], txt = pt && en && en.text ? en.text[pt.id] : '';
+  if (txt && txt.trim()) { var rv = h('div', { 'class': 'rich' }); markupInto(rv, txt, { plain: true }); body.appendChild(rv); } else body.appendChild(h('div', { 'class': 'muted', text: 'No premise written yet.' }));
+  var ch = chaptersOf(ent.k, ent.id); if (ch.length) body.appendChild(h('div', { 'class': 'muted', style: 'margin-top:10px;font-size:12px', text: 'Appears in: ' + ch.map(function (c) { return chapName(c.i); }).join(' · ') }));
+  var ob = h('button', { 'class': 'btn small', type: 'button', style: 'margin-top:12px', text: 'Open its full details (leaves writing mode) ↗' }); ob.addEventListener('click', function () { leaveWriting(); openDetail(ent.k, ent.id); }); body.appendChild(ob);
+}
 function enterWriting(mid, sid) {
   if (!APP) return; var pt = planTab(); if (!pt) { toast('Chapters have no Plot column, so there are no scenes to write.'); return; }
   if (!mid) {   // the chapter that is open (the scene you last worked in there, else its first); with nothing open, the first scene of the story
@@ -3508,11 +3555,11 @@ function enterWriting(mid, sid) {
   var l = scenesOfChapter(mid); if (!sid) sid = l[0] && l[0].id; if (!sid) { toast('This chapter has no scenes yet. Add one in its Plot tab first.'); return; }
   if (S.rel) setRel(false); if (S.board) setBoard(false); if (S.table) setTable(false); closePop();
   WR = { mid: mid, sid: sid }; document.body.classList.add('writing'); openDetail('episode', mid); selectTab(pt.id); DT.editPlot = true; DT.closed.delete(sid); DT.focusEditor = sid; buildDetailBody();
-  var ci = CIDX[mid], sc = l.filter(function (x) { return x.id === sid; })[0]; $('#wrTitle').textContent = (ci + 1) + '. ' + (CH[ci].title || 'Chapter ' + (ci + 1)) + ' › ' + ((sc && sc.title) || 'Scene');
-  var chr = S.wrOrder === 'chrono', fl0 = flatScenes().filter(function (f) { return f.mid === mid && f.sc.id === sid; })[0]; if (chr && fl0) $('#wrTitle').textContent += '  (chronological ' + fmtT(fl0.t) + ')'; $('#wrOrder').value = chr ? 'chrono' : 'read';
+  var ci = CIDX[mid], sc = l.filter(function (x) { return x.id === sid; })[0]; $('#wrChap').textContent = (ci + 1) + '. ' + (CH[ci].title || 'Chapter ' + (ci + 1)); $('#wrScene').textContent = (sc && sc.title) || 'Scene ' + (l.indexOf(sc) + 1);
+  $('#wrOrder').value = S.wrOrder === 'chrono' ? 'chrono' : 'read';
   buildSceneBar(); updateViewBtn(); clearInterval(wrTimer); wrTimer = setInterval(wrUpdate, 500); wrUpdate();
 }
-function leaveWriting() { if (!WR) return; clearInterval(wrTimer); var w = WR; WR = null; document.body.classList.remove('writing'); buildSceneBar(); updateViewBtn(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); DT.flashScene = w.sid; buildDetailBody(); derive(); renderAll(); }
+function leaveWriting() { if (!WR) return; clearInterval(wrTimer); var w = WR; WR = null; WSIDE = null; buildWrSide(); document.body.classList.remove('writing'); buildSceneBar(); updateViewBtn(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); DT.flashScene = w.sid; buildDetailBody(); derive(); renderAll(); }
 function writingStep(dir) {   // the next / previous scene, in reading order or in chronological order
   var fl = flatScenes(); if (S.wrOrder === 'chrono') fl.sort(function (a, b) { return a.t - b.t || a.ci - b.ci || a.si - b.si; }); var i = fl.findIndex(function (f) { return f.mid === WR.mid && f.sc.id === WR.sid; }), t = fl[i + dir]; if (!t) { toast(dir > 0 ? 'That is the last scene' + (S.wrOrder === 'chrono' ? ' in chronological order.' : '.') : 'That is the first scene' + (S.wrOrder === 'chrono' ? ' in chronological order.' : '.')); return; }
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); enterWriting(t.mid, t.sc.id);
@@ -4645,7 +4692,7 @@ function setBoard(on) {
 }
 $('#scenesBtn').addEventListener('click', function () { setBoard(!S.board); });
 $('#storyBtn').addEventListener('click', function () { setStory(!S.story); });
-$('#wrExit').addEventListener('click', leaveWriting); $('#wrOrder').addEventListener('change', function () { S.wrOrder = $('#wrOrder').value; persistPrefs(); if (WR) enterWriting(WR.mid, WR.sid); });
+$('#wrExit').addEventListener('click', leaveWriting); $('#wrSideClose').addEventListener('click', function () { WSIDE = null; buildWrSide(); }); $('#wrOrder').addEventListener('change', function () { S.wrOrder = $('#wrOrder').value; persistPrefs(); if (WR) enterWriting(WR.mid, WR.sid); });
 $('#viewBtn').addEventListener('click', function () { openViewMenu($('#viewBtn')); }); $('#wrPrev').addEventListener('click', function () { writingStep(-1); }); $('#wrNext').addEventListener('click', function () { writingStep(1); });
 document.addEventListener('keydown', function (ev) { if (WR && ev.key === 'Escape' && !document.querySelector('#colPop, dialog[open]')) { ev.preventDefault(); leaveWriting(); } });
 function setTable(on) { if (on && S.board) setBoard(false); if (on && S.rel) setRel(false); S.table = on; updateViewBtn(); if (on) buildTable(); $('#tableBtn').setAttribute('aria-pressed', String(on)); $('#tableBtn').textContent = on ? 'Chart' : 'Table'; $('#work').hidden = on; $('#tableView').hidden = !on; }

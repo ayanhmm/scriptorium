@@ -249,5 +249,11 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - Writing mode gets a Scene settings panel and ◀ ▶ that follow reading or chronological order.
 - Suggested commit: `feat: view menu and writing-mode scene settings`
 
+## F35 · Writing layout: top bar, left settings, right notes tab
+*finished 2026-11-18 11:21*
+
+- Chapter and scene names split in the top bar; Scene settings as a vertical menu on the left; **linked words open a tab on the right** (notes, foreshadowing, appearances).
+- Suggested commit: `feat: writing mode layout with side tab`
+
 
 *(entries for later features are added by the commits that make them)*
