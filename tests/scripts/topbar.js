@@ -1,0 +1,27 @@
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const q = s => document.querySelector(s), qa = s => Array.from(document.querySelectorAll(s));
+const checks = {}, ck = (n, c) => { checks[n] = !!c; };
+const note = () => window.webkit.messageHandlers.tl.postMessage({ type: "testNote", text: JSON.stringify(checks) });
+const T = window.__tlTest;
+const vis = el => !!(el && el.offsetParent !== null && el.getBoundingClientRect().height > 0);
+
+const D = T.data();
+ck('the story name is inside the back button', q('#homeBtn').textContent.indexOf('The Salt Road') >= 0 && q('#homeBtn .chev').textContent === '‹');
+ck('there is no separate heading', !q('#bar h1'));
+ck('there is no top-bar Edit button', !q('#editBtn'));
+ck('the chart has its own Edit button', !!q('#editBtn2'));
+ck('Legend and help is a button, not a panel', !!q('#capBtn') && !q('#pCap'));
+q('#capBtn').click(); await wait(200);
+ck('Legend and help opens a window with text', q('#dlgHelp').open && q('#dlgHelp h2').textContent === 'Legend and help' && q('#dlgHelp .helpbox').children.length >= 3);
+q('#dlgHelp').close();
+ck('the chapters column is called Callbacks', D.tabs.episode.some(t => t.type === 'foreshadow' && t.label === 'Callbacks'));
+q('#toolsBtn').click(); await wait(120);
+const menu = q('#colPop') ? q('#colPop').textContent : '';
+ck('the Elements menu lists the tools', ['Chapters…', 'Locations…', 'Storylines…', 'Characters…', 'Belongings…', 'Groups…', 'Columns…'].every(x => menu.indexOf(x) >= 0));
+ck('the button is called Elements', q('#toolsBtn').textContent.indexOf('Elements') === 0);
+document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+window.__tlMenu('board'); await wait(150); window.__tlMenu('edit'); await wait(80);
+ck('Edit does nothing outside the chart', T.state().edit === false);
+window.__tlMenu('board'); await wait(150); window.__tlMenu('edit'); await wait(80);
+ck('Edit works on the chart', T.state().edit === true);
+return JSON.stringify({ checks });
