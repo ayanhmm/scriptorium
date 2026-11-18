@@ -263,5 +263,12 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - In writing mode nothing opens over the writing area; Back button on the side tab.
 - Suggested commit: `feat: storyline descriptions and writing-mode side tab navigation`
 
+## F37 · Typewriter default font, numeric sizes, Back on the details panel
+*finished 2026-11-18 11:51*
+
+- Default text is Typewriter at 12; **font sizes are numbers**.
+- Details panel gets a **Back** button; View menu names chosen (Timeline Chart, Scene Board, Connections, Table View, Writing Desk).
+- Suggested commit: `feat: typewriter default, numeric font sizes, back button, view names`
+
 
 *(entries for later features are added by the commits that make them)*

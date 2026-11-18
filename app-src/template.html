@@ -283,8 +283,8 @@ body.board #side, body.board #sideResize, body.board #chartArea { display: none;
 .dl .dt::after { content: '\201D'; }
 .dl a.nlink, .dl .appmk { text-indent: 0; }
 .blank { height: 1.2em; }
-.rich { white-space: pre-wrap; line-height: 1.6; font-size: 13.5px; --rb: 13.5px; }
-.rte { min-height: 250px; background: var(--card); border: 1px solid var(--card-ring); border-radius: 8px; padding: 8px 10px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; outline: none; font-size: 13.5px; --rb: 13.5px; resize: vertical; overflow: auto; }
+.rich { white-space: pre-wrap; line-height: 1.6; font-size: 12px; --rb: 13.5px; font-family: Menlo, Monaco, "Courier New", monospace; }
+.rte { min-height: 250px; background: var(--card); border: 1px solid var(--card-ring); border-radius: 8px; padding: 8px 10px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; outline: none; font-size: 12px; --rb: 13.5px; font-family: Menlo, Monaco, "Courier New", monospace; resize: vertical; overflow: auto; }
 .rte:focus { border-color: var(--s1); }
 .rte.empty::before { content: attr(data-ph); color: var(--text-muted); pointer-events: none; }
 .ncard .rte { min-height: 90px; }
@@ -476,7 +476,7 @@ table.ed input[type=text], table.ed select { width: 100%; }
     <span id="armedChip" class="chip" hidden></span>
     <button class="btn" id="editBtn" aria-pressed="false">Edit</button>
     <button class="btn" id="searchBtn" title="Find anything in the story: names, premises, scenes, dialogue, side notes, comments (⌘F)">Search</button>
-    <button class="btn" id="viewBtn" aria-haspopup="menu" title="Chart, Scenes board, Relationships, Table or Writing mode">View: Chart ▾</button>
+    <button class="btn" id="viewBtn" aria-haspopup="menu" title="Timeline Chart, Scene Board, Connections, Table View or Writing Desk">View: Timeline Chart ▾</button>
     <button class="btn" id="storyBtn" aria-pressed="false" style="min-width:170px">Reading order</button>
     <button class="btn" id="scenesBtn" hidden aria-pressed="false">Scenes</button><button class="btn" id="relBtn" hidden aria-pressed="false">Relationships</button><button class="btn" id="tableBtn" hidden aria-pressed="false">Table</button>
   </header>
@@ -2670,14 +2670,23 @@ function dInfo() {
   var pi = PIDX[id]; if (pi === undefined) return null; var p = PLACES[pi], pg = p.group && GBY[p.group] ? GBY[p.group] : null;
   return { name: p.name, sub: 'Place' + (pg ? ' · ' + pg.label : ''), icon: pg ? keyIcon(pg.icon, gcolor(pg), 18) : null, rec: p };
 }
+var DHIST = [], DBACK = false;   // where the details panel has been: Back goes there
+function dPush() { if (DBACK || !DT.kind || DT.id === null) return; var tp = DHIST[DHIST.length - 1]; if (!tp || tp.kind !== DT.kind || tp.id !== DT.id || tp.tab !== DT.tab) DHIST.push({ kind: DT.kind, id: DT.id, tab: DT.tab }); if (DHIST.length > 60) DHIST.shift(); updateBack(); }
+function updateBack() { var b = document.querySelector('#dHead .dback'); if (b) b.disabled = !DHIST.length; }
+function dBack() {
+  var st = DHIST.pop(); if (!st) return; DBACK = true;
+  try { if (st.kind !== DT.kind || st.id !== DT.id) openDetail(st.kind, st.id); if (DT.kind && tabsFor(DT.kind).some(function (x) { return x.id === st.tab; }) && st.tab !== DT.tab) selectTab(st.tab); } finally { DBACK = false; }
+  if (!DT.kind && DHIST.length) dBack(); else updateBack();   // what it was no longer exists: the one before
+}
 function openDetail(kind, id) {
   if (WR && !wrFree) { wrOpenOther(kind, id); return; }   // in writing mode nothing opens over the writing area: it opens in the side tab
+  if (!(DT.kind === kind && DT.id === id)) dPush();
   DT.kind = kind; DT.id = id; DT.editPlot = false; DT.flash = null; DT.readTab = null; DT.editTab = null; DT.closed = new Set(); DT.flashScene = null; DT.focusScene = null;
   var tabs = tabsFor(kind), pref = S.tabPref[kind]; DT.tab = tabs.some(function (x) { return x.id === pref; }) ? pref : tabs[0].id;
   $('#detail').hidden = false; showDetail();
 }
 function followFocus() { if (S.chapFocus !== '@open') return; var k = focusChapter(); if (k === (S.lastFocus || '')) return; S.lastFocus = k; derive(); renderAll(); }
-function closeDetail() { DT.kind = null; $('#detail').hidden = true; followFocus(); var pf = $('#pFormat'); if (pf) pf.hidden = true; }
+function closeDetail() { DHIST = []; DT.kind = null; $('#detail').hidden = true; followFocus(); var pf = $('#pFormat'); if (pf) pf.hidden = true; }
 function showDetail() {
   if (!dInfo()) { closeDetail(); return; }
   if (APP && !RBAR) { RBAR = richBar(); $('#formatBar').appendChild(RBAR.el); }
@@ -2686,7 +2695,7 @@ function buildDetailHead() {
   var info = dInfo(); if (!info) return; var head = $('#dHead'), act = document.activeElement;
   if (act && head.contains(act)) { var h2 = head.querySelector('h2'); if (h2) h2.textContent = info.name; return; }   // do not disturb typing
   head.replaceChildren();
-  var top = h('div', { 'class': 'top' }); if (info.icon) top.appendChild(info.icon); var h2n = h('h2', { text: info.name, title: APP && DT.kind !== 'episode' ? info.name + ' (double-click to rename)' : info.name }); if (APP && DT.kind !== 'episode') h2n.addEventListener('dblclick', function () { renameInPlace(h2n); }); top.appendChild(h2n);
+  var top = h('div', { 'class': 'top' }); var bk = h('button', { 'class': 'btn small dback', type: 'button', title: 'Back to what this panel showed before (another tab, character, chapter…)', text: '◀ Back' }); bk.disabled = !DHIST.length; bk.addEventListener('click', dBack); top.appendChild(bk); if (info.icon) top.appendChild(info.icon); var h2n = h('h2', { text: info.name, title: APP && DT.kind !== 'episode' ? info.name + ' (double-click to rename)' : info.name }); if (APP && DT.kind !== 'episode') h2n.addEventListener('dblclick', function () { renameInPlace(h2n); }); top.appendChild(h2n);
   var cn = null;
   var cols = h('button', { 'class': 'btn small', type: 'button', title: 'Rename, reorder, add or remove the columns (tabs) of this panel', text: 'Columns…' }); cols.addEventListener('click', function () { openTabsDialog(DT.kind); });
   var x = h('button', { 'class': 'btn small', type: 'button', 'aria-label': 'Close details', title: 'Close', text: '✕' }); x.addEventListener('click', closeDetail);
@@ -2736,7 +2745,7 @@ function buildDetailTabs() {
   });
   if (APP) { var add = h('button', { 'class': 'add', type: 'button', title: 'Add a column (tab)', 'aria-label': 'Add a column', text: '＋' }); add.addEventListener('click', function () { openAddColumn(DT.kind, add, function (id) { selectTab(id); }); }); bar.appendChild(add); }
 }
-function selectTab(id) { if (WR && !wrFree) return; DT.tab = id; S.tabPref[DT.kind] = id; DT.editPlot = false; DT.readTab = null; DT.editTab = null; persistPrefs(); buildDetailTabs(); buildDetailBody(); }
+function selectTab(id) { if (WR && !wrFree) return; if (id !== DT.tab) dPush(); DT.tab = id; S.tabPref[DT.kind] = id; DT.editPlot = false; DT.readTab = null; DT.editTab = null; persistPrefs(); buildDetailTabs(); buildDetailBody(); }
 var KIND_WORDS = { episode: 'chapters', char: 'characters', weapon: 'belongings', place: 'places' };
 function allColumns() {   // every distinct column used anywhere (same id = same column), in the order characters, weapons, places, chapters
   var seen = {}, out = [];
@@ -2784,13 +2793,14 @@ function openAddColumn(kind, anchor, done) {   // use a column that exists for o
 var FONTS = [
   { k: 'serif', label: 'Serif', css: 'Georgia, "Times New Roman", serif' },
   { k: 'sans', label: 'Sans-serif', css: '"Helvetica Neue", Arial, sans-serif' },
-  { k: 'mono', label: 'Typewriter', css: 'Menlo, Monaco, "Courier New", monospace' },
+  { k: 'mono', label: 'Typewriter (default)', css: 'Menlo, Monaco, "Courier New", monospace' },
   { k: 'hand', label: 'Handwriting', css: '"Bradley Hand", "Marker Felt", "Comic Sans MS", cursive' },
   { k: 'display', label: 'Display', css: 'Didot, "Bodoni 72", Palatino, serif' },
   { k: 'rounded', label: 'Rounded', css: '"Avenir Next Rounded", "Arial Rounded MT Bold", "Helvetica Neue", sans-serif' }
 ];
 FONTS.forEach(function (f) { f.first = f.css.split(',')[0].replace(/["']/g, '').trim().toLowerCase(); });
-var SIZES = [{ k: 's', label: 'Small', m: 0.85 }, { k: 'l', label: 'Large', m: 1.25 }, { k: 'xl', label: 'Huge', m: 1.6 }];
+var SIZES = [{ k: 's', label: 'Small', m: 0.85 }, { k: 'l', label: 'Large', m: 1.25 }, { k: 'xl', label: 'Huge', m: 1.6 }];   // older texts; sizes are now plain numbers (px at normal text size)
+var SIZE_BASE = 13.5, SIZE_DEFAULT = 12, SIZE_PRESETS = [9, 10, 11, 12, 13, 14, 16, 18, 20, 24, 28, 32, 40, 48], SIZE_PENDING = null;
 var TEXT_COLORS = ['#e5484d', '#f08a24', '#d9a400', '#2f9e5f', '#1fa6a0', '#3b82f6', '#6366f1', '#9b5de5', '#e5539e', '#a0674a', '#8a8a8a', '#1b1b1b'];
 var HILITE_COLORS = ['#fff3a3', '#ffd6a5', '#ffc9c9', '#c9f0d4', '#c4e5ff', '#e3d4ff', '#f3c6e3', '#e0e0e0'];
 var AUTO_INK = '#1b1b1b';   // text on a highlight is dark unless you colour it, so it stays readable in dark mode
@@ -2800,13 +2810,13 @@ function linkRe() { return /\[([^\[\]\n]{1,600})\]\(#n:([A-Za-z0-9_-]{1,20})\)/g
 function stripLinks(s) { return String(s || '').replace(/(^|\n)\u27e6d:([^\u27e7\n]{1,80})\u27e7/g, '$1$2 :: ').replace(/(^|\n)\u27e6dn\u27e7([^\n]*?)\u27e6\/dn\u27e7/g, '$1$2 :: ').replace(/\[([^\[\]\n]{1,600})\]\(#[nf]:[A-Za-z0-9_-]{1,20}\)/g, '$1').replace(/⟦\/?[a-z]+(?::[^⟧\n]{0,80})?⟧/g, ''); }
 function tagStyle(stack) {
   var f = {}; stack.forEach(function (t) { f[t.t] = (t.t === 'b' || t.t === 'i' || t.t === 'u' || t.t === 's') ? true : t.v; });
-  var css = [], dec = [], fo = FONTS.filter(function (x) { return x.k === f.f; })[0], sz = SIZES.filter(function (x) { return x.k === f.z; })[0];
+  var css = [], dec = [], fo = FONTS.filter(function (x) { return x.k === f.f; })[0], sz = SIZES.filter(function (x) { return x.k === f.z; })[0], zn = /^\d{1,2}$/.test(f.z || '') ? +f.z : 0;
   if (f.b) css.push('font-weight:700'); if (f.i) css.push('font-style:italic');
   if (f.u) dec.push('underline'); if (f.s) dec.push('line-through'); if (dec.length) css.push('text-decoration:' + dec.join(' '));
   if (HEXRE.test(f.c || '')) css.push('color:' + f.c);
   if (HEXRE.test(f.h || '')) { css.push('background-color:' + f.h); if (!HEXRE.test(f.c || '')) css.push('color:' + AUTO_INK); }
   if (fo) css.push('font-family:' + fo.css);
-  if (sz) css.push('font-size:calc(var(--rb) * ' + sz.m + ')');
+  if (sz) css.push('font-size:calc(var(--rb) * ' + sz.m + ')'); else if (zn >= 6 && zn <= 99) css.push('font-size:calc(var(--rb) * ' + (zn / SIZE_BASE).toFixed(4) + ')');
   return css.join(';');
 }
 function markedText(holder, str, marks) {   // names of characters, weapons and places written in the text, marked as appearing
@@ -2898,8 +2908,8 @@ function fmtOf(node, root) {   // what formatting a piece of text carries, read 
     if (tg === 'S' || tg === 'STRIKE' || tg === 'DEL' || /line-through/.test(td)) f.s = true;
     if (f.c === undefined) { var c = st.color || (tg === 'FONT' ? el.getAttribute('color') : ''); if (c) f.c = rgbHex(c) || ''; }
     if (f.h === undefined && st.backgroundColor) f.h = rgbHex(st.backgroundColor) || '';
-    if (f.f === undefined) { var ff = st.fontFamily || (tg === 'FONT' ? el.getAttribute('face') : ''); if (ff) { var first = ff.split(',')[0].replace(/["']/g, '').trim().toLowerCase(), fo = FONTS.filter(function (x) { return x.first === first; })[0]; f.f = fo ? fo.k : ''; } }
-    if (f.z === undefined) { var mu = sizeMult(st.fontSize) || (tg === 'FONT' && el.getAttribute('size') ? SIZE_ATTR[el.getAttribute('size')] : null); if (mu) f.z = mu < 0.95 ? 's' : mu > 1.4 ? 'xl' : mu > 1.1 ? 'l' : ''; }
+    if (f.f === undefined) { var ff = st.fontFamily || (tg === 'FONT' ? el.getAttribute('face') : ''); if (ff) { var first = ff.split(',')[0].replace(/["']/g, '').trim().toLowerCase(), fo = FONTS.filter(function (x) { return x.first === first; })[0]; f.f = fo && fo.k !== 'mono' ? fo.k : ''; } }
+    if (f.z === undefined) { var mu = sizeMult(st.fontSize) || (tg === 'FONT' && el.getAttribute('size') ? SIZE_ATTR[el.getAttribute('size')] : null); if (mu) { var zpx = Math.round(mu * SIZE_BASE); f.z = zpx === SIZE_DEFAULT || zpx < 6 ? '' : String(zpx); } }
   }
   return f;
 }
@@ -3033,14 +3043,19 @@ function richBar() {
   btn('Font ▾', 'Font of the selected words', function (b) {
     var c = cur(); if (!c) return;
     openPop(b, 'Font', function (pop) {
-      pop.appendChild(menuItem('Standard font', function () { closePop(); c.exec('fontName', getComputedStyle(c.ed).fontFamily); }));
+      pop.appendChild(menuItem('Default font (Typewriter)', function () { closePop(); c.exec('fontName', getComputedStyle(c.ed).fontFamily); }));
       FONTS.forEach(function (f) { pop.appendChild(menuItem(f.label, function () { closePop(); c.exec('fontName', f.css); }, { style: 'font-family:' + f.css + ';font-size:14px' })); });
     }, false, true);
   });
-  btn('Size ▾', 'Size of the selected words', function (b) {
+  btn('Size ▾', 'Size of the selected words (a number)', function (b) {
     var c = cur(); if (!c) return;
+    var apply = function (n) { n = Math.round(+n); if (!isFinite(n) || n < 6 || n > 99) { toast('Choose a size between 6 and 99.'); return false; } closePop(); SIZE_PENDING = n; try { c.exec('fontSize', '7'); } finally { SIZE_PENDING = null; } return true; };
     openPop(b, 'Size', function (pop) {
-      [['Small', '2', 0.85], ['Normal', '3', 1], ['Large', '5', 1.25], ['Huge', '6', 1.6]].forEach(function (z) { pop.appendChild(menuItem(z[0], function () { closePop(); c.exec('fontSize', z[1]); }, { style: 'font-size:' + (13 * z[2]) + 'px' })); });
+      var inp = h('input', { type: 'number', min: 6, max: 99, step: 1, value: SIZE_DEFAULT, 'aria-label': 'Font size', style: 'width:72px;background:var(--surface-1);border:1px solid var(--ring);border-radius:8px;padding:4px 8px' }), go = h('button', { 'class': 'btn small', type: 'button', text: 'Apply' });
+      go.addEventListener('mousedown', function (ev) { ev.preventDefault(); }); go.addEventListener('click', function () { apply(inp.value); }); inp.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); apply(inp.value); } });
+      pop.appendChild(h('div', { 'class': 'row', style: 'align-items:center;gap:8px;margin-bottom:6px' }, [inp, h('span', { 'class': 'muted', text: 'px' }), go]));
+      SIZE_PRESETS.forEach(function (n) { pop.appendChild(menuItem(n + (n === SIZE_DEFAULT ? '   (default)' : ''), function () { apply(n); }, { style: 'font-size:' + Math.min(n, 26) + 'px' })); });
+      setTimeout(function () { inp.select(); }, 0);
     }, false, true);
   });
   sep();
@@ -3080,8 +3095,8 @@ function richEditor(parent, en, getVal, setVal, o) {
   function tidy() {   // keep what the browser made tidy: sizes in the page's own scale, dark ink on highlights, links drawn as links
     ed.querySelectorAll('span,font').forEach(function (el) {
       var mu = sizeMult(el.style && el.style.fontSize);
-      if (mu && !/var\(--rb\)/.test(el.style.fontSize)) el.style.fontSize = 'calc(var(--rb) * ' + mu + ')';
-      else if (el.tagName === 'FONT' && el.getAttribute('size') && SIZE_ATTR[el.getAttribute('size')]) { el.style.fontSize = 'calc(var(--rb) * ' + SIZE_ATTR[el.getAttribute('size')] + ')'; el.removeAttribute('size'); }
+      if (mu && !/var\(--rb\)/.test(el.style.fontSize)) el.style.fontSize = 'calc(var(--rb) * ' + ((SIZE_PENDING && mu === 1.6) ? (SIZE_PENDING / SIZE_BASE).toFixed(4) : mu) + ')';
+      else if (el.tagName === 'FONT' && el.getAttribute('size') && SIZE_ATTR[el.getAttribute('size')]) { el.style.fontSize = 'calc(var(--rb) * ' + ((SIZE_PENDING && SIZE_ATTR[el.getAttribute('size')] === 1.6) ? (SIZE_PENDING / SIZE_BASE).toFixed(4) : SIZE_ATTR[el.getAttribute('size')]) + ')'; el.removeAttribute('size'); }
       if (el.style.backgroundColor && rgbHex(el.style.backgroundColor) && !el.style.color) el.style.color = AUTO_INK;
     });
     ed.querySelectorAll('.dl').forEach(function (d) {   // keep every dialogue line as: name, then speech
@@ -3511,7 +3526,7 @@ function openSnapshots(anchor, sc, after) {
 /* ---------- writing mode: one scene, everything else out of the way ---------- */
 var WR = null, wrTimer = 0;
 function wrUpdate() { var bar = $('#writeBar'); if (!WR || !bar) return; var sc = scenesOfChapter(WR.mid).filter(function (x) { return x.id === WR.sid; })[0]; if (!sc) return; var n = (stripLinks(sc.text).match(/\S+/g) || []).length; $('#wrWords').textContent = n + ' word' + (n === 1 ? '' : 's'); }
-function viewName() { return WR ? 'Write' : S.rel ? 'Relationships' : S.board ? 'Scenes' : S.table ? 'Table' : 'Chart'; }
+function viewName() { return WR ? 'Writing Desk' : S.rel ? 'Connections' : S.board ? 'Scene Board' : S.table ? 'Table View' : 'Timeline Chart'; }
 function updateViewBtn() { var b = $('#viewBtn'); if (b) b.textContent = 'View: ' + viewName() + ' ▾'; }
 function goView(v) {   // one of the main views: chart, scenes board, relationships, table, writing
   if (v !== 'write' && WR) leaveWriting();
@@ -3524,8 +3539,8 @@ function goView(v) {   // one of the main views: chart, scenes board, relationsh
 }
 function openViewMenu(anchor) {
   openPop(anchor, 'View', function (pop) {
-    [['chart', 'Chart', 'who is where, chapter by chapter'], ['scenes', 'Scenes', 'a board of every scene (⌘J)'], ['rel', 'Relationships', 'characters and belongings, and how they are linked'], ['table', 'Table', 'the same information as text (⌘T)'], ['write', 'Write', 'one scene, nothing else (⌥⌘W)']].forEach(function (v) {
-      var on = viewName() === v[1]; pop.appendChild(menuItem((on ? '✓  ' : '      ') + v[1] + '   ·  ' + v[2], function () { closePop(); goView(v[0]); }, { cur: on }));
+    [['chart', 'Timeline Chart', ''], ['scenes', 'Scene Board', '⌘J'], ['rel', 'Connections', ''], ['table', 'Table View', '⌘T'], ['write', 'Writing Desk', '⌥⌘W']].forEach(function (v) {
+      var on = viewName() === v[1]; pop.appendChild(menuItem((on ? '✓  ' : '      ') + v[1] + (v[2] ? '    ' + v[2] : ''), function () { closePop(); goView(v[0]); }, { cur: on }));
     });
   }, false, true);
 }
@@ -3560,10 +3575,12 @@ function buildWrSide() {
 function wrEntity(body, ent) {   // a name clicked in the text: what the story says about it, with a way to open its full details
   if (!ent) return; var inf = ent.k === 'episode' ? (CIDX[ent.id] !== undefined ? { name: chapName(CIDX[ent.id]), icon: null } : null) : appearInfo(ent.k, ent.id); if (!inf) { body.appendChild(h('div', { 'class': 'muted', text: 'That no longer exists.' })); return; }
   var top = h('div', { style: 'display:flex;gap:8px;align-items:center;margin-bottom:8px' }); if (inf.icon) top.appendChild(inf.icon); top.appendChild(h('strong', { style: 'font-size:16px', text: inf.name })); body.appendChild(top);
+  var rec = ent.k === 'char' ? D.entities.filter(function (x) { return x.id === ent.id; })[0] : ent.k === 'weapon' ? D.weapons.filter(function (x) { return x.id === ent.id; })[0] : null, sub = ent.k === 'char' && ENT.get(ent.id) ? [GBY[ENT.get(ent.id).group] ? GBY[ENT.get(ent.id).group].label : '', rec && rec.role || ''].filter(Boolean).join(' · ') : (ent.k === 'weapon' ? 'Belonging' + (WEP.get(ent.id) && WEP.get(ent.id).group && GBY[WEP.get(ent.id).group] ? ' · ' + GBY[WEP.get(ent.id).group].label : '') : (ent.k === 'place' ? 'Place' : ''));
+  if (sub) body.appendChild(h('div', { 'class': 'muted', style: 'margin:-4px 0 8px;font-size:12px', text: sub }));
+  if (rec && (rec.aliases || []).length) body.appendChild(h('div', { 'class': 'muted', style: 'margin-bottom:8px;font-size:12px', text: 'Also called: ' + rec.aliases.map(function (a) { return a.name; }).join(', ') }));
   var en = D.details && D.details[ent.k + ':' + ent.id], pt = tabsFor(ent.k).filter(function (x) { return x.id === 'premise'; })[0], txt = pt && en && en.text ? en.text[pt.id] : '';
   if (txt && txt.trim()) { var rv = h('div', { 'class': 'rich' }); markupInto(rv, txt, { plain: true }); body.appendChild(rv); } else body.appendChild(h('div', { 'class': 'muted', text: 'No premise written yet.' }));
   var ch = ent.k === 'episode' ? [] : chaptersOf(ent.k, ent.id); if (ch.length) body.appendChild(h('div', { 'class': 'muted', style: 'margin-top:10px;font-size:12px', text: 'Appears in: ' + ch.map(function (c) { return chapName(c.i); }).join(' · ') }));
-  var ob = h('button', { 'class': 'btn small', type: 'button', style: 'margin-top:12px', text: 'Open its full details (leaves writing mode) ↗' }); ob.addEventListener('click', function () { leaveWriting(); openDetail(ent.k, ent.id); }); body.appendChild(ob);
 }
 function enterWriting(mid, sid) {
   if (!APP) return; var pt = planTab(); if (!pt) { toast('Chapters have no Plot column, so there are no scenes to write.'); return; }
