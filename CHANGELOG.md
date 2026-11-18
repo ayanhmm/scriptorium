@@ -396,3 +396,12 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 
 - A **Close all / Open all** button under the Cast search box folds every group shut or opens them all (it reads *Open all* once everything is folded; hidden when there is only one group).
 - Suggested commit: `feat: close all / open all for cast groups`
+
+## F56 · Restore a previous version; checks kept in the project; file names; filters start closed
+*finished 2026-11-18*
+
+- **File ▸ Restore a Previous Version…** (Mac menu bar only, no button on the screen): pick a dated backup of the open story (with its chapter, character and word counts); the current version is kept first as `…-before-restore.json`. Menu items that only make sense inside a story are greyed out on the stories screen.
+- The Filters dropdowns now start closed every time (their open state is no longer remembered).
+- **Names:** the command-line helper is `scriptorium.py` (source `app-src/scriptorium.src.py`), each story's read-only copy is `story.html` (an old `timeline.html` is removed on the next save), exported copies are named `<story>-copy-<date>.json`, wording says "story" instead of "timeline"; the working snapshots in `history/` and `COMMIT-PLAN.md` use the new names too.
+- **`tests/`:** `run-tests.py` checks the app on a copy of an invented story (78 checks: top bar, filters and cast, writing desk and entire script, stories screen, new story and examples, restoring, the old column name, the command-line tool); `make-screenshots.py` retakes the guide's pictures, now including the stories screen, the New story window and the entire script.
+- Suggested commit: `test: keep the checks and screenshot script in the project; feat: restore a previous version; chore: rename helper files`

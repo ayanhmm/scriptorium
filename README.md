@@ -16,20 +16,31 @@ Everything stays on your Mac. Nothing is sent anywhere, and the app never connec
 
 Double-click **`Scriptorium.app`** in this folder (drag it to the Dock if you like).
 
+![The stories screen: one card for each story, and a New story card](docs/screenshots/19-stories.png)
+
+The first screen lists your **stories**, one card each (its name, how many chapters, characters and scenes it has, and when you last edited it). **Click a card to open that story**, or press **New story** (**⌘N**) and give it a name. The dialog has a **Start with example elements** box: tick it and the story starts with a few made-up **names only** (groups, characters, belongings, locations, chapters and storylines): nothing is plotted on the chart and nothing is written, so they are just something to rename, move around or delete. Leave it unticked for a completely empty story. It is ticked for you only the first time, when you have no stories yet. Each card also has **Rename**, **Duplicate** and **Delete…** (point at the card to see them; Delete moves the story to the Mac's Trash after asking). With more than six stories a **Find a story** box appears.
+
+To switch stories, press **‹ Stories** at the top left of a story (or **File ▸ All Stories…**, **⇧⌘O**): the story is saved first, then the list comes back.
+
+![The New story window with the example elements box ticked](docs/screenshots/20-new-story.png)
+
 The first time, macOS asks whether the app may use your Desktop folder. Click **Allow**, otherwise it cannot save.
+
+If you used an earlier version that kept one story directly in `user-data/`, it is moved, untouched, into a folder of its own the first time you open this version, and shows up as your first card.
 
 ## 2. What is in this folder
 
 | Item | What it is |
 |---|---|
 | `Scriptorium.app` | The app. |
-| **`user-data/`** | **Everything you create.** `data.json` is your timeline; `backups/` holds the last 60 versions; `images/` holds the pictures you add; `timeline.html` is a read-only copy of the chart you can open in a browser. |
+| **`user-data/`** | **Everything you create: one folder per story.** Inside a story's folder, `data.json` is the story; `backups/` holds its last 60 versions; `images/` holds the pictures you add; `story.html` is a read-only copy of the chart you can open in a browser. |
 | `app-src/` | The app's source files, only needed to rebuild the app. |
-| `timeline.py` | A small command-line helper (see section 18). |
+| `scriptorium.py` | A small command-line helper (see section 18). |
+| `tests/` | The app's checks and the script that retakes the guide's pictures. |
 | `docs/screenshots/` | The pictures used in this guide. |
 | `README.md` | This guide. |
 
-Back up or move `user-data/` and you have moved your whole timeline. Nothing you create is stored anywhere else
+Back up or move `user-data/` and you have moved all your stories (copy one story's folder to move just that story). Nothing you create is stored anywhere else
 (apart from window and view preferences, which the app keeps in the Mac's normal preferences).
 
 ## 3. The chart in one minute
@@ -47,7 +58,7 @@ The chart starts empty except for the lists of locations, characters and belongi
 
 ## 4. Getting started: your first few positions
 
-1. Turn **Edit** on: the **✎ Edit** button on the chart itself (bottom right), the Edit button in the top bar, or **⌘E**. The chart gets a blue border while editing is on. Edit also shows an **✎ Editing** strip under the top bar with a hint about how to place people (the old row of tool buttons is gone: everything it did is in the **Edit tools** menu of the top bar). **Positions can only be placed or changed while Edit is on**; with Edit off the chart is view-only, so nothing moves by accident.
+1. Turn **Edit** on: the **✎ Edit** button on the chart itself (bottom right) or **⌘E**. Edit only applies to the timeline chart, so it has no button in the top bar, and ⌘E in the other views just tells you to switch to the chart. The chart gets a blue border while editing is on. Edit also shows an **✎ Editing** strip under the top bar with a hint about how to place people (the old row of tool buttons is gone: everything it did is in the **Elements** menu of the top bar). **Positions can only be placed or changed while Edit is on**; with Edit off the chart is view-only, so nothing moves by accident.
 2. Click **＋ Chapter** a few times to make columns. Rename them later (section 7).
 3. In the **Cast** list on the left, click a character (or click their line on the chart). A chip at the top shows who you are placing.
 4. Click the chart: the **column** is the chapter, the **row** is where they were. A mark appears.
@@ -120,7 +131,7 @@ Two thin rows above the chapter names group **consecutive chapters**: the top ro
 
 ## 10. Groups, colours and icons
 
-**Groups…** (Edit tools menu) is where groups live. Its three sections (character, belonging and location groups) are **dropdowns**: open the one you want. There are three kinds: **character groups**, **belonging groups** and **location groups**. For each group you can:
+**Groups…** (Elements menu) is where groups live. Its three sections (character, belonging and location groups) are **dropdowns**: open the one you want. There are three kinds: **character groups**, **belonging groups** and **location groups**. For each group you can:
 - choose its **icon** from a catalogue of 28 (circle, star, heart, moon, flame, sword, shield, crown, mountain, house, tree, book, eye, gem and more);
 - choose its **colour**: one of the eight palette colours (they follow light and dark mode), neutral grey, or your own `#rrggbb` / the system colour picker;
 - rename it, reorder it (▲ ▼), remove it, and add as many new groups as you like.
@@ -133,7 +144,7 @@ What groups do:
 - A removed group's characters move to the first remaining character group; belongings and locations simply become ungrouped.
 - Assign groups in the Characters…, Belongings… and Locations… lists, or by dragging in the Cast list.
 
-Group names, icons and colours are saved in your timeline file (`user-data/data.json`).
+Group names, icons and colours are saved in the story's file (`user-data/<story>/data.json`).
 
 ## 11. Shown, blacked out, hidden
 
@@ -150,16 +161,16 @@ The box beside each name in the Cast list shows what you actually **see** on the
 - **⌘V** hides them, or shows them again (a blacked-out character comes back blacked out).
 
 A small message at the bottom confirms what happened. A hidden character stays selected, so ⌘V brings them back. When you are typing in a text field, ⌘V is an ordinary paste. The same two actions are in the View menu.
-Show/hide choices are remembered between sessions but are not part of `data.json`.
+Show/hide choices are remembered between sessions, separately for each story, but are not part of `data.json`.
 
 ## 12. Finding your way around the chart
 
 - **Cast list** (left): the whole cast by group, with a search box. Numbers show how many positions each has.
 - **Click a line** (or a name in the Cast list) to select it. With Edit off, everyone else fades a little while someone is selected; press **Esc** or click ✕ on the chip to deselect. Clicking a name in the Cast list, a chapter name or a location name also opens its details panel (section 13).
 - **Hover** a line, a mark or a cell for a tooltip: who, where, when, and who else is there. Hover a **chapter's name** along the top to see its premise.
-- The top bar has **Edit**, **Search** (section 15), the **Edit tools** menu (＋ Add a chapter, Chapters…, Locations…, Storylines…, Characters…, Belongings…, Groups…, Columns…: the same tools as the editing bar, available without turning Edit on), the **View** menu and **Reading order / Chronological order**. **View** is one dropdown for the main screens: **Timeline Chart**, **Scene Board** (section 14, ⌘J), **Connections** (the characters-and-belongings page, see “The Relationships page”), **Table View** (⌘T) and **Writing Desk** (writing mode, see section 13, ⌥⌘W). The button shows which one you are on.
+- The top bar has the **‹ story name** button (the back arrow and the name of the story in one: press it to go back to your stories), **Search** (section 15), the **Elements** menu (＋ Add a chapter, Chapters…, Locations…, Storylines…, Characters…, Belongings…, Groups…, Columns…: the same tools as the editing bar, available without turning Edit on), the **View** menu and **Reading order / Chronological order**. **View** is one dropdown for the main screens: **Timeline Chart**, **Scene Board** (section 14, ⌘J), **Connections** (the characters-and-belongings page, see “The Relationships page”), **Table View** (⌘T) and **Writing Desk** (writing mode, see section 13, ⌥⌘W). The button shows which one you are on.
 - **Reading order ↔ Chronological order** (top bar): in *Reading order* every column is a **chapter**, in the order they are read. Click it to switch to *Chronological order*: every column becomes a **scene**, sorted by its chronological order number (named like “2.1 The stranger”: chapter 2, scene 1; **only scenes are shown**: a chapter with no scenes has no column here). **Drag a scene's name along the top** to change when it happens: its number becomes the **mean of the two scenes it lands between** (last + 1 at the end, first − 1 at the start), and ⌘Z undoes it. The switch is remembered. **Where people are:** by default every scene shows where its chapter has everyone. With Edit on you can place someone in a scene exactly as in the chapter view (pick them in the Cast list, click a location, or drag a mark): that position belongs to **that scene only** and is saved, while the chapter view and the other scenes keep what they had. The arc rows are hidden in this view.
-- **Filters** (the panel at the top, under the title: click *Filters* to open it as side-by-side columns of plain names with a ✓ beside the ones that are on: *Show or hide*, *Custom filters*, *Chart*):
+- **Filters** (the panel at the top, under the title: click *Filters* to open it, you get four **dropdowns side by side on one line** (*Show or hide*, *Custom filters*, *Storylines*, *Chart*); press one to see its plain names, with a ✓ beside the ones that are on, underneath (one at a time; press it again to close it; the one you leave open is remembered):
   - show or hide a whole group (character groups and belonging groups). The boxes in the Cast list update at once, so you can always see who is on the chart and who is not;
   - **custom filters**: **＋ New filter**, name it, tick the characters and belongings it contains. Click a filter to switch it on (click again to switch it off): while any filter is on, the chart shows **only the members of the filters that are on** (switch on several to show all of them together). **To see more people next to a filter, just add them:** with a filter on, everyone who isn't in it has a dashed **＋** box in the Cast list; one click adds that person to the view (italic, with a ✓) and one more click takes them out again. A *group* row in Filters does the same for the whole group (✓ when all of it is in), and **Clear the N you added** removes everyone you added in one go. Switching the last filter off, or *Show everyone*, forgets the added people. The ✎ beside a filter edits it. Filters are saved in your timeline file; which ones are switched on is remembered between sessions;
   - **chapter focus** (in the *Chart* column): choose a chapter (or *the open chapter*, which follows whichever chapter's details you have open) and the chart shows **only the characters and belongings listed in that chapter's Appearances**, while the **locations that go with the chapter come to the top** (the locations in its Appearances, and the locations where those characters and belongings are in that chapter), then the others in their usual order. It only changes the view: nothing is moved or deleted. While it is on, the Filters title says so and rows can't be dragged; set it back to *off* to return. A chapter with an empty Appearances list shows nobody, so fill that in first (or press 👥 Mark appearances);
@@ -196,7 +207,7 @@ The panel has **tabs** ("columns"); only one is visible at a time, and the tabs 
 **Default columns**
 | For | Columns |
 |---|---|
-| Chapters | **Premise**, **Plot** (scenes), **Appearances**, **Foreshadowing**, **Side notes** |
+| Chapters | **Premise**, **Plot** (scenes), **Appearances**, **Callbacks**, **Side notes** |
 | Characters | Premise, **Aliases**, Appearance, Belongings & abilities, Backstory, Notes, **Side notes**, **Pictures** |
 | Belongings | Premise, **Aliases**, Appearance, Powers, **Owners**, Notes, **Side notes**, **Pictures** |
 | Locations | Premise, **Aliases**, Appearance, History, Notes, **Side notes**, **Pictures** |
@@ -207,7 +218,7 @@ Under the name there is a one-line field: the chapter's name, a character's role
 
 ![The Formatting panel at the top of the window, with words selected in a scene being edited](docs/screenshots/02-formatting.png)
 
-- **Formatting.** Whenever a details panel is open, a collapsible **Formatting** panel appears at the very top of the window (fold it away with its ▾). Its one toolbar acts on whichever text box you last clicked in: **Font ▾** (Typewriter, which is the **default**, Serif, Sans-serif, Handwriting, Display, Rounded), **Size ▾** (a **number**: type one from 6 to 99 and press Enter, or pick 9–48; **12** is the default and stores nothing), **B** bold, **I** italic, **U** underline, **S** strike-through, **A** text colour, **ab** highlight (both take a swatch, a `#rrggbb` code or the colour picker, plus a way back to standard), **Tx** to clear the formatting from the selected words, **🔗** / **⛓** to link or unlink words to a side note, **💬** for dialogue (scenes) and, in chapters, **👥** to mark appearances. Select words, then press a button; with nothing selected the choice applies to what you type next. Shortcuts while writing: ⌘B, ⌘I, ⌘U, ⇧⌘X (⌘B only blacks out the selected character when you are *not* writing in a text box). Pasting keeps the words but drops the source's formatting. Formatting is stored as small markers inside the text (for example `⟦b⟧bold⟦/b⟧`), so unformatted text from before reads exactly as it did. Highlighted words get dark ink automatically so they stay readable in dark mode; very dark custom text colours will be hard to read in dark mode, so check them there.
+- **Formatting.** Whenever a details panel is open, a collapsible **Formatting** panel appears at the very top of the window (fold it away with its ▾). Its one toolbar acts on whichever text box you last clicked in: **Font ▾** (Typewriter, which is the **default**, Serif, Sans-serif, Handwriting, Display, Rounded), **Size ▾** (a **number**: type one from 6 to 99 and press Enter, or pick 9–48; **12** is the default and stores nothing), **B** bold, **I** italic, **U** underline, **S** strike-through, **A** text colour, **ab** highlight (both take a swatch, a `#rrggbb` code or the colour picker, plus a way back to standard), **Tx** to clear the formatting from the selected words, the **chain** / **broken chain** buttons to link or unlink words to a side note, the **speech bubble** for dialogue (scenes), the **two linked boxes** to tie words to a callback (scenes) and, in chapters, the **person with a check** to mark appearances. Select words, then press a button; with nothing selected the choice applies to what you type next. Shortcuts while writing: ⌘B, ⌘I, ⌘U, ⇧⌘X (⌘B only blacks out the selected character when you are *not* writing in a text box). Pasting keeps the words but drops the source's formatting. Formatting is stored as small markers inside the text (for example `⟦b⟧bold⟦/b⟧`), so unformatted text from before reads exactly as it did. Highlighted words get dark ink automatically so they stay readable in dark mode; very dark custom text colours will be hard to read in dark mode, so check them there.
 - **Back and forward.** The details panel on the right (in the timeline chart and the other screens) has **◀** and **▶** buttons at the top: ◀ goes back through the tabs, characters, chapters and locations you have looked at in that panel, one step at a time, and ▶ goes forward again (a new click elsewhere clears the forward steps). The Writing Desk's right-hand tab has the same two buttons.
 - **Double-click to edit, click away to finish.** Double-click a scene's text, a scene's heading, a text column you are reading, or a comment to start editing it (a comment: Enter saves, Esc cancels). **Click anywhere outside the box you are editing and the editing closes by itself**: you never need *Done* or *Read* (the Formatting bar, its menus and the buttons above the text don't count as outside). A text column that already has text opens as reading; an empty one opens as a text box so you can start writing. Double-clicking a linked word still just follows the link.
 - **Cards.** The panel sits on a darker background and everything you write or list in it (side notes, scenes, text boxes, the Aliases, Belongings, Owners and Appearances rows, pictures) is a lighter card with its own border; side notes have a blue edge and scenes a green one. Long words and strings wrap instead of running off the edge, everywhere in the panel.
@@ -222,25 +233,31 @@ Under the name there is a one-line field: the chapter's name, a character's role
 The **Plot** tab of a chapter is a list of **scenes**. Press **＋ Add a scene**, give it a heading and write it. In *Edit scenes* mode each scene has its heading box, ▲ ▼ and ✕; press **Done** (or just click away) to read: every scene shows as a heading with a **▾ / ▸** to fold it away or open it (**Close all / Open all** for many). A plot written before scenes existed becomes *Scene 1*.
 
 - **Status.** Every scene has a **status** (*Idea, Outlined, Draft, Written, Revised, Final*, or none). You set it while editing a scene (press **Edit scenes**; the dropdown is in the row under the heading). Reading the plot there is no status label: **the colour of the scene's left edge is the status** (grey = none, blue = outlined, amber = draft, orange = written, purple = revised, **green = final**, and only final). The scenes board uses the same edge colour and shows a coloured progress bar over each chapter's column.
-- **Storylines.** A **storyline** is a thread that runs through the story (“The main plot”, “A rivalry”…). While editing a scene press **＋ Storyline** to put it on one or several (tick them in the little menu, or type a new name and press Enter to make one on the spot). When you are just reading, a scene's storylines are its **subheading**, right under its title (a coloured dot and the name), and the same subheading is on the scenes board cards, which can also show just one storyline. Storylines are a list of their own, like locations or belongings: **Storylines…** in the **Edit tools** menu lets you rename, recolour, reorder, remove and add them. Removing one only takes it off the scenes. Each storyline can have a **description** (a column in that dialog): hover the storyline's name anywhere (under a scene's title, in the Scene settings, in the picker) to read it.
+- **Storylines.** A **storyline** is a thread that runs through the story (“The main plot”, “A rivalry”…). While editing a scene press **＋ Storyline** to put it on one or several (tick them in the little menu, or type a new name and press Enter to make one on the spot). When you are just reading, a scene's storylines are its **subheading**, right under its title (a coloured dot and the name), and the same subheading is on the scenes board cards, which can also show just one storyline. Storylines are a list of their own, like locations or belongings: **Storylines…** in the **Elements** menu lets you rename, recolour, reorder, remove and add them. Removing one only takes it off the scenes. Each storyline can have a **description** (a column in that dialog): hover the storyline's name anywhere (under a scene's title, in the Scene settings, in the picker) to read it.
 - **Chronological order.** Chapters give the **reading order**; each scene also has a **chronological order**, a plain number (decimals allowed) that says *when it happens*. Set it in the *Chronological order* box while editing a scene.
 - **Snapshots.** While editing a scene, **Snapshots ▾** saves a **named copy of the scene** (heading and text), for example “before the rewrite”. Each snapshot has **Compare** (a list of what differs from the scene now: red lines only in the snapshot, green lines only in the scene now, unchanged stretches folded), **Restore** (puts the scene back; the scene as it was just before is saved as a snapshot first, so nothing is lost) and **✕**. A scene keeps up to 30. Snapshots live in the scene, so they are saved with your data and survive quitting, unlike undo.
 - **Writing mode.** Press **✎ Write** on a scene you are editing, or choose **View ▸ Writing Desk** in the top bar (or the Mac menu **View ▸ Writing Desk**, **⌥⌘W**). With nothing open it starts on the first scene of the story; with a chapter open it starts on the scene you last worked in there (else its first scene). Every panel goes away except the scene itself (its heading and text, large and centred), the Formatting bar, and two panels of its own:
-  - **The top bar** shows the chapter name and the scene name, and on the right a **Jump to…** menu (every chapter with its scenes under it: choose one to go there), **◀ ▶** (previous / next scene), a dropdown choosing whether the arrows follow **Reading order** or **Chronological order**, a live word count and **Done writing** (or press **Esc**).
-  - **Scene settings** (left, like the Cast list, foldable): the scene's **status, location, storylines, chronological order, snapshots** and foreshadowing links, one labelled field under another.
-  - **A tab on the right** opens whenever you click linked words, whether or not the scene is being edited: words linked to a **side note** open that note (edit it there, with its comments), words tied to **foreshadowing** open the Foreshadowing tab at that link, and a character, belonging or location name opens an **Info** card with a way to open its full details. The tabs **Side notes / Foreshadowing / Appearances** stay available there, **◀ Back** takes you back through what you looked at on that tab, and ✕ closes it. **Nothing ever opens over the writing area**: clicking a character in Appearances, a chapter in a link, or a “linked from” entry stays in the side tab (or, for words in another scene, tells you to use ◀ ▶).
+  - **The top bar** shows the chapter name and the scene name, and on the right a **Jump to…** menu (every chapter with its scenes under it: choose one to go there), **◀ ▶** (previous / next scene), a **Show entire script** checkbox (see below), a dropdown choosing whether the arrows follow **Reading order** or **Chronological order**, a text-size control (**− 100% +**, also **⌘+ / ⌘−**, or **pinch** on the trackpad; click the percentage to go back to 100%; it is remembered), and **Done writing** (or press **Esc**).
+  - **Show entire script.** Tick it to see every scene of the story on one continuous page instead of one scene at a time. A small heading marks each chapter (in *Chronological order* it marks each change of chapter). ![Show entire script: every scene on one page, with chapters and scenes that fold like dropdowns](docs/screenshots/21-entire-script.png)
+
+  ![Show entire script: every scene on one page, chapters and scenes folding like dropdowns, with each scene's location and storylines under its heading](docs/screenshots/21-entire-script.png)
+
+
+  The page opens in **reading mode**: every scene is plain text. To write in one, **double-click its text** or press its **✎ Edit** button (it appears when you point at the scene); that one scene becomes a writing box, and pressing anywhere outside it, or **Done**, takes it back to reading. **Chapters and scenes fold like dropdowns:** click a chapter heading, or a scene's heading or ▾, to close or open it; **Close all** folds everything into an outline (chapters, then scenes under each opened chapter) and **Open all** opens everything. Jumping to a scene, or pressing its Edit, opens whatever was closed around it. Each scene shows its **location** and **storylines** under its heading (change them in Scene settings). The scene you are in is the one named in the top bar and shown in Scene settings and the right-hand tab; **Jump to…** and **◀ ▶** scroll to a scene and put the cursor in it, and the word count adds the total for the whole script. Your choice is remembered; untick it to go back to one scene at a time.
+  - **Scene settings** (left, like the Cast list, foldable): a live **word count** (this scene, and the whole script when *Show entire script* is on), the arc and sub-arc, and the scene's **status, location, storylines, chronological order, snapshots** and callback links, one labelled field under another.
+  - **A tab on the right** opens whenever you click linked words, whether or not the scene is being edited: words linked to a **side note** open that note (edit it there, with its comments), words tied to a **callback** open the Callbacks tab at that link, and a character, belonging or location name opens an **Info** card with a way to open its full details. The tabs **Side notes / Callbacks / Appearances** stay available there, **◀ Back** takes you back through what you looked at on that tab, and ✕ closes it. **Nothing ever opens over the writing area**: clicking a character in Appearances, a chapter in a link, or a “linked from” entry stays in the side tab (or, for words in another scene, tells you to use ◀ ▶).
 - **Location.** While editing a scene you can give it a **location** (where it happens). Reading, it shows in the subheading with 📍, before the storylines. New scenes get a time by themselves: the **mean of the scene before and the scene after** in reading order; after the last scene, the last time **+ 1**; before the first, the first time **− 1**. Scenes that were written before this existed got times 1, 2, 3… in reading order, so nothing moves until you say so.
 
 ![The Storylines list: name, colour and how many scenes are on each](docs/screenshots/17-storylines.png)
 
 - **Reorder by dragging.** With two or more scenes, drag one by its **⋮⋮** handle (left of the fold button); a blue line shows where it will land. (Or use the scenes board, section 14, to move scenes between chapters.)
-- **Dialogue.** Click where you want the line and press **💬** in the Formatting bar. Choose who is speaking (the characters in that chapter's Appearances come first; type a name to use someone else) and the cursor lands after **Name ::**, ready for the words. **Select some words first and then press 💬** and those words jump into a new dialogue line as what that person says (the sentence is split around them). **Double-click a speaker's name** (editing, or just reading) to pick a different speaker. The name and the speech are ordinary text in the normal font that you can bold, colour or resize like any other; the speech is shown inside “quotation marks” (added for you, not typed) and stays beside the name with a hanging indent: when it wraps, every line lines up under the first word of what they said, not under the name. All the names in a scene share one column width. **Enter** finishes the line and starts an ordinary line under it; press 💬 again for the next speaker, or press 💬 inside a dialogue line and choose *Turn this line back into plain text*. Dialogue is saved as plain text with a marker (`⟦dn⟧Ana⟦/dn⟧…`), appears as “Ana :: …” in the Table view, and *Mark appearances* counts the speaker as appearing.
+- **Dialogue.** Click where you want the line and press the **speech-bubble** button in the Formatting bar. Choose who is speaking (the characters in that chapter's Appearances come first; type a name to use someone else) and the cursor lands after **Name ::**, ready for the words. **Select some words first and then press the speech-bubble button** and those words jump into a new dialogue line as what that person says (the sentence is split around them). **Double-click a speaker's name** (editing, or just reading) to pick a different speaker. The name and the speech are ordinary text in the normal font that you can bold, colour or resize like any other; the speech is shown inside “quotation marks” (added for you, not typed) and stays beside the name with a hanging indent: when it wraps, every line lines up under the first word of what they said, not under the name. All the names in a scene share one column width. **Enter** finishes the line and starts an ordinary line under it; press the speech-bubble button again for the next speaker, or press it inside a dialogue line and choose *Turn this line back into plain text*. Dialogue is saved as plain text with a marker (`⟦dn⟧Ana⟦/dn⟧…`), appears as “Ana :: …” in the Table view, and *Mark appearances* counts the speaker as appearing.
 
 ### Side notes
 
 ![A chapter's Side notes tab: named notes, a Linked from dropdown and a comment](docs/screenshots/03-side-notes.png)
 
-- **Link words to a note.** In any text column or scene, select some words and press **🔗**, then choose **＋ New side note** or an existing note. The words become a link (dotted underline). **Hover** a link to see what the note says; click it to jump to the note, which flashes. A **link list** under the text names each linked phrase and its note.
+- **Link words to a note.** In any text column or scene, select some words and press the **chain** button, then choose **＋ New side note** or an existing note. The words become a link (dotted underline). **Hover** a link to see what the note says; click it to jump to the note, which flashes. A **link list** under the text names each linked phrase and its note.
 - **Each note** has a **name** field at its top (used by the hover card, the link list and pickers instead of “Side note 3”), a **▾ / ▸** to fold it (a folded note shows its name and first words; **Close all / Open all** at the top), a **🔗 Linked from (n) ▾** dropdown listing where it is linked from (click one to go there), and a **💬 Comments ▾** dropdown of dated comments about the note (box to add one, ✕ to remove; double-click a comment to edit it). A note you have just made, or jumped to from a link, always opens.
 - **＋ Add a side note** makes a note that is not linked yet. Removing a note turns its links back into plain text. Every kind has a **Side notes** column by default (add one with *Columns…* if you removed it).
 
@@ -249,22 +266,22 @@ The **Plot** tab of a chapter is a list of **scenes**. Press **＋ Add a scene**
 ![A chapter's Appearances tab: characters, belongings and locations, with the ones added from the text marked](docs/screenshots/04-appearances.png)
 
 - Every chapter has an **Appearances** column listing the characters, belongings and locations that appear in it, grouped and linked (click a name to open it). **＋ Add…** opens a searchable list where you tick what appears; **✕** removes one.
-- **Mark appearances (one press).** The **👥** button in the Formatting bar (also **👥 Mark from the text** in the Appearances column) adds every character (including the other names you gave them in *Aliases*), belonging and location written in that chapter's plot and text, labelled *from the text*. It is a one-off: it doesn't watch what you type afterwards, and it never removes anything, so press it again when you want to catch up. Names are matched as whole words and **capital letters don't matter** (“ana”, “Ana” and “ANA” all count; “Ana's” counts, “Anabel” is not “Ana”). If the text used an alias the row says so (*Ana as “Little A”*). When you read the chapter's text, the names of what is listed in Appearances are drawn marked, and clicking one opens it.
+- **Mark appearances (one press).** The **person-with-a-check** button in the Formatting bar (also **👥 Mark from the text** in the Appearances column) adds every character (including the other names you gave them in *Aliases*), belonging and location written in that chapter's plot and text, labelled *from the text*. It is a one-off: it doesn't watch what you type afterwards, and it never removes anything, so press it again when you want to catch up. Names are matched as whole words and **capital letters don't matter** (“ana”, “Ana” and “ANA” all count; “Ana's” counts, “Anabel” is not “Ana”). If the text used an alias the row says so (*Ana as “Little A”*). When you read the chapter's text, the names of what is listed in Appearances are drawn marked, and clicking one opens it.
 - Under every character, belonging and location, **Appears in 3 chapters ▾** is a dropdown listing the chapters it appears in; on its own Appearances column you can also choose chapters from that side.
 - **Age.** Next to every character in a chapter's Appearances there is an **Age** dropdown: *Baby, Pre-teen, Late teen, Adult, Old, Elder* (or “?”). It is the life stage that character is at in that chapter. Press **by scene ▾** to set it scene by scene (a flashback, a time jump): a scene you leave on “same as the chapter” follows the chapter. The age shows in the chart's hover text (in Chronological order it is the scene's own).
 - **Chapter focus** in Filters (section 12) uses these lists to show only what appears in one chapter.
 
-### Foreshadowing: setups and payoffs
+### Callbacks: setups and payoffs
 
-![A chapter's Foreshadowing tab: a setup linked to the chapter where it pays off](docs/screenshots/16-foreshadowing.png)
+![A chapter's Callbacks tab: a setup linked to the chapter where it pays off](docs/screenshots/16-callbacks.png)
 
-The **Foreshadowing** tab of a chapter links a **setup** (a hint, a promise, a planted object) to its **payoff** in another chapter, optionally down to the scenes involved.
+The **Callbacks** tab of a chapter links a **setup** (a hint, a promise, a planted object) to its **payoff** in another chapter, optionally down to the scenes involved.
 - **One link, two chapters.** A link is a single record that shows on **both** chapters: under *This chapter sets up* on the chapter that plants it, and under *This chapter pays off* on the chapter that pays it off. Add it from either side (**＋ This sets up a payoff** / **＋ This pays off a setup**), and change its note, its chapters or its scenes, or **Remove** it, from either side: the other side follows at once.
 - Each link has the other chapter, a **scene there** and a **scene here** (both optional: “(the whole chapter)” if you leave them), and a note about what is planted. Click a link's heading to jump to the same link in the other chapter. A red **⚠ payoff before setup** appears if, in the chapter order, the payoff has ended up before its setup (for example after you reorder chapters).
 - **The other chapter can stay unspecified.** When you add a link, the chapter at the other end starts as **(not specified)**: you can plant a setup now and choose where it pays off later (change it from the link's own row). A link with an unspecified end shows only on the chapter that has the other end.
-- **Tie it to the words.** In a scene you are editing, select the words that plant (or pay off) the hint and press **⇋** in the Formatting bar (the same way **🔗** links words to a side note). Choose a link the scene already has, or make a new one on the spot: *These words set up… / pay off…*, the other chapter, optionally its scene, a note. The words get a double underline; hover them to see what they set up or pay off, click them to jump to the other end (its tied words light up). The Foreshadowing tab shows the tied words (“here: …”, “there: …”). **⛓** removes the tie from selected words; removing the link itself puts the words back to plain text.
+- **Tie it to the words.** In a scene you are editing, select the words that plant (or pay off) the hint and press the **two-linked-boxes** button in the Formatting bar (the same way the **chain** button links words to a side note). Choose a link the scene already has, or make a new one on the spot: *These words set up… / pay off…*, the other chapter, optionally its scene, a note. The words get a double underline; hover them to see what they set up or pay off, click them to jump to the other end (its tied words light up). The Callbacks tab shows the tied words (“here: …”, “there: …”). **⛓** removes the tie from selected words; removing the link itself puts the words back to plain text.
 - A scene that is part of a link shows a small **▶ sets up ch 7** / **◀ pays off ch 2** button in its row on the Plot tab; click it to open the link. Moving a scene to another chapter on the scenes board takes its links with it; removing a chapter removes its links.
-- Foreshadowing is searchable, appears in the Table view and in the story-bible export.
+- Callbacks are searchable, appears in the Table view and in the story-bible export.
 
 ### Aliases, belongings and owners
 
@@ -284,11 +301,11 @@ The **Foreshadowing** tab of a chapter links a **setup** (a hint, a promise, a p
 
 - **Columns are consistent everywhere.** A column is the same column in every kind it is used in: it has **one name everywhere** (renaming "Appearance" renames it for characters, belongings, locations and chapters alike).
 - **Add a column:** press **＋** at the end of the tabs, or **Columns…** at the top of the panel → **＋ Add a column…**. The menu lists just the **names of the columns that already exist for other things** (hover one to see its kind and where it is used), so you can reuse one with a single click. At the bottom, **＋ Create a new column ▾** opens a small form: a name, whether it holds text, scenes, side notes or pictures, and tick-boxes to **also add it to** characters, belongings, locations or chapters in the same step.
-- **Columns… dialog:** rename, reorder (▲ ▼), remove from this kind only, see which other kinds use each column, or go back to the defaults. The same dialog for **every kind at once** is **Edit tools ▸ Columns…**: four dropdown sections (Chapters, Characters, Belongings, Locations), like Groups.
+- **Columns… dialog:** rename, reorder (▲ ▼), remove from this kind only, see which other kinds use each column, or go back to the defaults. The same dialog for **every kind at once** is **Elements ▸ Columns…**: four dropdown sections (Chapters, Characters, Belongings, Locations), like Groups.
 - **A table of one column across everything.** Press **▦ Table of every "<column>"** at the bottom of any tab, or open **Table** in the top bar and choose a column in **Show:**. You get one table listing every character, belonging, location or chapter that has that column filled in, with its text (formatting included). Tick or untick **characters / belongings / locations / chapters** to narrow it, or **also list items where it is empty** to see what is still missing. **Click a row** to jump to it.
 - **Pictures:** open the **Pictures** tab, press **＋ Add a picture…** (or drop picture files on the panel), add a caption, click a picture to enlarge it, ✕ to remove it. Pictures are resized to at most 1400 px and kept **in your own folder, `user-data/images/`**, never sent anywhere. Removing a picture from an item leaves its file in that folder. Pictures are *not* part of "Export a Copy…" or the 60 backups, which hold only `data.json`: back up the whole `user-data/` folder to keep everything.
 
-All of it (text, notes, comments, picture list, column setup) is saved in `user-data/data.json`. The read-only `timeline.html` snapshot shows the text but not the pictures.
+All of it (text, notes, comments, picture list, column setup) is saved in the story's `data.json`. The read-only `story.html` snapshot shows the text but not the pictures.
 
 ## 14. The scenes board
 
@@ -315,7 +332,7 @@ Press **⌘F** (or **Search** in the top bar, or Edit ▸ Find in Story…).
 
 ![The search box with results for "compass"](docs/screenshots/12-search.png)
 
-- One box that looks through every **name, alias and role**, every **premise and text column**, every **scene** (including the dialogue), every **side note** and every **comment**, every **foreshadowing** link, and the status and storyline names of scenes, in chapters, characters, belongings and locations.
+- One box that looks through every **name, alias and role**, every **premise and text column**, every **scene** (including the dialogue), every **side note** and every **comment**, every **callback** link, and the status and storyline names of scenes, in chapters, characters, belongings and locations.
 - It also finds **relationship labels** (“Ana Sibling Ben” finds both characters), the **location of a scene** (“location: The Harbour”), and **ages** (“Pre-teen”), on the chapter, the character or the scene they belong to.
 - Every word you type has to appear in the same piece of text; capitals don't matter; names rank first.
 - Each hit shows what it is, where it is, and the words around it with your search marked.
@@ -327,7 +344,7 @@ Press **⌘F** (or **Search** in the top bar, or Edit ▸ Find in Story…).
 
 ![The export dialog](docs/screenshots/13-export.png)
 
-- **Story bible**: an arcs outline, chapter premises, plot scenes with dialogue (and each scene's status and storylines), who appears in each chapter, foreshadowing links, side notes with their comments, then pages for every character, belonging and location (each part can be switched off).
+- **Story bible**: an arcs outline, chapter premises, plot scenes with dialogue (and each scene's status and storylines), who appears in each chapter, callback links, side notes with their comments, then pages for every character, belonging and location (each part can be switched off).
   - It also includes, for each scene, its **location** and **chronological order**; for each chapter, who appears with their **age** (and the age in a scene where it differs); on each character's page their **age by chapter**, their **relationships** and the **belongings** linked to them on the Relationships page; on each belonging's page who it is linked to; and a **Relationships** section listing every link (turn it off with the *Relationships* tick in the export window).
 - **Script only**: just the scenes, with each line of dialogue set out as NAME, then “what they say”.
 - Pick a **range of chapters**, and a format: **Markdown** (.md) or a **web page** (.html: open it in a browser and print it to make a PDF).
@@ -335,7 +352,8 @@ Press **⌘F** (or **Search** in the top bar, or Edit ▸ Find in Story…).
 
 ## 17. Making room for the chart
 
-- Every panel can be folded: click the heading of **Filters**, **Cast** or **Legend and help**.
+- **The Cast list is made of dropdowns, one per group** (and one for belongings): click a group's heading, or its ▾, to fold its names away or open them again. Folded groups stay folded next time (per story); searching in the Cast box opens whatever matches; you can still drop a name onto a folded group's heading to move it there. The **Close all / Open all** button under the search box folds every group at once (it says *Open all* when everything is already folded).
+- Every panel can be folded: click the heading of **Filters** or **Cast**. **Legend and help** is a button at the bottom of the window that opens its own window.
 - **Focus chart** (**View ▸ Focus Chart**, which shows a tick while it is on, **⌘\\**, or the ⤢ button on the chart) hides everything except the chart. Press it again to bring the panels back.
 - **Resize the Cast column and the details panel:** drag the thin bar between the Cast list and the chart, or the one on the left edge of the details panel (double-click a bar: back to normal). The widths are remembered.
 - **Resize the location names and the chapter row:** drag the line to the right of the location names (left/right), or the line under the chapter names (up/down); double-click a line to go back to automatic size. Names too long for the space are shortened with “…”.
@@ -344,14 +362,14 @@ Press **⌘F** (or **Search** in the top bar, or Edit ▸ Find in Story…).
 
 ## 18. Saving, backups and copies
 
-- **There is no Save button.** Every change is saved to `user-data/data.json` within a second; the top bar says *Saved 16:07:12*. If it says **NOT SAVED**, the message tells you why.
-- The last 60 versions (at most one a minute) are kept in `user-data/backups/`. To go back, copy a backup over `data.json` (with the app closed) or use **Import a Copy…**.
+- **There is no Save button.** Every change is saved to the story's `data.json` (in its folder inside `user-data/`) within a second; the top bar says *Saved 16:07:12*. If it says **NOT SAVED**, the message tells you why.
+- The last 60 versions (at most one a minute) are kept in the story's `backups/` folder. To go back, choose **File ▸ Restore a Previous Version…** in the Mac menu bar (there is no button for it on the screen, so it cannot be pressed by accident): pick a dated version from the list (each shows its chapters, characters and word count). The version you have now is kept as a `…-before-restore.json` backup first, so you can undo a restore the same way. (You can also copy a backup over `data.json` with the app closed, or use **Import a Copy…**.)
 - **Compile to Manuscript** (File menu only, nowhere on the screen): **Compile to Manuscript (Reading Order)…** or **(Chronological Order)…** saves the story itself as one Markdown file: a heading per chapter, the scenes' text one after another with a scene break (`* * *`) between them, dialogue as **Name:** “line”, no scene titles, side notes or marks. In chronological order the chapter heading repeats whenever the story moves to another chapter.
 - All of these are in the **File menu**, not on the screen: **Export a Copy…** (**⇧⌘E**) saves the whole timeline as a file anywhere you like; **Import a Copy…** (**⇧⌘I**) replaces everything with such a file (it asks first, and **⌘Z** brings your current version back; files that are not a timeline are refused); **Show data.json in Finder** (**⇧⌘O**); **Reload from Disk** (**⌘R**) rereads `data.json` if you changed it outside the app; **Choose Data Folder…** points the app at a different folder that holds a `data.json`.
-- `user-data/timeline.html` is a read-only snapshot of the chart, rewritten on every save. Open it in any browser to look (it cannot edit).
+- Each story's `story.html` is a read-only snapshot of the chart, rewritten on every save. Open it in any browser to look (it cannot edit).
 - Files from older versions of the app are upgraded automatically the first time they are saved.
-- Command-line helper (rarely needed), run from this folder: `python3 timeline.py --build` rewrites the snapshot (and starts a new, empty story if there is no `data.json` yet);
-  `--adopt FILE` makes an exported file the current data (the old data is kept in `backups/`).
+- Command-line helper (rarely needed), run from this folder: `python3 scriptorium.py --list` lists the stories, `--build` rewrites every story's snapshot (and starts an empty story if there are none yet);
+  `--story NAME --adopt FILE` makes an exported file that story's current data (the old data is kept in its `backups/`).
 
 ## 19. Undo and redo
 
@@ -380,7 +398,8 @@ Press **⌘F** (or **Search** in the top bar, or Edit ▸ Find in Story…).
 | **Esc** | Deselect the picked person; put pulled-apart marks back together |
 | **⌥-click** | (Edit on) remove the position under a solid mark |
 | **⇧⌘E / ⇧⌘I** | Export / import a copy |
-| **⇧⌘O** | Show data.json in Finder |
+| **⇧⌘O** | All stories (back to the list) |
+| **⌥⌘O** | Show the story in Finder |
 | **⌘R** | Reload from disk |
 | **⌃⌘F** | Full screen |
 | **← / →** (on a tab) | Previous / next tab in the details panel |
@@ -398,12 +417,14 @@ Press **⌘F** (or **Search** in the top bar, or Edit ▸ Find in Story…).
 
 ## 22. For the curious: rebuilding the app
 
-The app is one Swift file (`app-src/main.swift`) wrapped around one web page (`app-src/template.html`). After editing either,
+The app is one Swift file (`app-src/main.swift`) wrapped around two web pages (`app-src/template.html` for a story, `app-src/home.html` for the stories screen); `app-src/scriptorium.src.py` is the command-line helper (built into `scriptorium.py`). After editing either,
 run `python3 app-src/build.py` from this folder (needs the Xcode command-line tools). It rebuilds and re-signs the app and leaves
-`user-data/` alone, except for refreshing the read-only snapshot.
+`user-data/` alone, except for refreshing each story's read-only snapshot.
 
-**Your story is data, not code.** Nothing in the app is specific to one story. The name of your story (**double-click the heading at the top-left to name it**), the characters, locations, belongings, groups, storylines, chapters, scenes, relationships and every setting live in `user-data/data.json`; the story's name appears in the heading, the window title and the exports (story bible, manuscript, copies). A new copy of the app starts with an empty story. To start another story, copy this folder and empty or replace its `user-data/`.
+**Checks.** `python3 tests/run-tests.py` opens the built app on a copy of a small invented story and checks the main screens, the stories screen, restoring a version and the command-line helper (about a minute; see `tests/README.md`). `python3 tests/make-screenshots.py` retakes the pictures in this guide from that same story.
 
-**Paths are relative.** The app finds its data in the `user-data/` folder next to it (the folder it sits in), never at a path fixed at build time, so you can move or copy the whole folder anywhere. If you pick another folder with *Choose data folder…*, that choice is remembered only for that one copy of the app. A copy with no `user-data/` starts a new empty story there. The only absolute path anywhere is the one macOS gives to the running app.
+**Your stories are data, not code.** Nothing in the app is specific to one story. A story's name (rename it with **File ▸ Rename Story…** (⌥⌘R) or **Rename** on its card), its characters, locations, belongings, groups, storylines, chapters, scenes, relationships and every setting live in its own folder, `user-data/<story>/data.json`; the name appears in the heading, the window title and the exports (story bible, manuscript, copies). A new copy of the app starts with no stories, and shows only the **New story** card.
+
+**Paths are relative.** The app finds its stories in the `user-data/` folder next to it (the folder it sits in), never at a path fixed at build time, so you can move or copy the whole folder anywhere. If you pick another folder with **File ▸ Choose Stories Folder…**, that choice is remembered only for that one copy of the app. The only absolute path anywhere is the one macOS gives to the running app.
 
 **History and git.** [CHANGELOG.md](CHANGELOG.md) lists every feature in the order it was built, each with a suggested commit message. [COMMIT-PLAN.md](COMMIT-PLAN.md) says what goes into each commit when the project is put on GitHub (private repository, `timeline/` as its root; `.gitignore` keeps your `user-data/` out). The saved states it uses are in `history/`.
