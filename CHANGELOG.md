@@ -338,3 +338,19 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - Scene headings on the writing desk are smaller (15 px at 100%, still scaled by the zoom).
 - In **Show entire script**, every chapter and every scene folds like a dropdown (click the heading or its ▾); **Close all** / **Open all** at the top; jumping to or editing a scene opens it.
 - Suggested commit: `feat: foldable chapters and scenes in the entire script; smaller scene headings`
+
+## F48 · Entire script: location and storylines, compact folds; word count and toolbar icons
+*finished 2026-11-18*
+
+- **Show entire script**: each scene shows its location and storylines under its heading (they follow changes in Scene settings); the folded chapter and scene rows are much tighter.
+- The word count (`n words here · m in the script`) moved from the writing bar to the top of **Scene settings**.
+- Three Formatting-bar buttons get proper line icons: tie to another scene (two linked boxes), remove a link (broken chain) and mark appearances (person with a check).
+- Suggested commit: `feat: scene location and storylines in the entire script; word count in scene settings; clearer toolbar icons`
+
+## F49 · Foreshadowing is now called Callbacks; one set of toolbar icons
+*finished 2026-11-18*
+
+- The chapter column, toolbar hint, scene field, search results, story-bible section and guide say **Callbacks** instead of Foreshadowing (a setup in one place, its callback or payoff in another). Files saved with the old column name are updated when opened (`tabsRev` 12); internal ids are unchanged.
+- The Formatting bar's dialogue and link buttons join the tie-to-another-scene, remove-link and mark-appearances buttons as one set of line icons, all the same size and aligned with the text buttons.
+- All guide screenshots retaken (`16-callbacks.png` replaces `16-foreshadowing.png`).
+- Suggested commit: `refactor: rename foreshadowing to callbacks; unify toolbar icons`
