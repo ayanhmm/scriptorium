@@ -255,7 +255,10 @@ def validate(d):
             continue
         pl_ids.add(pl["id"])
         col = pl.get("color") if isinstance(pl.get("color"), str) and re.fullmatch(r"#[0-9a-fA-F]{6}", pl.get("color")) else PLOT_COLORS[i % 8]
-        plotlines.append({"id": pl["id"], "name": (str(pl.get("name") or pl["id"]).strip()[:60] or pl["id"]), "color": col.lower()})
+        pe = {"id": pl["id"], "name": (str(pl.get("name") or pl["id"]).strip()[:60] or pl["id"]), "color": col.lower()}
+        if isinstance(pl.get("desc"), str) and pl["desc"].strip():
+            pe["desc"] = pl["desc"].strip()[:400]
+        plotlines.append(pe)
     ents, names, arms_raw = [], set(), {}
     for e in d["entities"]:
         i = _s(e["id"], "character name", 60).strip()
@@ -536,12 +539,14 @@ def validate(d):
     for l in (d.get("links") if isinstance(d.get("links"), list) else [])[:600]:
         if not isinstance(l, dict) or not isinstance(l.get("id"), str) or not ID.match(l["id"]) or l["id"] in lids or not isinstance(l.get("a"), dict) or not isinstance(l.get("b"), dict):
             continue
-        if l["a"].get("m") not in mids or l["b"].get("m") not in mids:
+        am = l["a"].get("m") if isinstance(l["a"].get("m"), str) and l["a"].get("m") in mids else ""
+        bm = l["b"].get("m") if isinstance(l["b"].get("m"), str) and l["b"].get("m") in mids else ""
+        if (l["a"].get("m") and not am) or (l["b"].get("m") and not bm) or (not am and not bm):   # one end may be a chapter not chosen yet
             continue
-        A, Bn = {"m": l["a"]["m"]}, {"m": l["b"]["m"]}
-        if isinstance(l["a"].get("s"), str) and has_scene(A["m"], l["a"]["s"]):
+        A, Bn = {"m": am}, {"m": bm}
+        if am and isinstance(l["a"].get("s"), str) and has_scene(am, l["a"]["s"]):
             A["s"] = l["a"]["s"]
-        if isinstance(l["b"].get("s"), str) and has_scene(Bn["m"], l["b"]["s"]):
+        if bm and isinstance(l["b"].get("s"), str) and has_scene(bm, l["b"]["s"]):
             Bn["s"] = l["b"]["s"]
         if A == Bn:
             continue

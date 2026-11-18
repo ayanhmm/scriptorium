@@ -255,5 +255,13 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - Chapter and scene names split in the top bar; Scene settings as a vertical menu on the left; **linked words open a tab on the right** (notes, foreshadowing, appearances).
 - Suggested commit: `feat: writing mode layout with side tab`
 
+## F36 · Storyline descriptions; unspecified foreshadow chapter; side-tab-only navigation
+*finished 2026-11-18 11:36*
+
+- Storylines get descriptions (hover).
+- A foreshadowing link's other chapter can be **not specified**.
+- In writing mode nothing opens over the writing area; Back button on the side tab.
+- Suggested commit: `feat: storyline descriptions and writing-mode side tab navigation`
+
 
 *(entries for later features are added by the commits that make them)*
