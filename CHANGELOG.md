@@ -323,3 +323,18 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - A **Show entire script** checkbox in the writing bar puts every scene of the story on one scrolling page, each in its own writing box under a chapter heading (reading or chronological order, as chosen), instead of one scene at a time.
 - Writing anywhere on the page saves as usual; the scene you are in drives the top bar, Scene settings and the right-hand tab. **Jump to…** and **◀ ▶** scroll to a scene without rebuilding the page, and the word count adds the script total. The choice is remembered.
 - Suggested commit: `feat: writing desk shows the entire script on one page`
+
+## F46 · Elements menu, writing-desk zoom, entire script reads first
+*finished 2026-11-18*
+
+- The top-bar **Edit tools** menu is now **Elements** (button, menu title, messages, guide).
+- The writing desk zooms its text: **pinch** (or ctrl + scroll) on the trackpad, **⌘+ / ⌘−**, or the **− 100% +** control in the writing bar; the size is remembered and applies to one-scene and whole-script views alike.
+- **Show entire script** now opens in reading mode. Double-click a scene's text or press its **✎ Edit** button to write in it; clicking outside it, or **Done**, goes back to reading. Only one scene is edited at a time.
+- Suggested commit: `feat: elements menu, writing desk zoom, reading mode for the entire script`
+
+## F47 · Smaller scene headings; fold chapters and scenes in the entire script
+*finished 2026-11-18*
+
+- Scene headings on the writing desk are smaller (15 px at 100%, still scaled by the zoom).
+- In **Show entire script**, every chapter and every scene folds like a dropdown (click the heading or its ▾); **Close all** / **Open all** at the top; jumping to or editing a scene opens it.
+- Suggested commit: `feat: foldable chapters and scenes in the entire script; smaller scene headings`

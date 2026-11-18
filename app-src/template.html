@@ -411,19 +411,33 @@ body.writing #writeBar .wrNav { display: inline-flex; gap: 4px; }
 body.writing #writeBar .wrAll { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--text-secondary); cursor: pointer; }
 body.writing #writeBar .wrAll input { margin: 0; cursor: pointer; }
 body.writing #dBody.scriptAll .wrChapHead { margin: 38px 0 4px; padding-top: 16px; border-top: 1px solid var(--ring); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-secondary); }
-body.writing #dBody.scriptAll .wrChapHead:first-child { margin-top: 0; border-top: 0; padding-top: 0; }
+body.writing #dBody.scriptAll .wrAllBar + .wrChap .wrChapHead, body.writing #dBody.scriptAll > .wrChap:first-child .wrChapHead { margin-top: 0; border-top: 0; padding-top: 0; }
+body.writing #dBody.scriptAll .wrAllBar { display: flex; gap: 6px; margin: 0 0 14px; }
+body.writing #dBody.scriptAll .wrChapHead { display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+body.writing #dBody.scriptAll .wrChapHead:hover { color: var(--text-primary); }
+body.writing #dBody.scriptAll .wrChap.closed .wrChapBody { display: none; }
+body.writing #dBody.scriptAll .ncard.wr.folded > :not(.scenehead) { display: none !important; }
+body.writing #dBody.scriptAll .ncard.wr .wrTog, body.writing #dBody.scriptAll .wrChapHead .wrTog { display: inline-flex !important; padding: 0 6px; min-width: 24px; justify-content: center; }
+body.writing #dBody.scriptAll .ncard.wr .wrTitle { cursor: pointer; flex: 1; }
 body.writing #dBody.scriptAll .ncard.wr { margin-bottom: 10px; }
 body.writing #dBody.scriptAll .ncard.wr .rte { min-height: 5em; }
-body.writing #dBody.scriptAll .ncard.wr.cur .scenehead input { color: var(--text-primary); }
-body.writing #dBody.scriptAll .ncard.wr:not(.cur) .scenehead input { color: var(--text-secondary); }
+body.writing #dBody.scriptAll .ncard.wr .wrEd { margin-left: auto; opacity: 0; transition: opacity .12s; font-size: 12px; }
+body.writing #dBody.scriptAll .ncard.wr:hover .wrEd, body.writing #dBody.scriptAll .ncard.wr.cur .wrEd, body.writing #dBody.scriptAll .ncard.wr .wrEd:focus-visible { opacity: 1; }
+body.writing #dBody.scriptAll .ncard.wr:not(.editing) .rich { cursor: text; }
+body.writing #dBody.scriptAll .ncard.wr.cur .scenehead input, body.writing #dBody.scriptAll .ncard.wr.cur .wrTitle { color: var(--text-primary); }
+body.writing #dBody.scriptAll .ncard.wr:not(.cur) .scenehead input, body.writing #dBody.scriptAll .ncard.wr:not(.cur) .wrTitle { color: var(--text-secondary); }
 body.writing #bar, body.writing .panel:not(#pFormat):not(#pScene), body.writing #side, body.writing #sideResize, body.writing #chartArea, body.writing #boardView, body.writing #relView, body.writing #tableView, body.writing #detailResize, body.writing #dHead, body.writing #dTabs { display: none !important; }
 body.writing #pFormat:not([hidden]) { display: block !important; }
 body.writing #detail { width: 100%; flex: 1; border-left: none; align-items: center; }
 body.writing #dBody { width: 100%; max-width: 780px; padding: 18px 20px 60px; box-sizing: border-box; }
-body.writing #dBody .bar, body.writing #dBody .ncard.scene:not(.wr), body.writing #dBody .agroup, body.writing .ncard.wr .smeta, body.writing .ncard.wr .scenehead button, body.writing .ncard.wr .sgrip, body.writing #dBody > .hintline { display: none !important; }
+body.writing #dBody .bar, body.writing #dBody .ncard.scene:not(.wr), body.writing #dBody .agroup, body.writing .ncard.wr .smeta, body.writing .ncard.wr .scenehead button:not(.wrEd):not(.wrTog), body.writing .ncard.wr .sgrip, body.writing #dBody > .hintline { display: none !important; }
 body.writing .ncard.wr { border-left-width: 0; box-shadow: none; background: transparent; border: none; }
-body.writing .ncard.wr .rte { font-size: 17px; line-height: 1.75; min-height: 60vh; background: transparent; border: none; box-shadow: none; }
-body.writing .ncard.wr .scenehead input { font-size: 20px; }
+body.writing #dBody { --wrz: 1; }
+body.writing .ncard.wr .rte { font-size: calc(17px * var(--wrz)); --rb: calc(13.5px * var(--wrz)); line-height: 1.75; min-height: 60vh; background: transparent; border: none; box-shadow: none; }
+body.writing .ncard.wr .rich { font-size: calc(17px * var(--wrz)); --rb: calc(13.5px * var(--wrz)); line-height: 1.75; }
+body.writing .ncard.wr .scenehead input, body.writing .ncard.wr .scenehead .wrTitle { font-size: calc(15px * var(--wrz)); }
+body.writing #writeBar .wrZoom { display: inline-flex; gap: 3px; }
+body.writing #writeBar #wrZoomLbl { min-width: 46px; }
 
 svg { display: block; font-family: inherit; }
 svg text { font-size: 11px; fill: var(--text-secondary); }
@@ -540,7 +554,7 @@ table.ed input[type=text], table.ed select { width: 100%; }
 <div id="search" hidden><div class="sbox" role="dialog" aria-label="Search the story"><input id="searchIn" type="search" placeholder="Search names, premises, scenes, dialogue, side notes, comments…" aria-label="Search the story" autocomplete="off"><div id="searchRes" role="listbox"></div><div class="shint">↑ ↓ to choose · Enter to open · Esc to close</div></div></div>
 <div id="toast" role="status" hidden></div>
 <div id="undoNote" role="status" aria-live="polite" hidden></div>
-<div id="writeBar"><div class="wrL"><span id="wrChap"></span><strong id="wrScene"></strong></div><div class="wrR"><select id="wrJump" aria-label="Jump to a chapter or scene" title="Jump to any chapter or scene"></select><span class="wrNav"><button class="btn small" id="wrPrev" type="button" title="The scene before this one">◀</button><button class="btn small" id="wrNext" type="button" title="The scene after this one">▶</button></span><label class="wrAll" title="Show every scene of the story in one continuous page, in the order chosen on the right, instead of one scene at a time. You can write in any of them."><input type="checkbox" id="wrAll"> Show entire script</label><select id="wrOrder" aria-label="Order of the arrows" title="Which scene the arrows move to: the next one in reading order, or the next one in the order things happen"><option value="read">Reading order</option><option value="chrono">Chronological order</option></select><span id="wrWords" class="muted"></span><button class="btn small" id="wrExit" type="button" title="Leave writing mode (Esc)">Done writing</button></div></div>
+<div id="writeBar"><div class="wrL"><span id="wrChap"></span><strong id="wrScene"></strong></div><div class="wrR"><select id="wrJump" aria-label="Jump to a chapter or scene" title="Jump to any chapter or scene"></select><span class="wrNav"><button class="btn small" id="wrPrev" type="button" title="The scene before this one">◀</button><button class="btn small" id="wrNext" type="button" title="The scene after this one">▶</button></span><label class="wrAll" title="Show every scene of the story in one continuous page, in the order chosen on the right, instead of one scene at a time. You can write in any of them."><input type="checkbox" id="wrAll"> Show entire script</label><select id="wrOrder" aria-label="Order of the arrows" title="Which scene the arrows move to: the next one in reading order, or the next one in the order things happen"><option value="read">Reading order</option><option value="chrono">Chronological order</option></select><span class="wrZoom" role="group" aria-label="Text size of the writing desk"><button class="btn small" id="wrZoomOut" type="button" title="Smaller text (⌘−, or pinch)">−</button><button class="btn small" id="wrZoomLbl" type="button" title="Back to 100%">100%</button><button class="btn small" id="wrZoomIn" type="button" title="Bigger text (⌘+, or pinch)">+</button></span><span id="wrWords" class="muted"></span><button class="btn small" id="wrExit" type="button" title="Leave writing mode (Esc)">Done writing</button></div></div>
 <script id="data" type="application/json">__DATA__</script>
 <script>
 (function () {
@@ -933,6 +947,7 @@ UI.sideW = 262; UI.detailW = 410;
   if (p.relBel === 'grey' || p.relBel === 'hide') S.relBel = p.relBel;
   if (p.wrOrder === 'chrono') S.wrOrder = 'chrono';
   if (p.wrAll === true) S.wrAll = true;
+  if (typeof p.wrZoom === 'number') S.wrZoom = clamp(p.wrZoom, 0.6, 2.6);
   if (Array.isArray(p.blackEnt)) S.blackEnt = new Set(p.blackEnt);
   if (p.showWeapons === false) S.hidden.add('_w');
   if (Array.isArray(p.filterOn)) S.filterOn = new Set(p.filterOn);
@@ -954,7 +969,7 @@ UI.sideW = 262; UI.detailW = 410;
 })();
 function persistPrefs() {
   if (!APP) return;
-  toApp({ type: 'prefs', json: JSON.stringify({ hidden: Array.from(S.hidden), hiddenEnt: Array.from(S.hiddenEnt), extra: Array.from(S.extra), boardZoom: S.boardZ || 1, relZoom: S.relZ || 1, relBel: S.relBel || 'show', wrOrder: S.wrOrder || 'read', wrAll: !!S.wrAll, blackEnt: Array.from(S.blackEnt), filterOn: Array.from(S.filterOn), tabPref: S.tabPref, tableMode: S.tableMode, chapFocus: S.chapFocus, story: !!S.story, plotOn: Array.from(S.plotOn), names: S.names, edit: S.edit,
+  toApp({ type: 'prefs', json: JSON.stringify({ hidden: Array.from(S.hidden), hiddenEnt: Array.from(S.hiddenEnt), extra: Array.from(S.extra), boardZoom: S.boardZ || 1, relZoom: S.relZ || 1, relBel: S.relBel || 'show', wrOrder: S.wrOrder || 'read', wrAll: !!S.wrAll, wrZoom: S.wrZoom || 1, blackEnt: Array.from(S.blackEnt), filterOn: Array.from(S.filterOn), tabPref: S.tabPref, tableMode: S.tableMode, chapFocus: S.chapFocus, story: !!S.story, plotOn: Array.from(S.plotOn), names: S.names, edit: S.edit,
     theme: document.documentElement.getAttribute('data-theme') || '', collapsed: UI.collapsed, colW: G.colW, slotH: G.slotH, leftW: G.leftW, topH: G.topH, sideW: UI.sideW, detailW: UI.detailW }) });
 }
 
@@ -3653,8 +3668,9 @@ function enterWriting(mid, sid, force) {
   var l = scenesOfChapter(mid); if (!sid) sid = l[0] && l[0].id; if (!sid) { toast('This chapter has no scenes yet. Add one in its Plot tab first.'); return; }
   if (WR && WR.all && S.wrAll && !force) { var cd = $('#dBody').querySelector('[data-sid="' + sid + '"][data-mid="' + mid + '"]'); if (cd) { wrFocus(mid, sid, true); return; } }   // the whole script is already on the page: just go to that scene
   if (S.rel) setRel(false); if (S.board) setBoard(false); if (S.table) setTable(false); closePop();
+  if (!(WR && WR.all && S.wrAll)) WRE = null;
   WR = { mid: mid, sid: sid, all: !!S.wrAll }; document.body.classList.add('writing'); wrFree = true; openDetail('episode', mid); selectTab(pt.id); wrFree = false; DT.editPlot = true; DT.closed.delete(sid); DT.focusEditor = sid; buildDetailBody();
-  wrLabels(); $('#wrOrder').value = S.wrOrder === 'chrono' ? 'chrono' : 'read'; $('#wrAll').checked = !!S.wrAll;
+  applyWrZoom(); wrLabels(); $('#wrOrder').value = S.wrOrder === 'chrono' ? 'chrono' : 'read'; $('#wrAll').checked = !!S.wrAll;
   buildWrJump(); buildSceneBar(); updateViewBtn(); clearInterval(wrTimer); wrTimer = setInterval(wrUpdate, 500); wrUpdate();
 }
 function wrLabels() {   // the chapter and scene named at the top of the writing bar
@@ -3662,14 +3678,22 @@ function wrLabels() {   // the chapter and scene named at the top of the writing
   $('#wrChap').textContent = (ci + 1) + '. ' + (CH[ci].title || 'Chapter ' + (ci + 1)); $('#wrScene').textContent = (sc && sc.title) || 'Scene ' + (l.indexOf(sc) + 1);
 }
 function wrFocus(mid, sid, scroll) {   // whole-script mode: the scene being written changes without rebuilding the page, so the caret stays where it is
-  if (!WR) return; var moved = WR.mid !== mid || WR.sid !== sid; WR.mid = mid; WR.sid = sid; DT.kind = 'episode'; DT.id = mid; DT.lastScene = sid; DT.lastSceneMid = mid;
+  if (!WR) return; if (scroll && WRE && WRE !== mid + '|' + sid) setScriptEdit(null);
+  var moved = WR.mid !== mid || WR.sid !== sid; WR.mid = mid; WR.sid = sid; DT.kind = 'episode'; DT.id = mid; DT.lastScene = sid; DT.lastSceneMid = mid;
   var body = $('#dBody'); body.querySelectorAll('.ncard.wr.cur').forEach(function (c) { c.classList.remove('cur'); });
   var card = body.querySelector('[data-sid="' + sid + '"][data-mid="' + mid + '"]'); if (card) card.classList.add('cur');
   wrLabels(); wrUpdate();
   if (moved) { buildSceneBar(); if (WSIDE) buildWrSide(); }
-  if (scroll && card) { var pv = card.previousElementSibling; (pv && pv.classList.contains('wrChapHead') ? pv : card).scrollIntoView({ block: 'start' }); var fe = card.querySelector('.rte'); if (fe) caretEnd(fe); }
+  if (scroll && card) { wrUnfold(mid, sid); wrScrollTo(card); var fe = card.querySelector('.rte'); if (fe) caretEnd(fe); }
 }
-function leaveWriting() { if (!WR) return; clearInterval(wrTimer); var w = WR; WR = null; WSIDE = null; WHIST = []; WFWD = []; buildWrSide(); document.body.classList.remove('writing'); buildSceneBar(); updateViewBtn(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); DT.flashScene = w.sid; buildDetailBody(); derive(); renderAll(); }
+function wrZ() { return S.wrZoom || 1; }
+function applyWrZoom() { $('#dBody').style.setProperty('--wrz', String(wrZ())); var l = $('#wrZoomLbl'); if (l) l.textContent = Math.round(wrZ() * 100) + '%'; }
+function wrZoomTo(z, cy) {   // text size of the writing desk (pinch, ⌘+ ⌘−, or the buttons), keeping the line under the fingers in place
+  var body = $('#dBody'), z0 = wrZ(), r = body.getBoundingClientRect(), py = cy === undefined ? r.height / 2 : cy - r.top, uy = (body.scrollTop + py) / z0;
+  S.wrZoom = clamp(z, 0.6, 2.6); applyWrZoom(); body.scrollTop = uy * wrZ() - py;
+}
+function wrZoomBy(f) { wrZoomTo(wrZ() * f); persistPrefs(); }
+function leaveWriting() { if (!WR) return; WRE = null; clearInterval(wrTimer); var w = WR; WR = null; WSIDE = null; WHIST = []; WFWD = []; buildWrSide(); document.body.classList.remove('writing'); buildSceneBar(); updateViewBtn(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); DT.flashScene = w.sid; buildDetailBody(); derive(); renderAll(); }
 function writingStep(dir) {   // the next / previous scene, in reading order or in chronological order
   var fl = flatScenes(); if (S.wrOrder === 'chrono') fl.sort(function (a, b) { return a.t - b.t || a.ci - b.ci || a.si - b.si; }); var i = fl.findIndex(function (f) { return f.mid === WR.mid && f.sc.id === WR.sid; }), t = fl[i + dir]; if (!t) { toast(dir > 0 ? 'That is the last scene' + (S.wrOrder === 'chrono' ? ' in chronological order.' : '.') : 'That is the first scene' + (S.wrOrder === 'chrono' ? ' in chronological order.' : '.')); return; }
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); enterWriting(t.mid, t.sc.id);
@@ -3726,24 +3750,75 @@ function startSceneDrag(ev, grip, sc, scenes, body) {   // drag a scene by its h
   var up = function (e) { end(e, false); }, cancelUp = function (e) { end(e, true); };
   grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', up); grip.addEventListener('pointercancel', cancelUp);
 }
-function bodyScriptAll(body, tb) {   // the writing desk with "Show entire script" on: every scene of the story on one page, each one a writing box
-  var fl = flatScenes().filter(function (f) { return scenesOfChapter(f.mid).indexOf(f.sc) >= 0; }), saveS = function () { touch(S.story ? {} : { noRender: true }); }, save = function () { touch({ noRender: true }); };
+var WRC = { c: new Set(), s: new Set() };   // whole script: the chapters (by id) and scenes ('mid|sid') that are folded shut
+function wrScrollTo(card) { var cb = card.parentElement, tg = cb && cb.classList.contains('wrChapBody') && cb.firstElementChild === card ? cb.previousElementSibling : card; tg.scrollIntoView({ block: 'start' }); }
+function wrApplyFolds() {
+  var body = $('#dBody');
+  body.querySelectorAll('.wrChap').forEach(function (c) { var cl = WRC.c.has(c.getAttribute('data-mid')); c.classList.toggle('closed', cl); var b = c.querySelector('.wrChapHead .wrTog'); if (b) { b.textContent = cl ? '▸' : '▾'; b.setAttribute('aria-expanded', cl ? 'false' : 'true'); } });
+  body.querySelectorAll('.ncard.wr').forEach(function (c) { var k = c.getAttribute('data-mid') + '|' + c.getAttribute('data-sid'), f = WRC.s.has(k); c.classList.toggle('folded', f); var b = c.querySelector('.scenehead .wrTog'); if (b) { b.textContent = f ? '▸' : '▾'; b.setAttribute('aria-expanded', f ? 'false' : 'true'); } });
+}
+function wrUnfold(mid, sid) { var ch = WRC.c.delete(mid), sh = WRC.s.delete(mid + '|' + sid); if (ch || sh) wrApplyFolds(); }
+var WRE = null;   // whole-script mode: the scene being edited as 'mid|sid'; null = everything is in reading mode (the default)
+function scriptFlat() {
+  var fl = flatScenes().filter(function (f) { return scenesOfChapter(f.mid).indexOf(f.sc) >= 0; });
   if (S.wrOrder === 'chrono') fl.sort(function (a, b) { return a.t - b.t || a.ci - b.ci || a.si - b.si; });
-  if (!fl.length) { body.appendChild(h('div', { 'class': 'muted', text: 'There are no scenes yet. Add one in a chapter’s Plot tab.' })); return; }
-  var lastM = null;
-  fl.forEach(function (f) {
-    var sc = f.sc, mid = f.mid, en = dEntry('episode', mid, true);
-    if (mid !== lastM) { lastM = mid; body.appendChild(h('div', { 'class': 'wrChapHead', text: (f.ci + 1) + '. ' + (CH[f.ci].title || 'Chapter ' + (f.ci + 1)) })); }
-    var card = h('div', { 'class': 'ncard scene wr' + (WR.sid === sc.id && WR.mid === mid ? ' cur' : ''), 'data-sid': sc.id, 'data-mid': mid }), head = h('div', { 'class': 'nh scenehead' });
+  return fl;
+}
+function scriptCard(f) {   // one scene of the whole script: read-only text with its heading, or (for the one being edited) a writing box
+  var sc = f.sc, mid = f.mid, key = mid + '|' + sc.id, editing = WRE === key, en = dEntry('episode', mid, true), saveS = function () { touch(S.story ? {} : { noRender: true }); }, save = function () { touch({ noRender: true }); };
+  var card = h('div', { 'class': 'ncard scene wr' + (WR.sid === sc.id && WR.mid === mid ? ' cur' : '') + (editing ? ' editing' : ''), 'data-sid': sc.id, 'data-mid': mid }), head = h('div', { 'class': 'nh scenehead' }), folded = WRC.s.has(key);
+  if (folded) card.classList.add('folded');
+  var tg = h('button', { 'class': 'btn small wrTog', type: 'button', 'aria-expanded': folded ? 'false' : 'true', 'aria-label': 'Fold or open this scene', text: folded ? '▸' : '▾' });
+  var toggleScene = function () { if (WRC.s.has(key)) WRC.s.delete(key); else { if (WRE === key) setScriptEdit(null); WRC.s.add(key); } wrApplyFolds(); };
+  tg.addEventListener('click', toggleScene); head.appendChild(tg);
+  if (editing) {
     var ti = h('input', { type: 'text', value: sc.title, maxlength: 120, placeholder: 'Scene ' + (f.si + 1) + ' heading', 'aria-label': 'Scene heading', style: 'flex:1;min-width:0;font-weight:600' });
-    ti.addEventListener('input', function () { sc.title = ti.value; saveS(); if (WR.sid === sc.id && WR.mid === mid) wrLabels(); }); head.appendChild(ti); card.appendChild(head);
-    var enter = function () { if (WR && (WR.mid !== mid || WR.sid !== sc.id)) wrFocus(mid, sc.id, false); };
-    card.addEventListener('mousedown', enter); card.addEventListener('focusin', enter);
-    richEditor(card, en, function () { return sc.text; }, function (v) { sc.text = v; save(); }, { placeholder: 'What happens in this scene…', label: 'Scene text', links: true, sid: sc.id, mid: mid, small: true, dialog: true, mark: markOpt(), onChange: changeHook() });
-    body.appendChild(card);
+    ti.addEventListener('input', function () { sc.title = ti.value; saveS(); if (WR.sid === sc.id && WR.mid === mid) wrLabels(); }); head.appendChild(ti);
+  } else { var wt2 = h('strong', { 'class': 'wrTitle', text: sc.title || 'Scene ' + (f.si + 1), title: 'Click to fold or open this scene' }); wt2.addEventListener('click', toggleScene); head.appendChild(wt2); }
+  var eb = h('button', { 'class': 'btn small wrEd', type: 'button', text: editing ? 'Done' : '✎ Edit', title: editing ? 'Back to reading this scene' : 'Edit this scene (or double-click its text)' });
+  eb.addEventListener('click', function () { setScriptEdit(editing ? null : key); }); head.appendChild(eb); card.appendChild(head);
+  var enter = function () { if (WR && (WR.mid !== mid || WR.sid !== sc.id)) wrFocus(mid, sc.id, false); };
+  card.addEventListener('mousedown', enter); card.addEventListener('focusin', enter);
+  if (editing) richEditor(card, en, function () { return sc.text; }, function (v) { sc.text = v; save(); }, { placeholder: 'What happens in this scene…', label: 'Scene text', links: true, sid: sc.id, mid: mid, small: true, dialog: true, mark: markOpt(), onChange: changeHook() });
+  else {
+    var rb = h('div', { 'class': 'rich' }); richInto(rb, sc.text || '(empty scene)', en.notes, goNote, markOf(en)); card.appendChild(rb);
+    rb.title = 'Double-click to edit this scene';
+    rb.addEventListener('dblclick', function (ev) { if (ev.target.closest && (ev.target.closest('a') || ev.target.closest('.dn'))) return; setScriptEdit(key, true); });
+  }
+  return card;
+}
+function setScriptEdit(key, atEnd) {   // switch which scene is being edited, swapping only the cards that change so the page keeps its place
+  if (!WR || !WR.all || WRE === key) return; var prev = WRE, body = $('#dBody'), top = body.scrollTop;
+  if (RTE_ACTIVE && RTE_ACTIVE.commit) RTE_ACTIVE.commit();
+  WRE = key; if (key) { var kp = key.split('|'); WRC.s.delete(key); WRC.c.delete(kp[0]); }
+  [prev, key].forEach(function (k) {
+    if (!k) return; var pr = k.split('|'), old = body.querySelector('[data-mid="' + pr[0] + '"][data-sid="' + pr[1] + '"]'), f = scriptFlat().filter(function (x) { return x.mid === pr[0] && x.sc.id === pr[1]; })[0]; if (!old || !f) return;
+    var nc = scriptCard(f); old.replaceWith(nc);
   });
+  EDITORS = EDITORS.filter(function (x) { if (document.body.contains(x.ed)) return true; x.dispose(); return false; });
+  wrApplyFolds(); body.scrollTop = top;
+  if (key) { var pk = key.split('|'); wrFocus(pk[0], pk[1], false); var c = body.querySelector('[data-mid="' + pk[0] + '"][data-sid="' + pk[1] + '"] .rte'); if (c) caretEnd(c); }
+}
+function bodyScriptAll(body, tb) {   // the writing desk with "Show entire script" on: every scene of the story on one page, in reading mode until you edit one
+  var fl = scriptFlat(); if (!fl.length) { body.appendChild(h('div', { 'class': 'muted', text: 'There are no scenes yet. Add one in a chapter’s Plot tab.' })); return; }
+  var bar = h('div', { 'class': 'wrAllBar' }), ca = h('button', { 'class': 'btn small', type: 'button', text: 'Close all', title: 'Fold every chapter and scene shut' }), oa = h('button', { 'class': 'btn small', type: 'button', text: 'Open all', title: 'Open every chapter and scene' });
+  ca.addEventListener('click', function () { if (WRE) setScriptEdit(null); fl.forEach(function (f) { WRC.c.add(f.mid); WRC.s.add(f.mid + '|' + f.sc.id); }); wrApplyFolds(); });
+  oa.addEventListener('click', function () { WRC.c.clear(); WRC.s.clear(); wrApplyFolds(); });
+  bar.appendChild(ca); bar.appendChild(oa); body.appendChild(bar);
+  var lastM = null, grp = null, gb = null;
+  fl.forEach(function (f) {
+    if (f.mid !== lastM) {
+      lastM = f.mid; grp = h('div', { 'class': 'wrChap', 'data-mid': f.mid }); gb = h('div', { 'class': 'wrChapBody' });
+      var hd = h('div', { 'class': 'wrChapHead', title: 'Click to fold or open this chapter' }), ct = h('button', { 'class': 'btn small wrTog', type: 'button', 'aria-label': 'Fold or open this chapter', text: '▾' });
+      hd.appendChild(ct); hd.appendChild(h('span', { text: (f.ci + 1) + '. ' + (CH[f.ci].title || 'Chapter ' + (f.ci + 1)) }));
+      hd.addEventListener('click', function () { var m = f.mid; if (WRC.c.has(m)) WRC.c.delete(m); else { if (WRE && WRE.split('|')[0] === m) setScriptEdit(null); WRC.c.add(m); } wrApplyFolds(); });
+      grp.appendChild(hd); grp.appendChild(gb); body.appendChild(grp);
+    }
+    gb.appendChild(scriptCard(f));
+  });
+  WRC.c.delete(WR.mid); WRC.s.delete(WR.mid + '|' + WR.sid); wrApplyFolds();   // the scene you are in is always open
   var cur = body.querySelector('[data-sid="' + WR.sid + '"][data-mid="' + WR.mid + '"]');
-  if (cur) { var pv = cur.previousElementSibling; (pv && pv.classList.contains('wrChapHead') ? pv : cur).scrollIntoView({ block: 'start' }); if (DT.focusEditor) { var fe = cur.querySelector('.rte'); if (fe) caretEnd(fe); } }
+  if (cur) { wrScrollTo(cur); if (WRE && DT.focusEditor) { var fe = cur.querySelector('.rte'); if (fe) caretEnd(fe); } }
   DT.focusEditor = null;
 }
 function bodyPlot(body, tb, info) {
@@ -4839,7 +4914,21 @@ function setBoard(on) {
 $('#scenesBtn').addEventListener('click', function () { setBoard(!S.board); });
 $('#storyBtn').addEventListener('click', function () { setStory(!S.story); });
 $('#projTitle').addEventListener('dblclick', renameStory);
-$('#wrExit').addEventListener('click', leaveWriting); $('#wrJump').addEventListener('change', function () { var v = $('#wrJump').value; if (!v || !WR) return; var pr = v.split('|'); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); enterWriting(pr[0], pr[1]); }); $('#wrSideClose').addEventListener('click', function () { WSIDE = null; WHIST = []; WFWD = []; buildWrSide(); }); $('#wrSideBack').addEventListener('click', wrBack); $('#wrSideFwd').addEventListener('click', wrForward); $('#wrOrder').addEventListener('change', function () { S.wrOrder = $('#wrOrder').value; persistPrefs(); if (WR) enterWriting(WR.mid, WR.sid, true); }); $('#wrAll').addEventListener('change', function () { S.wrAll = $('#wrAll').checked; persistPrefs(); if (WR) { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); enterWriting(WR.mid, WR.sid, true); } });
+$('#wrExit').addEventListener('click', leaveWriting); $('#wrJump').addEventListener('change', function () { var v = $('#wrJump').value; if (!v || !WR) return; var pr = v.split('|'); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); enterWriting(pr[0], pr[1]); }); $('#wrSideClose').addEventListener('click', function () { WSIDE = null; WHIST = []; WFWD = []; buildWrSide(); }); $('#wrSideBack').addEventListener('click', wrBack); $('#wrSideFwd').addEventListener('click', wrForward); $('#wrOrder').addEventListener('change', function () { S.wrOrder = $('#wrOrder').value; persistPrefs(); if (WR) enterWriting(WR.mid, WR.sid, true); }); (function () {   // pinch (and ctrl + scroll) changes the text size on the writing desk
+  var host = $('#detail'), base = 1, wt = 0;
+  host.addEventListener('gesturestart', function (ev) { if (!WR) return; ev.preventDefault(); base = wrZ(); }, { passive: false });
+  host.addEventListener('gesturechange', function (ev) { if (!WR) return; ev.preventDefault(); wrZoomTo(base * Math.pow(ev.scale, 1.6), ev.clientY); }, { passive: false });
+  host.addEventListener('gestureend', function (ev) { if (!WR) return; ev.preventDefault(); persistPrefs(); }, { passive: false });
+  host.addEventListener('wheel', function (ev) { if (!WR || !ev.ctrlKey) return; ev.preventDefault(); wrZoomTo(wrZ() * Math.exp(-ev.deltaY * 0.012), ev.clientY); clearTimeout(wt); wt = setTimeout(persistPrefs, 200); }, { passive: false });
+  $('#wrZoomIn').addEventListener('click', function () { wrZoomBy(1.1); }); $('#wrZoomOut').addEventListener('click', function () { wrZoomBy(1 / 1.1); });
+  $('#wrZoomLbl').addEventListener('click', function () { S.wrZoom = 1; applyWrZoom(); persistPrefs(); });
+  document.addEventListener('mousedown', function (ev) {   // whole script: pressing anywhere outside the scene being edited goes back to reading
+    if (!WR || !WR.all || !WRE) return; var t = ev.target; if (!t || !t.closest) return;
+    if (t.closest('.ncard.wr.editing, #colPop, dialog, #ask, #toast, #tip, #pFormat, #pScene, #sceneBar, #wrSide, #writeBar')) return;
+    setScriptEdit(null);
+  }, true);
+})();
+$('#wrAll').addEventListener('change', function () { S.wrAll = $('#wrAll').checked; persistPrefs(); if (WR) { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); enterWriting(WR.mid, WR.sid, true); } });
 $('#viewBtn').addEventListener('click', function () { openViewMenu($('#viewBtn')); });
 $('#toolsBtn').addEventListener('click', function () { openToolsMenu($('#toolsBtn')); }); $('#wrPrev').addEventListener('click', function () { writingStep(-1); }); $('#wrNext').addEventListener('click', function () { writingStep(1); });
 document.addEventListener('keydown', function (ev) { if (WR && ev.key === 'Escape' && !document.querySelector('#colPop, dialog[open]')) { ev.preventDefault(); leaveWriting(); } });
@@ -4903,7 +4992,7 @@ if (!APP) { $('#editBtn2').hidden = true; var eb = $('#editBtn'); eb.disabled = 
 window.__tlMenu = function (cmd) {
   if (cmd.indexOf('theme:') === 0) setTheme(cmd.slice(6)); else if (cmd === 'blackout') { if (RTE_ACTIVE) RTE_ACTIVE.exec('bold'); else toggleBlackSelected(); } else if (cmd === 'hide') toggleHideSelected(); else if (cmd === 'edit') setEdit(!S.edit); else if (cmd === 'search') openSearch(); else if (cmd === 'board') setBoard(!S.board); else if (cmd === 'writing') { if (WR) leaveWriting(); else enterWriting(); } else if (cmd === 'bible') openBible(); else if (cmd.indexOf('compile:') === 0) compileManuscript(cmd.slice(8)); else if (cmd === 'export') exportCopy(); else if (cmd === 'import') $('#fileIn').click();
   else if (cmd === 'undo' || cmd === 'redo') { var ae = document.activeElement; if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable)) { document.execCommand(cmd); if (RTE_ACTIVE) RTE_ACTIVE.commit(); } else if (APP) { if (cmd === 'undo') undo(); else redo(); } } else if (cmd === 'table') setTable(!S.table);
-  else if (cmd === 'focus') setFocus(!UI.focus); else if (cmd === 'zoomin') { if (S.rel) relZoomBy(1.15); else if (S.board) boardZoomBy(1.15); else zoomBy(1.15); } else if (cmd === 'zoomout') { if (S.rel) relZoomBy(1 / 1.15); else if (S.board) boardZoomBy(1 / 1.15); else zoomBy(1 / 1.15); } else if (cmd === 'zoomfit') { if (S.rel) relFit(); else if (S.board) boardFit(); else zoomFit(); }
+  else if (cmd === 'focus') setFocus(!UI.focus); else if (cmd === 'zoomin') { if (WR) wrZoomBy(1.1); else if (S.rel) relZoomBy(1.15); else if (S.board) boardZoomBy(1.15); else zoomBy(1.15); } else if (cmd === 'zoomout') { if (WR) wrZoomBy(1 / 1.1); else if (S.rel) relZoomBy(1 / 1.15); else if (S.board) boardZoomBy(1 / 1.15); else zoomBy(1 / 1.15); } else if (cmd === 'zoomfit') { if (WR) { S.wrZoom = 1; applyWrZoom(); persistPrefs(); } else if (S.rel) relFit(); else if (S.board) boardFit(); else zoomFit(); }
 };
 window.__tlTest = {   // read-only helpers for the build checks
   cell: function (t, ri) { var r = svg.getBoundingClientRect(); return { x: r.left + X(t), y: r.top + (ri === 'gone' ? GONE.y0 + GONE.h / 2 : BAND[ri].y0 + BAND[ri].h / 2) }; },
