@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Story Timeline: who is where, when</title>
+<title>Story Timeline</title>
 <style>
 /* Palette = the validated categorical set (8 slots, fixed order). Light and dark are separate selected steps. */
 body.viz-root {
@@ -360,6 +360,8 @@ input.ntitle:focus { border-color: var(--s1); background: var(--surface-1); outl
 #lightbox img { max-width: 92vw; max-height: 90vh; border-radius: 8px; }
 svg .mhit { cursor: pointer; }
 svg .mhit:hover { fill: var(--grid); opacity: .6; }
+#projTitle.untitled { font-style: italic; opacity: .6; }
+#projTitle { cursor: default; }
 #pEdit > .ph { display: none; }
 #pEdit .pb { padding: 6px 12px; display: flex; gap: 12px; align-items: baseline; }
 #pEdit .hhead { white-space: nowrap; font-size: 13px; }
@@ -476,7 +478,7 @@ table.ed input[type=text], table.ed select { width: 100%; }
 <body class="viz-root">
 <div id="app">
   <header id="bar">
-    <h1>Who is where, when</h1>
+    <h1 id="projTitle">Untitled story</h1>
     <span id="saveState" class="status" aria-live="polite"></span>
     <span class="spacer"></span>
     <span id="armedChip" class="chip" hidden></span>
@@ -536,6 +538,7 @@ table.ed input[type=text], table.ed select { width: 100%; }
 (function () {
 'use strict';
 var EMBEDDED = JSON.parse(document.getElementById('data').textContent);
+var APP_NAME = 'Story Timeline';   // the name of the product (the build takes the app's name from here); the name of the STORY is data (meta.title in data.json)
 var APP = !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.tl);   // inside the native app
 var PREFS = APP ? (window.__TL_PREFS || {}) : {};
 function toApp(msg) { try { window.webkit.messageHandlers.tl.postMessage(msg); return true; } catch (e) { return false; } }
@@ -564,11 +567,11 @@ var DEFAULT_TABS = {   // the "columns" of the details panel; the author can ren
   place: [{ id: 'premise', label: 'Premise', type: 'text' }, { id: 'aliases', label: 'Aliases', type: 'aliases' }, { id: 'appearance', label: 'Appearance', type: 'text' }, { id: 'history', label: 'History', type: 'text' }, { id: 'notes', label: 'Notes', type: 'text' }, { id: 'sidenotes', label: 'Side notes', type: 'notes' }, { id: 'images', label: 'Pictures', type: 'images' }]
 };
 var TAB_TYPES = ['text', 'plot', 'notes', 'images', 'appearances', 'aliases', 'weapons', 'owners', 'foreshadow'], DKINDS = ['episode', 'char', 'weapon', 'place'];
-var DEFAULT_GROUPS = [
+var DEFAULT_GROUPS = [   // only for a file that has none: from then on the groups are part of the story's data (edit them in Groups…)
   { id: 'main', label: 'Main characters', kind: 'char', slot: 1, color: '', icon: 'circle' },
   { id: 'support', label: 'Supporting characters', kind: 'char', slot: 2, color: '', icon: 'square' },
   { id: 'antag', label: 'Antagonists', kind: 'char', slot: 3, color: '', icon: 'invtriangle' },
-  { id: 'other', label: 'Others', kind: 'char', slot: 4, color: '', icon: 'ring' }
+  { id: 'other', label: 'Others', kind: 'char', slot: 8, color: '', icon: 'ring' }
 ];
 /* ---------- arcs: runs of consecutive chapters grouped into sub-arcs, and sub-arcs grouped into arcs ---------- */
 var ARC_H = 22, ARCH = 0, ARCI = [], SUBI = [], adrag = null;
@@ -901,7 +904,7 @@ function validateData(d) {
       while (pids['p' + nxt]) nxt++; pids['p' + nxt] = true; places.push({ id: 'p' + nxt, name: nm, group: '' }); nxt++;
     });
   }
-  return { version: 4, meta: { nextId: nxt, saved: String(meta.saved || '').slice(0, 40), source: String(meta.source || '').slice(0, 120), id: String(meta.id || '').slice(0, 40), rev: String(meta.rev || '').slice(0, 40) },
+  return { version: 4, meta: { nextId: nxt, saved: String(meta.saved || '').slice(0, 40), source: String(meta.source || '').slice(0, 120), id: String(meta.id || '').slice(0, 40), rev: String(meta.rev || '').slice(0, 40), title: String(meta.title || '').trim().slice(0, 120) },
     groups: groups, places: places, entities: ents, weapons: weapons, moments: moments, arcs: spans.arcs, subarcs: spans.subarcs, keys: keys, wkeys: wkeys, filters: filters, tabs: tabs, tabsRev: 11, placesRev: 1, plotlines: plotlines, links: links, relations: relations, relpos: relpos, details: details };
 }
 var KINDS = ['char', 'weapon', 'place'];
@@ -1812,7 +1815,15 @@ function touch(o) {
   clearTimeout(histTimer); histTimer = setTimeout(pushHistory, o.now ? 0 : 600);
   scheduleSave();
 }
-function renderAll() { render(); buildCast(); buildFilters(); buildTable(); if (S.board) buildBoard(); updateHint(); if (DT.kind) { if (!dInfo()) closeDetail(); else buildDetailHead(); } }
+function projectTitle() { return (D.meta && D.meta.title) || ''; }
+function fileBase() { var t = projectTitle().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40); return t || 'story'; }
+var lastTitleSent = null;
+function updateTitle() {   // the name of the story (a piece of your data) is the heading, the window title and the page title
+  var t = projectTitle(), h1 = $('#projTitle'); if (h1) { h1.textContent = t || 'Untitled story'; h1.classList.toggle('untitled', !t); if (APP) h1.title = 'Double-click to name your story'; }
+  document.title = (t ? t + ' · ' : '') + APP_NAME; if (APP && t !== lastTitleSent) { lastTitleSent = t; toApp({ type: 'state', title: t }); }
+}
+function renameStory() { if (!APP) return; var v = prompt('The name of your story:', projectTitle()); if (v === null) return; D.meta.title = v.trim().slice(0, 120); touch({ now: true }); }
+function renderAll() { updateTitle(); render(); buildCast(); buildFilters(); buildTable(); if (S.board) buildBoard(); updateHint(); if (DT.kind) { if (!dInfo()) closeDetail(); else buildDetailHead(); } }
 function scheduleSave() {
   if (!APP) return;
   dirty = true; editSeq++; setStatus('Unsaved changes…');
@@ -1864,6 +1875,7 @@ function histDescribe(a, b) {   // what changed going from snapshot a to snapsho
   });
   if (J(a.arcs) !== J(b.arcs) || J(a.subarcs) !== J(b.subarcs)) add('Changed the arcs', { k: 'chap' });
   if (J(a.tabs) !== J(b.tabs)) add('Changed the columns of the details panel', { k: 'any' });
+  if (((a.meta || {}).title || '') !== ((b.meta || {}).title || '')) add('Named the story “' + ((b.meta || {}).title || '') + '”', { k: 'any' });
   // foreshadowing links, relationships
   var LA = by(a.links), LB = by(b.links);
   Object.keys(LB).forEach(function (id) { var l = LB[id]; if (!LA[id]) add('Added a foreshadowing link from ' + chT(b, l.a.m) + ' to ' + chT(b, l.b.m), { k: 'detail', dk: 'episode', id: l.a.m, tt: 'foreshadow' }); else if (J(LA[id]) !== J(l)) add('Changed a foreshadowing link of ' + chT(b, l.a.m), { k: 'detail', dk: 'episode', id: l.a.m, tt: 'foreshadow' }); });
@@ -2077,7 +2089,7 @@ function swap(arr, i, j) { if (j < 0 || j >= arr.length) return false; var t = a
 /* ---------- the Cast list ---------- */
 function setHint(text) { var el = $('#editbar .hint'); if (el) el.textContent = text; }
 function hintText() {
-  if (!APP) return 'This is a read-only copy. Open the Story Timeline app to edit.';
+  if (!APP) return 'This is a read-only copy. Open the ' + APP_NAME + ' app to edit.';
   if (!S.armed || !entOf(S.armed)) return 'Pick someone in the Cast list (left) or click a line, then click the chart: the column is the chapter, the row is where they were. Or drag a name from the Cast list onto the chart, and drag any mark to move it (⌥-click a solid mark to remove it). Until you place them again they stay there.';
   var e = entOf(S.armed);
   return e.kind === 'weapon'
@@ -2493,7 +2505,7 @@ function fillMoments() {
   tb.appendChild(tbody); body.appendChild(tb);
   var add = h('button', { 'class': 'btn', type: 'button', text: '＋ Add an chapter at the end' }); add.addEventListener('click', function () { addMoment(); fillMoments(); });
   body.appendChild(h('div', { 'class': 'addrow' }, [add]));
-  bulkAdd('Add several at once (one name per line)', 'Belongings of God\nThe harbour\n…', function (lines) { lines.forEach(function (l) { D.moments.push({ id: newId('m'), title: l.slice(0, 120) }); }); touch({ now: true }); fillMoments(); }).forEach(function (n) { body.appendChild(n); });
+  bulkAdd('Add several at once (one name per line)', 'Prologue\nThe journey begins\n…', function (lines) { lines.forEach(function (l) { D.moments.push({ id: newId('m'), title: l.slice(0, 120) }); }); touch({ now: true }); fillMoments(); }).forEach(function (n) { body.appendChild(n); });
   sh.restore();
 }
 function openMoments() { fillMoments(); var d = $('#dlgMoments'); if (!d.open) d.showModal(); }
@@ -4143,7 +4155,7 @@ function lightbox(src) {
 document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { var lb = $('#lightbox'); if (lb) { lb.remove(); ev.stopPropagation(); } } }, true);
 function bodyImages(body, tb, info) {
   var kind = DT.kind, id = DT.id, en = dEntry(kind, id, false), imgs = en ? en.images : [];
-  if (!APP) body.appendChild(h('div', { 'class': 'muted', text: imgs.length ? 'Pictures are shown in the Story Timeline app.' : 'No pictures yet.' }));
+  if (!APP) body.appendChild(h('div', { 'class': 'muted', text: imgs.length ? 'Pictures are shown in the ' + APP_NAME + ' app.' : 'No pictures yet.' }));
   if (APP) {
     var fi = h('input', { type: 'file', accept: 'image/*', multiple: 'multiple', hidden: 'hidden' }), add = h('button', { 'class': 'btn', type: 'button', text: '＋ Add a picture…' });
     add.addEventListener('click', function () { fi.click(); }); fi.addEventListener('change', function () { addImageFiles(fi.files); fi.value = ''; });
@@ -4260,7 +4272,7 @@ function relPhrase(id, l) { return (l.out || !l.dir ? (l.label || 'linked to') +
 function buildBible(o) {   // the document as blocks: {t: h1|h2|h3|p|dlg|li|meta, ...}
   var fmt = o.fmt, B = [], html = fmt === 'html', esc = function (t) { return html ? String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') : String(t); };
   var script = o.mode === 'script', P = o.parts, from = Math.min(o.from, o.to), to = Math.max(o.from, o.to);
-  B.push({ t: 'h1', x: esc(script ? 'Story Timeline — script' : 'Story Timeline — story bible') });
+  B.push({ t: 'h1', x: esc((projectTitle() || 'Untitled story') + (script ? ' — script' : ' — story bible')) });
   B.push({ t: 'meta', x: esc('Exported ' + new Date().toLocaleDateString() + ' · chapters ' + (from + 1) + '–' + (to + 1) + ' of ' + NCH) });
   var colsOf = function (kind, types) { return tabsFor(kind).filter(function (x) { return types.indexOf(x.type) >= 0; }); };
   if (!script && P.outline && (ARCI.length || SUBI.length)) {
@@ -4317,7 +4329,7 @@ function compileManuscript(order) {   // File menu only: the story itself as one
     });
   }
   if (!n) { toast('The scenes have no text yet.'); return; }
-  toApp({ type: 'exportText', name: 'manuscript-' + (chrono ? 'chronological' : 'reading') + '-' + stampName() + '.md', ext: 'md', text: renderBible(B, 'md', false) });
+  toApp({ type: 'exportText', name: fileBase() + '-manuscript-' + (chrono ? 'chronological' : 'reading') + '-' + stampName() + '.md', ext: 'md', text: renderBible(B, 'md', false) });
 }
 function renderBible(B, fmt, script) {
   var html = fmt === 'html', out = [], plain = function (x) { return html ? x : x.replace(/<\/?b>/g, '**').replace(/<\/?i>/g, '*').replace(/<arc>/g, '').replace(/<[^>]+>/g, ''); };
@@ -4336,7 +4348,7 @@ function renderBible(B, fmt, script) {
     }
   });
   if (!html) return out.join('\n');
-  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Story Timeline</title><style>body{font:16px/1.6 -apple-system,Helvetica,Arial,sans-serif;max-width:760px;margin:40px auto;padding:0 20px;color:#1b1b1b}h1{font-size:30px}h2{margin-top:2.2em;border-bottom:1px solid #ccc;padding-bottom:4px}h3{margin-top:1.6em}.meta{color:#666;font-size:14px}.li{margin:2px 0}.li.d1{margin-left:24px}.dlg{margin:6px 0 6px 0;padding-left:150px;text-indent:-150px}.dlg .who{display:inline-block;width:140px;text-indent:0;font-weight:700}.dlg.scr{padding-left:70px;text-indent:0;margin:14px 0}.dlg.scr .who{display:block;width:auto;margin-left:100px;letter-spacing:.06em}.dlg.scr .say{display:block;margin-left:60px;margin-right:60px}.nref{color:#2a78d6}@media print{body{margin:0}h2{break-after:avoid}}</style></head><body>' + out.join('\n') + '</body></html>';
+  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>' + (projectTitle() || 'Story').replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</title><style>body{font:16px/1.6 -apple-system,Helvetica,Arial,sans-serif;max-width:760px;margin:40px auto;padding:0 20px;color:#1b1b1b}h1{font-size:30px}h2{margin-top:2.2em;border-bottom:1px solid #ccc;padding-bottom:4px}h3{margin-top:1.6em}.meta{color:#666;font-size:14px}.li{margin:2px 0}.li.d1{margin-left:24px}.dlg{margin:6px 0 6px 0;padding-left:150px;text-indent:-150px}.dlg .who{display:inline-block;width:140px;text-indent:0;font-weight:700}.dlg.scr{padding-left:70px;text-indent:0;margin:14px 0}.dlg.scr .who{display:block;width:auto;margin-left:100px;letter-spacing:.06em}.dlg.scr .say{display:block;margin-left:60px;margin-right:60px}.nref{color:#2a78d6}@media print{body{margin:0}h2{break-after:avoid}}</style></head><body>' + out.join('\n') + '</body></html>';
 }
 function fillBible() {
   var dlg = $('#dlgBible'), sh = dlgShell(dlg, 'Export the story'), body = sh.body;
@@ -4364,7 +4376,7 @@ function fillBible() {
   go.addEventListener('click', function () {
     if (!NCH) { toast('Add a chapter first.'); return; }
     var B = buildBible(BIBLE), text = renderBible(B, BIBLE.fmt, BIBLE.mode === 'script');
-    toApp({ type: 'exportText', name: 'tl-' + (BIBLE.mode === 'script' ? 'script' : 'story-bible') + '-' + stampName() + '.' + BIBLE.fmt, ext: BIBLE.fmt, text: text }); dlg.close();
+    toApp({ type: 'exportText', name: fileBase() + '-' + (BIBLE.mode === 'script' ? 'script' : 'story-bible') + '-' + stampName() + '.' + BIBLE.fmt, ext: BIBLE.fmt, text: text }); dlg.close();
   });
   body.appendChild(h('div', { 'class': 'row' }, [go, closeBtn(dlg)])); sh.restore();
 }
@@ -4450,7 +4462,7 @@ $('#searchIn').addEventListener('keydown', function (ev) {
 $('#search').addEventListener('mousedown', function (ev) { if (ev.target === this) closeSearch(); });
 $('#searchBtn').addEventListener('click', openSearch);
 document.addEventListener('keydown', function (ev) { if ((ev.metaKey || ev.ctrlKey) && !ev.altKey && !ev.shiftKey && ev.key.toLowerCase() === 'f') { ev.preventDefault(); openSearch(); } });
-function exportCopy() { toApp({ type: 'export', name: 'timeline-' + stampName() + '.json', json: JSON.stringify(D, null, 2) }); }
+function exportCopy() { toApp({ type: 'export', name: fileBase() + '-timeline-' + stampName() + '.json', json: JSON.stringify(D, null, 2) }); }
 $('#fileIn').addEventListener('change', function (ev) {
   var file = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (!file) return;
   var rd = new FileReader();
@@ -4633,7 +4645,7 @@ function startBoardDrag(ev, card, sid, fromMid) {
   card.addEventListener('pointermove', move); card.addEventListener('pointerup', up); card.addEventListener('pointercancel', cx);
 }
 /* ---------- the Relationships page: characters as cards you can drag, and links between them ---------- */
-var REL_PRESETS = [['Parent of', 1], ['Child of', 1], ['Sibling', 0], ['Spouse', 0], ['Friend', 0], ['Ally', 0], ['Enemy', 0], ['Rival', 0], ['Mentor of', 1], ['Student of', 1], ['Serves', 1], ['Reincarnation of', 1]];
+var REL_PRESETS = [['Parent of', 1], ['Child of', 1], ['Sibling', 0], ['Spouse', 0], ['Friend', 0], ['Ally', 0], ['Enemy', 0], ['Rival', 0], ['Mentor of', 1], ['Student of', 1], ['Serves', 1], ['Employs', 1]];
 function relEnt(id) { return ENT.get(id) || WEP.get(id) || null; }
 function relHas(id) { return ENT.has(id) || WEP.has(id); }
 var BELONG_PRESETS = [['Owns', 1], ['Wields', 1], ['Carries', 1], ['Guards', 1], ['Seeks', 1], ['Forged', 1], ['Lost', 1]];
@@ -4785,6 +4797,7 @@ function setBoard(on) {
 }
 $('#scenesBtn').addEventListener('click', function () { setBoard(!S.board); });
 $('#storyBtn').addEventListener('click', function () { setStory(!S.story); });
+$('#projTitle').addEventListener('dblclick', renameStory);
 $('#wrExit').addEventListener('click', leaveWriting); $('#wrJump').addEventListener('change', function () { var v = $('#wrJump').value; if (!v || !WR) return; var pr = v.split('|'); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); enterWriting(pr[0], pr[1]); }); $('#wrSideClose').addEventListener('click', function () { WSIDE = null; WHIST = []; WFWD = []; buildWrSide(); }); $('#wrSideBack').addEventListener('click', wrBack); $('#wrSideFwd').addEventListener('click', wrForward); $('#wrOrder').addEventListener('change', function () { S.wrOrder = $('#wrOrder').value; persistPrefs(); if (WR) enterWriting(WR.mid, WR.sid); });
 $('#viewBtn').addEventListener('click', function () { openViewMenu($('#viewBtn')); });
 $('#toolsBtn').addEventListener('click', function () { openToolsMenu($('#toolsBtn')); }); $('#wrPrev').addEventListener('click', function () { writingStep(-1); }); $('#wrNext').addEventListener('click', function () { writingStep(1); });
@@ -4845,7 +4858,7 @@ $('#zFit').addEventListener('click', zoomFit);
 function setTheme(mode) { if (mode === 'light' || mode === 'dark') document.documentElement.setAttribute('data-theme', mode); else document.documentElement.removeAttribute('data-theme'); persistPrefs(); renderAll(); }
 try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { renderAll(); }); } catch (e) {}
 if (APP && PREFS.theme) document.documentElement.setAttribute('data-theme', PREFS.theme);
-if (!APP) { $('#editBtn2').hidden = true; var eb = $('#editBtn'); eb.disabled = true; eb.title = 'This is a read-only copy. Open the Story Timeline app to edit.'; }
+if (!APP) { $('#editBtn2').hidden = true; var eb = $('#editBtn'); eb.disabled = true; eb.title = 'This is a read-only copy. Open the ' + APP_NAME + ' app to edit.'; }
 window.__tlMenu = function (cmd) {
   if (cmd.indexOf('theme:') === 0) setTheme(cmd.slice(6)); else if (cmd === 'blackout') { if (RTE_ACTIVE) RTE_ACTIVE.exec('bold'); else toggleBlackSelected(); } else if (cmd === 'hide') toggleHideSelected(); else if (cmd === 'edit') setEdit(!S.edit); else if (cmd === 'search') openSearch(); else if (cmd === 'board') setBoard(!S.board); else if (cmd === 'writing') { if (WR) leaveWriting(); else enterWriting(); } else if (cmd === 'bible') openBible(); else if (cmd.indexOf('compile:') === 0) compileManuscript(cmd.slice(8)); else if (cmd === 'export') exportCopy(); else if (cmd === 'import') $('#fileIn').click();
   else if (cmd === 'undo' || cmd === 'redo') { var ae = document.activeElement; if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable)) { document.execCommand(cmd); if (RTE_ACTIVE) RTE_ACTIVE.commit(); } else if (APP) { if (cmd === 'undo') undo(); else redo(); } } else if (cmd === 'table') setTable(!S.table);

@@ -1,21 +1,23 @@
 #!/usr/bin/env python3
 """Rebuilds everything in the timeline folder from the sources in this folder:
 
-    timeline.py                      the command-line tool, with the page embedded
-    Story Timeline.app          the app (a window around the page, saving straight into user-data/data.json)
+    timeline.py                          the command-line tool, with the page embedded
+    <Product name>.app                   the app (a window around the page, saving straight into user-data/data.json)
 
+The product name is APP_NAME in template.html; the name of the story is data (meta.title in user-data/data.json).
 Your own files (data.json, backups/, the read-only timeline.html copy) live in user-data/; this script never touches them
 except to refresh the read-only copy.
 
 Run:  python3 app-src/build.py        (needs the Xcode command line tools: swiftc, codesign, iconutil)
 Sources: template.html (the page), main.swift (the app), timeline.src.py (the command-line tool).
 """
-import math, os, plistlib, shutil, subprocess, sys, tempfile
+import math, os, plistlib, re, shutil, subprocess, sys, tempfile
 
 SRC = os.path.dirname(os.path.abspath(__file__))
 TL = os.path.dirname(SRC)                                   # the timeline folder
-APP = os.path.join(TL, "Story Timeline.app")
-NAME = "StoryTimeline"
+PRODUCT = re.search(r"var APP_NAME = '([^']+)'", open(f"{SRC}/template.html", encoding="utf-8").read()).group(1)   # the product's name lives in the page
+APP = os.path.join(TL, PRODUCT + ".app")
+NAME = re.sub(r"[^A-Za-z0-9]", "", PRODUCT) or "StoryTimeline"
 
 
 def step(msg):
@@ -106,14 +108,14 @@ def build_app():
     shutil.copy2(f"{work}/{NAME}", f"{APP}/Contents/MacOS/{NAME}")
     shutil.copy2(f"{SRC}/template.html", f"{APP}/Contents/Resources/template.html")
     plist = {
-        "CFBundleName": "Story Timeline", "CFBundleDisplayName": "Story Timeline",
+        "CFBundleName": PRODUCT, "CFBundleDisplayName": PRODUCT,
         "CFBundleIdentifier": "local.story.timeline", "CFBundleExecutable": NAME, "CFBundlePackageType": "APPL",
         "CFBundleShortVersionString": "1.0", "CFBundleVersion": "1", "LSMinimumSystemVersion": "12.0",
         "NSHighResolutionCapable": True, "NSPrincipalClass": "NSApplication",
         "LSApplicationCategoryType": "public.app-category.productivity",
         "NSSupportsSuddenTermination": False, "NSSupportsAutomaticTermination": False,
-        "NSDesktopFolderUsageDescription": "The timeline keeps its data file (user-data/data.json) in your Story Timeline folder on the Desktop.",
-        "NSDocumentsFolderUsageDescription": "The timeline keeps its data file (user-data/data.json) in your Story Timeline folder.",
+        "NSDesktopFolderUsageDescription": "The timeline keeps its data file (user-data/data.json) in the story folder it lives in, if that folder is on the Desktop.",
+        "NSDocumentsFolderUsageDescription": "The timeline keeps its data file (user-data/data.json) in the story folder it lives in.",
     }
     iconset = f"{work}/AppIcon.iconset"
     if make_icon(iconset) and subprocess.run(["iconutil", "-c", "icns", iconset, "-o", f"{APP}/Contents/Resources/AppIcon.icns"]).returncode == 0:
@@ -130,7 +132,7 @@ def build_app():
 
 
 if __name__ == "__main__":
-    step("writing timeline.py and timeline.html from the page source")
+    step("writing timeline.py and user-data/timeline.html from the page source")
     check_css()
     embed_script()
     build_app()

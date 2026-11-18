@@ -5,7 +5,7 @@ user-data/
 history/
 
 # built or generated (python3 app-src/build.py recreates them)
-Story Timeline.app/
+*.app/
 timeline.py
 __pycache__/
 *.pyc

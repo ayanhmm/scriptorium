@@ -1,4 +1,5 @@
-// Story Timeline: a small native macOS app around the timeline page.
+// Story Timeline: a small native macOS app around the timeline page. (Nothing here is specific to one story: the name of the
+// story is data in data.json, the name of the product comes from the app's own Info.plist.)
 // The window is a WKWebView (Safari's engine) showing the page; the page talks to this file through one message
 // handler, and this file writes data.json (with rolling backups) into the timeline folder. No server, no network.
 import Cocoa
@@ -6,7 +7,7 @@ import WebKit
 import UniformTypeIdentifiers
 
 let bakedDataDir = "__BAKED_DATA_DIR__"      // build.py fills this in: the user-data folder (the one that holds data.json)
-let appTitle = "Story Timeline"
+let appTitle = (Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String) ?? "Story Timeline"
 
 // MARK: - command line (the test options are only used by the build checks)
 struct Options {
@@ -56,7 +57,7 @@ func friendly(_ error: Error) -> String {
     let e = error as NSError
     let denied = (e.domain == NSCocoaErrorDomain && (e.code == 513 || e.code == 257)) || (e.domain == NSPOSIXErrorDomain && (e.code == 1 || e.code == 13))
     if denied {
-        return "macOS is blocking this app from the timeline folder. Allow “Story Timeline” in System Settings, Privacy & Security, Files & Folders (or Full Disk Access), then try again."
+        return "macOS is blocking this app from the timeline folder. Allow “\(appTitle)” in System Settings, Privacy & Security, Files & Folders (or Full Disk Access), then try again."
     }
     return e.localizedDescription
 }
@@ -306,6 +307,7 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
             }
         case "state":
             if let f = body["focus"] as? Bool { focusItem?.state = f ? .on : .off }
+            if let t = body["title"] as? String { window.title = t.isEmpty ? appTitle : "\(t) · \(appTitle)" }   // the name of the story is data; the window shows it
         case "exportText":   // the story bible / script: a Markdown or web-page file, saved wherever you choose
             guard let text = body["text"] as? String, let name = body["name"] as? String, let ext = body["ext"] as? String, ["md", "html"].contains(ext), text.utf8.count <= 40_000_000 else { return }
             if opts.testMode {

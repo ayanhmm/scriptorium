@@ -1,17 +1,16 @@
 #!/usr/bin/env python3
-"""Story timeline: who was where, and when.
+"""Story timeline: who was where, and when. (Nothing in this file is specific to one story: the story itself is the data in user-data/.)
 
-The app is the way to use it: double-click "Story Timeline.app" (built by app-src/build.py), edit in its window,
+The app is the way to use it: double-click the app (built by app-src/build.py), edit in its window,
 and every change is saved into user-data/data.json (the last 60 versions are kept in user-data/backups/).
 Everything you create lives in user-data/; the rest of this folder is the app and its sources.
 
 This script is the command-line side:
 
-    python3 timeline.py --build      rewrite user-data/timeline.html (a read-only copy of the page) from data.json
+    python3 timeline.py --build      rewrite user-data/timeline.html (a read-only copy of the page) from data.json;
+                                     a new, empty story is started if there is no data.json yet
     python3 timeline.py --adopt FILE make a copy exported from the app (File > Export a Copy) the folder's data.json;
-                                         with no FILE it takes the newest timeline-*.json from Downloads
-    python3 timeline.py --reimport   start again: data.json keeps only the lists of characters, belongings and locations,
-                                         read from the Obsidian story notes (the old data.json goes to backups/)
+                                     with no FILE it takes the newest *timeline-*.json from Downloads
 
 Everything stays on your machine; nothing is sent anywhere.
 data.json is the story data. timeline.html is a copy that is rewritten whenever data.json changes.
@@ -22,8 +21,6 @@ a character was at a moment; until their next key they stay there. A belonging k
 import argparse, datetime, glob, json, os, re, secrets, shutil, sys, time
 
 HERE = os.environ.get("TIMELINE_DIR") or os.path.dirname(os.path.abspath(__file__))
-ROOT = os.environ.get("TIMELINE_ROOT") or os.path.dirname(HERE)      # the TL folder (the one that holds timeline/)
-VAULT = f"{ROOT}/StoryLine/Story Timeline"
 DATA_DIR = os.environ.get("TIMELINE_DATA_DIR") or f"{HERE}/user-data"   # everything the author creates; the rest of the folder is the app
 DATA = f"{DATA_DIR}/data.json"
 BACKUPS = f"{DATA_DIR}/backups"
@@ -31,103 +28,26 @@ STATIC = f"{DATA_DIR}/timeline.html"
 
 
 def tidy_legacy():
-    """Older versions kept the author's files next to the app: move them into user-data/ once (nothing is overwritten)."""
-    for name in ("data.json", "backups", "timeline.html"):
+    """Older versions kept the author's files elsewhere or under other names: move them once (nothing is overwritten)."""
+    for name in ("data.json", "backups"):
         old, new = f"{HERE}/{name}", f"{DATA_DIR}/{name}"
         if os.path.exists(old) and not os.path.exists(new):
             shutil.move(old, new)
 
 # Colour slots 1-8 are the validated categorical palette (slot 0 = neutral). Groups can also carry their own hex colour.
-GROUPS = [   # the starting character groups; from then on the groups live in data.json and are edited in the app
+GROUPS = [   # the starting character groups of a new story; from then on the groups live in data.json and are edited in the app
     {"id": "main",    "label": "Main characters",       "kind": "char", "slot": 1, "color": "", "icon": "circle"},
     {"id": "support", "label": "Supporting characters", "kind": "char", "slot": 2, "color": "", "icon": "square"},
     {"id": "antag",   "label": "Antagonists",           "kind": "char", "slot": 3, "color": "", "icon": "invtriangle"},
-    {"id": "other",   "label": "Others",                "kind": "char", "slot": 4, "color": "", "icon": "ring"},
+    {"id": "other",   "label": "Others",                "kind": "char", "slot": 8, "color": "", "icon": "ring"},
 ]
 
-# ---- the starting lists, read from the Obsidian story notes ------------------------------------------------------------
-SECTION_GROUP = {}
-HEADING_GROUP = {}
-NAME_GROUP = {}
 
-WEAPONS = []   # name, note
-
-
-def _frontmatter(path):
-    t = open(path, encoding="utf-8").read()
-    m = re.match(r"^---\n([\s\S]*?)\n---\n?", t)
-    d = {}
-    for line in m.group(1).splitlines():
-        k, _, v = line.partition(":")
-        v = v.strip()
-        try:
-            d[k.strip()] = json.loads(v)
-        except Exception:
-            d[k.strip()] = v.strip('"')
-    return d, t[m.end():]
-
-
-def _clean(x):
-    return re.sub(r"\|.*$", "", re.sub(r"^\[\[|\]\]$", "", str(x))).split("#")[0].strip()
-
-
-def place_names(used_in_order):
-    """Every location from the story notes: the ones the old episodes used first (in story order), then the rest A to Z."""
-    names = list(used_in_order)
-    try:
-        extra = sorted(f[:-3] for f in os.listdir(f"{VAULT}/Codex/Locations") if f.endswith(".md"))
-    except OSError:
-        extra = []
-    return names + [n for n in extra if n not in names]
-
-
-def new_data(entities, weapons, places, meta_id="", source=""):
-    return {"version": 4,
-            "meta": {"nextId": len(places) + 1, "saved": "", "id": meta_id, "rev": "", "source": source},
-            "groups": [dict(g) for g in GROUPS], "places": [{"id": f"p{i + 1}", "name": n, "group": ""} for i, n in enumerate(places)],
-            "entities": entities, "weapons": [{"id": n, "note": note} for n, note in weapons],
+def new_data():
+    """A new, empty story: no characters, belongings or locations yet (add them in the app)."""
+    return {"version": 4, "meta": {"nextId": 1, "saved": "", "id": "", "rev": "", "source": "", "title": ""},
+            "groups": [dict(g) for g in GROUPS], "places": [], "entities": [], "weapons": [],
             "moments": [], "keys": [], "wkeys": [], "filters": []}
-
-
-def seed_from_notes():
-    sec, sections = None, {}
-    for line in open(f"{ROOT}/sheet-01-characters.md", encoding="utf-8"):
-        m = re.match(r"^(#{1,2}) (.+?)\s*$", line)
-        if m:
-            if m.group(1) == "#":
-                sec = m.group(2)
-                sections[sec] = sec
-            else:
-                sections[m.group(2)] = sec
-    used = []
-    for f in sorted(os.listdir(f"{VAULT}/Scenes")):
-        if f.endswith(".md"):
-            loc = _clean(_frontmatter(f"{VAULT}/Scenes/{f}")[0]["location"])
-            if loc not in used:
-                used.append(loc)
-    ents = []
-    for f in sorted(os.listdir(f"{VAULT}/Codex/Characters")):
-        if not f.endswith(".md"):
-            continue
-        d, body = _frontmatter(f"{VAULT}/Codex/Characters/{f}")
-        m = re.search(r"\[\[sheet-01-characters#([^\]|]+)", body)
-        heading = m.group(1).strip() if m else None
-        group = NAME_GROUP.get(d["name"]) or HEADING_GROUP.get(heading) or SECTION_GROUP.get(sections.get(heading, ""), None) or "other"
-        ents.append({"id": d["name"], "name": d["name"], "group": group, "role": d.get("role", "")})
-    return new_data(ents, WEAPONS, place_names(used), source="the lists were read from the story notes on " + datetime.date.today().isoformat())
-
-
-def migrate_v2(old):
-    """The earlier shape (one set of characters per episode). The chart is cleared: only the three lists are kept."""
-    used = []
-    for s in old.get("scenes", []):
-        if s.get("loc") and s["loc"] not in used:
-            used.append(s["loc"])
-    ents = [{"id": e["id"], "name": e["id"], "group": e["group"], "role": e.get("role", "")} for e in old["entities"]]
-    weapons = [(w["id"], w.get("note", "")) for w in old["weapons"]]
-    meta = old.get("meta") or {}
-    return new_data(ents, weapons, place_names(used), meta_id=str(meta.get("id") or ""),
-                    source="chart cleared on " + datetime.date.today().isoformat() + "; the lists were kept")
 
 
 # ---- validation: the app is the only writer, but never trust a file blindly --------------------------------------------
@@ -586,7 +506,8 @@ def validate(d):
             places.append({"id": "p%d" % nxt, "name": nm, "group": ""})
             nxt += 1
     return {"version": 4, "meta": {"nextId": nxt, "saved": str(meta.get("saved", ""))[:40], "source": str(meta.get("source", ""))[:120],
-                                   "id": str(meta.get("id") or "")[:40], "rev": str(meta.get("rev") or "")[:40]},
+                                   "id": str(meta.get("id") or "")[:40], "rev": str(meta.get("rev") or "")[:40],
+                                   "title": (meta.get("title").strip() if isinstance(meta.get("title"), str) else "")[:120]},
             "groups": groups, "places": places, "entities": ents, "weapons": weapons, "moments": moments, "arcs": spans["arcs"], "subarcs": spans["subarcs"], "keys": keys, "wkeys": wkeys, "filters": filters, "tabs": tabs, "tabsRev": 11, "placesRev": 1, "plotlines": plotlines, "links": links, "relations": relations, "relpos": relpos, "details": details}
 
 
@@ -627,18 +548,12 @@ def keep_copy(label):
 def load_data():
     with open(DATA, encoding="utf-8") as f:
         raw = json.load(f)
-    if isinstance(raw, dict) and raw.get("version") == 2:      # the earlier shape: clear the chart, keep the lists
-        print("Kept your earlier chart in", keep_copy("before-reset"))
-        new = validate(migrate_v2(raw))
-        write_data(new)
-        print(f"The chart is cleared. data.json keeps {len(new['entities'])} characters, {len(new['weapons'])} belongings and {len(new['places'])} locations.")
-        return new
     return validate(raw)
 
 
 def adopt(path):
     if not path:
-        found = sorted(glob.glob(os.path.expanduser("~/Downloads/timeline-*.json")), key=os.path.getmtime)
+        found = sorted(glob.glob(os.path.expanduser("~/Downloads/*timeline-*.json")), key=os.path.getmtime)
         if not found:
             sys.exit("No exported copy found in Downloads. In the app use File > Export a Copy, then run this again.")
         path = found[-1]
@@ -657,8 +572,7 @@ def adopt(path):
 
 def main():
     ap = argparse.ArgumentParser(description="Story timeline tools")
-    ap.add_argument("--build", action="store_true", help="rewrite timeline.html from data.json")
-    ap.add_argument("--reimport", action="store_true", help="start again: keep only the lists, read from the Obsidian story notes")
+    ap.add_argument("--build", action="store_true", help="rewrite timeline.html from data.json (a new, empty story is started if there is no data.json)")
     ap.add_argument("--adopt", nargs="?", const="", metavar="FILE", help="make a copy exported from the app the folder's data.json")
     a = ap.parse_args()
     os.makedirs(DATA_DIR, exist_ok=True)
@@ -672,13 +586,11 @@ def main():
             old_id = str((json.load(open(DATA, encoding="utf-8")).get("meta") or {}).get("id") or "")
         except (OSError, ValueError):
             pass
-    if a.reimport and os.path.exists(DATA):
-        print("Kept the current data in", keep_copy("before-reimport"))
-    if a.reimport or not os.path.exists(DATA):
-        seeded = validate(seed_from_notes())
-        seeded["meta"]["id"] = old_id or seeded["meta"]["id"]
-        write_data(seeded)
-        print("Read the story notes and wrote data.json (lists only).")
+    if not os.path.exists(DATA):
+        fresh = validate(new_data())
+        fresh["meta"]["id"] = old_id or fresh["meta"]["id"]
+        write_data(fresh)
+        print("Started a new, empty story in", DATA)
     data = load_data()
     if not data["meta"]["id"] or not data["meta"]["rev"]:
         write_data(data)

@@ -8,7 +8,7 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 
 - A native macOS app (Swift + WKWebView, system frameworks only, no network) around one page, `app-src/template.html`.
 - The chart: rows are places, columns are chapters, one coloured line per character or belonging; positions mean "from this chapter on, they are here". Cast list, Edit mode, drag to place, marks, shared (braided) lines, filters on groups.
-- Data in `user-data/data.json` with rolling backups; `timeline.py` data tool; a hidden test harness (`--test-script`, `--smoke`).
+- Data in `user-data/data.json` with rolling backups; `timeline.py` data tool (built from `app-src/timeline.src.py`); a hidden test harness (`--test-script`, `--smoke`).
 - Suggested commit: `feat: initial timeline app (chart, cast, edit mode, native shell)` = `history/states/00_v4` (the earliest saved state).
 
 ## F1 · Groups, filters, aliases and theme (data v4)
@@ -288,3 +288,12 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - UI word **places → locations**; the edit hint strip gets the heading '✎ Editing'; Columns… removed from the details panel head.
 - Suggested commit: `chore: rename places to locations in the UI; tidy the details panel`
 - Suggested tag: **v1.0 — current state**
+
+## F41 · A generic story app: nothing story-specific in the code
+*finished 2026-11-18*
+
+- The app is no longer tied to one story. **The name of the story is data** (`meta.title` in `user-data/data.json`, shown as the heading, in the window title and in every export; double-click the heading to set it).
+- **Product name** is `APP_NAME` in `template.html` ("Story Timeline"); the app bundle, executable and data tool take their names from it (`Story Timeline.app`, `timeline.py`, `user-data/timeline.html`, internal bridge names `tl…`).
+- New stories start **empty** with generic groups (Main characters, Supporting characters, Antagonists, Others); the old seeding from one story's notes, its character/belonging/location lists and the v2 migration are gone.
+- Examples, placeholders and relationship presets in the UI are generic; export file names use the story's name.
+- Suggested commit: `refactor: make the app story-agnostic (story name and content live in user data)`
