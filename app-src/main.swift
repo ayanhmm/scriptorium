@@ -12,6 +12,7 @@ let appTitle = (Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? Str
 struct Options {
     var testScript: String? = nil       // one or more scripts, comma separated: the next one runs after the page changes
     var dataDir: String? = nil          // open this story folder directly (checks)
+    var extraLibraries: [String] = []   // checks: more library folders, besides --library
     var library: String? = nil          // use this folder as the library of stories (checks)
     var snapshotPrefix: String? = nil
     var size = NSSize(width: 1440, height: 900)
@@ -27,6 +28,7 @@ func parseOptions() -> Options {
         switch k {
         case "--test-script": if !a.isEmpty { o.testScript = a.removeFirst() }
         case "--data-dir": if !a.isEmpty { o.dataDir = a.removeFirst() }
+        case "--extra-library": if !a.isEmpty { o.extraLibraries.append(a.removeFirst()) }
         case "--library": if !a.isEmpty { o.library = a.removeFirst() }
         case "--smoke": o.smoke = true
         case "--snapshot": if !a.isEmpty { o.snapshotPrefix = a.removeFirst() }
@@ -127,7 +129,7 @@ final class Store {
 }
 
 // MARK: - the library: every story is a folder of its own (data.json, backups/, images/) inside user-data/
-struct StoryInfo { var folder: String; var title: String; var chapters: Int; var characters: Int; var scenes: Int; var words: Int; var modified: Date }
+struct StoryInfo { var folder: String; var title: String; var chapters: Int; var characters: Int; var scenes: Int; var words: Int; var modified: Date; var ref = ""; var rootId = ""; var rootName = "" }
 
 final class Library {
     let root: URL
@@ -246,6 +248,62 @@ final class Library {
     }
 }
 
+// MARK: - several library folders at once
+/// The folders the author keeps stories in. The first one is "the" library (id ""): its stories are referred to by their plain folder name, as
+/// before there were several. A story in any other is "<id>/<folder>". The page names folders by id too ("main" stands for "").
+struct RootSpec { var id: String; var path: String }
+
+final class Libraries {
+    var roots: [RootSpec]
+    private var cache: [String: Library] = [:]
+    init(_ roots: [RootSpec]) { self.roots = roots }
+    static func split(_ ref: String) -> (id: String, folder: String) {
+        if let i = ref.firstIndex(of: "/") { return (String(ref[..<i]), String(ref[ref.index(after: i)...])) }
+        return ("", ref)
+    }
+    static func jsId(_ id: String) -> String { id.isEmpty ? "main" : id }
+    static func fromJs(_ id: String) -> String { id == "main" ? "" : id }
+    func ref(_ id: String, _ folder: String) -> String { id.isEmpty ? folder : "\(id)/\(folder)" }
+    func lib(_ id: String) -> Library? {
+        guard let r = roots.first(where: { $0.id == id }) else { return nil }
+        if let l = cache[id], l.root.path == r.path { return l }
+        let l = Library(root: URL(fileURLWithPath: r.path, isDirectory: true)); cache[id] = l; return l
+    }
+    var first: Library { lib(roots[0].id)! }
+    func resolve(_ ref: String) -> (lib: Library, id: String, folder: String)? {
+        let p = Libraries.split(ref)
+        guard let l = lib(p.id), l.isStory(p.folder) else { return nil }
+        return (l, p.id, p.folder)
+    }
+    /// A short name for each folder, told apart when two are called the same.
+    func names() -> [String: String] {
+        var seen: [String: Int] = [:], out: [String: String] = [:]
+        for r in roots {
+            let n = URL(fileURLWithPath: r.path).lastPathComponent; seen[n, default: 0] += 1
+            out[r.id] = seen[n]! > 1 ? "\(n) (\(seen[n]!))" : n
+        }
+        return out
+    }
+    func exists(_ r: RootSpec) -> Bool { var d: ObjCBool = false; return FileManager.default.fileExists(atPath: r.path, isDirectory: &d) && d.boolValue }
+    func list() -> [StoryInfo] {
+        let nm = names(); var all: [StoryInfo] = []
+        for r in roots where exists(r) {
+            guard let l = lib(r.id) else { continue }
+            for var i in l.list() { i.ref = ref(r.id, i.folder); i.rootId = r.id; i.rootName = nm[r.id] ?? ""; all.append(i) }
+        }
+        return all.sorted { $0.modified > $1.modified }
+    }
+    func contains(path: String) -> Bool { roots.contains { URL(fileURLWithPath: $0.path).standardizedFileURL == URL(fileURLWithPath: path).standardizedFileURL } }
+    func json() -> String {
+        let a = roots.map { ["id": $0.id, "path": $0.path] }
+        return (try? JSONSerialization.data(withJSONObject: a)).flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
+    }
+    static func parse(_ s: String) -> [RootSpec] {
+        guard let a = (try? JSONSerialization.jsonObject(with: Data(s.utf8))) as? [[String: String]] else { return [] }
+        return a.compactMap { d in d["path"].map { RootSpec(id: d["id"] ?? "", path: $0) } }
+    }
+}
+
 // MARK: - the app
 final class OffscreenWindow: NSWindow {
     override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
@@ -279,7 +337,9 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
     var window: NSWindow!
     var web: WKWebView!
     var store: Store?
-    var library: Library!
+    var libs: Libraries!
+    var currentRef: String?       // the open story's reference (nil when a single story folder was opened directly by a check)
+    var openFoldersNext = false   // show the folders dialog when the stories screen next appears
     var template = ""
     var homeTemplate = ""
     enum Screen { case home, story }
@@ -304,11 +364,11 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
         template = t; homeTemplate = ht
         if let d = opts.dataDir {   // checks: open one story folder directly
             let u = URL(fileURLWithPath: d, isDirectory: true), s = Store.locate(u) ?? u
-            store = Store(dir: s); library = Library(root: s.deletingLastPathComponent()); screen = .story
+            store = Store(dir: s); libs = Libraries([RootSpec(id: "", path: s.deletingLastPathComponent().path)]); screen = .story
         } else {
-            guard let root = resolveLibraryRoot() else { NSApp.terminate(nil); return }
-            library = Library(root: root)
-            if let moved = library.migrateLegacy(), !opts.ephemeral, let old = UserDefaults.standard.string(forKey: "prefs"), UserDefaults.standard.string(forKey: "prefs:\(moved)") == nil {
+            guard let roots = loadRoots() else { NSApp.terminate(nil); return }
+            libs = Libraries(roots)
+            if libs.roots[0].id.isEmpty, let moved = libs.first.migrateLegacy(), !opts.ephemeral, let old = UserDefaults.standard.string(forKey: "prefs"), UserDefaults.standard.string(forKey: "prefs:\(moved)") == nil {
                 UserDefaults.standard.set(old, forKey: "prefs:\(moved)"); UserDefaults.standard.set(moved, forKey: "lastStory")   // the settings of the one story there was
             }
             screen = .home
@@ -338,6 +398,31 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
         let root = Bundle.main.bundleURL.deletingLastPathComponent().appendingPathComponent("user-data", isDirectory: true)
         if (try? fm.createDirectory(at: root, withIntermediateDirectories: true)) != nil { return root }
         return chooseFolder()
+    }
+
+    /// Every folder that holds stories: the ones saved by "Add or Remove Stories Folder…" (for this copy of the app), else just the first one found as above.
+    func loadRoots() -> [RootSpec]? {
+        if let l = opts.library {
+            let u = URL(fileURLWithPath: l, isDirectory: true); try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
+            return [RootSpec(id: "", path: u.path)] + opts.extraLibraries.enumerated().map { RootSpec(id: "x\($0.offset + 1)", path: $0.element) }
+        }
+        let d = UserDefaults.standard
+        if !opts.ephemeral, d.string(forKey: "libraryRootsApp") == Bundle.main.bundlePath, let j = d.string(forKey: "libraryRoots") {
+            let saved = Libraries.parse(j); if !saved.isEmpty { return saved }
+        }
+        guard let u = resolveLibraryRoot() else { return nil }
+        return [RootSpec(id: "", path: u.path)]
+    }
+    func saveRoots() {
+        guard !opts.ephemeral else { return }
+        UserDefaults.standard.set(libs.json(), forKey: "libraryRoots"); UserDefaults.standard.set(Bundle.main.bundlePath, forKey: "libraryRootsApp")
+    }
+    func pickFolder() -> URL? {   // a folder to add: nothing is remembered until it is added
+        let p = NSOpenPanel()
+        p.canChooseFiles = false; p.canChooseDirectories = true; p.allowsMultipleSelection = false; p.canCreateDirectories = true
+        p.message = "Choose a folder that holds your stories (each story is a folder inside it). An empty folder is fine."
+        p.prompt = "Add this folder"
+        return p.runModal() == .OK ? p.url : nil
     }
 
     func chooseFolder() -> URL? {
@@ -390,7 +475,7 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
             let uc = web.configuration.userContentController
             uc.removeAllUserScripts()
             var prefs = "{}"
-            if !opts.ephemeral, let s = UserDefaults.standard.string(forKey: "prefs:\(store.dir.lastPathComponent)"), let o = try? JSONSerialization.jsonObject(with: Data(s.utf8)) as? [String: Any],
+            if !opts.ephemeral, let s = UserDefaults.standard.string(forKey: "prefs:\(currentRef ?? store.dir.lastPathComponent)"), let o = try? JSONSerialization.jsonObject(with: Data(s.utf8)) as? [String: Any],
                let d = try? JSONSerialization.data(withJSONObject: o), let str = String(data: d, encoding: .utf8) { prefs = str }
             uc.addUserScript(WKUserScript(source: "window.__TL_PREFS = \(prefs);", injectionTime: .atDocumentStart, forMainFrameOnly: true))
             screen = .story
@@ -402,13 +487,15 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
 
     /// The first screen: every story as a card, to open or to start a new one.
     func loadHome() {
-        navigated = true; screen = .home; store = nil; pendingHome = false
-        let stories = library.list()
+        navigated = true; screen = .home; store = nil; currentRef = nil; pendingHome = false
+        let stories = libs.list(), nm = libs.names(), many = libs.roots.count > 1
         var theme = ""
         if let last = UserDefaults.standard.string(forKey: "lastStory"), let s = UserDefaults.standard.string(forKey: "prefs:\(last)"),
            let o = (try? JSONSerialization.jsonObject(with: Data(s.utf8))) as? [String: Any], let th = o["theme"] as? String { theme = th }
-        let payload: [String: Any] = ["name": appTitle, "root": library.root.path, "theme": theme,
-            "stories": stories.map { ["folder": $0.folder, "title": $0.title, "chapters": $0.chapters, "characters": $0.characters, "scenes": $0.scenes, "words": $0.words, "modified": $0.modified.timeIntervalSince1970 * 1000] as [String: Any] }]
+        let folders: [[String: Any]] = libs.roots.map { ["id": Libraries.jsId($0.id), "name": nm[$0.id] ?? "", "path": $0.path, "perm": libs.exists($0) ? "granted" : "missing", "kind": "folder"] }
+        let payload: [String: Any] = ["name": appTitle, "root": many ? (nm.values.sorted().joined(separator: ", ")) : libs.first.root.path, "theme": theme, "folders": folders, "openFolders": openFoldersNext,
+            "stories": stories.map { ["folder": $0.ref, "root": Libraries.jsId($0.rootId), "rootName": $0.rootName, "title": $0.title, "chapters": $0.chapters, "characters": $0.characters, "scenes": $0.scenes, "words": $0.words, "modified": $0.modified.timeIntervalSince1970 * 1000] as [String: Any] }]
+        openFoldersNext = false
         let json = (try? JSONSerialization.data(withJSONObject: payload)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
         let uc = web.configuration.userContentController
         uc.removeAllUserScripts()
@@ -417,10 +504,10 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
         web.loadHTMLString(homeTemplate, baseURL: nil)
     }
 
-    func openStory(_ folder: String) {
-        guard library.isStory(folder) else { return }
-        store = Store(dir: library.url(folder))
-        if !opts.ephemeral { UserDefaults.standard.set(folder, forKey: "lastStory") }
+    func openStory(_ ref: String) {
+        guard let r = libs.resolve(ref) else { return }
+        store = Store(dir: r.lib.url(r.folder)); currentRef = ref
+        if !opts.ephemeral { UserDefaults.standard.set(ref, forKey: "lastStory") }
         loadPage()
     }
 
@@ -513,25 +600,50 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
         case "new":
             let title = ((body["title"] as? String) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             let demo = (body["demo"] as? Bool) == true ? Bundle.main.url(forResource: "demo-story", withExtension: "json").flatMap { try? Data(contentsOf: $0) } : nil
-            if let f = library.create(title: title.isEmpty ? "Untitled story" : String(title.prefix(120)), demo: demo) { openStory(f) }
-            else { let a = NSAlert(); a.alertStyle = .warning; a.messageText = "The story could not be created."; a.informativeText = "Check that the folder \(library.root.path) can be written to."; if !opts.testMode { a.runModal() }; loadHome() }
+            let want = Libraries.fromJs((body["root"] as? String) ?? "main"), rid = libs.roots.contains(where: { $0.id == want }) ? want : libs.roots[0].id, target = libs.lib(rid) ?? libs.first
+            if let f = target.create(title: title.isEmpty ? "Untitled story" : String(title.prefix(120)), demo: demo) { openStory(libs.ref(rid, f)) }
+            else { let a = NSAlert(); a.alertStyle = .warning; a.messageText = "The story could not be created."; a.informativeText = "Check that the folder \(target.root.path) can be written to."; if !opts.testMode { a.runModal() }; loadHome() }
         case "rename":
-            if !library.rename(folder, to: (body["title"] as? String) ?? "") { let a = NSAlert(); a.alertStyle = .warning; a.messageText = "The story could not be renamed."; if !opts.testMode { a.runModal() } }
+            if !(libs.resolve(folder).map { $0.lib.rename($0.folder, to: (body["title"] as? String) ?? "") } ?? false) { let a = NSAlert(); a.alertStyle = .warning; a.messageText = "The story could not be renamed."; if !opts.testMode { a.runModal() } }
             loadHome()
-        case "duplicate": _ = library.duplicate(folder); loadHome()
+        case "duplicate": _ = libs.resolve(folder).flatMap { $0.lib.duplicate($0.folder) }; loadHome()
         case "delete":
-            guard library.isStory(folder) else { return }
-            let name = library.title(of: folder)
+            guard let r = libs.resolve(folder) else { return }
+            let name = r.lib.title(of: r.folder)
             var go = true
             if !opts.testMode {
                 let a = NSAlert(); a.alertStyle = .warning; a.messageText = "Move “\(name)” to the Trash?"
                 a.informativeText = "The story, its backups and its pictures go to the Trash. You can put them back from there."
                 a.addButton(withTitle: "Move to Trash"); a.addButton(withTitle: "Cancel"); go = a.runModal() == .alertFirstButtonReturn
             }
-            if go { _ = library.trash(folder, permanently: opts.testMode) }
+            if go { _ = r.lib.trash(r.folder, permanently: opts.testMode) }
             loadHome()
-        case "reveal": NSWorkspace.shared.open(library.root)
+        case "reveal": NSWorkspace.shared.open(libs.first.root)
         case "chooseLibrary": menuChooseFolder()
+        case "addFolder":   // a checks script can name the folder; otherwise the author picks one
+            guard let u = (body["path"] as? String).map({ URL(fileURLWithPath: $0, isDirectory: true) }) ?? pickFolder() else { return }
+            if Store.hasData(u) {
+                if !opts.testMode { let a = NSAlert(); a.alertStyle = .warning; a.messageText = "That folder is one story."; a.informativeText = "Choose the folder that contains your story folders instead (for example this app\u{2019}s user-data folder), or an empty folder."; a.runModal() }
+            } else if !libs.contains(path: u.path) {
+                try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
+                var id = ""; repeat { id = String((0..<8).map { _ in "0123456789abcdef".randomElement()! }) } while libs.roots.contains { $0.id == id }
+                libs.roots.append(RootSpec(id: id, path: u.path)); saveRoots()
+            }
+            openFoldersNext = true; loadHome()
+        case "removeFolder":   // only forgets it: nothing inside the folder is touched
+            let id = Libraries.fromJs((body["id"] as? String) ?? "")
+            guard libs.roots.count > 1, let r = libs.roots.first(where: { $0.id == id }) else { openFoldersNext = true; loadHome(); return }
+            var go = true
+            if !opts.testMode {
+                let a = NSAlert(); a.alertStyle = .warning; a.messageText = "Stop using \u{201C}\(libs.names()[id] ?? r.path)\u{201D}?"
+                a.informativeText = "Its stories disappear from this list. Nothing inside the folder is deleted, and you can add it again any time."
+                a.addButton(withTitle: "Stop Using It"); a.addButton(withTitle: "Cancel"); go = a.runModal() == .alertFirstButtonReturn
+            }
+            if go { libs.roots.removeAll { $0.id == id }; saveRoots() }
+            openFoldersNext = true; loadHome()
+        case "revealFolder":
+            let id = Libraries.fromJs((body["id"] as? String) ?? "")
+            if let r = libs.roots.first(where: { $0.id == id }) { NSWorkspace.shared.open(URL(fileURLWithPath: r.path)) }
         default: break
         }
     }
@@ -539,7 +651,7 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
     // ----- messages from the page
     func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
         guard let body = m.body as? [String: Any], let type = body["type"] as? String else { return }
-        if ["open", "new", "rename", "duplicate", "delete", "reveal", "chooseLibrary"].contains(type) { if screen == .home { homeMessage(type, body) }; return }
+        if ["open", "new", "rename", "duplicate", "delete", "reveal", "chooseLibrary", "addFolder", "removeFolder", "revealFolder"].contains(type) { if screen == .home { homeMessage(type, body) }; return }
         switch type {
         case "home": goHome()
         case "testNote":   // checks only: a script reports what it found before it leaves the page
@@ -613,7 +725,7 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
                 }
             }
         case "prefs":
-            if !opts.ephemeral, screen == .story, let f = store?.dir.lastPathComponent, let j = body["json"] as? String { UserDefaults.standard.set(j, forKey: "prefs:\(f)") }
+            if !opts.ephemeral, screen == .story, let f = currentRef ?? store?.dir.lastPathComponent, let j = body["json"] as? String { UserDefaults.standard.set(j, forKey: "prefs:\(f)") }
         case "snapshot":
             guard opts.testMode, let prefix = opts.snapshotPrefix, let name = body["name"] as? String else { return }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { self.snapshot(to: "\(prefix)-\(name).png") { _ in self.web.evaluateJavaScript("window.__snapDone && window.__snapDone()") } }
@@ -651,7 +763,7 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
                 print("screen: \(self.screen == .home ? "stories" : "story")")
                 print("page: \(r as? String ?? "?")")
                 print("menus: \(menus.joined(separator: ", "))")
-                print("data folder: \(self.store?.dir.path ?? self.library.root.path)")
+                print("data folder: \(self.store?.dir.path ?? self.libs.first.root.path)")
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { NSApp.terminate(nil) }
             }
             return
@@ -732,13 +844,11 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
     @objc func menuImport() { call("import") }
     @objc func menuEdit() { call("edit") }
     @objc func menuTable() { call("table") }
-    @objc func showInFinder() { if screen == .story, let s = store { NSWorkspace.shared.activateFileViewerSelecting([s.dataURL]) } else { NSWorkspace.shared.open(library.root) } }
+    @objc func showInFinder() { if screen == .story, let s = store { NSWorkspace.shared.activateFileViewerSelecting([s.dataURL]) } else { NSWorkspace.shared.open(libs.first.root) } }
     @objc func menuHome() { goHome() }
     @objc func menuRename() { call("rename") }
-    @objc func menuChooseFolder() {
-        guard let u = chooseFolder() else { return }
-        library = Library(root: u)
-        if let moved = library.migrateLegacy(), !opts.ephemeral, let old = UserDefaults.standard.string(forKey: "prefs"), UserDefaults.standard.string(forKey: "prefs:\(moved)") == nil { UserDefaults.standard.set(old, forKey: "prefs:\(moved)") }
+    @objc func menuChooseFolder() {   // the stories screen, with its "Add/remove folder" dialog open
+        openFoldersNext = true
         if screen == .story { goHome() } else { loadHome() }
     }
     @objc func menuReload() {
@@ -803,7 +913,7 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
             add(m, "Import a Copy…", #selector(menuImport), "i", [.command, .shift], target: self)
             m.addItem(.separator())
             add(m, "Show Story in Finder", #selector(showInFinder), "o", [.command, .option], target: self)
-            add(m, "Choose Stories Folder…", #selector(menuChooseFolder), "", [], target: self)
+            add(m, "Add or Remove Stories Folder…", #selector(menuChooseFolder), "", [], target: self)
             add(m, "Reload from Disk", #selector(menuReload), "r", target: self)
             m.addItem(.separator())
             add(m, "Close Window", #selector(NSWindow.performClose(_:)), "w")

@@ -1,0 +1,15 @@
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const q = s => document.querySelector(s), qa = s => Array.from(document.querySelectorAll(s));
+const checks = {}, ck = (n, c) => { checks[n] = !!c; };
+const note = () => window.webkit.messageHandlers.tl.postMessage({ type: "testNote", text: JSON.stringify(checks) });
+const post = m => window.webkit.messageHandlers.tl.postMessage(m);
+const titles = () => qa(".card:not(.new) h2").map(e => e.textContent);
+const card = name => qa(".card:not(.new)").find(c => c.querySelector("h2").textContent === name);
+const rows = () => qa("#folderList .fr").map(r => r.querySelector(".fn").firstChild.textContent);
+const base = () => window.__LIB.folders[0].path.replace(/\/lib$/, "");
+ck('removing a folder reopens the dialog without it', q('#dlgFolders').open && rows().join() === 'lib,lib3');
+q('#foldersClose').click(); await wait(100);
+ck('its stories are no longer listed', !card('Far Isle') && titles().length === 3);
+q('#choose').click(); await wait(200);
+note(); qa('#folderList .fr')[1].querySelectorAll('button')[1].click(); await wait(2000);
+return 'navigated';
