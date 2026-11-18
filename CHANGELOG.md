@@ -304,3 +304,9 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - The data folder is no longer baked into the app at build time. The app looks in the folder it sits in (`user-data/`), so the whole folder can be moved or copied anywhere and each copy is its own story.
 - A folder chosen with "Choose data folder…" is remembered only for that copy of the app; a copy with no `user-data/` starts a new empty story there.
 - Suggested commit: `fix: resolve the data folder relative to the app instead of a baked absolute path`
+
+## F43 · Screenshots from a made-up story
+*finished 2026-11-18*
+
+- All 18 pictures in `docs/screenshots/` are retaken from a small invented story ("The Salt Road": a few characters, two belongings, six locations, eight chapters), so nothing from the author's own story is in the repository.
+- Suggested commit: `docs: retake the screenshots from a fictional demo story`

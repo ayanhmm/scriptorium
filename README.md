@@ -257,7 +257,7 @@ The **Plot** tab of a chapter is a list of **scenes**. Press **＋ Add a scene**
 
 ### Foreshadowing: setups and payoffs
 
-![A chapter's Foreshadowing tab: two setups, each linked to the chapter where it pays off](docs/screenshots/16-foreshadowing.png)
+![A chapter's Foreshadowing tab: a setup linked to the chapter where it pays off](docs/screenshots/16-foreshadowing.png)
 
 The **Foreshadowing** tab of a chapter links a **setup** (a hint, a promise, a planted object) to its **payoff** in another chapter, optionally down to the scenes involved.
 - **One link, two chapters.** A link is a single record that shows on **both** chapters: under *This chapter sets up* on the chapter that plants it, and under *This chapter pays off* on the chapter that pays it off. Add it from either side (**＋ This sets up a payoff** / **＋ This pays off a setup**), and change its note, its chapters or its scenes, or **Remove** it, from either side: the other side follows at once.
@@ -314,7 +314,7 @@ Choose **View ▸ Connections** in the top bar for a page of the characters and 
 
 Press **⌘F** (or **Search** in the top bar, or Edit ▸ Find in Story…).
 
-![The search box with results for "bangle"](docs/screenshots/12-search.png)
+![The search box with results for "compass"](docs/screenshots/12-search.png)
 
 - One box that looks through every **name, alias and role**, every **premise and text column**, every **scene** (including the dialogue), every **side note** and every **comment**, every **foreshadowing** link, and the status and storyline names of scenes, in chapters, characters, belongings and locations.
 - It also finds **relationship labels** (“Ana Sibling Ben” finds both characters), the **location of a scene** (“location: The Harbour”), and **ages** (“Pre-teen”), on the chapter, the character or the scene they belong to.
