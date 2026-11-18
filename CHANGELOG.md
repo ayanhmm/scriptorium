@@ -234,5 +234,13 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - Relationships page gets Undo/Redo; belongings can be shown, greyed out or hidden there.
 - Suggested commit: `feat: safe undo/redo with explanations`
 
+## F33 · Bible/search additions, snapshots, writing mode
+*finished 2026-11-18 10:59*
+
+- Story bible includes relationships, ages and scene places; search finds them.
+- **Scene snapshots** (named copies; compare line by line; restore).
+- **Writing mode**: one scene, everything else out of the way.
+- Suggested commit: `feat: scene snapshots, writing mode, richer bible and search`
+
 
 *(entries for later features are added by the commits that make them)*

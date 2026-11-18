@@ -481,6 +481,12 @@ def validate(d):
                                 pls.append(x)
                         if pls:
                             ns["plotlines"] = pls
+                        sn = []
+                        for q in (sc.get("snaps") if isinstance(sc.get("snaps"), list) else [])[:30]:
+                            if isinstance(q, dict) and isinstance(q.get("id"), str) and ID.match(q["id"]) and not any(z["id"] == q["id"] for z in sn) and isinstance(q.get("text"), str):
+                                sn.append({"id": q["id"], "name": (q.get("name") if isinstance(q.get("name"), str) else "")[:80], "at": (q.get("at") if isinstance(q.get("at"), str) else "")[:40], "title": (q.get("title") if isinstance(q.get("title"), str) else "")[:120], "text": q["text"][:60000]})
+                        if sn:
+                            ns["snaps"] = sn
                         out_s.append(ns)
                 if out_s:
                     o["scenes"][tid] = out_s
