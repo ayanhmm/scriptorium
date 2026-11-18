@@ -535,12 +535,15 @@ def validate(d):
 PAGE = None  # __PAGE__ (filled in when this script is packaged)
 HOME = None  # __HOME__ (the stories screen, filled in when this script is packaged)
 DEMO = None  # __DEMO__ (the names-only example story, filled in when this script is packaged)
+ICON = None  # __ICON__ (the app icon as base64 PNG, filled in when this script is packaged)
 
 
 def render_page(data, server=None):
     """The story page with the story embedded. `server` (the browser version) is the small settings object the page needs to talk to the local server."""
     page = PAGE or open(os.environ["TIMELINE_TEMPLATE"], encoding="utf-8").read()
     cfg = json.dumps(server).replace("</", "<\\/") if server else "null"
+    if server and ICON:   # the browser version: a tab icon (the read-only copies saved in story folders have none)
+        page = page.replace("</head>", ICON_LINKS + "</head>", 1)
     return page.replace("__TOKEN__", "").replace("__SERVER__", cfg).replace("__DATA__", json.dumps(data, ensure_ascii=False).replace("</", "<\\/"))
 
 
@@ -597,6 +600,7 @@ def adopt(path):
 # ---- the browser version: a small server on this Mac (127.0.0.1 only) around the same pages and the same folders -----------
 FOLDER_OK = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._-]{0,80}$")
 IMAGE_OK = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$")
+ICON_LINKS = '<link rel="icon" type="image/png" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">'
 MIMES = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "gif": "image/gif", "webp": "image/webp"}
 
 
@@ -831,13 +835,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
         u = urllib.parse.urlparse(self.path)
         q = urllib.parse.parse_qs(u.query)
         lib = self.server.lib
+        if u.path in ("/favicon.png", "/apple-touch-icon.png", "/favicon.ico") and ICON:   # just the icon: nothing private, and browsers ask for it without the cookie
+            return self._send(200, base64.b64decode(ICON), "image/png", {"Cache-Control": "public, max-age=3600"})
         if u.path == "/" and q.get("t") == [self.server.token]:   # the link from the terminal: remember it in a cookie, then show the stories
             return self._send(303, "", headers={"Set-Cookie": f"tl={self.server.token}; Path=/; HttpOnly; SameSite=Strict", "Location": "/"})
         if not self._authed():
             return self._send(401, "<p style='font:16px system-ui;margin:40px'>Open the link that was printed in the terminal when Scriptorium started (it carries a secret that keeps other websites out).</p>")
         if u.path == "/":
             payload = {"name": PRODUCT_NAME, "root": lib.root, "theme": "", "stories": lib.list()}
-            boot = "<script>window.__LIB=%s;window.__TL_SERVER={};</script>" % json.dumps(payload).replace("</", "<\\/")
+            boot = ICON_LINKS + "<script>window.__LIB=%s;window.__TL_SERVER={};</script>" % json.dumps(payload).replace("</", "<\\/")
             return self._send(200, (HOME or "").replace("<!--__BOOT__-->", boot))
         if u.path.startswith("/story/"):
             folder = self._story(u.path[len("/story/"):])
