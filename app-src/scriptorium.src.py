@@ -7,16 +7,16 @@ Everything you create lives in user-data/ (one folder per story); the rest of th
 
 This script is the command-line side:
 
-    python3 timeline.py --list           the stories in user-data/
-    python3 timeline.py --build          rewrite each story's timeline.html (a read-only copy of the page) from its data.json;
+    python3 scriptorium.py --list           the stories in user-data/
+    python3 scriptorium.py --build          rewrite each story's story.html (a read-only copy of the page) from its data.json;
                                          a new, empty story is started if there are no stories yet
-    python3 timeline.py --story NAME ... work on one story only (NAME is its folder in user-data/)
-    python3 timeline.py --story NAME --adopt FILE
+    python3 scriptorium.py --story NAME ... work on one story only (NAME is its folder in user-data/)
+    python3 scriptorium.py --story NAME --adopt FILE
                                          make a copy exported from the app (File > Export a Copy) that story's data.json;
-                                         with no FILE it takes the newest *timeline-*.json from Downloads
+                                         with no FILE it takes the newest *-copy-*.json from Downloads
 
 Everything stays on your machine; nothing is sent anywhere.
-data.json is the story data. timeline.html is a copy that is rewritten whenever data.json changes.
+data.json is the story data. story.html is a copy that is rewritten whenever data.json changes.
 
 Data shape (version 4; version 3 files are upgraded when read): the chart is a set of time points ("moments", the columns) and locations (the rows). A key says where
 a character was at a moment; until their next key they stay there. A belonging key says where a belonging was, or who held it.
@@ -28,14 +28,14 @@ LIBRARY = os.environ.get("TIMELINE_DATA_DIR") or f"{HERE}/user-data"   # everyth
 DATA_DIR = LIBRARY      # the story being worked on (set by use_story)
 DATA = f"{DATA_DIR}/data.json"
 BACKUPS = f"{DATA_DIR}/backups"
-STATIC = f"{DATA_DIR}/timeline.html"
+STATIC = f"{DATA_DIR}/story.html"
 
 
 def use_story(folder):
     """Point the rest of this script at one story's folder."""
     global DATA_DIR, DATA, BACKUPS, STATIC
     DATA_DIR = folder
-    DATA, BACKUPS, STATIC = f"{folder}/data.json", f"{folder}/backups", f"{folder}/timeline.html"
+    DATA, BACKUPS, STATIC = f"{folder}/data.json", f"{folder}/backups", f"{folder}/story.html"
 
 
 def list_stories():
@@ -148,7 +148,7 @@ def validate(d):
     if not isinstance(d, dict):
         raise ValueError("data must be an object")
     if d.get("version") not in (3, 4):
-        raise ValueError("this timeline file is from an older version")
+        raise ValueError("this story file is from an older version")
     for k in ("entities", "places", "moments", "weapons", "keys", "wkeys"):
         if not isinstance(d.get(k), list):
             raise ValueError(f'the file has no "{k}" list')
@@ -509,7 +509,7 @@ def validate(d):
             if (k in names or k in wids) and isinstance(v, dict) and all(isinstance(v.get(c), (int, float)) and not isinstance(v.get(c), bool) and v.get(c) == v.get(c) and abs(v.get(c)) < 1e9 for c in ("x", "y")):
                 relpos[k] = {"x": round(v["x"]), "y": round(v["y"])}
     if len(ents) > 400 or len(places) > 300 or len(moments) > 400 or len(weapons) > 200 or len(keys) > 20000 or len(wkeys) > 5000 or len(groups) > 80 or len(filters) > 100:
-        raise ValueError("the timeline is larger than expected")
+        raise ValueError("the story is larger than expected")
     meta = d.get("meta") or {}
     nxt = meta.get("nextId", len(places) + len(moments) + 1)
     if not isinstance(nxt, int) or isinstance(nxt, bool) or nxt < 1:
@@ -571,7 +571,7 @@ def load_data():
 
 def adopt(path):
     if not path:
-        found = sorted(glob.glob(os.path.expanduser("~/Downloads/*timeline-*.json")), key=os.path.getmtime)
+        found = sorted(glob.glob(os.path.expanduser("~/Downloads/*-copy-*.json")) + glob.glob(os.path.expanduser("~/Downloads/*-timeline-*.json")), key=os.path.getmtime)
         if not found:
             sys.exit("No exported copy found in Downloads. In the app use File > Export a Copy, then run this again.")
         path = found[-1]
@@ -592,7 +592,7 @@ def main():
     ap = argparse.ArgumentParser(description="Scriptorium data tools")
     ap.add_argument("--list", action="store_true", help="list the stories in user-data/")
     ap.add_argument("--story", metavar="NAME", help="work on one story (its folder name in user-data/)")
-    ap.add_argument("--build", action="store_true", help="rewrite timeline.html from data.json (a new, empty story is started if there are no stories yet)")
+    ap.add_argument("--build", action="store_true", help="rewrite story.html from data.json (a new, empty story is started if there are no stories yet)")
     ap.add_argument("--adopt", nargs="?", const="", metavar="FILE", help="make a copy exported from the app that story's data.json")
     a = ap.parse_args()
     stories = list_stories()

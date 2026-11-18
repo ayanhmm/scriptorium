@@ -763,8 +763,8 @@ function cleanAliases(raw, mids) {   // other names for something, each for a st
 function validateData(d) {
   function bad(m) { throw new Error(m); }
   function str(v, f, n) { if (typeof v !== 'string') bad(f + ' must be text'); if (v.length > n) bad(f + ' is too long'); return v; }
-  if (!d || typeof d !== 'object' || Array.isArray(d)) bad('this is not a timeline file');
-  if (d.version !== 3 && d.version !== 4) bad('this timeline file is from an older version');
+  if (!d || typeof d !== 'object' || Array.isArray(d)) bad('this is not a story file');
+  if (d.version !== 3 && d.version !== 4) bad('this story file is from an older version');
   ['entities', 'places', 'moments', 'weapons', 'keys', 'wkeys'].forEach(function (k) { if (!Array.isArray(d[k])) bad('the file has no "' + k + '" list'); });
   var groups = [], gkind = {};
   (Array.isArray(d.groups) && d.groups.length ? d.groups : DEFAULT_GROUPS).forEach(function (g) {
@@ -986,7 +986,6 @@ UI.sideW = 262; UI.detailW = 410;
   if (p.names === false) S.names = false;
   if (p.story === true) S.story = true;
   if (Array.isArray(p.plotOn)) S.plotOn = new Set(p.plotOn);
-  if (p.fsec && typeof p.fsec === 'object') Object.keys(p.fsec).forEach(function (k) { if (typeof p.fsec[k] === 'boolean') UI.fsec[k] = p.fsec[k]; });
   if (p.cfold && typeof p.cfold === 'object') Object.keys(p.cfold).forEach(function (k) { if (typeof p.cfold[k] === 'boolean') UI.cfold[k] = p.cfold[k]; });
   if (p.collapsed && typeof p.collapsed === 'object') Object.keys(UI.collapsed).forEach(function (k) { if (typeof p.collapsed[k] === 'boolean') UI.collapsed[k] = p.collapsed[k]; });
   if (typeof p.colW === 'number') G.colW = clamp(p.colW, 18, 200);
@@ -1001,7 +1000,7 @@ UI.sideW = 262; UI.detailW = 410;
 function persistPrefs() {
   if (!APP) return;
   toApp({ type: 'prefs', json: JSON.stringify({ hidden: Array.from(S.hidden), hiddenEnt: Array.from(S.hiddenEnt), extra: Array.from(S.extra), boardZoom: S.boardZ || 1, relZoom: S.relZ || 1, relBel: S.relBel || 'show', wrOrder: S.wrOrder || 'read', wrAll: !!S.wrAll, wrZoom: S.wrZoom || 1, blackEnt: Array.from(S.blackEnt), filterOn: Array.from(S.filterOn), tabPref: S.tabPref, tableMode: S.tableMode, chapFocus: S.chapFocus, story: !!S.story, plotOn: Array.from(S.plotOn), names: S.names, edit: S.edit,
-    theme: document.documentElement.getAttribute('data-theme') || '', collapsed: UI.collapsed, fsec: UI.fsec, cfold: UI.cfold, colW: G.colW, slotH: G.slotH, leftW: G.leftW, topH: G.topH, sideW: UI.sideW, detailW: UI.detailW }) });
+    theme: document.documentElement.getAttribute('data-theme') || '', collapsed: UI.collapsed, cfold: UI.cfold, colW: G.colW, slotH: G.slotH, leftW: G.leftW, topH: G.topH, sideW: UI.sideW, detailW: UI.detailW }) });
 }
 
 /* ---------- derived data (rebuilt after every edit) ---------- */
@@ -4638,7 +4637,7 @@ $('#searchIn').addEventListener('keydown', function (ev) {
 $('#search').addEventListener('mousedown', function (ev) { if (ev.target === this) closeSearch(); });
 $('#searchBtn').addEventListener('click', openSearch);
 document.addEventListener('keydown', function (ev) { if ((ev.metaKey || ev.ctrlKey) && !ev.altKey && !ev.shiftKey && ev.key.toLowerCase() === 'f') { ev.preventDefault(); openSearch(); } });
-function exportCopy() { toApp({ type: 'export', name: fileBase() + '-timeline-' + stampName() + '.json', json: JSON.stringify(D, null, 2) }); }
+function exportCopy() { toApp({ type: 'export', name: fileBase() + '-copy-' + stampName() + '.json', json: JSON.stringify(D, null, 2) }); }
 $('#fileIn').addEventListener('change', function (ev) {
   var file = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (!file) return;
   var rd = new FileReader();

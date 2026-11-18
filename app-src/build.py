@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
-"""Rebuilds everything in the timeline folder from the sources in this folder:
+"""Rebuilds everything in the Scriptorium folder from the sources in this folder:
 
-    timeline.py                          the command-line tool, with the page embedded
+    scriptorium.py                          the command-line tool, with the page embedded
     <Product name>.app                   the app (a window around the page, saving straight into user-data/data.json)
 
 The product name is APP_NAME in template.html; the name of the story is data (meta.title in user-data/data.json).
-Your own files (data.json, backups/, the read-only timeline.html copy) live in user-data/; this script never touches them
+Your own files (data.json, backups/, the read-only story.html copy) live in user-data/; this script never touches them
 except to refresh the read-only copy.
 
 Run:  python3 app-src/build.py        (needs the Xcode command line tools: swiftc, codesign, iconutil)
-Sources: template.html (the page), main.swift (the app), timeline.src.py (the command-line tool).
+Sources: template.html (the page), main.swift (the app), scriptorium.src.py (the command-line tool).
 """
 import math, os, plistlib, re, shutil, subprocess, sys, tempfile
 
 SRC = os.path.dirname(os.path.abspath(__file__))
-TL = os.path.dirname(SRC)                                   # the timeline folder
+TL = os.path.dirname(SRC)                                   # the Scriptorium folder
 PRODUCT = re.search(r"var APP_NAME = '([^']+)'", open(f"{SRC}/template.html", encoding="utf-8").read()).group(1)   # the product's name lives in the page
 APP = os.path.join(TL, PRODUCT + ".app")
 NAME = re.sub(r"[^A-Za-z0-9]", "", PRODUCT) or "Scriptorium"
@@ -34,13 +34,13 @@ def check_css():
 
 
 def embed_script():
-    s = open(f"{SRC}/timeline.src.py", encoding="utf-8").read()
+    s = open(f"{SRC}/scriptorium.src.py", encoding="utf-8").read()
     tpl = open(f"{SRC}/template.html", encoding="utf-8").read()
     marker = "PAGE = None  # __PAGE__ (filled in when this script is packaged)"
     assert s.count(marker) == 1 and "\'\'\'" not in tpl
     s = s.replace(marker, "# The editor page (HTML + CSS + JS). __TOKEN__ and __DATA__ are filled in when the page is written or served.\nPAGE = r\'\'\'" + tpl + "\'\'\'")
-    open(f"{TL}/timeline.py", "w", encoding="utf-8").write(s)
-    subprocess.run([sys.executable, f"{TL}/timeline.py", "--build"], check=True, stdout=subprocess.DEVNULL)
+    open(f"{TL}/scriptorium.py", "w", encoding="utf-8").write(s)
+    subprocess.run([sys.executable, f"{TL}/scriptorium.py", "--build"], check=True, stdout=subprocess.DEVNULL)
 
 
 def make_icon(iconset):
@@ -134,7 +134,7 @@ def build_app():
 
 
 if __name__ == "__main__":
-    step("writing timeline.py and user-data/timeline.html from the page source")
+    step("writing scriptorium.py and user-data/story.html from the page source")
     check_css()
     embed_script()
     build_app()

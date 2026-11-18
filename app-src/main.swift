@@ -1,7 +1,7 @@
 // Scriptorium: a small native macOS app around the story page. (Nothing here is specific to one story: the name of the
 // story is data in data.json, the name of the product comes from the app's own Info.plist.)
 // The window is a WKWebView (Safari's engine) showing the page; the page talks to this file through one message
-// handler, and this file writes data.json (with rolling backups) into the timeline folder. No server, no network.
+// handler, and this file writes data.json (with rolling backups) into the stories folder. No server, no network.
 import Cocoa
 import WebKit
 import UniformTypeIdentifiers
@@ -58,7 +58,7 @@ func friendly(_ error: Error) -> String {
     let e = error as NSError
     let denied = (e.domain == NSCocoaErrorDomain && (e.code == 513 || e.code == 257)) || (e.domain == NSPOSIXErrorDomain && (e.code == 1 || e.code == 13))
     if denied {
-        return "macOS is blocking this app from the timeline folder. Allow “\(appTitle)” in System Settings, Privacy & Security, Files & Folders (or Full Disk Access), then try again."
+        return "macOS is blocking this app from the stories folder. Allow “\(appTitle)” in System Settings, Privacy & Security, Files & Folders (or Full Disk Access), then try again."
     }
     return e.localizedDescription
 }
@@ -69,8 +69,8 @@ enum StoreError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .missing(let p): return "There is no data.json at \(p)."
-        case .tooLarge: return "The timeline is larger than 2 MB, which looks wrong."
-        case .notATimeline: return "That is not a timeline file."
+        case .tooLarge: return "The story is larger than 2 MB, which looks wrong."
+        case .notATimeline: return "That is not a story file."
         }
     }
 }
@@ -81,7 +81,7 @@ final class Store {
     init(dir: URL) { self.dir = dir }
     var dataURL: URL { dir.appendingPathComponent("data.json") }
     var backupsURL: URL { dir.appendingPathComponent("backups", isDirectory: true) }
-    var staticURL: URL { dir.appendingPathComponent("timeline.html") }
+    var staticURL: URL { dir.appendingPathComponent("story.html") }
     static func hasData(_ dir: URL) -> Bool { FileManager.default.fileExists(atPath: dir.appendingPathComponent("data.json").path) }
     /// A story folder given on the command line (checks): the folder itself, or its user-data child.
     static func locate(_ base: URL) -> URL? {
@@ -103,6 +103,7 @@ final class Store {
         try backupIfNeeded()
         try Data((json + "\n").utf8).write(to: dataURL, options: .atomic)
         if let template = template { try? Data(render(template: template, json: json).utf8).write(to: staticURL, options: .atomic) }
+        try? fm.removeItem(at: dir.appendingPathComponent("timeline.html"))   // the read-only copy used to be called that
         return clock()
     }
 
@@ -224,8 +225,9 @@ final class Library {
             return true
         } catch { return false }
     }
-    func trash(_ folder: String) -> Bool {
+    func trash(_ folder: String, permanently: Bool = false) -> Bool {
         guard isStory(folder) else { return false }
+        if permanently { return (try? fm.removeItem(at: url(folder))) != nil }   // checks only: test stories do not belong in your Trash
         return (try? fm.trashItem(at: url(folder), resultingItemURL: nil)) != nil
     }
     /// One story kept directly in the library folder (the layout before there were several): move it into a folder of its own. Returns that folder's name.
@@ -235,7 +237,7 @@ final class Library {
         let folder = uniqueFolder(title.isEmpty ? "story" : title)
         do {
             try fm.createDirectory(at: url(folder), withIntermediateDirectories: false)
-            for name in ["data.json", "backups", "images", "timeline.html"] {
+            for name in ["data.json", "backups", "images", "story.html", "timeline.html"] {
                 let src = root.appendingPathComponent(name)
                 if fm.fileExists(atPath: src.path) { try fm.moveItem(at: src, to: url(folder).appendingPathComponent(name)) }
             }
@@ -285,6 +287,7 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
     var waitingToQuit = false
     var pendingReload = false
     var pendingHome = false
+    var afterSave: (() -> Void)?     // something to do once the open story's last change is written (restoring a version)
     var scriptIndex = 0
     var navigated = false        // checks: the page was replaced (a story was opened, or the library shown)
     var focusItem: NSMenuItem?   // View ▸ Focus Chart: ticked while the panels are hidden
@@ -421,6 +424,76 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
         loadPage()
     }
 
+    /// Runs `then` once the open story's last change is on disk (at once when there is nothing unsaved).
+    func withFlush(_ then: @escaping () -> Void) {
+        guard screen == .story, web != nil else { then(); return }
+        web.evaluateJavaScript("window.__tlFlush ? window.__tlFlush() : 'clean'") { [weak self] result, _ in
+            guard let self = self else { return }
+            if (result as? String) == "flushed" {
+                self.afterSave = then
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3) { if let cb = self.afterSave { self.afterSave = nil; cb() } }
+            } else { then() }
+        }
+    }
+
+    // ----- restoring an earlier version of the open story (File menu only)
+    struct BackupInfo { var url: URL; var date: Date; var chapters: Int; var characters: Int; var words: Int }
+    func listBackups(_ store: Store) -> [BackupInfo] {
+        let names = ((try? FileManager.default.contentsOfDirectory(atPath: store.backupsURL.path)) ?? []).filter { $0.hasPrefix("data-") && $0.hasSuffix(".json") }
+        var out: [BackupInfo] = []
+        for n in names {
+            let u = store.backupsURL.appendingPathComponent(n)
+            guard let d = try? Data(contentsOf: u), let o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any], ((o["version"] as? Int) ?? 0) >= 3,
+                  let moments = o["moments"] as? [Any], let ents = o["entities"] as? [Any], o["places"] is [Any], o["weapons"] is [Any] else { continue }   // old formats the app cannot open are left out
+            let date = (try? u.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? Date.distantPast
+            out.append(BackupInfo(url: u, date: date, chapters: moments.count, characters: ents.count, words: Library.counts(o).words))
+        }
+        return out.sorted { $0.date > $1.date }
+    }
+    @objc func menuRestore() {
+        guard screen == .story, let store = store else { return }
+        let list = listBackups(store)
+        if list.isEmpty {
+            let a = NSAlert(); a.messageText = "There are no earlier versions yet."; a.informativeText = "The app keeps a version of the story as you work (at most one a minute, the last 60)."; a.runModal(); return
+        }
+        let name = ((try? JSONSerialization.jsonObject(with: Data(contentsOf: store.dataURL))) as? [String: Any]).flatMap { ($0["meta"] as? [String: Any])?["title"] as? String } ?? ""
+        let a = NSAlert(); a.messageText = "Restore a previous version of “\(name.isEmpty ? "this story" : name)”"
+        a.informativeText = "Pick a version. The one you have now is kept in the backups first, so you can come back to it from here."
+        let f = DateFormatter(); f.dateStyle = .medium; f.timeStyle = .medium
+        let pop = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 470, height: 26), pullsDown: false)
+        for b in list { pop.addItem(withTitle: "\(f.string(from: b.date))  ·  \(b.chapters) chapters, \(b.characters) characters, \(b.words) words") }
+        a.accessoryView = pop; a.addButton(withTitle: "Restore"); a.addButton(withTitle: "Cancel")
+        guard a.runModal() == .alertFirstButtonReturn, pop.indexOfSelectedItem >= 0 else { return }
+        restore(list[pop.indexOfSelectedItem].url)
+    }
+    /// Puts a backup in place of data.json (the current version is kept first as ...-before-restore.json) and reloads the story.
+    func restore(_ backup: URL) {
+        withFlush { [weak self] in
+            guard let self = self, let store = self.store, backup.deletingLastPathComponent().standardizedFileURL == store.backupsURL.standardizedFileURL else { return }
+            let fm = FileManager.default
+            do {
+                try fm.createDirectory(at: store.backupsURL, withIntermediateDirectories: true)
+                if fm.fileExists(atPath: store.dataURL.path) {
+                    let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyyMMdd-HHmmss"
+                    var keep = store.backupsURL.appendingPathComponent("data-\(f.string(from: Date()))-before-restore.json"), n = 2
+                    while fm.fileExists(atPath: keep.path) { keep = store.backupsURL.appendingPathComponent("data-\(f.string(from: Date()))-before-restore-\(n).json"); n += 1 }
+                    try fm.copyItem(at: store.dataURL, to: keep)
+                }
+                try Data(contentsOf: backup).write(to: store.dataURL, options: .atomic)
+                self.loadPage()
+            } catch {
+                if !self.opts.testMode { let a = NSAlert(); a.alertStyle = .warning; a.messageText = "That version could not be restored."; a.informativeText = friendly(error); a.runModal() }
+            }
+        }
+    }
+
+    /// Menu items that only make sense inside a story are greyed out on the stories screen.
+    func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        guard screen == .home, let a = item.action else { return true }
+        let storyOnly: [Selector] = [#selector(menuExport), #selector(menuBible), #selector(menuWriting), #selector(menuCompileRead), #selector(menuCompileChrono), #selector(menuBoard), #selector(menuSearch), #selector(menuImport), #selector(menuEdit), #selector(menuTable), #selector(menuRename), #selector(menuRestore), #selector(menuUndo), #selector(menuRedo), #selector(menuFocus), #selector(menuBlackout), #selector(menuHide), #selector(zoomIn), #selector(zoomOut), #selector(zoomReset)]
+        return !storyOnly.contains(a)
+    }
+
     /// Back to the stories: the open story is written first.
     func goHome() {
         guard screen == .story, web != nil else { return }
@@ -455,7 +528,7 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
                 a.informativeText = "The story, its backups and its pictures go to the Trash. You can put them back from there."
                 a.addButton(withTitle: "Move to Trash"); a.addButton(withTitle: "Cancel"); go = a.runModal() == .alertFirstButtonReturn
             }
-            if go { _ = library.trash(folder) }
+            if go { _ = library.trash(folder, permanently: opts.testMode) }
             loadHome()
         case "reveal": NSWorkspace.shared.open(library.root)
         case "chooseLibrary": menuChooseFolder()
@@ -469,6 +542,8 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
         if ["open", "new", "rename", "duplicate", "delete", "reveal", "chooseLibrary"].contains(type) { if screen == .home { homeMessage(type, body) }; return }
         switch type {
         case "home": goHome()
+        case "testNote":   // checks only: a script reports what it found before it leaves the page
+            if opts.testMode, let text = body["text"] as? String { print("NOTE " + text) }
         case "save":
             guard let json = body["json"] as? String, let store = store, screen == .story else { return }
             do {
@@ -477,6 +552,7 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
                 if waitingToQuit { waitingToQuit = false; NSApp.reply(toApplicationShouldTerminate: true) }
                 if pendingReload { pendingReload = false; loadPage() }
                 if pendingHome { pendingHome = false; loadHome() }
+                if let cb = afterSave { afterSave = nil; cb() }
             } catch {
                 let msg = friendly(error)
                 ack(false, msg, "")
@@ -486,8 +562,11 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
                     a.addButton(withTitle: "Cancel"); a.addButton(withTitle: "Quit Anyway")
                     NSApp.reply(toApplicationShouldTerminate: a.runModal() == .alertSecondButtonReturn)
                 }
-                pendingReload = false; pendingHome = false
+                pendingReload = false; pendingHome = false; afterSave = nil
             }
+        case "restoreTest":   // checks only
+            guard opts.testMode, let store = store, let f = body["file"] as? String, f.range(of: "^data-[A-Za-z0-9._-]+\\.json$", options: .regularExpression) != nil else { return }
+            restore(store.backupsURL.appendingPathComponent(f))
         case "image":
             guard let store = store, let token = body["token"] as? String, let b64 = body["data"] as? String, let ext0 = body["ext"] as? String else { return }
             let ext = ext0.lowercased() == "jpeg" ? "jpg" : ext0.lowercased()
@@ -715,6 +794,7 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
         submenu("File") { m in
             add(m, "All Stories…", #selector(menuHome), "o", [.command, .shift], target: self)
             add(m, "Rename Story…", #selector(menuRename), "r", [.command, .option], target: self)
+            add(m, "Restore a Previous Version…", #selector(menuRestore), "", [], target: self)
             m.addItem(.separator())
             add(m, "Export a Copy…", #selector(menuExport), "e", [.command, .shift], target: self)
             add(m, "Export Story Bible or Script…", #selector(menuBible), "e", [.command, .option], target: self)

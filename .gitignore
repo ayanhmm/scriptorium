@@ -6,7 +6,7 @@ history/
 
 # built or generated (python3 app-src/build.py recreates them)
 *.app/
-timeline.py
+scriptorium.py
 __pycache__/
 *.pyc
 .DS_Store
