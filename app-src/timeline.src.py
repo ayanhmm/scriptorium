@@ -174,6 +174,7 @@ def _aliases(raw, mids):
 
 
 STATUSES = ("idea", "outlined", "draft", "written", "revised", "final")
+AGES = ("baby", "pre", "late", "adult", "old", "elder")   # the life stage a character is shown at (chapter, or one scene)
 PLOT_COLORS = ("#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948")
 
 
@@ -325,23 +326,29 @@ def validate(d):
     for k in d["keys"]:
         if k["e"] not in names or k["m"] not in mids or not isinstance(k["p"], str) or (k["p"] != "" and k["p"] not in pids):
             raise ValueError("a position points at something that does not exist")
-        if (k["e"], k["m"]) in seen:
+        ks = k["s"] if isinstance(k.get("s"), str) and ID.match(k["s"]) else ""
+        if (k["e"], k["m"], ks) in seen:
             raise ValueError("a character has two positions at the same episode")
-        seen.add((k["e"], k["m"]))
-        keys.append({"e": k["e"], "m": k["m"], "p": k["p"]})
+        seen.add((k["e"], k["m"], ks))
+        rk = {"e": k["e"], "m": k["m"], "p": k["p"]}
+        if ks:
+            rk["s"] = ks
+        keys.append(rk)
     wkeys, wseen = [], set()
     for k in d["wkeys"]:
         if k["w"] not in wids or k["m"] not in mids:
             raise ValueError("a weapon position points at something that does not exist")
-        if (k["w"], k["m"]) in wseen:
+        ks = k["s"] if isinstance(k.get("s"), str) and ID.match(k["s"]) else ""
+        if (k["w"], k["m"], ks) in wseen:
             raise ValueError("a weapon has two positions at the same episode")
-        wseen.add((k["w"], k["m"]))
+        wseen.add((k["w"], k["m"], ks))
+        extra = {"s": ks} if ks else {}
         if "h" in k:
             if k["h"] not in names:
                 raise ValueError("a weapon is held by someone who does not exist")
-            wkeys.append({"w": k["w"], "m": k["m"], "h": k["h"]})
+            wkeys.append(dict({"w": k["w"], "m": k["m"], "h": k["h"]}, **extra))
         elif isinstance(k.get("p"), str) and (k["p"] == "" or k["p"] in pids):
-            wkeys.append({"w": k["w"], "m": k["m"], "p": k["p"]})
+            wkeys.append(dict({"w": k["w"], "m": k["m"], "p": k["p"]}, **extra))
         else:
             raise ValueError("a weapon position needs a place or a holder")
     filters, fids = [], set()
@@ -439,6 +446,13 @@ def validate(d):
                 oa = {"k": a["k"], "id": a["id"]}
                 if a.get("src") == "plot":
                     oa["src"] = "plot"
+                if a["k"] == "char":
+                    if a.get("age") in AGES:
+                        oa["age"] = a["age"]
+                    if isinstance(a.get("sages"), dict):
+                        sg = {sk: sv for sk, sv in list(a["sages"].items())[:60] if isinstance(sk, str) and ID.match(sk) and sv in AGES}
+                        if sg:
+                            oa["sages"] = sg
                 via = [str(x).strip()[:60] for x in (a.get("via") if isinstance(a.get("via"), list) else []) if isinstance(x, str) and x.strip()][:8]
                 if via:
                     oa["via"] = via
@@ -452,6 +466,8 @@ def validate(d):
                         ns = {"id": sc["id"], "title": str(sc.get("title") or "")[:120], "text": sc["text"][:60000]}
                         if sc.get("status") in STATUSES:
                             ns["status"] = sc["status"]
+                        if isinstance(sc.get("place"), str) and sc["place"] in pids:
+                            ns["place"] = sc["place"]
                         if isinstance(sc.get("t"), (int, float)) and not isinstance(sc.get("t"), bool) and abs(sc["t"]) < 1e9 and sc["t"] == sc["t"]:
                             ns["t"] = sc["t"]
                         pls = []
@@ -520,6 +536,22 @@ def validate(d):
             continue
         lids.add(l["id"])
         links.append({"id": l["id"], "a": A, "b": Bn, "note": (l.get("note") if isinstance(l.get("note"), str) else "")[:600]})
+    keys = [k for k in keys if not k.get("s") or has_scene(k["m"], k["s"])]
+    wkeys = [k for k in wkeys if not k.get("s") or has_scene(k["m"], k["s"])]
+    relations, rids = [], set()   # how characters are related, and where they sit on the Relationships page
+    for r in (d.get("relations") if isinstance(d.get("relations"), list) else [])[:1500]:
+        if not isinstance(r, dict) or not isinstance(r.get("id"), str) or not ID.match(r["id"]) or r["id"] in rids or r.get("a") not in names or r.get("b") not in names or r["a"] == r["b"]:
+            continue
+        rids.add(r["id"])
+        o = {"id": r["id"], "a": r["a"], "b": r["b"], "label": (r.get("label").strip() if isinstance(r.get("label"), str) else "")[:60]}
+        if r.get("dir") is False:
+            o["dir"] = False
+        relations.append(o)
+    relpos = {}
+    if isinstance(d.get("relpos"), dict):
+        for k, v in list(d["relpos"].items())[:400]:
+            if k in names and isinstance(v, dict) and all(isinstance(v.get(c), (int, float)) and not isinstance(v.get(c), bool) and v.get(c) == v.get(c) and abs(v.get(c)) < 1e9 for c in ("x", "y")):
+                relpos[k] = {"x": round(v["x"]), "y": round(v["y"])}
     if len(ents) > 400 or len(places) > 300 or len(moments) > 400 or len(weapons) > 200 or len(keys) > 20000 or len(wkeys) > 5000 or len(groups) > 80 or len(filters) > 100:
         raise ValueError("the timeline is larger than expected")
     meta = d.get("meta") or {}
@@ -537,7 +569,7 @@ def validate(d):
             nxt += 1
     return {"version": 4, "meta": {"nextId": nxt, "saved": str(meta.get("saved", ""))[:40], "source": str(meta.get("source", ""))[:120],
                                    "id": str(meta.get("id") or "")[:40], "rev": str(meta.get("rev") or "")[:40]},
-            "groups": groups, "places": places, "entities": ents, "weapons": weapons, "moments": moments, "arcs": spans["arcs"], "subarcs": spans["subarcs"], "keys": keys, "wkeys": wkeys, "filters": filters, "tabs": tabs, "tabsRev": 10, "placesRev": 1, "plotlines": plotlines, "links": links, "details": details}
+            "groups": groups, "places": places, "entities": ents, "weapons": weapons, "moments": moments, "arcs": spans["arcs"], "subarcs": spans["subarcs"], "keys": keys, "wkeys": wkeys, "filters": filters, "tabs": tabs, "tabsRev": 10, "placesRev": 1, "plotlines": plotlines, "links": links, "relations": relations, "relpos": relpos, "details": details}
 
 
 # ---- files -------------------------------------------------------------------------------------------------------------

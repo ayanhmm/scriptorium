@@ -211,5 +211,14 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - Status shows as the colour of a scene's left edge; storylines as its subheading.
 - Suggested commit: `feat: chronological order for scenes`
 
+## F30 · Locations on scenes, anchored foreshadowing, scene positions, ages, relationships, manuscript
+*finished 2026-11-18 09:59*
+
+- **Foreshadowing tied to words** (`[words](#f:id)`, ⇋ button); a scene can have a **place**; scene-level **positions** that apply to one scene only (chronological view is editable); **storyline filter** on the chart; **ages** (baby … elder) per chapter and per scene.
+- **Relationships page** (drag cards, drag from one to another to link).
+- **Compile to Manuscript** (File menu only, reading or chronological order).
+- UI words: story time → chronological order, plotlines → storylines; speaker change only while editing.
+- Suggested commit: `feat: anchored foreshadowing, scene positions, ages, relationships, manuscript compile`
+
 
 *(entries for later features are added by the commits that make them)*

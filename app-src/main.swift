@@ -418,6 +418,8 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
     func call(_ cmd: String) { web.evaluateJavaScript("window.__tlMenu && window.__tlMenu(\(jsLit(cmd)))") }
     @objc func menuExport() { call("export") }
     @objc func menuBible() { call("bible") }
+    @objc func menuCompileRead() { call("compile:read") }
+    @objc func menuCompileChrono() { call("compile:chrono") }
     @objc func menuBoard() { call("board") }
     @objc func menuSearch() { call("search") }
     @objc func menuImport() { call("import") }
@@ -480,6 +482,8 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
         submenu("File") { m in
             add(m, "Export a Copy…", #selector(menuExport), "e", [.command, .shift], target: self)
             add(m, "Export Story Bible or Script…", #selector(menuBible), "e", [.command, .option], target: self)
+            add(m, "Compile to Manuscript (Reading Order)…", #selector(menuCompileRead), "", [], target: self)
+            add(m, "Compile to Manuscript (Chronological Order)…", #selector(menuCompileChrono), "", [], target: self)
             add(m, "Import a Copy…", #selector(menuImport), "i", [.command, .shift], target: self)
             m.addItem(.separator())
             add(m, "Show data.json in Finder", #selector(showInFinder), "o", [.command, .shift], target: self)

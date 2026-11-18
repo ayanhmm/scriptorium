@@ -201,6 +201,14 @@ button.chip-link { border: 1px solid var(--ring); border-radius: 999px; padding:
 .appmk { background: color-mix(in srgb, var(--s3) 22%, transparent); border-bottom: 2px solid var(--s3); border-radius: 3px; cursor: pointer; }
 #boardView { flex: 1; min-width: 0; overflow: auto; padding: 12px 14px 20px; background: var(--page); }
 #boardView[hidden] { display: none; }
+#relView { flex: 1; min-width: 0; overflow: auto; background: var(--page); position: relative; }
+#relView[hidden] { display: none; }
+body.rel #side, body.rel #sideResize, body.rel #chartArea { display: none; }
+.rbar { position: sticky; top: 0; left: 0; z-index: 3; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; background: var(--page); border-bottom: 1px solid var(--grid); }
+.rbar select { background: var(--surface-1); border: 1px solid var(--ring); border-radius: 8px; padding: 3px 6px; font-size: 12px; }
+.rnode { cursor: grab; } .rnode rect.rb { fill: var(--card); stroke-width: 2; } .rnode text { font-size: 12px; fill: var(--text-primary); pointer-events: none; }
+.rport { fill: var(--surface-1); stroke: var(--text-muted); stroke-width: 1.5; cursor: crosshair; opacity: .5; } .rnode:hover .rport { opacity: 1; }
+.redge { stroke: var(--text-muted); stroke-width: 1.6; fill: none; } .rlabel { font-size: 11px; fill: var(--text-secondary); cursor: pointer; paint-order: stroke; stroke: var(--page); stroke-width: 4px; } .rlabel:hover { fill: var(--text-primary); }
 body.board #side, body.board #sideResize, body.board #chartArea { display: none; }
 .bfilt { display: inline-flex; gap: 6px; }
 .bfilt select { background: var(--surface-1); border: 1px solid var(--ring); border-radius: 8px; padding: 3px 6px; font-size: 12px; }
@@ -286,6 +294,14 @@ body.board #side, body.board #sideResize, body.board #chartArea { display: none;
 .tsep { width: 1px; align-self: stretch; background: var(--ring); margin: 2px 3px; }
 table.view td.val { --rb: 13.5px; }
 a.nlink { color: var(--s1); text-decoration: underline dotted; cursor: pointer; }
+a.flink { color: inherit; text-decoration: underline double var(--s4); text-underline-offset: 3px; cursor: pointer; background: color-mix(in srgb, var(--s4) 16%, transparent); border-radius: 3px; }
+a.flink.broken { text-decoration-color: var(--critical); }
+a.flink.flash { outline: 2px solid var(--s4); }
+.agebox { margin: 0 0 6px 24px; display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; }
+.agerow { display: contents; }
+.arowwrap { margin: 0; }
+.fsq { font-size: 12px; font-style: italic; color: var(--text-secondary); margin: 0 0 6px; }
+.rte a.flink { cursor: text; }
 a.nlink.broken { color: var(--critical); }
 .ncard { background: var(--card); border: 1px solid var(--card-ring); border-left: 4px solid var(--s1); border-radius: 12px; padding: 10px 12px 12px; margin-bottom: 14px; box-shadow: 0 2px 10px rgba(0,0,0,.22); }
 .ncard.scene { border-left-color: var(--text-muted); }
@@ -423,7 +439,8 @@ table.ed input[type=text], table.ed select { width: 100%; }
     <button class="btn" id="editBtn" aria-pressed="false">Edit</button>
     <button class="btn" id="searchBtn" title="Find anything in the story: names, premises, scenes, dialogue, side notes, comments (⌘F)">Search</button>
     <button class="btn" id="scenesBtn" aria-pressed="false" title="A board of every scene, chapter by chapter: drag a scene to reorder it or move it to another chapter (⌘J)">Scenes</button>
-    <button class="btn" id="storyBtn" aria-pressed="false" style="min-width:112px">Reading order</button>
+    <button class="btn" id="relBtn" aria-pressed="false" title="A page of the characters and how they are related: drag them around, drag from one to another to link them">Relationships</button>
+    <button class="btn" id="storyBtn" aria-pressed="false" style="min-width:170px">Reading order</button>
     <button class="btn" id="tableBtn" aria-pressed="false">Table</button>
   </header>
   <section class="panel" id="pEdit" hidden data-name="edit"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Editing tools</span></button><div class="pb" id="editbar"></div></section>
@@ -444,6 +461,7 @@ table.ed input[type=text], table.ed select { width: 100%; }
       </div>
     </main>
     <main id="boardView" hidden aria-label="All scenes, chapter by chapter"></main>
+    <main id="relView" hidden aria-label="Character relationships"></main>
     <div id="detailResize" hidden role="separator" aria-orientation="vertical" aria-label="Drag to resize the details panel" title="Drag to resize the details panel (double-click: back to normal)"></div>
     <aside id="detail" hidden aria-label="Details"><div id="dHead"></div><div id="dTabs" role="tablist" aria-label="Columns"></div><div id="dBody"></div></aside>
   </div>
@@ -453,7 +471,7 @@ table.ed input[type=text], table.ed select { width: 100%; }
 <dialog id="dlgMoments" aria-label="Chapters"></dialog>
 <dialog id="dlgBible" aria-label="Export the story"></dialog>
 <dialog id="dlgPlaces" aria-label="Places"></dialog>
-<dialog id="dlgPlotlines" aria-label="Plotlines"></dialog>
+<dialog id="dlgPlotlines" aria-label="Storylines"></dialog>
 <dialog id="dlgChars" aria-label="Characters"></dialog>
 <dialog id="dlgWeap" aria-label="Weapons"></dialog>
 <dialog id="dlgGroups" aria-label="Groups"></dialog>
@@ -630,6 +648,8 @@ function drawArcSel() {
   adrag.sel = sv('rect', { x: X(a) - G.colW / 2, y: adrag.row * ARC_H + 1, width: (b - a + 1) * G.colW, height: ARC_H - 2, rx: 5, fill: 'var(--s1)', 'fill-opacity': 0.3, stroke: 'var(--s1)', 'stroke-dasharray': '4 3', 'pointer-events': 'none' }, gTop);
 }
 
+var AGES = [{ k: 'baby', label: 'Baby' }, { k: 'pre', label: 'Pre-teen' }, { k: 'late', label: 'Late teen' }, { k: 'adult', label: 'Adult' }, { k: 'old', label: 'Old' }, { k: 'elder', label: 'Elder' }];   // the life stage a character is shown at: for a whole chapter, or one scene
+function ageOf(k) { return AGES.filter(function (x) { return x.k === k; })[0] || null; }
 var STATUSES = [{ k: 'idea', label: 'Idea', c: '#8a8a8a' }, { k: 'outlined', label: 'Outlined', c: '#3987e5' }, { k: 'draft', label: 'Draft', c: '#d9a400' }, { k: 'written', label: 'Written', c: '#e8743b' }, { k: 'revised', label: 'Revised', c: '#9b5de5' }, { k: 'final', label: 'Final', c: '#2f9e5f' }];
 function statusOf(k) { return STATUSES.filter(function (x) { return x.k === k; })[0] || null; }
 function cleanAliases(raw, mids) {   // other names for something, each for a stretch of chapters: {m: first chapter, to: last chapter (optional), name}
@@ -700,15 +720,16 @@ function validateData(d) {
   var seen = {}, keys = [];
   d.keys.forEach(function (k) {
     if (!k || !names[k.e] || !mids[k.m] || typeof k.p !== 'string' || (k.p !== '' && !pids[k.p])) bad('a position points at something that does not exist');
-    var sk = k.e + '\u0001' + k.m; if (seen[sk]) bad('a character has two positions at the same chapter'); seen[sk] = true;
-    keys.push({ e: k.e, m: k.m, p: k.p });
+    var sk = k.e + '\u0001' + k.m + '\u0001' + (typeof k.s === 'string' ? k.s : ''); if (seen[sk]) bad('a character has two positions at the same chapter'); seen[sk] = true;
+    var rk = { e: k.e, m: k.m, p: k.p }; if (typeof k.s === 'string' && ID_RE.test(k.s)) rk.s = k.s; keys.push(rk);
   });
   var wseen = {}, wkeys = [];
   d.wkeys.forEach(function (k) {
     if (!k || !wids[k.w] || !mids[k.m]) bad('a weapon position points at something that does not exist');
-    var sk = k.w + '\u0001' + k.m; if (wseen[sk]) bad('a weapon has two positions at the same chapter'); wseen[sk] = true;
-    if (k.h !== undefined) { if (!names[k.h]) bad('a weapon is held by someone who does not exist'); wkeys.push({ w: k.w, m: k.m, h: k.h }); }
-    else if (typeof k.p === 'string' && (k.p === '' || pids[k.p])) wkeys.push({ w: k.w, m: k.m, p: k.p });
+    var sk = k.w + '\u0001' + k.m + '\u0001' + (typeof k.s === 'string' ? k.s : ''); if (wseen[sk]) bad('a weapon has two positions at the same chapter'); wseen[sk] = true;
+    var rs = typeof k.s === 'string' && ID_RE.test(k.s) ? { s: k.s } : {};
+    if (k.h !== undefined) { if (!names[k.h]) bad('a weapon is held by someone who does not exist'); wkeys.push(Object.assign({ w: k.w, m: k.m, h: k.h }, rs)); }
+    else if (typeof k.p === 'string' && (k.p === '' || pids[k.p])) wkeys.push(Object.assign({ w: k.w, m: k.m, p: k.p }, rs));
     else bad('a weapon position needs a place or a holder');
   });
   var filters = [], fids = {};
@@ -771,7 +792,7 @@ function validateData(d) {
     var o = { text: {}, notes: [], images: [], scenes: {} };
     if (v.scenes && typeof v.scenes === 'object') Object.keys(v.scenes).forEach(function (tid) {
       if (!ID_RE.test(tid) || !Array.isArray(v.scenes[tid])) return; var list = [], sid = {};
-      v.scenes[tid].slice(0, 60).forEach(function (sc) { if (sc && typeof sc.id === 'string' && ID_RE.test(sc.id) && !sid[sc.id] && typeof sc.text === 'string') { sid[sc.id] = 1; var ns = { id: sc.id, title: (typeof sc.title === 'string' ? sc.title : '').slice(0, 120), text: sc.text.slice(0, 60000) }; if (statusOf(sc.status)) ns.status = sc.status; if (typeof sc.t === 'number' && isFinite(sc.t) && Math.abs(sc.t) < 1e9) ns.t = sc.t;
+      v.scenes[tid].slice(0, 60).forEach(function (sc) { if (sc && typeof sc.id === 'string' && ID_RE.test(sc.id) && !sid[sc.id] && typeof sc.text === 'string') { sid[sc.id] = 1; var ns = { id: sc.id, title: (typeof sc.title === 'string' ? sc.title : '').slice(0, 120), text: sc.text.slice(0, 60000) }; if (statusOf(sc.status)) ns.status = sc.status; if (typeof sc.place === 'string' && pids[sc.place]) ns.place = sc.place; if (typeof sc.t === 'number' && isFinite(sc.t) && Math.abs(sc.t) < 1e9) ns.t = sc.t;
         var pls = []; (Array.isArray(sc.plotlines) ? sc.plotlines : []).forEach(function (x) { if (typeof x === 'string' && plIds[x] && pls.indexOf(x) < 0) pls.push(x); }); if (pls.length) ns.plotlines = pls; list.push(ns); } });
       if (list.length) o.scenes[tid] = list;
     });
@@ -786,7 +807,7 @@ function validateData(d) {
     (Array.isArray(v.appears) ? v.appears : []).slice(0, 600).forEach(function (a) {
       if (!a || typeof a.id !== 'string' || ['char', 'weapon', 'place'].indexOf(a.k) < 0) return;
       var ex = a.k === 'char' ? names[a.id] : a.k === 'weapon' ? wids[a.id] : pids[a.id], ak = a.k + ':' + a.id; if (!ex || aseen[ak]) return; aseen[ak] = 1;
-      var oa = { k: a.k, id: a.id }; if (a.src === 'plot') oa.src = 'plot'; if (Array.isArray(a.via)) { var vv = a.via.filter(function (q) { return typeof q === 'string' && q.trim(); }).map(function (q) { return q.slice(0, 60); }).slice(0, 8); if (vv.length) oa.via = vv; } o.appears.push(oa);
+      var oa = { k: a.k, id: a.id }; if (a.src === 'plot') oa.src = 'plot'; if (a.k === 'char') { if (ageOf(a.age)) oa.age = a.age; if (a.sages && typeof a.sages === 'object') { var sg = {}; Object.keys(a.sages).slice(0, 60).forEach(function (sk) { if (ID_RE.test(sk) && ageOf(a.sages[sk])) sg[sk] = a.sages[sk]; }); if (Object.keys(sg).length) oa.sages = sg; } } if (Array.isArray(a.via)) { var vv = a.via.filter(function (q) { return typeof q === 'string' && q.trim(); }).map(function (q) { return q.slice(0, 60); }).slice(0, 8); if (vv.length) oa.via = vv; } o.appears.push(oa);
     });
     if (Object.keys(o.text).length || o.notes.length || o.images.length || Object.keys(o.scenes).length || o.appears.length) details[key] = o;
   });
@@ -801,11 +822,18 @@ function validateData(d) {
   }
   var links = [], lids = {};   // setup -> payoff links between chapters (and optionally scenes); one record, seen from both chapters
   var hasScene = function (mid, sid) { var en = details['episode:' + mid]; return !!(en && Object.keys(en.scenes || {}).some(function (t) { return en.scenes[t].some(function (x) { return x.id === sid; }); })); };
+  keys = keys.filter(function (k) { return !k.s || hasScene(k.m, k.s); }); wkeys = wkeys.filter(function (k) { return !k.s || hasScene(k.m, k.s); });   // a position of one scene goes when its scene goes
   (Array.isArray(d.links) ? d.links : []).slice(0, 600).forEach(function (l) {
     if (!l || typeof l.id !== 'string' || !ID_RE.test(l.id) || lids[l.id] || !l.a || !l.b || !mids[l.a.m] || !mids[l.b.m]) return;
     var A = { m: l.a.m }, Bn = { m: l.b.m }; if (typeof l.a.s === 'string' && hasScene(l.a.m, l.a.s)) A.s = l.a.s; if (typeof l.b.s === 'string' && hasScene(l.b.m, l.b.s)) Bn.s = l.b.s;
     if (A.m === Bn.m && A.s === Bn.s) return; lids[l.id] = 1; links.push({ id: l.id, a: A, b: Bn, note: (typeof l.note === 'string' ? l.note : '').slice(0, 600) });
   });
+  var relations = [], rids = {};   // how characters are related (a -> b, with a label) and where they sit on the Relationships page
+  (Array.isArray(d.relations) ? d.relations : []).slice(0, 1500).forEach(function (r) {
+    if (!r || typeof r.id !== 'string' || !ID_RE.test(r.id) || rids[r.id] || !names[r.a] || !names[r.b] || r.a === r.b) return; rids[r.id] = 1;
+    var o = { id: r.id, a: r.a, b: r.b, label: (typeof r.label === 'string' ? r.label : '').trim().slice(0, 60) }; if (r.dir === false) o.dir = false; relations.push(o);
+  });
+  var relpos = {}; if (d.relpos && typeof d.relpos === 'object' && !Array.isArray(d.relpos)) Object.keys(d.relpos).slice(0, 400).forEach(function (k) { var v = d.relpos[k]; if (names[k] && v && typeof v.x === 'number' && typeof v.y === 'number' && isFinite(v.x) && isFinite(v.y)) relpos[k] = { x: Math.round(v.x), y: Math.round(v.y) }; });
   if (ents.length > 400 || places.length > 300 || moments.length > 400 || weapons.length > 200 || keys.length > 20000 || wkeys.length > 5000 || groups.length > 80 || filters.length > 100) bad('the timeline is larger than expected');
   var meta = d.meta || {}, nxt = meta.nextId == null ? places.length + moments.length + 1 : meta.nextId;
   if (typeof nxt !== 'number' || nxt % 1 !== 0 || nxt < 1) bad('bad id counter');
@@ -816,13 +844,13 @@ function validateData(d) {
     });
   }
   return { version: 4, meta: { nextId: nxt, saved: String(meta.saved || '').slice(0, 40), source: String(meta.source || '').slice(0, 120), id: String(meta.id || '').slice(0, 40), rev: String(meta.rev || '').slice(0, 40) },
-    groups: groups, places: places, entities: ents, weapons: weapons, moments: moments, arcs: spans.arcs, subarcs: spans.subarcs, keys: keys, wkeys: wkeys, filters: filters, tabs: tabs, tabsRev: 10, placesRev: 1, plotlines: plotlines, links: links, details: details };
+    groups: groups, places: places, entities: ents, weapons: weapons, moments: moments, arcs: spans.arcs, subarcs: spans.subarcs, keys: keys, wkeys: wkeys, filters: filters, tabs: tabs, tabsRev: 10, placesRev: 1, plotlines: plotlines, links: links, relations: relations, relpos: relpos, details: details };
 }
 var KINDS = ['char', 'weapon', 'place'];
 
 /* ---------- state ---------- */
 var D; try { D = validateData(EMBEDDED); } catch (e) { D = EMBEDDED; }
-var S = { extra: new Set(), chapFocus: '', tableMode: 'pos', tableKinds: new Set(['char', 'weapon', 'place', 'episode']), tableEmpty: false, tabPref: {}, filterOn: new Set(), hoverIds: [], hoverKey: '', sel: null, dragEnt: null, blackEnt: new Set(), hidden: new Set(), hiddenEnt: new Set(), names: true, edit: false, armed: null, follow: new Set(), hover: null, hoverEnt: null, table: false };
+var S = { rel: false, plotOn: new Set(), extra: new Set(), chapFocus: '', tableMode: 'pos', tableKinds: new Set(['char', 'weapon', 'place', 'episode']), tableEmpty: false, tabPref: {}, filterOn: new Set(), hoverIds: [], hoverKey: '', sel: null, dragEnt: null, blackEnt: new Set(), hidden: new Set(), hiddenEnt: new Set(), names: true, edit: false, armed: null, follow: new Set(), hover: null, hoverEnt: null, table: false };
 var UI = { collapsed: { edit: false, filters: true, format: false, side: false, cap: true }, focus: false };
 var G = { colW: 64, slotH: 11, padY: 5, goneH: 28, bottom: 30, leftW: 0, topH: 0 };   // leftW / topH: 0 = sized automatically; otherwise the width of the place names / height of the chapter names you dragged to
 UI.sideW = 262; UI.detailW = 410;
@@ -840,6 +868,7 @@ UI.sideW = 262; UI.detailW = 410;
   if (typeof p.chapFocus === 'string') S.chapFocus = p.chapFocus;
   if (p.names === false) S.names = false;
   if (p.story === true) S.story = true;
+  if (Array.isArray(p.plotOn)) S.plotOn = new Set(p.plotOn);
   if (p.collapsed && typeof p.collapsed === 'object') Object.keys(UI.collapsed).forEach(function (k) { if (typeof p.collapsed[k] === 'boolean') UI.collapsed[k] = p.collapsed[k]; });
   if (typeof p.colW === 'number') G.colW = clamp(p.colW, 18, 200);
   if (typeof p.slotH === 'number') G.slotH = clamp(p.slotH, 5, 32);
@@ -852,13 +881,13 @@ UI.sideW = 262; UI.detailW = 410;
 })();
 function persistPrefs() {
   if (!APP) return;
-  toApp({ type: 'prefs', json: JSON.stringify({ hidden: Array.from(S.hidden), hiddenEnt: Array.from(S.hiddenEnt), extra: Array.from(S.extra), boardZoom: S.boardZ || 1, blackEnt: Array.from(S.blackEnt), filterOn: Array.from(S.filterOn), tabPref: S.tabPref, tableMode: S.tableMode, chapFocus: S.chapFocus, story: !!S.story, names: S.names, edit: S.edit,
+  toApp({ type: 'prefs', json: JSON.stringify({ hidden: Array.from(S.hidden), hiddenEnt: Array.from(S.hiddenEnt), extra: Array.from(S.extra), boardZoom: S.boardZ || 1, blackEnt: Array.from(S.blackEnt), filterOn: Array.from(S.filterOn), tabPref: S.tabPref, tableMode: S.tableMode, chapFocus: S.chapFocus, story: !!S.story, plotOn: Array.from(S.plotOn), names: S.names, edit: S.edit,
     theme: document.documentElement.getAttribute('data-theme') || '', collapsed: UI.collapsed, colW: G.colW, slotH: G.slotH, leftW: G.leftW, topH: G.topH, sideW: UI.sideW, detailW: UI.detailW }) });
 }
 
 /* ---------- derived data (rebuilt after every edit) ---------- */
 var FOCUS = null;   // chapter focus: only what appears in that chapter, and the places that go with it first
-var GROUPS, CGROUPS, WGROUPS, PGROUPS, FIRSTC, FILTERSET, GBY, ENT, WEP, ORDER, PLACES, PIDX, MOM, MIDX, M, CH, CIDX, NCH, COLS, CFIRST, KEYS_C, KEYS_W, POS_C, POS_W, VISITORS, SLOT;
+var GROUPS, CGROUPS, WGROUPS, PGROUPS, FIRSTC, FILTERSET, GBY, ENT, WEP, ORDER, PLACES, PIDX, MOM, MIDX, M, CH, CIDX, NCH, COLS, CFIRST, COLMAP, MARKS_C, MARKS_W, HOLD_W, KEYS_C, KEYS_W, POS_C, POS_W, VISITORS, SLOT;
 function gcolor(g) { return g.color || (g.slot ? 'var(--s' + g.slot + ')' : 'var(--text-secondary)'); }
 function gcol(id) { return gcolor(GBY[id]); }
 function groupBase(g) { return g.color || (g.slot ? BASE[g.slot] : '#8a8985'); }
@@ -918,11 +947,11 @@ function derive() {
   PIDX = {}; PLACES.forEach(function (p, i) { PIDX[p.id] = i; });
   CH = D.moments; CIDX = {}; CH.forEach(function (m, i) { CIDX[m.id] = i; }); NCH = CH.length;
   buildCols();
-  if (!D.plotlines) D.plotlines = []; if (!D.links) D.links = []; if (!D.arcs) D.arcs = []; if (!D.subarcs) D.subarcs = []; ARCI = spanIdx(D.arcs); SUBI = spanIdx(D.subarcs);
+  if (!D.plotlines) D.plotlines = []; if (!D.links) D.links = []; if (!D.relations) D.relations = []; if (!D.relpos) D.relpos = {}; if (!D.arcs) D.arcs = []; if (!D.subarcs) D.subarcs = []; ARCI = spanIdx(D.arcs); SUBI = spanIdx(D.subarcs);
   [ENT, WEP].forEach(function (mp) { mp.forEach(function (e) { e.aliases = e.aliasRaw.map(function (a) { var to = (a.to && CIDX[a.to] !== undefined && CIDX[a.to] >= CIDX[a.m]) ? CIDX[a.to] : Infinity; return { t: CIDX[a.m], to: to, name: a.name }; }).filter(function (a) { return a.t !== undefined; }).sort(function (x, y) { return x.t - y.t; }); }); });
-  KEYS_C = new Map(); D.keys.forEach(function (k) { var t = CIDX[k.m]; if (t === undefined || !ENT.has(k.e)) return; var a = KEYS_C.get(k.e); if (!a) KEYS_C.set(k.e, a = []); a.push({ t: t, c: t, p: k.p }); });
+  KEYS_C = new Map(); D.keys.forEach(function (k) { var t = CIDX[k.m]; if (t === undefined || k.s || !ENT.has(k.e)) return; var a = KEYS_C.get(k.e); if (!a) KEYS_C.set(k.e, a = []); a.push({ t: t, c: t, p: k.p }); });   // k.s: a position of one scene only (chronological order), not a chapter's
   KEYS_C.forEach(function (a) { a.sort(function (x, y) { return x.t - y.t; }); });
-  KEYS_W = new Map(); D.wkeys.forEach(function (k) { var t = CIDX[k.m]; if (t === undefined || !WEP.has(k.w)) return; var a = KEYS_W.get(k.w); if (!a) KEYS_W.set(k.w, a = []); a.push({ t: t, c: t, p: k.p, h: k.h }); });
+  KEYS_W = new Map(); D.wkeys.forEach(function (k) { var t = CIDX[k.m]; if (t === undefined || k.s || !WEP.has(k.w)) return; var a = KEYS_W.get(k.w); if (!a) KEYS_W.set(k.w, a = []); a.push({ t: t, c: t, p: k.p, h: k.h }); });
   KEYS_W.forEach(function (a) { a.sort(function (x, y) { return x.t - y.t; }); });
   // where is everyone at every moment? (until the next key they stay where they were)
   POS_C = new Map();
@@ -931,18 +960,29 @@ function derive() {
     for (var t = 0; t < NCH; t++) { while (j < ks.length && ks[j].t <= t) { cur = ks[j].p === '' ? null : ks[j].p; j++; } arr[t] = cur; }
     POS_C.set(id, arr);
   });
-  POS_W = new Map();
+  POS_W = new Map(); HOLD_W = new Map();
   WEP.forEach(function (w, id) {
-    var arr = new Array(NCH), ks = KEYS_W.get(id) || [], j = 0, cur = null;
+    var arr = new Array(NCH), hold = new Array(NCH), ks = KEYS_W.get(id) || [], j = 0, cur = null;
     for (var t = 0; t < NCH; t++) {
       while (j < ks.length && ks[j].t <= t) { var k = ks[j]; cur = k.h !== undefined ? { h: k.h } : (k.p === '' ? null : { p: k.p }); j++; }
-      arr[t] = cur ? (cur.h !== undefined ? (POS_C.get(cur.h) ? POS_C.get(cur.h)[t] : null) : cur.p) : null;
+      arr[t] = cur ? (cur.h !== undefined ? (POS_C.get(cur.h) ? POS_C.get(cur.h)[t] : null) : cur.p) : null; hold[t] = cur && cur.h !== undefined ? cur.h : null;
     }
-    POS_W.set(id, arr);
+    POS_W.set(id, arr); HOLD_W.set(id, hold);
   });
-  if (SCENEV) {   // story order: every scene is a column and takes where its chapter has everyone; the hand-set marks sit on the chapter's first column
-    [POS_C, POS_W].forEach(function (mp) { mp.forEach(function (arr, id) { mp.set(id, COLS.map(function (c) { return arr[c.ci]; })); }); });
-    [KEYS_C, KEYS_W].forEach(function (mp) { mp.forEach(function (a) { a.forEach(function (k) { k.t = CFIRST[k.c]; }); a.sort(function (x, y) { return x.t - y.t; }); }); });
+  MARKS_C = KEYS_C; MARKS_W = KEYS_W;
+  if (COLMAP) {   // columns are not simply the chapters (scenes, or only some chapters): each column takes what its chapter has
+    POS_C.forEach(function (arr, id) { POS_C.set(id, COLS.map(function (c) { return arr[c.ci]; })); });
+    var colAt = {}; COLS.forEach(function (c, i) { if (c.sid) colAt[c.id + '|' + c.sid] = i; });
+    var mk = function (src, idk, store) {   // the hand-set marks: in chapter columns the chapters' own (those that are shown); in scenes, only the scene's own
+      var res = new Map();
+      if (!SCENEV) { src.forEach(function (a, id) { var l = a.map(function (k) { return Object.assign({}, k, { t: CFIRST[k.c] }); }).filter(function (k) { return k.t !== undefined; }); if (l.length) res.set(id, l); }); return res; }
+      store.forEach(function (k) { var i = colAt[k.m + '|' + k.s]; if (i === undefined) return; var id = k[idk]; if (!res.has(id)) res.set(id, []); res.get(id).push({ t: i, c: COLS[i].ci, p: k.p, h: k.h }); });
+      res.forEach(function (l) { l.sort(function (x, y) { return x.t - y.t; }); }); return res;
+    };
+    MARKS_C = mk(KEYS_C, 'e', SCENEV ? D.keys.filter(function (k) { return k.s && ENT.has(k.e); }) : null); MARKS_W = mk(KEYS_W, 'w', SCENEV ? D.wkeys.filter(function (k) { return k.s && WEP.has(k.w); }) : null);
+    if (SCENEV) MARKS_C.forEach(function (l, id) { l.forEach(function (k) { POS_C.get(id)[k.t] = k.p === '' ? null : k.p; }); });   // this scene's own position replaces its chapter's
+    POS_W.forEach(function (arr, id) { var hold = HOLD_W.get(id); POS_W.set(id, COLS.map(function (c, i) { var hd = hold[c.ci]; return hd && POS_C.get(hd) ? POS_C.get(hd)[i] : arr[c.ci]; })); });
+    if (SCENEV) MARKS_W.forEach(function (l, id) { l.forEach(function (k) { POS_W.get(id)[k.t] = k.h !== undefined ? (POS_C.get(k.h) ? POS_C.get(k.h)[k.t] : null) : (k.p === '' ? null : k.p); }); });
   }
   var chars = Array.from(ENT.values()).sort(function (a, b) { return GROUPS.findIndex(function (g) { return g.id === a.group; }) - GROUPS.findIndex(function (g) { return g.id === b.group; }) || byName(a, b); });
   ORDER = chars.concat(Array.from(WEP.values()).sort(byName));
@@ -958,7 +998,7 @@ function derive() {
 
 /* ---------- story order: every scene has a time of its own (a float), chapters keep the reading order ---------- */
 var SCENEV = false;
-function CE() { return S.edit && !SCENEV; }   // the chart can be edited (positions, arcs) only in reading order: a scene column has no positions of its own
+function CE() { return S.edit; }
 function timeBetween(a, b) { return a !== null && b !== null ? (a + b) / 2 : (a !== null ? a + 1 : (b !== null ? b - 1 : 1)); }   // new scene: the mean of its neighbours; after the last one +1; before the first -1
 function hasT(sc) { return typeof sc.t === 'number' && isFinite(sc.t); }
 function flatScenes() {   // every scene in reading order with the story time it has (or would get: scenes without one sit between their neighbours)
@@ -994,27 +1034,28 @@ function setSceneTimeAt(mid, sid, bref, aref) {   // story order drag: the scene
   if ((b !== null && !(t > b)) || (a !== null && !(t < a))) { renumberTimes(); b = bref ? timeOfRef(bref) : null; a = aref ? timeOfRef(aref) : null; t = timeBetween(b, a); }
   sc.t = t; touch({ now: true }); return true;
 }
-function buildCols() {   // the chart's columns: chapters, or (story order) scenes sorted by their time
+function buildCols() {   // the chart's columns: chapters, or (chronological order) scenes sorted by their time; with storylines switched on in Filters, only those that are on them
   var list = [], pt = planTab(); SCENEV = !!S.story && !!pt && NCH > 0;
+  var pf = pt && S.plotOn && S.plotOn.size ? S.plotOn : null, okSc = function (sc) { return !pf || (sc.plotlines || []).some(function (id) { return pf.has(id); }); };
+  var byC = {}; if (SCENEV || pf) flatScenes().forEach(function (f) { (byC[f.ci] = byC[f.ci] || []).push(f); });
   if (SCENEV) {
-    var byC = {}; flatScenes().forEach(function (f) { (byC[f.ci] = byC[f.ci] || []).push(f); });
     var last = null, ord = 0;
     CH.forEach(function (m, ci) {
       var fs = byC[ci], nm = m.title || ('Chapter ' + (ci + 1));
-      if (!fs) { list.push({ id: m.id, ci: ci, sid: null, t: last === null ? -1e9 : last, ord: ord++, title: (ci + 1) + ' ' + nm, full: nm + ' (no scenes yet)' }); return; }
-      fs.forEach(function (f) { var sn = f.sc.title || 'Scene ' + (f.si + 1); list.push({ id: m.id, ci: ci, sid: f.sc.id, si: f.si, t: f.t, ord: ord++, title: (ci + 1) + '.' + (f.si + 1) + ' ' + sn, full: nm + ' › ' + sn }); last = f.t; });
+      if (!fs) { if (!pf) list.push({ id: m.id, ci: ci, sid: null, t: last === null ? -1e9 : last, ord: ord++, title: (ci + 1) + ' ' + nm, full: nm + ' (no scenes yet)' }); return; }
+      fs.forEach(function (f) { last = f.t; if (!okSc(f.sc)) return; var sn = f.sc.title || 'Scene ' + (f.si + 1); list.push({ id: m.id, ci: ci, sid: f.sc.id, si: f.si, t: f.t, ord: ord++, title: (ci + 1) + '.' + (f.si + 1) + ' ' + sn, full: nm + ' › ' + sn }); });
     });
     list.sort(function (a, b) { return a.t - b.t || a.ord - b.ord; });
-  } else CH.forEach(function (m, ci) { list.push({ id: m.id, ci: ci, sid: null, title: m.title, full: m.title || ('Chapter ' + (ci + 1)) }); });
-  COLS = MOM = list; M = list.length; MIDX = {}; CFIRST = new Array(NCH);
+  } else CH.forEach(function (m, ci) { if (pf && !(byC[ci] || []).some(function (f) { return okSc(f.sc); })) return; list.push({ id: m.id, ci: ci, sid: null, title: m.title, full: m.title || ('Chapter ' + (ci + 1)) }); });
+  COLMAP = SCENEV || list.length !== NCH; COLS = MOM = list; M = list.length; MIDX = {}; CFIRST = new Array(NCH);
   list.forEach(function (c, i) { if (MIDX[c.id] === undefined) MIDX[c.id] = i; if (CFIRST[c.ci] === undefined) CFIRST[c.ci] = i; });
 }
 function setStory(on) {
   if (on && !planTab()) { toast('Chapters have no Plot column, so there are no scenes to order by time.'); return; }
   S.story = on; derive(); renderAll(); persistPrefs(); buildStoryBtn();
-  if (on) toast('Story order: every scene is a column, in the order things happen. Drag a scene’s name along the top to change when it happens.');
+  if (on) toast('Chronological order: every scene is a column, in the order things happen. Drag a scene’s name along the top to change when it happens.');
 }
-function buildStoryBtn() { var b = $('#storyBtn'); if (!b) return; b.setAttribute('aria-pressed', String(!!S.story)); b.textContent = S.story ? 'Story order' : 'Reading order'; b.title = S.story ? 'Columns are scenes, in the order things happen. Click to go back to reading order (chapters).' : 'Columns are chapters, in the order they are read. Click to see every scene in the order things happen.'; }
+function buildStoryBtn() { var b = $('#storyBtn'); if (!b) return; b.setAttribute('aria-pressed', String(!!S.story)); b.textContent = S.story ? 'Chronological order' : 'Reading order'; b.title = S.story ? 'Columns are scenes, in the order things happen. Click to go back to reading order (chapters).' : 'Columns are chapters, in the order they are read. Click to see every scene in the order things happen.'; }
 function aliasAt(e, t) {   // the name the chart shows for this character at chapter t (their main name until an alias starts)
   var nm = e.name, best = -1; if (!e.aliases) return nm; if (COLS[t]) t = COLS[t].ci;
   for (var i = 0; i < e.aliases.length; i++) { var a = e.aliases[i]; if (a.t <= t && t <= a.to && a.t >= best) { nm = a.name; best = a.t; } }   // a name applies from one chapter to another (or to the end); the latest start wins
@@ -1032,7 +1073,7 @@ function layoutChart() {
   var maxP = 0; PLACES.forEach(function (p) { maxP = Math.max(maxP, p.name.length); });
   var anyPG = PLACES.some(function (p) { return p.group && GBY[p.group]; });
   LEFT = G.leftW ? G.leftW : clamp(maxP * 6.8 + 34 + (anyPG ? 18 : 0), 130, 320);
-  ARCH = (SCENEV ? 0 : ((APP && S.edit && M) || ARCI.length || SUBI.length) ? 2 * ARC_H : 0); TOP += ARCH;
+  ARCH = (COLMAP ? 0 : ((APP && S.edit && M) || ARCI.length || SUBI.length) ? 2 * ARC_H : 0); TOP += ARCH;
   var y = TOP; BAND = [];
   PLACES.forEach(function (p, i) { var K = Math.max(1, VISITORS[i].length), hh = K * G.slotH + 2 * G.padY; BAND.push({ y0: y, h: hh, K: K }); y += hh; });
   GONE = { y0: y, h: G.goneH }; TOTAL_H = y + G.goneH + G.bottom;
@@ -1241,7 +1282,7 @@ function render() {
   var cellKeys = {}, keyed = {};
   ORDER.forEach(function (e) {
     if (!isVisible(e)) return; var arr = posOf(e);
-    (e.kind === 'weapon' ? (KEYS_W.get(e.id) || []) : (KEYS_C.get(e.id) || [])).forEach(function (k) {
+    (e.kind === 'weapon' ? (MARKS_W.get(e.id) || []) : (MARKS_C.get(e.id) || [])).forEach(function (k) {
       var pp = arr[k.t], rr = pp ? PIDX[pp] : undefined; if (rr === undefined) return;
       (cellKeys[rr + '|' + k.t] = cellKeys[rr + '|' + k.t] || []).push(e); keyed[rr + '|' + k.t + '|' + e.id] = 1;
     });
@@ -1372,6 +1413,7 @@ function updateEmpty() {
   var e = $('#empty'); e.replaceChildren();
   if (M && PLACES.length) { e.hidden = true; return; }
   e.hidden = false;
+  if (PLACES.length && NCH && S.plotOn.size && !M) { e.appendChild(h('h2', { text: 'Nothing is on those storylines' })); e.appendChild(h('div', { text: 'No scene is on the storylines switched on in Filters. Switch them off, or put scenes on them.' })); return; }
   if (!PLACES.length) { e.appendChild(h('h2', { text: 'No places yet' })); e.appendChild(h('div', { text: 'Places are the rows of the chart. Turn on Edit, then Places… in the editing tools.' })); return; }
   e.appendChild(h('h2', { text: 'The chart is empty' }));
   e.appendChild(h('div', { text: S.edit ? 'Add an chapter: it becomes a column. Then pick someone in the Cast list on the left and click where they were.' : 'Turn on Edit to add chapters and say where everyone was.' }));
@@ -1505,7 +1547,6 @@ function toggleExplode(kd) {   // double-click still works as a manual toggle
   tip.hidden = true; render(); return true;
 }
 function clickAt(pt, cell, id, onLine, onMark) {
-  if (SCENEV && S.edit && S.armed && cell && !onMark) { toast('Story order only shows where everyone is. To place someone, switch back to Reading order.'); return; }
   if (onMark && CE() && S.armed && entOf(S.armed) && entOf(S.armed).kind === 'weapon' && cell && id && entOf(id) && entOf(id).kind !== 'weapon') { placeAt(cell, pt); return; }   // a weapon placed on a character's mark = held by them
   if (onMark) { if (id) { if (APP) arm(id); else toggleFollow(id); } return; }          // clicking a mark only selects: positions change by dragging
   if (CE() && S.armed && cell && !(onLine && id && id !== S.armed)) { placeAt(cell, pt); return; }   // clicking another person's line switches to them
@@ -1544,7 +1585,7 @@ function chPreview() {   // while dragging a chapter name along the top: its col
   d.els = [sv('rect', { x: X(t0) - G.colW / 2, y: ARCH, width: G.colW, height: TOTAL_H - ARCH, fill: 'var(--s1)', 'fill-opacity': 0.12, 'pointer-events': 'none' }, gTop), sv('line', { x1: x, x2: x, y1: ARCH, y2: TOTAL_H, stroke: 'var(--s1)', 'stroke-width': 3, 'stroke-linecap': 'round', 'pointer-events': 'none' }, gTop)];
 }
 svg.addEventListener('pointerdown', function (ev) {   // drag a chapter's name left or right to move its column (a plain click still opens the chapter)
-  if (!APP || ev.button !== 0) return; var m = ev.target.closest ? ev.target.closest('[data-m]') : null; if (!m || M < 2) return;
+  if (!APP || ev.button !== 0) return; var m = ev.target.closest ? ev.target.closest('[data-m]') : null; if (!m || M < 2 || (COLMAP && !SCENEV)) return;
   var c0 = +m.getAttribute('data-c'); if (!isFinite(c0)) c0 = MIDX[m.getAttribute('data-m')];
   chdrag = { mid: m.getAttribute('data-m'), sid: m.getAttribute('data-s') || '', t0: c0, x0: ev.clientX, moved: false, ins: c0, els: [], pid: ev.pointerId };
 });
@@ -1625,6 +1666,7 @@ function showTip(ev, cell, id, pt) {
       var an = aliasAt(e, cell.t); tip.appendChild(h('strong', { text: e.name }));
       if (an !== e.name) tip.appendChild(h('div', { 'class': 'l', text: 'shown as “' + an + '” at this point' }));
       tip.appendChild(h('div', { 'class': 'l', text: e.kind === 'weapon' ? 'Weapon' + (e.group ? ' · ' + GBY[e.group].label : '') : GBY[e.group].label + (e.role ? ' · ' + e.role : '') }));
+      { var ag = e.kind === 'weapon' ? null : ageAtCol(e.id, cell.t); if (ag) tip.appendChild(h('div', { 'class': 'l', text: 'Age: ' + ag })); }
       var p = posOf(e)[cell.t];
       tip.appendChild(h('div', { text: (p && PIDX[p] !== undefined ? PLACES[PIDX[p]].name : 'Not in the story yet / gone') + ' · ' + title }));
       if (e.kind === 'weapon') { var hk = holderOf(e.id, cell.t); if (hk) tip.appendChild(h('div', { 'class': 'l', text: 'Held by ' + hk })); }
@@ -1648,9 +1690,14 @@ function showSegTip(ev, ids, seg) {
   tip.appendChild(h('div', { 'class': 'l', text: (a === b ? 'in ' + a : a + ' → ' + b) + ' · ' + (MOM[seg[0]].full || 'Chapter ' + (seg[0] + 1)) + ' to ' + (MOM[seg[0] + 1].full || 'Chapter ' + (seg[0] + 2)) }));
   place(ev);
 }
-function holderOf(wid, t) {
-  var ks = KEYS_W.get(wid) || [], cur = null, ci = COLS[t] ? COLS[t].ci : t; ks.forEach(function (k) { if (k.c <= ci) cur = k; });
-  return cur && cur.h !== undefined ? cur.h : null;
+function ageAtCol(id, t) {   // the life stage a character is shown at in this column (a scene's own, else the chapter's)
+  var c = COLS[t]; if (!c) return ''; var en = D.details && D.details['episode:' + c.id], a = en && en.appears ? en.appears.filter(function (q) { return q.k === 'char' && q.id === id; })[0] : null; if (!a) return '';
+  var k = (SCENEV && c.sid && a.sages && a.sages[c.sid]) || a.age || ''; return ageOf(k) ? ageOf(k).label : '';
+}
+function holderOf(wid, t) {   // who carries the weapon at column t (in scenes: this scene's own setting first)
+  var ci = COLS[t] ? COLS[t].ci : t;
+  if (SCENEV) { var ov = (MARKS_W.get(wid) || []).filter(function (k) { return k.t === t; })[0]; if (ov) return ov.h !== undefined ? ov.h : null; }
+  var hd = HOLD_W.get(wid); return hd ? hd[ci] : null;
 }
 function showChapterTip(ev, mid, sid) {   // hovering a chapter name: its premise (a scene column: the scene, and when it happens)
   var i = CIDX[mid]; if (i === undefined) { tip.hidden = true; return; }
@@ -1659,7 +1706,7 @@ function showChapterTip(ev, mid, sid) {   // hovering a chapter name: its premis
     if (fl) {
       tip.replaceChildren(); tip.appendChild(h('strong', { text: fl.sc.title || 'Scene ' + (fl.si + 1) }));
       tip.appendChild(h('div', { 'class': 'l', text: 'Scene ' + (fl.si + 1) + ' of chapter ' + (i + 1) + ' · ' + (CH[i].title || 'Chapter ' + (i + 1)) }));
-      tip.appendChild(h('div', { 'class': 'l', text: 'Story time ' + fmtT(fl.t) + (hasT(fl.sc) ? '' : ' (not set yet)') }));
+      tip.appendChild(h('div', { 'class': 'l', text: 'Chronological order: ' + fmtT(fl.t) + (hasT(fl.sc) ? '' : ' (not set yet)') }));
       var sn = sceneSnippet(fl.sc); if (sn) tip.appendChild(h('div', { style: 'margin-top:4px;white-space:pre-wrap;max-width:340px', text: sn.length > 360 ? sn.slice(0, 360).trim() + '…' : sn }));
       tip.appendChild(h('div', { 'class': 'muted', style: 'margin-top:4px', text: 'Click to open this scene' + (APP ? ' · drag to change when it happens' : '') })); place(ev); return;
     }
@@ -1693,7 +1740,7 @@ function pushHistory() { var s = JSON.stringify(D); if (hist[hist.length - 1] !=
 function updateUndo() { var u = $('#undoBtn'), r = $('#redoBtn'); if (u) u.disabled = hist.length < 2; if (r) r.disabled = !future.length; }
 function touch(o) {
   o = o || {};
-  var sps = cleanSpans(D.moments, D.arcs, D.subarcs); D.arcs = sps.arcs; D.subarcs = sps.subarcs; purgeAppears(); purgeArms();
+  var sps = cleanSpans(D.moments, D.arcs, D.subarcs); D.arcs = sps.arcs; D.subarcs = sps.subarcs; purgeAppears(); purgeArms(); purgeScenePlaces(); purgeSceneKeys();
   if (!o.noRender) {
     EXPLODED.clear();
     derive();
@@ -1756,26 +1803,28 @@ function targetFor(e, cell, pt) {
   return { p: PLACES[cell.ri].id };
 }
 function keyList(e) { return e.kind === 'weapon' ? { list: D.wkeys, idk: 'w' } : { list: D.keys, idk: 'e' }; }
-function findKey(e, mid) { var k = keyList(e); return k.list.findIndex(function (x) { return x[k.idk] === e.id && x.m === mid; }); }
+function colRef(t) { var c = MOM[t]; return { m: c.id, s: (SCENEV && c.sid) ? c.sid : '' }; }   // what a column stands for when a position is set on it: a chapter, or one scene
+function findKey(e, mid, sid) { var k = keyList(e); return k.list.findIndex(function (x) { return x[k.idk] === e.id && x.m === mid && (x.s || '') === (sid || ''); }); }
 function sameTarget(k, target) { return (target.h !== undefined && k.h === target.h) || (target.p !== undefined && k.p === target.p && k.h === undefined); }
 function setKey(e, t, target) {   // "from this chapter on, e is here" (replaces a position already set at that chapter)
-  var k = keyList(e), mid = MOM[t].id, i = findKey(e, mid), rec = {}; rec[k.idk] = e.id; rec.m = mid; if (target.h !== undefined) rec.h = target.h; else rec.p = target.p;
+  var k = keyList(e), ref = colRef(t), i = findKey(e, ref.m, ref.s), rec = {}; rec[k.idk] = e.id; rec.m = ref.m; if (ref.s) rec.s = ref.s; if (target.h !== undefined) rec.h = target.h; else rec.p = target.p;
   if (i >= 0) k.list[i] = rec; else k.list.push(rec);
 }
 function placeAt(cell, pt) {
   var e = entOf(S.armed); if (!e) return;
-  var target = targetFor(e, cell, pt), i = findKey(e, MOM[cell.t].id);
-  if (i >= 0) { toast(e.name + ' already has a position at this chapter: drag its mark to move it.'); return; }   // never changes or deletes an existing position
+  var target = targetFor(e, cell, pt), rf = colRef(cell.t), i = findKey(e, rf.m, rf.s);
+  if (i >= 0) { toast(e.name + ' already has a position at this ' + (rf.s ? 'scene' : 'chapter') + ': drag its mark to move it.'); return; }
+  if (SCENEV && rf.s && !S.sceneHint) { S.sceneHint = true; toast('In chronological order a position belongs to that scene only; the other scenes keep what their chapter says.'); }   // never changes or deletes an existing position
   setKey(e, cell.t, target); touch({ now: true });
 }
 function removeMarkPositions(kd) {   // ⌥-click on a solid mark
   var many = kd.getAttribute('data-ents'), ids = many ? JSON.parse(many) : [kd.getAttribute('data-ent')], t0 = +kd.getAttribute('data-kd'), n = 0, names = [];
-  ids.forEach(function (id) { var e = entOf(id); if (!e) return; var k = keyList(e), i = findKey(e, MOM[t0].id); if (i >= 0) { k.list.splice(i, 1); n++; names.push(e.name); } });
+  ids.forEach(function (id) { var e = entOf(id); if (!e) return; var k = keyList(e), rf1 = colRef(t0), i = findKey(e, rf1.m, rf1.s); if (i >= 0) { k.list.splice(i, 1); n++; names.push(e.name); } });
   if (!n) { toast('Nothing to remove here: only solid marks are positions you set.'); return; }
   touch({ now: true }); toast('Removed ' + names.join(', ') + (n > 1 ? ' (positions)' : '’s position') + ' at ' + (MOM[t0].title || 'Chapter ' + (t0 + 1)) + '. ⌘Z undoes it.');
 }
 function moveKey(e, t0, cell, pt) {   // a position set by hand is dragged to another place and/or chapter
-  var target = targetFor(e, cell, pt), k = keyList(e), i0 = findKey(e, MOM[t0].id);
+  var target = targetFor(e, cell, pt), k = keyList(e), rf0 = colRef(t0), i0 = findKey(e, rf0.m, rf0.s);
   if (i0 >= 0 && t0 === cell.t && sameTarget(k.list[i0], target)) return;
   if (i0 < 0 && t0 === cell.t && target.p !== undefined && e.kind !== 'weapon' && posOf(e)[t0] === target.p) return;
   if (i0 >= 0) k.list.splice(i0, 1);
@@ -1807,6 +1856,7 @@ function renameEntity(oldId, name) {
   if (D.entities.some(function (e) { return e.id.toLowerCase() === name.toLowerCase() && e.id !== oldId; }) || D.weapons.some(function (w) { return w.id.toLowerCase() === name.toLowerCase(); })) { alert('That name is already used.'); return false; }
   D.entities.forEach(function (e) { if (e.id === oldId) { e.id = name; e.name = name; } }); moveDetails('char', oldId, name); setTimeout(function () { offerOldName('char', name, oldId); }, 250);
   D.keys.forEach(function (k) { if (k.e === oldId) k.e = name; });
+  (D.relations || []).forEach(function (r) { if (r.a === oldId) r.a = name; if (r.b === oldId) r.b = name; }); if (D.relpos && D.relpos[oldId]) { D.relpos[name] = D.relpos[oldId]; delete D.relpos[oldId]; }
   D.wkeys.forEach(function (k) { if (k.h === oldId) k.h = name; });
   (D.filters || []).forEach(function (fl) { fl.members = fl.members.map(function (m) { return m === oldId ? name : m; }); });
   if (S.follow.has(oldId)) { S.follow.delete(oldId); S.follow.add(name); } if (S.armed === oldId) S.armed = name; if (S.hiddenEnt.has(oldId)) { S.hiddenEnt.delete(oldId); S.hiddenEnt.add(name); } if (S.blackEnt.has(oldId)) { S.blackEnt.delete(oldId); S.blackEnt.add(name); }
@@ -1818,6 +1868,7 @@ function removeEntity(id) {
   if (!confirm('Remove “' + id + '”' + (n ? ' and its ' + n + ' position' + (n > 1 ? 's' : '') : '') + '? (Undo brings it back.)')) return false;
   D.entities = D.entities.filter(function (e) { return e.id !== id; }); dropDetails('char', id);
   D.keys = D.keys.filter(function (k) { return k.e !== id; }); D.wkeys = D.wkeys.filter(function (k) { return k.h !== id; });
+  D.relations = (D.relations || []).filter(function (r) { return r.a !== id && r.b !== id; }); if (D.relpos) delete D.relpos[id];
   (D.filters || []).forEach(function (fl) { fl.members = fl.members.filter(function (m) { return m !== id; }); });
   S.follow.delete(id); S.hiddenEnt.delete(id); S.blackEnt.delete(id); if (S.armed === id) S.armed = null; touch({ now: true }); return true;
 }
@@ -1849,6 +1900,7 @@ function removeMoment(id) {
   var ix = CIDX[id]; ['arcs', 'subarcs'].forEach(function (k) {   // a group that ends on the removed chapter shrinks; one that was only that chapter goes
     D[k] = D[k].filter(function (g) { return !(g.from === id && g.to === id); }).map(function (g) { if (g.from === id) g.from = D.moments[ix + 1].id; else if (g.to === id) g.to = D.moments[ix - 1].id; return g; });
   });
+  (D.links || []).filter(function (l) { return l.a.m === id || l.b.m === id; }).forEach(function (l) { unwrapAnchors(l.id); });
   D.links = (D.links || []).filter(function (l) { return l.a.m !== id && l.b.m !== id; });
   D.moments = D.moments.filter(function (x) { return x.id !== id; }); dropDetails('episode', id);
   D.keys = D.keys.filter(function (k) { return k.m !== id; }); D.wkeys = D.wkeys.filter(function (k) { return k.m !== id; });
@@ -2118,6 +2170,14 @@ function buildFilters() {   // the panel at the top: names in side-by-side colum
   });
   if (FILTERSET && S.extra.size) act('Clear the ' + S.extra.size + ' you added', '', 'Take the characters you added next to the filter out of the view again', function () { S.extra.clear(); persistPrefs(); derive(); renderAll(); });
   act('New filter', '＋', 'Make a named set of characters and weapons', function () { var fl = { id: newId('f'), name: 'New filter', members: [] }; D.filters.push(fl); touch({ now: true }); openFilter(fl.id); });
+  if (D.plotlines.length) {
+    col('Storylines (show only these chapters / scenes)');
+    D.plotlines.forEach(function (pl) {
+      var n = 0; Object.keys(D.details || {}).forEach(function (k) { var en = D.details[k]; Object.keys(en.scenes || {}).forEach(function (t) { en.scenes[t].forEach(function (sc) { if ((sc.plotlines || []).indexOf(pl.id) >= 0) n++; }); }); });
+      var r = row(pl.name, n, S.plotOn.has(pl.id), 'Show only the chapters and scenes on “' + pl.name + '” (click again to undo; several can be on together)', function () { if (S.plotOn.has(pl.id)) S.plotOn.delete(pl.id); else S.plotOn.add(pl.id); persistPrefs(); derive(); renderAll(); });
+      r.style.borderLeft = '3px solid ' + pl.color;
+    });
+  }
   col('Chart');
   var fsel = h('select', { 'aria-label': 'Focus on a chapter', title: 'Show only what appears in one chapter (its Appearances list), and put the places that go with it on top' });
   fsel.appendChild(h('option', { value: '', text: 'Chapter focus: off' })); fsel.appendChild(h('option', { value: '@open', text: 'Focus: the open chapter' }));
@@ -2127,7 +2187,7 @@ function buildFilters() {   // the panel at the top: names in side-by-side colum
   rows.appendChild(fsel);
   if (FOCUS && !FOCUS.set.size) rows.appendChild(h('div', { 'class': 'muted', style: 'font-size:10px;padding:0 4px', text: 'Nobody is listed in this chapter’s Appearances yet.' }));
   row('Names on the chart', null, S.names, 'Write the names of the lines on the chart', function () { S.names = !S.names; persistPrefs(); render(); buildFilters(); });
-  act('Show everyone', '', 'Switch every group and filter back on', function () { S.extra.clear(); S.hidden.clear(); S.hiddenEnt.clear(); S.blackEnt.clear(); S.filterOn.clear(); persistPrefs(); derive(); renderAll(); });
+  act('Show everyone', '', 'Switch every group and filter back on', function () { S.extra.clear(); S.hidden.clear(); S.hiddenEnt.clear(); S.blackEnt.clear(); S.filterOn.clear(); S.plotOn.clear(); persistPrefs(); derive(); renderAll(); });
   act('Stop following', '', 'Let go of the lines you are following', function () { S.follow.clear(); render(); buildCast(); });
 }
 function openFilter(id) { fillFilter(id); var d = $('#dlgFilter'); if (!d.open) d.showModal(); }
@@ -2163,7 +2223,7 @@ function buildEditBar() {
   bar.appendChild(h('span', { 'class': 'hint', text: hintText() }));
   var mk = function (id, text, fn, title) { var b = h('button', { 'class': 'btn small', type: 'button', text: text }); if (id) b.id = id; if (title) b.title = title; b.addEventListener('click', fn); bar.appendChild(b); return b; };
   mk('', '＋ Chapter', function () { addMoment(); }, 'Add a new column at the end');
-  mk('', 'Chapters…', openMoments); mk('', 'Places…', openPlaces); mk('', 'Plotlines…', openPlotlines, 'The storylines you can put scenes on'); mk('', 'Characters…', openChars); mk('', 'Weapons…', openWeapons); mk('', 'Groups…', openGroups, 'Groups, colours and icons for characters, weapons and places');
+  mk('', 'Chapters…', openMoments); mk('', 'Places…', openPlaces); mk('', 'Storylines…', openPlotlines, 'The storylines you can put scenes on'); mk('', 'Characters…', openChars); mk('', 'Weapons…', openWeapons); mk('', 'Groups…', openGroups, 'Groups, colours and icons for characters, weapons and places');
 }
 function buildCaption() {
   var cap = $('#cap'); cap.replaceChildren();
@@ -2447,7 +2507,7 @@ function fillGroups() {
 }
 
 /* ---------- the details panel: descriptions, plot, side notes, pictures ---------- */
-var DT = { kind: null, id: null, tab: null, editPlot: false, flash: null, readTab: null, editTab: null, closed: new Set(), flashScene: null, focusScene: null };
+var DT = { ageOpen: {}, kind: null, id: null, tab: null, editPlot: false, flash: null, readTab: null, editTab: null, closed: new Set(), flashScene: null, focusScene: null };
 function dKey(kind, id) { return kind + ':' + id; }
 function tabsFor(kind) { return (D.tabs && D.tabs[kind]) || DEFAULT_TABS[kind]; }
 function dEntry(kind, id, create) { if (!D.details) D.details = {}; var k = dKey(kind, id), en = D.details[k]; if (!en && create) en = D.details[k] = { text: {}, notes: [], images: [], scenes: {}, appears: [] }; if (en && !en.scenes) en.scenes = {}; if (en && !en.appears) en.appears = []; return en || null; }
@@ -2587,9 +2647,9 @@ var TEXT_COLORS = ['#e5484d', '#f08a24', '#d9a400', '#2f9e5f', '#1fa6a0', '#3b82
 var HILITE_COLORS = ['#fff3a3', '#ffd6a5', '#ffc9c9', '#c9f0d4', '#c4e5ff', '#e3d4ff', '#f3c6e3', '#e0e0e0'];
 var AUTO_INK = '#1b1b1b';   // text on a highlight is dark unless you colour it, so it stays readable in dark mode
 var HEXRE = /^#[0-9a-f]{6}$/i;
-var TAG_SRC = '\\[([^\\[\\]\\n]{1,600})\\]\\(#n:([A-Za-z0-9_-]{1,20})\\)|\\u27e6(\\/?)([a-z]+)(?::([^\\u27e7\\n]{0,80}))?\\u27e7';
+var TAG_SRC = '\\[([^\\[\\]\\n]{1,600})\\]\\(#([nf]):([A-Za-z0-9_-]{1,20})\\)|\\u27e6(\\/?)([a-z]+)(?::([^\\u27e7\\n]{0,80}))?\\u27e7';
 function linkRe() { return /\[([^\[\]\n]{1,600})\]\(#n:([A-Za-z0-9_-]{1,20})\)/g; }
-function stripLinks(s) { return String(s || '').replace(/(^|\n)\u27e6d:([^\u27e7\n]{1,80})\u27e7/g, '$1$2 :: ').replace(/(^|\n)\u27e6dn\u27e7([^\n]*?)\u27e6\/dn\u27e7/g, '$1$2 :: ').replace(/\[([^\[\]\n]{1,600})\]\(#n:[A-Za-z0-9_-]{1,20}\)/g, '$1').replace(/⟦\/?[a-z]+(?::[^⟧\n]{0,80})?⟧/g, ''); }
+function stripLinks(s) { return String(s || '').replace(/(^|\n)\u27e6d:([^\u27e7\n]{1,80})\u27e7/g, '$1$2 :: ').replace(/(^|\n)\u27e6dn\u27e7([^\n]*?)\u27e6\/dn\u27e7/g, '$1$2 :: ').replace(/\[([^\[\]\n]{1,600})\]\(#[nf]:[A-Za-z0-9_-]{1,20}\)/g, '$1').replace(/⟦\/?[a-z]+(?::[^⟧\n]{0,80})?⟧/g, ''); }
 function tagStyle(stack) {
   var f = {}; stack.forEach(function (t) { f[t.t] = (t.t === 'b' || t.t === 'i' || t.t === 'u' || t.t === 's') ? true : t.v; });
   var css = [], dec = [], fo = FONTS.filter(function (x) { return x.k === f.f; })[0], sz = SIZES.filter(function (x) { return x.k === f.z; })[0];
@@ -2625,13 +2685,19 @@ function markupInto(el, text, o) {   // draw formatted text; o: {notes, onClick,
       if (m.index > last) emitRun(parent, s.slice(last, m.index), stack, o.edit, o.marks);
       last = m.index + m[0].length;
       if (m[1] !== undefined) {
-        var id = m[2], exists = notes.some(function (n) { return n.id === id; }), a;
+        var id = m[3], isF = m[2] === 'f', exists = isF ? (D.links || []).some(function (l) { return l.id === id; }) : notes.some(function (n) { return n.id === id; }), a;
+        if (isF) {   // words tied to a foreshadowing link
+          if (o.plain || (!exists && !o.edit)) a = document.createElement('span');
+          else if (o.edit) { a = h('a', { 'class': 'flink' + (exists ? '' : ' broken'), href: '#f:' + id, 'aria-label': 'Tied to a foreshadowing link' }); }
+          else { a = h('a', { 'class': 'flink', href: '#', 'data-f': id, 'aria-label': 'Tied to a foreshadowing link' }); (function (aa, fid) { aa.addEventListener('mouseenter', function () { showFsTip(aa, fid); }); aa.addEventListener('mouseleave', hideNoteTip); aa.addEventListener('click', function (ev) { ev.preventDefault(); hideNoteTip(); goFsAnchor(fid, aa); }); })(a, id); }
+          run(a, m[1], stack.slice()); parent.appendChild(a); continue;
+        }
         if (o.plain) a = document.createElement('span');
         else if (o.edit) { a = h('a', { 'class': 'nlink' + (exists ? '' : ' broken'), href: '#n:' + id, 'aria-label': 'Linked to a side note' }); if (!exists) a.title = 'This side note no longer exists'; }
-        else { a = h('a', { 'class': 'nlink' + (exists ? '' : ' broken'), href: '#', 'aria-label': 'Linked to a side note' }); if (!exists) a.title = 'This side note no longer exists'; else { a.addEventListener('mouseenter', function () { showNoteTip(a, id, notes); }); a.addEventListener('mouseleave', hideNoteTip); } a.addEventListener('click', function (id2) { return function (ev) { ev.preventDefault(); if (o.onClick) o.onClick(id2); }; }(id)); }
+        else { a = h('a', { 'class': 'nlink' + (exists ? '' : ' broken'), href: '#', 'aria-label': 'Linked to a side note' }); if (!exists) a.title = 'This side note no longer exists'; else { (function (aa, nid) { aa.addEventListener('mouseenter', function () { showNoteTip(aa, nid, notes); }); aa.addEventListener('mouseleave', hideNoteTip); })(a, id); } a.addEventListener('click', function (id2) { return function (ev) { ev.preventDefault(); if (o.onClick) o.onClick(id2); }; }(id)); }
         run(a, m[1], stack.slice()); parent.appendChild(a);
-      } else if (m[3]) { for (var k = stack.length - 1; k >= 0; k--) if (stack[k].t === m[4]) { stack.splice(k, 1); break; } }
-      else stack.push({ t: m[4], v: m[5] });
+      } else if (m[4]) { for (var k = stack.length - 1; k >= 0; k--) if (stack[k].t === m[5]) { stack.splice(k, 1); break; } }
+      else stack.push({ t: m[5], v: m[6] });
     }
     if (last < s.length) emitRun(parent, s.slice(last), stack, o.edit, o.marks);
   }
@@ -2704,7 +2770,7 @@ function serializeRich(root) {   // the editor's contents back to stored text
         if (tg === 'BR') { if (inDl) items.push({ s: ' ', f: {}, l: link }); else nl(); }
         else if (tg === 'DIV' && c.classList.contains('dl') && !inDl) { if (!atStart()) nl(); var dnE = c.querySelector('.dn'), dtE = c.querySelector('.dt'); items.push({ dm: 'open' }); if (dnE) walk(dnE, link, true); items.push({ dm: 'close' }); if (dtE) walk(dtE, link, true); nl(); }
         else if (BLOCKS[tg] && !inDl) { if (!atStart()) nl(); walk(c, link); if (!atStart()) nl(); }
-        else { var l2 = link; if (tg === 'A') { var mm = /#n:([A-Za-z0-9_-]{1,20})$/.exec(c.getAttribute('href') || ''); if (mm) l2 = mm[1]; } walk(c, l2, inDl); }
+        else { var l2 = link; if (tg === 'A') { var mm = /#([nf]:[A-Za-z0-9_-]{1,20})$/.exec(c.getAttribute('href') || ''); if (mm) l2 = mm[1]; } walk(c, l2, inDl); }
       }
     }
   }
@@ -2733,7 +2799,7 @@ function serializeRich(root) {   // the editor's contents back to stored text
     if (!it.l) { out += runText(it, false); i++; continue; }
     var j = i, buf = '', plain = '';
     while (j < merged.length && !merged[j].nl && merged[j].dm === undefined && merged[j].l === it.l && buf.length < 560) { buf += runText(merged[j], true); plain += merged[j].s; j++; }
-    out += plain.trim() ? '[' + buf + '](#n:' + it.l + ')' : buf; i = j;
+    out += plain.trim() ? '[' + buf + '](#' + it.l + ')' : buf; i = j;
   }
   if (root.lastChild && (root.lastChild.nodeName === 'BR' || BLOCKS[root.lastChild.tagName]) && /\n$/.test(out)) out = out.slice(0, -1);
   return out.trim() ? out : '';
@@ -2845,7 +2911,8 @@ function richBar() {
     openSpeakerPicker(b, 'Dialogue', function (nm) { c.insertDialogue(nm); }, wasDl ? [menuItem('Turn this line back into plain text', function () { closePop(); c.undialogue(); })] : null);
   });
   btn('🔗', 'Link the selected words to a side note', function (b) { var c = cur(); if (!c) return; if (!c.links) { toast('Side-note links work in text columns and scenes, not inside side notes.'); return; } c.doLink(b); });
-  btn('⛓', 'Remove the side-note link from the selected words', function () { var c = cur(); if (c && c.links) c.exec('unlink'); });
+  btn('⇋', 'Foreshadowing: tie the selected words to a setup or a payoff in another chapter or scene (scenes only)', function (b) { var c = cur(); if (!c) return; if (!c.sid) { toast('Foreshadowing anchors belong in a scene: open the Plot column, press Edit scenes, then select words in a scene.'); return; } c.doFs(b); });
+  btn('⛓', 'Remove the side-note or foreshadowing link from the selected words', function () { var c = cur(); if (c && c.links) c.exec('unlink'); });
   {
     var msep = h('span', { 'class': 'tsep' }); bar.appendChild(msep);
     btns.mark = btn('👥', 'Mark appearances: add every character, weapon and place named in this chapter’s text to its Appearances tab (one press, nothing is removed)', function () { markNow(DT.id); });
@@ -2876,7 +2943,7 @@ function richEditor(parent, en, getVal, setVal, o) {
       if (dn.nextSibling !== dt) d.insertBefore(dt, dn.nextSibling);
     });
     setDlWidth(ed);
-    ed.querySelectorAll('a').forEach(function (a) { if (/#n:[A-Za-z0-9_-]{1,20}$/.test(a.getAttribute('href') || '')) { a.className = 'nlink'; a.removeAttribute('style'); } else { while (a.firstChild) a.parentNode.insertBefore(a.firstChild, a); a.remove(); } });
+    ed.querySelectorAll('a').forEach(function (a) { if (/#[nf]:[A-Za-z0-9_-]{1,20}$/.test(a.getAttribute('href') || '')) { a.className = /#f:/.test(a.getAttribute('href')) ? 'flink' : 'nlink'; a.removeAttribute('style'); } else { while (a.firstChild) a.parentNode.insertBefore(a.firstChild, a); a.remove(); } });
   }
   function commit() {
     ed.classList.toggle('empty', !ed.textContent && !ed.querySelector('br'));
@@ -2949,6 +3016,35 @@ function richEditor(parent, en, getVal, setVal, o) {
       });
     });
   }
+  function doFs(anchor) {   // tie the selected words of a scene to a setup / payoff link
+    restore(); var s0 = getSelection();
+    if (!s0.rangeCount || s0.isCollapsed || !inEd(s0.anchorNode)) { toast('Select some words first, then press Foreshadowing.'); return; }
+    var phrase = s0.toString().replace(/\s+/g, ' ').trim(); if (!phrase) { toast('Select some words first.'); return; }
+    var mid = o.mid || DT.id, sid = o.sid, apply = function (lid) { exec('createLink', '#f:' + lid); };
+    openPop(anchor, 'Foreshadowing: “' + (phrase.length > 24 ? phrase.slice(0, 24) + '…' : phrase) + '”', function (pop) {
+      var mine = (D.links || []).filter(function (l) { return (l.a.m === mid && (!l.a.s || l.a.s === sid)) || (l.b.m === mid && (!l.b.s || l.b.s === sid)); });
+      if (mine.length) {
+        pop.appendChild(h('div', { 'class': 'small', text: 'Tie these words to a link this scene already has:' }));
+        mine.forEach(function (l) {
+          var isA = l.a.m === mid && (!l.a.s || l.a.s === sid), ot = isA ? l.b : l.a;
+          var b = h('button', { 'class': 'btn small', type: 'button', style: 'display:block;width:100%;text-align:left;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', text: (isA ? '▶ sets up ' : '◀ pays off ') + endText(ot) });
+          b.addEventListener('click', function () { var me = isA ? l.a : l.b; if (!me.s && sid) me.s = sid; apply(l.id); closePop(); toast('These words are now tied to the link.'); }); pop.appendChild(b);
+        });
+        pop.appendChild(h('div', { 'class': 'small', style: 'margin-top:10px', text: 'or a new one:' }));
+      }
+      var dir = h('select', { 'aria-label': 'Setup or payoff' }); dir.appendChild(h('option', { value: 'out', text: 'These words set up…' })); dir.appendChild(h('option', { value: 'in', text: 'These words pay off…' }));
+      var oc = h('select', { 'aria-label': 'The other chapter' }), os = h('select', { 'aria-label': 'Scene there' }), nt = h('input', { type: 'text', placeholder: 'Note (optional)', maxlength: 600, 'aria-label': 'Note' }), add = h('button', { 'class': 'btn', type: 'button', text: 'Add the link' });
+      var mi = CIDX[mid], def = D.moments[Math.min(mi + 1, NCH - 1)].id; chapOpts2(oc, def); sceneOpts(os, def, ''); oc.addEventListener('change', function () { sceneOpts(os, oc.value, ''); });
+      dir.addEventListener('change', function () { var d2 = D.moments[dir.value === 'out' ? Math.min(mi + 1, NCH - 1) : Math.max(mi - 1, 0)].id; oc.value = d2; sceneOpts(os, d2, ''); });
+      add.addEventListener('click', function () {
+        var other = { m: oc.value }; if (os.value) other.s = os.value; var me = { m: mid }; if (sid) me.s = sid;
+        if (other.m === me.m && other.s === me.s) { toast('Pick another chapter, or another scene.'); return; }
+        var l = { id: nextId(D.links, 'lk'), a: dir.value === 'out' ? me : other, b: dir.value === 'out' ? other : me, note: nt.value.trim().slice(0, 600) }; D.links.push(l);
+        apply(l.id); closePop(); toast('Linked. The words show in both chapters’ Foreshadowing.');
+      });
+      pop.appendChild(h('div', { 'class': 'aadd', style: 'margin-top:6px' }, [dir, oc, h('span', { 'class': 'muted', text: 'scene there (optional)' }), os, nt, add]));
+    });
+  }
   markupInto(ed, getVal(), { edit: true, notes: en.notes }); lastText = getVal(); ed.classList.toggle('empty', !ed.textContent && !ed.querySelector('br'));
   ed.addEventListener('input', function () { tidy(); commit(); });
   ed.addEventListener('focus', function () { RTE_ACTIVE = api; if (RBAR) { RBAR.cur = api; RBAR.sync(); } });
@@ -2974,11 +3070,11 @@ function richEditor(parent, en, getVal, setVal, o) {
     var dnE = ev.target.closest && ev.target.closest('.dn'); if (!dnE || !inEd(dnE)) return; ev.preventDefault();
     openSpeakerPicker(dnE, 'Who is speaking?', function (nm) { nm = String(nm || '').replace(/[\u27e6\u27e7\n]+/g, ' ').trim().slice(0, 60); if (!nm) return; dnE.textContent = nm; tidy(); commit(); ed.focus(); });
   });
-  ed.addEventListener('mouseover', function (ev) { var a = ev.target.closest && ev.target.closest('a'); if (!a || !inEd(a)) return; var mm = /#n:([A-Za-z0-9_-]{1,20})$/.exec(a.getAttribute('href') || ''); if (mm) showNoteTip(a, mm[1], en.notes); });
+  ed.addEventListener('mouseover', function (ev) { var a = ev.target.closest && ev.target.closest('a'); if (!a || !inEd(a)) return; var mm = /#n:([A-Za-z0-9_-]{1,20})$/.exec(a.getAttribute('href') || ''); if (mm) showNoteTip(a, mm[1], en.notes); else { var mf = /#f:([A-Za-z0-9_-]{1,20})$/.exec(a.getAttribute('href') || ''); if (mf) showFsTip(a, mf[1]); } });
   ed.addEventListener('mouseout', function (ev) { var a = ev.target.closest && ev.target.closest('a'); if (a && inEd(a)) hideNoteTip(); });
   var onSel = function () { var s0 = getSelection(); if (s0.rangeCount && inEd(s0.anchorNode)) saved = s0.getRangeAt(0).cloneRange(); };
   document.addEventListener('selectionchange', onSel);
-  var api = { exec: exec, commit: commit, ed: ed, links: !!o.links, dialog: !!o.dialog, insertDialogue: insertDialogue, undialogue: undialogue, inDialogue: function () { return !!currentDl(); }, doLink: doLink, dispose: function () { document.removeEventListener('selectionchange', onSel); } };
+  var api = { exec: exec, commit: commit, ed: ed, links: !!o.links, dialog: !!o.dialog, insertDialogue: insertDialogue, undialogue: undialogue, inDialogue: function () { return !!currentDl(); }, doLink: doLink, doFs: doFs, sid: o.sid || '', mid: o.mid || '', dispose: function () { document.removeEventListener('selectionchange', onSel); } };
   EDITORS.push(api);
   parent.appendChild(ed); if (o.links) { parent.appendChild(chips); linkChips(chips, getVal(), en); }
   return api;
@@ -3057,6 +3153,28 @@ function scenesOf(en, tb, writable) {   // the scenes of a plot column; a plot w
 }
 /* ---------- foreshadowing: a setup in one chapter, its payoff in another; one record, shown in both ---------- */
 function fsTab() { return tabsFor('episode').filter(function (x) { return x.type === 'foreshadow'; })[0]; }
+function fsRe(lid) { return new RegExp('\\[([^\\[\\]\\n]{1,600})\\]\\(#f:' + lid + '\\)', 'g'); }
+function unwrapAnchors(lid) {   // a link was removed: the words that were tied to it go back to plain text
+  Object.keys(D.details || {}).forEach(function (k) { var en = D.details[k]; Object.keys(en.text || {}).forEach(function (t) { en.text[t] = en.text[t].replace(fsRe(lid), '$1'); }); Object.keys(en.scenes || {}).forEach(function (t) { en.scenes[t].forEach(function (sc) { sc.text = String(sc.text || '').replace(fsRe(lid), '$1'); }); }); });
+}
+function anchorPhrases(l, end) {   // the words tied to this link at its setup ('a') or payoff ('b') end
+  var e = l[end], en = D.details && D.details['episode:' + e.m], out = []; if (!en) return out;
+  textsOf(en).forEach(function (it) { if (e.s && it.scene !== e.s) return; var re = fsRe(l.id), m; while ((m = re.exec(it.text))) out.push(stripLinks(m[1])); }); return out;
+}
+function showFsTip(el, lid) {
+  var l = (D.links || []).filter(function (x) { return x.id === lid; })[0]; if (!l) return;
+  var card = el.closest ? el.closest('.ncard.scene') : null, sid = card ? card.getAttribute('data-sid') : '', mine = l.a.m === DT.id && (!sid || !l.a.s || l.a.s === sid) ? 'a' : 'b', ot = mine === 'a' ? l.b : l.a;
+  tip.replaceChildren(); tip.appendChild(h('strong', { text: mine === 'a' ? 'Sets up' : 'Pays off' }));
+  tip.appendChild(h('div', { style: 'margin-top:4px;max-width:320px', text: endText(ot) })); if (l.note) tip.appendChild(h('div', { 'class': 'muted', style: 'margin-top:4px;max-width:320px;white-space:pre-wrap', text: l.note }));
+  var ph = anchorPhrases(l, mine === 'a' ? 'b' : 'a'); if (ph.length) tip.appendChild(h('div', { style: 'margin-top:4px;max-width:320px;font-style:italic', text: '“' + ph[0].slice(0, 140) + '”' }));
+  tip.appendChild(h('div', { 'class': 'muted', style: 'margin-top:4px', text: 'Click to go there' })); tip.hidden = false;
+  var r = el.getBoundingClientRect(), w = tip.offsetWidth, hh = tip.offsetHeight; tip.style.left = clamp(r.left, 8, innerWidth - w - 8) + 'px'; tip.style.top = (r.bottom + 6 + hh > innerHeight - 8 ? Math.max(8, r.top - hh - 6) : r.bottom + 6) + 'px';
+}
+function goFsAnchor(lid, el) {   // click on tied words: go to the other end (its scene, with the matching words lit)
+  var l = (D.links || []).filter(function (x) { return x.id === lid; })[0]; if (!l) return;
+  var card = el && el.closest ? el.closest('.ncard.scene') : null, sid = card ? card.getAttribute('data-sid') : '', mine = l.a.m === DT.id && (!sid || !l.a.s || l.a.s === sid) ? 'a' : 'b', ot = mine === 'a' ? l.b : l.a;
+  DT.flashAnchor = lid; if (ot.s) openChapterScene(ot.m, ot.s); else goForeshadow(ot.m, lid);
+}
 function goForeshadow(mid, lid) { var t = fsTab(); openDetail('episode', mid); if (t) { DT.flashLink = lid || null; selectTab(t.id); } }
 function scenesOfChapter(mid) { var pt = planTab(), en = D.details && D.details['episode:' + mid]; return (pt && en && en.scenes && en.scenes[pt.id]) || []; }
 function sceneTitleOf(mid, sid) { var sc = scenesOfChapter(mid).filter(function (x) { return x.id === sid; })[0]; return sc ? (sc.title || 'Scene') : ''; }
@@ -3082,8 +3200,9 @@ function bodyForeshadow(body, tb, info) {
     var go = h('button', { 'class': 'link', type: 'button', title: 'Open that chapter’s Foreshadowing', text: (side === 'out' ? '▶ pays off in  ' : '◀ set up in  ') + endText(ot) }); go.addEventListener('click', function () { goForeshadow(ot.m, l.id); });
     head.appendChild(go); head.appendChild(h('span', { 'class': 'sp' }));
     if (warn) head.appendChild(h('span', { 'class': 'abadge', style: 'color:var(--critical);border-color:var(--critical)', title: 'In the chapter order the payoff comes before its setup', text: '⚠ payoff before setup' }));
-    if (APP) { var rm = h('button', { 'class': 'btn small danger', type: 'button', text: 'Remove', title: 'Remove the link from both chapters' }); rm.addEventListener('click', function () { D.links = D.links.filter(function (x) { return x !== l; }); redo(); }); head.appendChild(rm); }
+    if (APP) { var rm = h('button', { 'class': 'btn small danger', type: 'button', text: 'Remove', title: 'Remove the link from both chapters' }); rm.addEventListener('click', function () { D.links = D.links.filter(function (x) { return x !== l; }); unwrapAnchors(l.id); redo(); }); head.appendChild(rm); }
     card.appendChild(head);
+    { var mph = anchorPhrases(l, side === 'out' ? 'a' : 'b'), oph = anchorPhrases(l, side === 'out' ? 'b' : 'a'); if (mph.length) card.appendChild(h('div', { 'class': 'fsq', text: 'here: “' + mph[0].slice(0, 120) + '”' })); if (oph.length) card.appendChild(h('div', { 'class': 'fsq', text: 'there: “' + oph[0].slice(0, 120) + '”' })); }
     if (APP) {
       var oc = h('select', { 'aria-label': 'The other chapter' }), os = h('select', { 'aria-label': 'Scene in the other chapter' }), ms = h('select', { 'aria-label': 'Scene in this chapter' });
       chapOpts2(oc, ot.m); sceneOpts(os, ot.m, ot.s); sceneOpts(ms, mid, me.s);
@@ -3124,14 +3243,15 @@ function foreshadowText(mid) { return D.links.map(function (l) { return l.a.m ==
 /* ---------- scene status, plotlines ---------- */
 function plotOf(id) { return (D.plotlines || []).filter(function (x) { return x.id === id; })[0] || null; }
 function statusEdge(sc) { var st = statusOf(sc.status); return st ? st.c : ''; }   // the colour of a scene's side edge: its status (none = plain grey)
-function sceneSub(sc) {   // the subheading of a scene: the plotlines it is on
-  var pls = (sc.plotlines || []).map(plotOf).filter(Boolean); if (!pls.length) return null;
-  var w = h('div', { 'class': 'ssub' });
-  pls.forEach(function (pl, i) { if (i) w.appendChild(document.createTextNode(' · ')); w.appendChild(h('span', { 'class': 'plname' }, [h('i', { style: 'background:' + pl.color }), document.createTextNode(pl.name)])); });
+function sceneSub(sc) {   // the subheading of a scene: where it happens and the storylines it is on
+  var pls = (sc.plotlines || []).map(plotOf).filter(Boolean), pi = sc.place ? D.places.filter(function (x) { return x.id === sc.place; })[0] : null; if (!pls.length && !pi) return null;
+  var w = h('div', { 'class': 'ssub' }), n = 0;
+  if (pi) { w.appendChild(h('span', { 'class': 'plname', title: 'Where this scene happens' }, [document.createTextNode('📍 ' + pi.name)])); n++; }
+  pls.forEach(function (pl) { if (n++) w.appendChild(document.createTextNode(' · ')); w.appendChild(h('span', { 'class': 'plname' }, [h('i', { style: 'background:' + pl.color }), document.createTextNode(pl.name)])); });
   return w;
 }
 function openPlotPicker(anchor, sc, after) {   // which plotlines this scene is on
-  openPop(anchor, 'Plotlines', function (pop) {
+  openPop(anchor, 'Storylines', function (pop) {
     var paint = function () {
       pop.querySelectorAll('.pl-item').forEach(function (n) { n.remove(); });
       var ref = pop.querySelector('.msep');
@@ -3142,9 +3262,9 @@ function openPlotPicker(anchor, sc, after) {   // which plotlines this scene is 
       });
     };
     pop.appendChild(h('div', { 'class': 'msep' }));
-    var nn = h('input', { type: 'text', placeholder: '＋ New plotline… (Enter)', maxlength: 60, 'aria-label': 'New plotline', style: 'width:100%;background:var(--surface-1);border:1px solid var(--ring);border-radius:8px;padding:4px 8px;margin:4px 0' });
+    var nn = h('input', { type: 'text', placeholder: '＋ New storyline… (Enter)', maxlength: 60, 'aria-label': 'New storyline', style: 'width:100%;background:var(--surface-1);border:1px solid var(--ring);border-radius:8px;padding:4px 8px;margin:4px 0' });
     nn.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && nn.value.trim()) { var pl = addPlotline(nn.value); nn.value = ''; if (pl) { (sc.plotlines || (sc.plotlines = [])).push(pl.id); touch({ noRender: true }); paint(); if (after) after(); } } });
-    pop.appendChild(nn); pop.appendChild(menuItem('Manage plotlines…', function () { closePop(); openPlotlines(); }));
+    pop.appendChild(nn); pop.appendChild(menuItem('Manage storylines…', function () { closePop(); openPlotlines(); }));
     paint();
   }, false, true);
 }
@@ -3160,9 +3280,11 @@ function sceneMeta(sc, mid, scenes, editing) {   // while editing a scene: its s
       var pl = plotOf(pid); if (!pl) return; var chip = h('span', { 'class': 'plchip', title: pl.name + ' (click to change)', text: pl.name, style: 'border-color:' + pl.color + ';background:color-mix(in srgb, ' + pl.color + ' 22%, transparent);cursor:pointer' });
       chip.addEventListener('click', function () { openPlotPicker(chip, sc, refresh); }); row.appendChild(chip);
     });
-    var pb = h('button', { 'class': 'btn small', type: 'button', title: 'Put this scene on a plotline', text: (sc.plotlines || []).length ? '＋' : '＋ Plotline' }); pb.addEventListener('click', function () { openPlotPicker(pb, sc, refresh); }); row.appendChild(pb);
-    var fl = flatScenes().filter(function (f) { return f.mid === mid && f.sc.id === sc.id; })[0], tl = h('label', { 'class': 'stime', title: 'When this scene happens in the story. Any number: scenes are ordered by it in Story order. Drag a scene along the chart’s top in Story order to set it from its neighbours.' }, [document.createTextNode('Story time ')]);
-    var ti = h('input', { type: 'number', step: 'any', value: fl ? fmtT(fl.t) : '', 'aria-label': 'Story time of this scene' }); tl.appendChild(ti);
+    var ps = h('select', { 'class': 'sstatus', 'aria-label': 'Place of this scene', title: 'Where this scene happens' }); ps.appendChild(h('option', { value: '', text: 'No place' })); D.places.forEach(function (x) { ps.appendChild(h('option', { value: x.id, text: x.name })); }); ps.value = sc.place || '';
+    ps.addEventListener('change', function () { if (ps.value) sc.place = ps.value; else delete sc.place; touch({ noRender: true }); if (S.board) buildBoard(); }); row.appendChild(ps);
+    var pb = h('button', { 'class': 'btn small', type: 'button', title: 'Put this scene on a storyline', text: (sc.plotlines || []).length ? '＋' : '＋ Storyline' }); pb.addEventListener('click', function () { openPlotPicker(pb, sc, refresh); }); row.appendChild(pb);
+    var fl = flatScenes().filter(function (f) { return f.mid === mid && f.sc.id === sc.id; })[0], tl = h('label', { 'class': 'stime', title: 'When this scene happens in the story. Any number: scenes are ordered by it in Chronological order. Drag a scene along the chart’s top in Chronological order to set it from its neighbours.' }, [document.createTextNode('Chronological order ')]);
+    var ti = h('input', { type: 'number', step: 'any', value: fl ? fmtT(fl.t) : '', 'aria-label': 'Chronological order of this scene' }); tl.appendChild(ti);
     ti.addEventListener('change', function () { var v = parseFloat(ti.value); if (!isFinite(v) || Math.abs(v) >= 1e9) { ti.value = fl ? fmtT(fl.t) : ''; return; } sc.t = v; touch(); });
     row.appendChild(tl);
   }
@@ -3175,27 +3297,27 @@ function addPlotline(name) {
 }
 function removePlotline(id) {
   var used = 0; Object.keys(D.details || {}).forEach(function (k) { var en = D.details[k]; Object.keys(en.scenes || {}).forEach(function (t) { en.scenes[t].forEach(function (sc) { if ((sc.plotlines || []).indexOf(id) >= 0) used++; }); }); });
-  var pl = plotOf(id); if (!pl || (used && !confirm('Remove the plotline “' + pl.name + '”? It is on ' + used + ' scene' + (used > 1 ? 's' : '') + '; they stay, just without it. (Undo brings it back.)'))) return false;
+  var pl = plotOf(id); if (!pl || (used && !confirm('Remove the storyline “' + pl.name + '”? It is on ' + used + ' scene' + (used > 1 ? 's' : '') + '; they stay, just without it. (Undo brings it back.)'))) return false;
   D.plotlines = D.plotlines.filter(function (x) { return x.id !== id; });
   Object.keys(D.details || {}).forEach(function (k) { var en = D.details[k]; Object.keys(en.scenes || {}).forEach(function (t) { en.scenes[t].forEach(function (sc) { if (sc.plotlines) { sc.plotlines = sc.plotlines.filter(function (x) { return x !== id; }); if (!sc.plotlines.length) delete sc.plotlines; } }); }); });
   touch({ now: true }); return true;
 }
 function fillPlotlines() {
-  var dlg = $('#dlgPlotlines'), sh = dlgShell(dlg, 'Plotlines'), body = sh.body;
-  body.appendChild(h('p', { 'class': 'muted', text: 'A plotline is a storyline that runs through the story (“The main plot”, “A rivalry”…). Put a scene on one or several from the scene’s “＋ Plotline” button; the scenes board shows them as coloured edges and can show just one plotline.' }));
+  var dlg = $('#dlgPlotlines'), sh = dlgShell(dlg, 'Storylines'), body = sh.body;
+  body.appendChild(h('p', { 'class': 'muted', text: 'A storyline is a thread that runs through the story (“The main plot”, “A rivalry”…). Put a scene on one or several from the scene’s “＋ Storyline” button; the scenes board shows them as coloured edges and can show just one storyline.' }));
   var tb = h('table', { 'class': 'ed' }), hr = h('tr'); ['Colour', 'Name', '', 'Scenes', ''].forEach(function (c) { hr.appendChild(h('th', { text: c })); }); tb.appendChild(h('thead', {}, [hr]));
   var tbody = h('tbody');
   D.plotlines.forEach(function (pl, i) {
     var used = 0; Object.keys(D.details || {}).forEach(function (k) { var en = D.details[k]; Object.keys(en.scenes || {}).forEach(function (t) { en.scenes[t].forEach(function (sc) { if ((sc.plotlines || []).indexOf(pl.id) >= 0) used++; }); }); });
-    var col = h('input', { type: 'color', value: pl.color, 'aria-label': 'Colour of ' + pl.name }), nm = h('input', { type: 'text', value: pl.name, maxlength: 60, 'aria-label': 'Plotline name' });
+    var col = h('input', { type: 'color', value: pl.color, 'aria-label': 'Colour of ' + pl.name }), nm = h('input', { type: 'text', value: pl.name, maxlength: 60, 'aria-label': 'Storyline name' });
     col.addEventListener('change', function () { pl.color = col.value.toLowerCase(); touch({ now: true }); });
     nm.addEventListener('change', function () { var v = nm.value.trim(); if (!v) { nm.value = pl.name; return; } pl.name = v.slice(0, 60); touch({ now: true }); });
     var del = h('button', { 'class': 'btn small danger', type: 'button', text: 'Remove' }); del.addEventListener('click', function () { if (removePlotline(pl.id)) fillPlotlines(); });
     tbody.appendChild(h('tr', {}, [h('td', {}, [col]), h('td', {}, [nm]), h('td', { style: 'white-space:nowrap' }, moveButtons(D.plotlines, i, fillPlotlines)), h('td', { 'class': 'muted', text: used ? String(used) : '' }), h('td', {}, [del])]));
   });
   tb.appendChild(tbody); body.appendChild(tb);
-  if (!D.plotlines.length) body.appendChild(h('p', { 'class': 'muted', text: 'No plotlines yet.' }));
-  var nn = h('input', { type: 'text', placeholder: 'New plotline', maxlength: 60, 'aria-label': 'New plotline' }), nb = h('button', { 'class': 'btn', type: 'button', text: 'Add' });
+  if (!D.plotlines.length) body.appendChild(h('p', { 'class': 'muted', text: 'No storylines yet.' }));
+  var nn = h('input', { type: 'text', placeholder: 'New storyline', maxlength: 60, 'aria-label': 'New storyline' }), nb = h('button', { 'class': 'btn', type: 'button', text: 'Add' });
   nb.addEventListener('click', function () { if (addPlotline(nn.value)) fillPlotlines(); }); nn.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') nb.click(); });
   body.appendChild(h('div', { 'class': 'addrow' }, [nn, nb])); sh.restore();
 }
@@ -3259,10 +3381,10 @@ function bodyPlot(body, tb, info) {
     if (!editing) { var sub = sceneSub(sc); if (sub) card.appendChild(sub); }
     if (!closed) { var smeta = sceneMeta(sc, id, scenes, editing); if (smeta) card.appendChild(smeta); }
     if (!closed) {
-      if (editing) richEditor(card, en, function () { return sc.text; }, function (v) { sc.text = v; save(); }, { placeholder: 'What happens in this scene…', label: 'Scene text', links: true, small: true, dialog: true, mark: markOpt(), onChange: changeHook() });
+      if (editing) richEditor(card, en, function () { return sc.text; }, function (v) { sc.text = v; save(); }, { placeholder: 'What happens in this scene…', label: 'Scene text', links: true, sid: sc.id, mid: id, small: true, dialog: true, mark: markOpt(), onChange: changeHook() });
       else { var rb = h('div', { 'class': 'rich' }); richInto(rb, sc.text || '(empty scene)', en.notes, goNote, markOf(en)); card.appendChild(rb); if (APP) { rb.title = 'Double-click to edit this scene'; rb.addEventListener('dblclick', function (ev) {
         var dnR = ev.target.closest && ev.target.closest('.dn');
-        if (dnR) { var idx = Array.prototype.indexOf.call(rb.querySelectorAll('.dl'), dnR.closest('.dl')); openSpeakerPicker(dnR, 'Who is speaking?', function (nm) { setSceneSpeaker(sc, idx, nm); touch({ noRender: true }); buildDetailBody(); }); return; }
+        if (dnR) return;   // the speaker of a line can be changed only while editing the scene
         if (ev.target.closest && ev.target.closest('a')) return; DT.editPlot = true; DT.focusEditor = sc.id; buildDetailBody();
       }); } }
     }
@@ -3270,6 +3392,7 @@ function bodyPlot(body, tb, info) {
   });
   if (DT.focusEditor) { var fe = body.querySelector('[data-sid="' + DT.focusEditor + '"] .rte'); DT.focusEditor = null; if (fe) caretEnd(fe); }
   if (DT.focusScene) { var fc = body.querySelector('[data-sid="' + DT.focusScene + '"]'); DT.focusScene = null; if (fc) { var fi = fc.querySelector('input[type=text]'); if (fi) { fi.focus(); fi.select(); } } }
+  if (DT.flashAnchor) { var fa = body.querySelector('.flink[data-f="' + DT.flashAnchor + '"]'); DT.flashAnchor = null; if (fa) { fa.classList.add('flash'); fa.scrollIntoView({ block: 'center' }); setTimeout(function () { fa.classList.remove('flash'); }, 1800); } }
   if (DT.flashScene) { var sc2 = body.querySelector('[data-sid="' + DT.flashScene + '"]'); DT.flashScene = null; if (sc2) { sc2.classList.add('flash'); sc2.scrollIntoView({ block: 'nearest' }); setTimeout(function () { sc2.classList.remove('flash'); }, 1600); } }
 }
 /* ---------- appearances: who and what appears in a chapter ---------- */
@@ -3362,7 +3485,26 @@ function appearRow(k, id, a, mid) {
   if (a && a.via && a.via.length) row.appendChild(h('span', { 'class': 'avia', title: 'These other names of ' + inf.name + ' are written in the chapter’s text', text: 'as ' + a.via.map(function (q) { return '“' + q + '”'; }).join(', ') }));
   if (a && a.src === 'plot') row.appendChild(h('span', { 'class': 'abadge', title: 'Added because the name is written in this chapter’s text', text: 'from the text' }));
   row.appendChild(h('span', { 'class': 'sp' }));
+  var ageBox = null;
+  if (k === 'char' && mid && a) {   // the life stage this character is at in the chapter, and (by scene) in each scene
+    var en0 = dEntry('episode', mid, true), cur = function () { return en0.appears.filter(function (q) { return q.k === 'char' && q.id === id; })[0] || a; };
+    var scs = scenesOfChapter(mid), nS = Object.keys(a.sages || {}).length;
+    if (APP) {
+      var as = h('select', { 'class': 'sstatus', 'aria-label': 'Age of ' + inf.name + ' in this chapter', title: 'The life stage ' + inf.name + ' is at in this chapter' }); as.appendChild(h('option', { value: '', text: 'Age: ?' })); AGES.forEach(function (x) { as.appendChild(h('option', { value: x.k, text: x.label })); }); as.value = a.age || '';
+      as.addEventListener('change', function () { var c = cur(); if (as.value) c.age = as.value; else delete c.age; touch({ noRender: true }); }); row.appendChild(as);
+      if (scs.length) {
+        var sb = h('button', { 'class': 'btn small', type: 'button', title: 'Set the age scene by scene (a flashback, a time jump…)', text: 'by scene' + (nS ? ' (' + nS + ')' : '') + ' ▾' }); ageBox = h('div', { 'class': 'agebox' }); ageBox.hidden = !nS && !DT.ageOpen[mid + '|' + id];
+        sb.addEventListener('click', function () { ageBox.hidden = !ageBox.hidden; DT.ageOpen[mid + '|' + id] = !ageBox.hidden; }); row.appendChild(sb);
+        scs.forEach(function (sc) {
+          var ss = h('select', { 'class': 'sstatus', 'aria-label': 'Age of ' + inf.name + ' in ' + (sc.title || 'the scene') }); ss.appendChild(h('option', { value: '', text: 'same as the chapter' })); AGES.forEach(function (x) { ss.appendChild(h('option', { value: x.k, text: x.label })); }); ss.value = (a.sages && a.sages[sc.id]) || '';
+          ss.addEventListener('change', function () { var c = cur(); if (ss.value) (c.sages || (c.sages = {}))[sc.id] = ss.value; else if (c.sages) { delete c.sages[sc.id]; if (!Object.keys(c.sages).length) delete c.sages; } touch({ noRender: true }); });
+          ageBox.appendChild(h('div', { 'class': 'agerow' }, [h('span', { 'class': 'muted', text: sc.title || 'Scene' }), ss]));
+        });
+      }
+    } else { var parts = []; if (ageOf(a.age)) parts.push(ageOf(a.age).label); Object.keys(a.sages || {}).forEach(function (sid) { var sc = scs.filter(function (z) { return z.id === sid; })[0]; if (sc && ageOf(a.sages[sid])) parts.push(ageOf(a.sages[sid]).label + ' in “' + (sc.title || 'Scene') + '”'); }); if (parts.length) row.appendChild(h('span', { 'class': 'abadge', text: parts.join(' · ') })); }
+  }
   if (APP && mid) { var x = h('button', { 'class': 'btn small', type: 'button', 'aria-label': 'Remove ' + inf.name, title: 'Remove from this chapter', text: '✕' }); x.addEventListener('click', function () { setAppear(mid, k, id, false); buildDetailBody(); }); row.appendChild(x); }
+  if (ageBox) { var wrap = h('div', { 'class': 'arowwrap' }); wrap.appendChild(row); wrap.appendChild(ageBox); return wrap; }
   return row;
 }
 function bodyAppears(body, tb, info) {
@@ -3395,6 +3537,14 @@ function appearsFooter(body, kind, id) {   // under every character / weapon / p
   });
 }
 function purgeArms() { var ok = {}; D.weapons.forEach(function (w) { ok[w.id] = 1; }); D.entities.forEach(function (e) { if (e.arms) { e.arms = e.arms.filter(function (a) { return ok[a.w]; }); if (!e.arms.length) delete e.arms; } }); }
+function purgeSceneKeys() {   // positions that belong to one scene go with it
+  var has = {}, pt = planTab(); if (!pt) return; D.moments.forEach(function (m) { var en = D.details && D.details['episode:' + m.id]; ((en && en.scenes && en.scenes[pt.id]) || []).forEach(function (sc) { has[m.id + '|' + sc.id] = 1; }); });
+  var f = function (k) { return !k.s || has[k.m + '|' + k.s]; }; if (D.keys.some(function (k) { return !f(k); })) D.keys = D.keys.filter(f); if (D.wkeys.some(function (k) { return !f(k); })) D.wkeys = D.wkeys.filter(f);
+}
+function purgeScenePlaces() {   // a scene whose place was deleted just loses it
+  var ok = {}; D.places.forEach(function (p) { ok[p.id] = 1; });
+  Object.keys(D.details || {}).forEach(function (k) { var en = D.details[k]; Object.keys(en.scenes || {}).forEach(function (t) { en.scenes[t].forEach(function (sc) { if (sc.place && !ok[sc.place]) delete sc.place; }); }); });
+}
 function purgeAppears() {   // appearances that point at someone / something that was deleted
   var ok = { char: {}, weapon: {}, place: {} }; D.entities.forEach(function (e) { ok.char[e.id] = 1; }); D.weapons.forEach(function (w) { ok.weapon[w.id] = 1; }); D.places.forEach(function (p) { ok.place[p.id] = 1; });
   Object.keys(D.details || {}).forEach(function (k) { var en = D.details[k]; if (en.appears && en.appears.length) en.appears = en.appears.filter(function (a) { return ok[a.k] && ok[a.k][a.id]; }); });
@@ -3715,9 +3865,9 @@ function inlineOut(text, fmt, notes) {   // the stored markup as Markdown or HTM
   var close = function (t, v) { if (t === 'b') return html ? '</b>' : '**'; if (t === 'i') return html ? '</i>' : '*'; if (t === 'u') return '</u>'; if (t === 's') return html ? '</s>' : '~~'; if (html && (t === 'c' || t === 'h') && HEXRE.test(v || '')) return '</span>'; return ''; };
   while ((m = re.exec(text))) {
     if (m.index > last) out += esc(text.slice(last, m.index)); last = m.index + m[0].length;
-    if (m[1] !== undefined) { var ni = (notes || []).findIndex(function (n) { return n.id === m[2]; }); out += inlineOut(m[1], fmt, notes) + (ni >= 0 ? (html ? '<sup class="nref">[note ' + (ni + 1) + ']</sup>' : ' [note ' + (ni + 1) + ']') : ''); }
-    else if (m[3]) { for (var k = stack.length - 1; k >= 0; k--) if (stack[k].t === m[4]) { out += close(stack[k].t, stack[k].v); stack.splice(k, 1); break; } }
-    else { stack.push({ t: m[4], v: m[5] }); out += open(m[4], m[5]); }
+    if (m[1] !== undefined) { var ni = m[2] === 'f' ? -1 : (notes || []).findIndex(function (n) { return n.id === m[3]; }); out += inlineOut(m[1], fmt, notes) + (ni >= 0 ? (html ? '<sup class="nref">[note ' + (ni + 1) + ']</sup>' : ' [note ' + (ni + 1) + ']') : ''); }
+    else if (m[4]) { for (var k = stack.length - 1; k >= 0; k--) if (stack[k].t === m[5]) { out += close(stack[k].t, stack[k].v); stack.splice(k, 1); break; } }
+    else { stack.push({ t: m[5], v: m[6] }); out += open(m[5], m[6]); }
   }
   out += esc(text.slice(last)); for (var j = stack.length - 1; j >= 0; j--) out += close(stack[j].t, stack[j].v);
   return out;
@@ -3752,7 +3902,7 @@ function buildBible(o) {   // the document as blocks: {t: h1|h2|h3|p|dlg|li|meta
     if (!script && where.length) B.push({ t: 'meta', x: esc(where.join(' · ')) });
     if (!script && P.premise && en) colsOf('episode', ['text']).forEach(function (c) { if (en.text[c.id] && en.text[c.id].trim()) { B.push({ t: 'h3', x: esc(c.label) }); textBlocks(en.text[c.id], notes, fmt).forEach(function (b) { B.push(b); }); } });
     if (!script && P.appears) { var al = appearsList(m.id); if (al.length) { APP_KINDS.forEach(function (g) { var nm = al.filter(function (a) { return a.k === g[0]; }).map(function (a) { return esc(appearInfo(a.k, a.id).name + (a.via && a.via.length ? ' (as ' + a.via.join(', ') + ')' : '')); }); if (nm.length) B.push({ t: 'p', x: '<b>' + g[1] + ':</b> ' + nm.join(', ') }); }); } }
-    if ((script || P.scenes) && en) colsOf('episode', ['plot']).forEach(function (c) { (en.scenes && en.scenes[c.id] || []).forEach(function (sc) { B.push({ t: 'h3', x: esc(sc.title || 'Scene') }); if (!script) { var sm = [statusOf(sc.status) ? 'Status: ' + statusOf(sc.status).label : '', (sc.plotlines || []).map(plotOf).filter(Boolean).length ? 'Plotlines: ' + sc.plotlines.map(plotOf).filter(Boolean).map(function (p) { return p.name; }).join(', ') : ''].filter(Boolean); if (sm.length) B.push({ t: 'meta', x: esc(sm.join(' · ')) }); } textBlocks(sc.text, notes, fmt).forEach(function (b) { B.push(b); }); }); });
+    if ((script || P.scenes) && en) colsOf('episode', ['plot']).forEach(function (c) { (en.scenes && en.scenes[c.id] || []).forEach(function (sc) { B.push({ t: 'h3', x: esc(sc.title || 'Scene') }); if (!script) { var sm = [statusOf(sc.status) ? 'Status: ' + statusOf(sc.status).label : '', (sc.plotlines || []).map(plotOf).filter(Boolean).length ? 'Storylines: ' + sc.plotlines.map(plotOf).filter(Boolean).map(function (p) { return p.name; }).join(', ') : ''].filter(Boolean); if (sm.length) B.push({ t: 'meta', x: esc(sm.join(' · ')) }); } textBlocks(sc.text, notes, fmt).forEach(function (b) { B.push(b); }); }); });
     if (!script && P.links) { var fl = D.links.filter(function (l) { return l.a.m === m.id || l.b.m === m.id; }); if (fl.length) { B.push({ t: 'h3', x: 'Foreshadowing' }); fl.forEach(function (l) { B.push({ t: 'li', d: 0, x: (l.a.m === m.id ? 'Sets up ' + esc(endText(l.b)) : 'Pays off ' + esc(endText(l.a)) + ' (set up there)') + (l.note ? ': ' + esc(l.note) : '') }); }); } }
     if (!script && P.notes && notes.length) { B.push({ t: 'h3', x: 'Side notes' }); notes.forEach(function (n, ni) { B.push({ t: 'p', x: '<b>' + esc(noteName(n, ni)) + '</b> [note ' + (ni + 1) + ']' }); textBlocks(n.text, null, fmt).forEach(function (b) { B.push(b); }); (n.comments || []).forEach(function (c) { B.push({ t: 'li', d: 1, x: '<i>comment:</i> ' + esc(c.text) }); }); }); }
   }
@@ -3769,6 +3919,25 @@ function buildBible(o) {   // the document as blocks: {t: h1|h2|h3|p|dlg|li|meta
     if (P.places && D.places.length) { B.push({ t: 'h2', x: 'Places' }); D.places.forEach(function (p) { var ex = []; if ((p.aliases || []).length) ex.push({ t: 'p', x: '<b>Also called:</b> ' + p.aliases.map(function (a) { return esc(a.name); }).join(', ') }); entity('place', p.name, p.id, ex); }); }
   }
   return B;
+}
+function compileManuscript(order) {   // File menu only: the story itself as one Markdown file, scenes in the order chosen (no scene titles, a scene break between scenes)
+  if (!APP) return; var pt = planTab(); if (!pt || !NCH) { toast('There are no scenes to compile yet.'); return; }
+  var chrono = order === 'chrono', B = [{ t: 'h1', x: chrono ? 'Manuscript (in the order things happen)' : 'Manuscript' }], flat = flatScenes(), n = 0, lastC = -1, first = true;
+  if (chrono) flat.sort(function (a, b) { return a.t - b.t || a.ci - b.ci || a.si - b.si; });
+  var heading = function (ci) { B.push({ t: 'h2', x: (ci + 1) + '. ' + (CH[ci].title || 'Chapter ' + (ci + 1)) }); };
+  if (!chrono) {
+    CH.forEach(function (m, ci) {
+      var fs = flat.filter(function (f) { return f.ci === ci && String(f.sc.text || '').trim(); }); if (!fs.length) return; heading(ci);
+      fs.forEach(function (f, i) { if (i) B.push({ t: 'p', x: '* * *' }); textBlocks(f.sc.text, [], 'md').forEach(function (b) { B.push(b); }); n++; });
+    });
+  } else {
+    flat.forEach(function (f) {
+      if (!String(f.sc.text || '').trim()) return; if (f.ci !== lastC) { heading(f.ci); lastC = f.ci; } else B.push({ t: 'p', x: '* * *' });
+      textBlocks(f.sc.text, [], 'md').forEach(function (b) { B.push(b); }); n++;
+    });
+  }
+  if (!n) { toast('The scenes have no text yet.'); return; }
+  toApp({ type: 'exportText', name: 'manuscript-' + (chrono ? 'chronological' : 'reading') + '-' + stampName() + '.md', ext: 'md', text: renderBible(B, 'md', false) });
 }
 function renderBible(B, fmt, script) {
   var html = fmt === 'html', out = [], plain = function (x) { return html ? x : x.replace(/<\/?b>/g, '**').replace(/<\/?i>/g, '*').replace(/<arc>/g, '').replace(/<[^>]+>/g, ''); };
@@ -3921,7 +4090,7 @@ function setEdit(on) {
   buildEditBar(); renderArmed(); render(); buildCast(); persistPrefs();
 }
 /* ---------- the scenes board: every scene, chapter by chapter ---------- */
-var BOARD_OPEN = new Set(), BOARD_F = { s: '', p: '' };   // BOARD_F: show only one status / one plotline on the board   // scenes clicked open on the board (this session)
+var BOARD_OPEN = new Set(), BOARD_F = { s: '', p: '' };   // BOARD_F: show only one status / one storyline on the board   // scenes clicked open on the board (this session)
 function planTab() { return tabsFor('episode').filter(function (x) { return x.type === 'plot'; })[0]; }
 function sceneSnippet(sc) { return stripLinks(sc.text || '').replace(/\s*\n\s*/g, '  ·  ').trim(); }
 function buildBoard() {
@@ -3932,9 +4101,9 @@ function buildBoard() {
   var bbar = h('div', { 'class': 'bbar' }), zl = h('span', { 'class': 'bzl', text: Math.round(boardZ() * 100) + '%' });
   var zb = function (txt, title, fn) { var b = h('button', { 'class': 'btn small', type: 'button', title: title, 'aria-label': title, text: txt }); b.addEventListener('click', fn); return b; };
   bbar.appendChild(h('span', { 'class': 'hintline', style: 'margin:0', text: 'Every scene, chapter by chapter. Drag a card to reorder it, or onto another chapter to move it there. Click a card to read it.' }));
-  var fsS = h('select', { 'aria-label': 'Show only one status', title: 'Show only scenes with one status' }), fsP = h('select', { 'aria-label': 'Show only one plotline', title: 'Show only the scenes on one plotline' });
+  var fsS = h('select', { 'aria-label': 'Show only one status', title: 'Show only scenes with one status' }), fsP = h('select', { 'aria-label': 'Show only one storyline', title: 'Show only the scenes on one storyline' });
   fsS.appendChild(h('option', { value: '', text: 'Any status' })); fsS.appendChild(h('option', { value: '-', text: 'No status yet' })); STATUSES.forEach(function (x) { fsS.appendChild(h('option', { value: x.k, text: x.label })); }); fsS.value = BOARD_F.s;
-  fsP.appendChild(h('option', { value: '', text: 'Any plotline' })); D.plotlines.forEach(function (pl) { fsP.appendChild(h('option', { value: pl.id, text: pl.name })); }); fsP.value = BOARD_F.p; if (fsP.value !== BOARD_F.p) { BOARD_F.p = ''; fsP.value = ''; }
+  fsP.appendChild(h('option', { value: '', text: 'Any storyline' })); D.plotlines.forEach(function (pl) { fsP.appendChild(h('option', { value: pl.id, text: pl.name })); }); fsP.value = BOARD_F.p; if (fsP.value !== BOARD_F.p) { BOARD_F.p = ''; fsP.value = ''; }
   fsS.addEventListener('change', function () { BOARD_F.s = fsS.value; buildBoard(); }); fsP.addEventListener('change', function () { BOARD_F.p = fsP.value; buildBoard(); });
   bbar.appendChild(h('span', { 'class': 'bfilt' }, [fsS, fsP]));
   bbar.appendChild(h('span', { 'class': 'bzoom' }, [zb('−', 'Zoom the board out (⌘−)', function () { boardZoomBy(1 / 1.15); }), zl, zb('+', 'Zoom the board in (⌘+)', function () { boardZoomBy(1.15); }), zb('Fit', 'Fit every chapter in the window (⌘0)', boardFit)]));
@@ -4022,6 +4191,7 @@ function moveSceneTo(sid, fromMid, toMid, idx) {   // reorder within a chapter, 
   else {
     sl.splice(from, 1); var dl = scenesOf(dst, pt, true), oldSid = sc.id; if (dl.some(function (x) { return x.id === sc.id; })) sc.id = nextId(dl, 's');
     (D.links || []).forEach(function (l) { ['a', 'b'].forEach(function (k) { if (l[k].m === fromMid && l[k].s === oldSid) { l[k].m = toMid; l[k].s = sc.id; } }); });   // links to this scene follow it
+    D.keys.concat(D.wkeys).forEach(function (k) { if (k.s === oldSid && k.m === fromMid) { k.m = toMid; k.s = sc.id; } });   // and so do its own positions
     var map = {}, copied = 0; sc.text = String(sc.text || '').replace(linkRe(), function (all, phrase, nid) {
       var n = src.notes.filter(function (x) { return x.id === nid; })[0]; if (!n) return phrase;
       if (!map[nid]) { var nn = { id: nextNoteId(dst), text: n.text }; if (n.title) nn.title = n.title; if (n.comments) nn.comments = n.comments.map(function (c) { return { id: c.id, text: c.text, at: c.at }; }); dst.notes.push(nn); map[nid] = nn.id; copied++; }
@@ -4070,14 +4240,127 @@ function startBoardDrag(ev, card, sid, fromMid) {
   var up = function (e) { end(e, false); }, cx = function (e) { end(e, true); };
   card.addEventListener('pointermove', move); card.addEventListener('pointerup', up); card.addEventListener('pointercancel', cx);
 }
+/* ---------- the Relationships page: characters as cards you can drag, and links between them ---------- */
+var REL_PRESETS = [['Parent of', 1], ['Child of', 1], ['Sibling', 0], ['Spouse', 0], ['Friend', 0], ['Ally', 0], ['Enemy', 0], ['Rival', 0], ['Mentor of', 1], ['Student of', 1], ['Serves', 1], ['Reincarnation of', 1]];
+function relSize(e) { return { w: Math.max(60, textW(e.name, 12) + 40), h: 28 }; }
+function setRel(on) {
+  if (on && S.board) setBoard(false); if (on && S.table) setTable(false);
+  S.rel = on; document.body.classList.toggle('rel', on); $('#relView').hidden = !on; $('#relBtn').setAttribute('aria-pressed', String(on)); $('#relBtn').textContent = on ? 'Chart' : 'Relationships';
+  if (on) buildRel(); else { derive(); renderAll(); }
+}
+function relSpot() {   // a free place for a new card
+  var used = Object.keys(D.relpos).map(function (k) { return D.relpos[k]; }), n = used.length, tries = 0, x, y;
+  do { x = 120 + (n % 6) * 170 + (tries * 23) % 60; y = 110 + Math.floor(n / 6) * 90 + (tries * 17) % 40; tries++; n++; } while (tries < 30 && used.some(function (u) { return Math.abs(u.x - x) < 90 && Math.abs(u.y - y) < 36; }));
+  return { x: x, y: y };
+}
+function relAdd(id, at) { if (!ENT.has(id)) return; if (!D.relpos[id]) D.relpos[id] = at || relSpot(); }
+function relTidy() {   // spring layout: linked characters pull together, everyone pushes apart
+  var ids = Object.keys(D.relpos).filter(function (i) { return ENT.has(i); }); if (!ids.length) return;
+  var P = {}, n = ids.length; ids.forEach(function (id, i) { var a = i / n * Math.PI * 2; P[id] = { x: 600 + Math.cos(a) * 260, y: 400 + Math.sin(a) * 200, dx: 0, dy: 0 }; });
+  for (var it = 0; it < 260; it++) {
+    ids.forEach(function (a) { P[a].dx = P[a].dy = 0; });
+    for (var i = 0; i < n; i++) for (var j = i + 1; j < n; j++) { var A = P[ids[i]], B = P[ids[j]], dx = A.x - B.x, dy = A.y - B.y, d2 = dx * dx + dy * dy + 0.01, f = 26000 / d2, d = Math.sqrt(d2); A.dx += dx / d * f; A.dy += dy / d * f; B.dx -= dx / d * f; B.dy -= dy / d * f; }
+    D.relations.forEach(function (r) { var A = P[r.a], B = P[r.b]; if (!A || !B) return; var dx = B.x - A.x, dy = B.y - A.y, d = Math.sqrt(dx * dx + dy * dy) + 0.01, f = (d - 150) * 0.04; A.dx += dx / d * f; A.dy += dy / d * f; B.dx -= dx / d * f; B.dy -= dy / d * f; });
+    ids.forEach(function (id) { var q = P[id]; q.x += clamp(q.dx, -12, 12) + (600 - q.x) * 0.002; q.y += clamp(q.dy, -12, 12) + (400 - q.y) * 0.002; });
+  }
+  var mnx = Infinity, mny = Infinity; ids.forEach(function (id) { mnx = Math.min(mnx, P[id].x); mny = Math.min(mny, P[id].y); });
+  ids.forEach(function (id) { D.relpos[id] = { x: Math.round(P[id].x - mnx + 100), y: Math.round(P[id].y - mny + 80) }; });
+  touch({ noRender: true }); buildRel();
+}
+function relPicker(anchor, title, onPick, cur) {   // choose what the link says: a preset or your own words
+  openPop(anchor, title, function (pop) {
+    REL_PRESETS.forEach(function (pr) { pop.appendChild(menuItem((cur === pr[0] ? '✓  ' : '      ') + pr[0], function () { closePop(); onPick(pr[0], !!pr[1]); })); });
+    pop.appendChild(h('div', { 'class': 'msep' }));
+    var nn = h('input', { type: 'text', placeholder: 'or your own words (Enter)', maxlength: 60, 'aria-label': 'What the link says', style: 'width:100%;background:var(--surface-1);border:1px solid var(--ring);border-radius:8px;padding:4px 8px;margin:4px 0' }); if (cur && !REL_PRESETS.some(function (pr) { return pr[0] === cur; })) nn.value = cur;
+    nn.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { closePop(); onPick(nn.value.trim().slice(0, 60), true); } }); pop.appendChild(nn); setTimeout(function () { nn.focus(); }, 0);
+  }, false, true);
+}
+function buildRel() {
+  var host = $('#relView'); if (!host) return; var keepL = host.scrollLeft, keepT = host.scrollTop; host.replaceChildren();
+  var ids = Object.keys(D.relpos).filter(function (i) { return ENT.has(i); }), bar = h('div', { 'class': 'rbar' });
+  bar.appendChild(h('span', { 'class': 'hintline', style: 'margin:0', text: ids.length ? 'Drag a character to move it. Drag from the small circle on its right edge onto another character to link them; click a link’s words to change or remove it.' : 'Add the characters you want to relate, then drag from one to another to link them.' }));
+  var addS = h('select', { 'aria-label': 'Add a character', title: 'Put a character on this page' }); addS.appendChild(h('option', { value: '', text: '＋ Add a character…' }));
+  CGROUPS.forEach(function (g) { var og = h('optgroup', { label: g.label }); Array.from(ENT.values()).filter(function (e) { return e.group === g.id && !D.relpos[e.id]; }).forEach(function (e) { og.appendChild(h('option', { value: e.id, text: e.name })); }); if (og.childNodes.length) addS.appendChild(og); });
+  addS.addEventListener('change', function () { if (addS.value) { relAdd(addS.value); touch({ noRender: true }); buildRel(); } });
+  var grpS = h('select', { 'aria-label': 'Add a whole group', title: 'Put every character of a group on this page' }); grpS.appendChild(h('option', { value: '', text: '＋ Add a group…' }));
+  CGROUPS.forEach(function (g) { var n = Array.from(ENT.values()).filter(function (e) { return e.group === g.id && !D.relpos[e.id]; }).length; if (n) grpS.appendChild(h('option', { value: g.id, text: g.label + ' (' + n + ')' })); });
+  grpS.addEventListener('change', function () { if (!grpS.value) return; var gid = grpS.value; Array.from(ENT.values()).filter(function (e) { return e.group === gid && !D.relpos[e.id]; }).forEach(function (e) { relAdd(e.id); }); relTidyIfNew(); });
+  var tb = h('button', { 'class': 'btn small', type: 'button', title: 'Arrange the characters: linked ones near each other', text: 'Tidy up' }); tb.addEventListener('click', relTidy);
+  bar.appendChild(addS); bar.appendChild(grpS); bar.appendChild(tb); host.appendChild(bar);
+  var W = 1200, H = 700; ids.forEach(function (id) { var sz = relSize(ENT.get(id)); W = Math.max(W, D.relpos[id].x + sz.w + 200); H = Math.max(H, D.relpos[id].y + 200); });
+  var svg2 = sv('svg', { width: W, height: H, 'aria-label': 'Character relationships' }), gE = sv('g', {}, svg2), gN = sv('g', {}, svg2), gT = sv('g', {}, svg2); host.appendChild(svg2);
+  var sz = {}; ids.forEach(function (id) { sz[id] = relSize(ENT.get(id)); });
+  var edge = function (c, s, to) { var dx = to.x - c.x, dy = to.y - c.y, k = Math.max(Math.abs(dx) / (s.w / 2 + 3), Math.abs(dy) / (s.h / 2 + 3), 0.001); return { x: c.x + dx / k, y: c.y + dy / k }; };
+  var gP = sv('g', {}, svg2), drawEdges = function () {
+  gE.replaceChildren(); gT.replaceChildren(); var pairN = {}, pairI = {};
+  D.relations.forEach(function (r) { var k = [r.a, r.b].sort().join('|'); pairN[k] = (pairN[k] || 0) + 1; });
+  D.relations.forEach(function (r) {
+    if (!D.relpos[r.a] || !D.relpos[r.b] || !ENT.has(r.a) || !ENT.has(r.b)) return;
+    var k = [r.a, r.b].sort().join('|'), idx = pairI[k] = (pairI[k] || 0) + 1, off = (idx - (pairN[k] + 1) / 2) * 16, A = D.relpos[r.a], B = D.relpos[r.b];
+    var vx = B.x - A.x, vy = B.y - A.y, vl = Math.sqrt(vx * vx + vy * vy) || 1, nx = -vy / vl * off, ny = vx / vl * off, a2 = { x: A.x + nx, y: A.y + ny }, b2 = { x: B.x + nx, y: B.y + ny };
+    var p1 = edge(a2, sz[r.a], b2), p2 = edge(b2, sz[r.b], a2), col = colOf(ENT.get(r.a));
+    sv('line', { x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y, 'class': 'redge' }, gE);
+    if (r.dir !== false) { var an = Math.atan2(p2.y - p1.y, p2.x - p1.x), ax = function (da, len) { return (p2.x - Math.cos(an + da) * len).toFixed(1) + ',' + (p2.y - Math.sin(an + da) * len).toFixed(1); }; sv('polygon', { points: p2.x.toFixed(1) + ',' + p2.y.toFixed(1) + ' ' + ax(0.4, 11) + ' ' + ax(-0.4, 11), style: 'fill:var(--text-muted)' }, gE); }
+    var lx = (p1.x + p2.x) / 2, ly = (p1.y + p2.y) / 2, tx = sv('text', { x: lx, y: ly + 4, 'text-anchor': 'middle', 'class': 'rlabel', 'data-rid': r.id }, gT); tx.textContent = r.label || '(unnamed)'; sv('title', {}, tx).textContent = ENT.get(r.a).name + (r.dir === false ? ' — ' : ' → ') + (r.label || '') + (r.dir === false ? ' — ' : ' → ') + ENT.get(r.b).name + ' (click to change)';
+    tx.addEventListener('click', function () { relEdit(tx, r); });
+  });
+  }; drawEdges();
+  ids.forEach(function (id) {
+    var e = ENT.get(id), P = D.relpos[id], z = sz[id], g = sv('g', { 'class': 'rnode', 'data-id': id, transform: 'translate(' + (P.x - z.w / 2) + ',' + (P.y - z.h / 2) + ')' }, gN);
+    sv('rect', { 'class': 'rb', width: z.w, height: z.h, rx: 14, style: 'stroke:' + colOf(e) }, g);
+    var mk = marker(iconOfEnt(e), 15, z.h / 2, 5, g); mk.setAttribute('style', 'fill:' + colOf(e) + ';stroke:none'); drawMini(g, miniOf(e), 15, z.h / 2, 5, miniColOf(e), e.name);
+    var t = sv('text', { x: 27, y: z.h / 2 + 4 }, g); t.textContent = e.name;
+    sv('circle', { 'class': 'rport', cx: z.w, cy: z.h / 2, r: 6 }, g);
+  });
+  var curDrag = null, pt = function (ev) { var r = svg2.getBoundingClientRect(); return { x: ev.clientX - r.left, y: ev.clientY - r.top }; };
+  var nodeAt = function (p, not) { return ids.filter(function (id) { var q = D.relpos[id], z = sz[id]; return id !== not && Math.abs(p.x - q.x) <= z.w / 2 + 6 && Math.abs(p.y - q.y) <= z.h / 2 + 6; })[0]; };
+  svg2.addEventListener('pointerdown', function (ev) {
+    if (ev.button !== 0) return; var g = ev.target.closest && ev.target.closest('.rnode'); if (!g) return; var id = g.getAttribute('data-id'), p = pt(ev);
+    if (ev.target.classList && ev.target.classList.contains('rport')) { curDrag = { mode: 'link', id: id, line: sv('line', { x1: D.relpos[id].x, y1: D.relpos[id].y, x2: p.x, y2: p.y, style: 'stroke:var(--s1);stroke-width:2;stroke-dasharray:5 4;pointer-events:none' }, gP) }; }
+    else curDrag = { mode: 'move', id: id, dx: p.x - D.relpos[id].x, dy: p.y - D.relpos[id].y, x0: ev.clientX, y0: ev.clientY, moved: false, g: g };
+    try { svg2.setPointerCapture(ev.pointerId); } catch (x) {} ev.preventDefault();
+  });
+  svg2.addEventListener('pointermove', function (ev) {
+    if (!curDrag) return; var p = pt(ev);
+    if (curDrag.mode === 'link') { curDrag.line.setAttribute('x2', p.x); curDrag.line.setAttribute('y2', p.y); return; }
+    if (!curDrag.moved && Math.hypot(ev.clientX - curDrag.x0, ev.clientY - curDrag.y0) < 4) return; curDrag.moved = true;
+    D.relpos[curDrag.id] = { x: Math.max(40, Math.round(p.x - curDrag.dx)), y: Math.max(30, Math.round(p.y - curDrag.dy)) }; curDrag.g.setAttribute('transform', 'translate(' + (D.relpos[curDrag.id].x - sz[curDrag.id].w / 2) + ',' + (D.relpos[curDrag.id].y - sz[curDrag.id].h / 2) + ')');
+    drawEdges();
+  });
+  var endDrag = function (ev, cancel) {
+    if (!curDrag) return; var d = curDrag; curDrag = null; try { svg2.releasePointerCapture(ev.pointerId); } catch (x) {}
+    if (d.mode === 'link') { d.line.remove(); if (cancel) return; var tgt = nodeAt(pt(ev), d.id); if (!tgt) return; var anchorEl = svg2.querySelector('.rnode[data-id="' + CSS.escape(tgt) + '"] rect') || svg2;
+      relPicker(anchorEl, ENT.get(d.id).name + ' → ' + ENT.get(tgt).name, function (label, dir) { D.relations.push({ id: nextId(D.relations, 'r'), a: d.id, b: tgt, label: label }); if (!dir) D.relations[D.relations.length - 1].dir = false; touch({ noRender: true }); buildRel(); }); return; }
+    if (d.moved) { touch({ noRender: true }); buildRel(); return; }
+    if (!cancel) relNodeMenu(d.g.querySelector('rect'), d.id);
+  };
+  svg2.addEventListener('pointerup', function (ev) { endDrag(ev, false); }); svg2.addEventListener('pointercancel', function (ev) { endDrag(ev, true); });
+  host.scrollLeft = keepL; host.scrollTop = keepT;
+}
+function relTidyIfNew() { relTidy(); }
+function relEdit(anchor, r) {
+  relPicker(anchor, ENT.get(r.a).name + ' → ' + ENT.get(r.b).name, function (label, dir) { r.label = label; if (dir) delete r.dir; else r.dir = false; touch({ noRender: true }); buildRel(); }, r.label);
+  var pop = $('#colPop'); if (!pop) return; pop.appendChild(h('div', { 'class': 'msep' }));
+  pop.appendChild(menuItem(r.dir === false ? 'Show an arrow' : 'No arrow (both ways)', function () { closePop(); if (r.dir === false) delete r.dir; else r.dir = false; touch({ noRender: true }); buildRel(); }));
+  pop.appendChild(menuItem('Swap the direction', function () { closePop(); var t = r.a; r.a = r.b; r.b = t; touch({ noRender: true }); buildRel(); }));
+  pop.appendChild(menuItem('Remove this link', function () { closePop(); D.relations = D.relations.filter(function (x) { return x !== r; }); touch({ noRender: true }); buildRel(); }, { style: 'color:var(--critical)' }));
+}
+function relNodeMenu(anchor, id) {
+  openPop(anchor, ENT.get(id).name, function (pop) {
+    pop.appendChild(menuItem('Open details', function () { closePop(); openDetail('char', id); }));
+    pop.appendChild(menuItem('Take off this page', function () { var n = D.relations.filter(function (r) { return r.a === id || r.b === id; }).length; closePop(); if (n && !confirm('Take ' + ENT.get(id).name + ' off the page? Its ' + n + ' link' + (n > 1 ? 's' : '') + ' go too. (Undo brings them back.)')) return; D.relations = D.relations.filter(function (r) { return r.a !== id && r.b !== id; }); delete D.relpos[id]; touch({ noRender: true }); buildRel(); }, { style: 'color:var(--critical)' }));
+  }, false, true);
+}
+$('#relBtn').addEventListener('click', function () { setRel(!S.rel); });
 function setBoard(on) {
   if (on && S.table) setTable(false);
+  if (on && S.rel) setRel(false);
   S.board = on; document.body.classList.toggle('board', on); $('#boardView').hidden = !on; $('#scenesBtn').setAttribute('aria-pressed', String(on)); $('#scenesBtn').textContent = on ? 'Chart' : 'Scenes';
   if (on) buildBoard(); else { derive(); renderAll(); }
 }
 $('#scenesBtn').addEventListener('click', function () { setBoard(!S.board); });
 $('#storyBtn').addEventListener('click', function () { setStory(!S.story); });
-function setTable(on) { if (on && S.board) setBoard(false); S.table = on; if (on) buildTable(); $('#tableBtn').setAttribute('aria-pressed', String(on)); $('#tableBtn').textContent = on ? 'Chart' : 'Table'; $('#work').hidden = on; $('#tableView').hidden = !on; }
+function setTable(on) { if (on && S.board) setBoard(false); if (on && S.rel) setRel(false); S.table = on; if (on) buildTable(); $('#tableBtn').setAttribute('aria-pressed', String(on)); $('#tableBtn').textContent = on ? 'Chart' : 'Table'; $('#work').hidden = on; $('#tableView').hidden = !on; }
 function zoomBy(f) { G.colW = clamp(Math.round(G.colW * f), 18, 200); G.slotH = clamp(Math.round(G.slotH * f * 10) / 10, 5, 32); render(); persistPrefs(); }
 /* Pinch on the trackpad zooms the chart around the fingers (Safari-style gesture events; ctrl + wheel is the same pinch in other browsers). */
 var PINCH = null;
@@ -4135,7 +4418,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', func
 if (APP && PREFS.theme) document.documentElement.setAttribute('data-theme', PREFS.theme);
 if (!APP) { $('#editBtn2').hidden = true; var eb = $('#editBtn'); eb.disabled = true; eb.title = 'This is a read-only copy. Open the Story Timeline app to edit.'; }
 window.__tlMenu = function (cmd) {
-  if (cmd.indexOf('theme:') === 0) setTheme(cmd.slice(6)); else if (cmd === 'blackout') { if (RTE_ACTIVE) RTE_ACTIVE.exec('bold'); else toggleBlackSelected(); } else if (cmd === 'hide') toggleHideSelected(); else if (cmd === 'edit') setEdit(!S.edit); else if (cmd === 'search') openSearch(); else if (cmd === 'board') setBoard(!S.board); else if (cmd === 'bible') openBible(); else if (cmd === 'export') exportCopy(); else if (cmd === 'import') $('#fileIn').click();
+  if (cmd.indexOf('theme:') === 0) setTheme(cmd.slice(6)); else if (cmd === 'blackout') { if (RTE_ACTIVE) RTE_ACTIVE.exec('bold'); else toggleBlackSelected(); } else if (cmd === 'hide') toggleHideSelected(); else if (cmd === 'edit') setEdit(!S.edit); else if (cmd === 'search') openSearch(); else if (cmd === 'board') setBoard(!S.board); else if (cmd === 'bible') openBible(); else if (cmd.indexOf('compile:') === 0) compileManuscript(cmd.slice(8)); else if (cmd === 'export') exportCopy(); else if (cmd === 'import') $('#fileIn').click();
   else if (cmd === 'undo' || cmd === 'redo') { var ae = document.activeElement; if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable)) { document.execCommand(cmd); if (RTE_ACTIVE) RTE_ACTIVE.commit(); } else if (APP) { if (cmd === 'undo') undo(); else redo(); } } else if (cmd === 'table') setTable(!S.table);
   else if (cmd === 'focus') setFocus(!UI.focus); else if (cmd === 'zoomin') { if (S.board) boardZoomBy(1.15); else zoomBy(1.15); } else if (cmd === 'zoomout') { if (S.board) boardZoomBy(1 / 1.15); else zoomBy(1 / 1.15); } else if (cmd === 'zoomfit') { if (S.board) boardFit(); else zoomFit(); }
 };
@@ -4146,6 +4429,7 @@ window.__tlTest = {   // read-only helpers for the build checks
   flush: function () { clearTimeout(renderTimer); clearTimeout(histTimer); pushHistory(); renderAll(); },
   history: function () { return { n: hist.length, future: future.length, sizes: hist.map(function (s) { var d = JSON.parse(s); return d.keys.length + '/' + d.wkeys.length + '/' + d.moments.length; }), fut: future.map(function (s) { var d = JSON.parse(s); return d.keys.length + '/' + d.wkeys.length + '/' + d.moments.length; }) }; },
   ask: function (m, l) { askFlash(m, l, function () {}); }, toast: toast, snap: function (name) { return new Promise(function (res) { window.__snapDone = res; toApp({ type: 'snapshot', name: name }); }); }, detail: function () { return { kind: DT.kind, id: DT.id, tab: DT.tab }; }, sendImage: sendImage, addFiles: addImageFiles,
+  fsTip: function (el, id) { return showFsTip(el, id); }, fsGo: function (id, el) { return goFsAnchor(id, el); },
   data: function () { return D; }, state: function () { return { edit: S.edit, armed: S.armed, collapsed: UI.collapsed, focus: UI.focus }; }
 };
 
