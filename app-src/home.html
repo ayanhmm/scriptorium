@@ -56,6 +56,17 @@ dialog input[type=text] { width: 100%; padding: 9px 11px; border: 1px solid var(
 .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
 .btn.primary:hover { opacity: .9; background: var(--accent); }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
+.fsel { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 13px; color: var(--text-secondary); }
+.fsel select { flex: 1; min-width: 0; padding: 7px 9px; border: 1px solid var(--card-ring); border-radius: 9px; background: var(--card); color: var(--text-primary); font: inherit; }
+#dlgFolders { width: min(520px, 92vw); }
+.fr { display: flex; align-items: center; gap: 8px; padding: 9px 0; border-top: 1px solid var(--ring); }
+.fr:first-child { border-top: 0; }
+.fr .fn { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 560; }
+.fr .fp { display: block; font-weight: 400; color: var(--text-muted); font-size: 11.5px; margin-top: 1px; }
+.fr .fs { color: var(--critical); font-size: 12.5px; }
+.fr .btn { padding: 4px 11px; font-size: 12.5px; }
+.dnote { margin: 12px 0 0; font-size: 12.5px; color: var(--text-muted); }
+.permnote { margin: -8px 0 18px; padding: 9px 13px; border: 1px solid var(--card-ring); border-radius: 10px; background: var(--card); color: var(--text-secondary); font-size: 13px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 </style>
 </head>
 <body>
@@ -64,6 +75,7 @@ dialog input[type=text] { width: 100%; padding: 9px 11px; border: 1px solid var(
     <div><h1 id="appName">Scriptorium</h1><p class="tag" id="tag">Choose a story to open, or start a new one.</p></div>
     <input id="find" type="search" placeholder="Find a story…" aria-label="Find a story" hidden>
   </header>
+  <div class="permnote" id="permNote" hidden><span id="permText"></span><button type="button" class="btn" id="permBtn">Reconnect…</button></div>
   <section id="grid" aria-label="Your stories"></section>
   <div class="empty" id="empty" hidden><strong>No stories yet</strong>Start your first one with “New story”.</div>
   <footer><span>Your stories are kept in <code id="where"></code></span><button id="reveal" type="button">Show in Finder</button><button id="choose" type="button">Change folder…</button></footer>
@@ -74,19 +86,36 @@ dialog input[type=text] { width: 100%; padding: 9px 11px; border: 1px solid var(
     <p id="dlgText">What is it called? You can change it later.</p>
     <input id="dlgInput" type="text" maxlength="120" autocomplete="off" spellcheck="false" aria-label="Name of the story">
     <label class="demo" id="demoRow"><input type="checkbox" id="dlgDemo"><span><b>Start with example elements</b>Just names, nothing plotted or written: a few groups, characters, belongings, locations, chapters and storylines to start from. Delete or rename whatever you like.</span></label>
+    <div class="fsel" id="folderRow" hidden><label for="dlgFolder">Keep it in</label><select id="dlgFolder"></select></div>
     <div class="row"><button type="button" class="btn" id="dlgCancel">Cancel</button><button type="submit" class="btn primary" id="dlgOk">Create</button></div>
   </form>
+</dialog>
+<dialog id="dlgFolders" aria-labelledby="foldersTitle">
+  <h3 id="foldersTitle">Your folders</h3>
+  <p>Your stories are kept in the places below: folders on this computer, or your own Google Drive. Adding one shows the stories in it; removing one only stops Scriptorium using it: nothing in it is deleted, and you can add it again any time.</p>
+  <div id="folderList"></div>
+  <p class="dnote" id="driveNote" hidden></p>
+  <div class="row"><button type="button" class="btn" id="foldersAdd">Add a folder…</button><button type="button" class="btn" id="driveAdd">Add Google Drive…</button><button type="button" class="btn primary" id="foldersClose">Done</button></div>
 </dialog>
 <script>
 (function () {
   'use strict';
   var LIB = window.__LIB || { root: '', stories: [], name: 'Scriptorium' };
   var APP = !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.tl);   // inside the Mac app
-  var SRV = !!window.__TL_SERVER;   // in a browser, served by scriptorium.py --serve
+  var SRV = !!window.__TL_SERVER;   // in a browser, served by scriptorium.py --serve (or, with __TL_WEB, the static web version)
+  var WEB = !!window.__TL_WEB;   // the static web version: stories are in folders on the author's computer (or in their Google Drive)
+  var MULTI = WEB || (APP && Array.isArray(window.__LIB && window.__LIB.folders));   // more than one place to keep stories: the Mac app and the web version both manage a list of them
+  var WEBDEMO = window.__TL_DEMO || null;
   function $(s) { return document.querySelector(s); }
   function post(m) {
     if (APP) { window.webkit.messageHandlers.tl.postMessage(m); return; }
     if (!SRV) return;
+    if (WEB) {
+      if (m.type === 'open') { location.href = location.pathname + '?story=' + encodeURIComponent(m.folder); return; }
+      if (m.type === 'delete' && !confirm('Move “' + (LIB.stories.filter(function (s) { return s.folder === m.folder; })[0] || {}).title + '” out of your stories?\n\nIt goes into the “Deleted stories” folder inside your stories folder, with its backups and pictures. To get it back, drag it out of there into your stories folder.')) return;
+      window.WS.ready().then(function () { return window.WS.act(m, WEBDEMO); }).then(function (j) { if (j.error) alert(j.error); else if (j.open) location.href = location.pathname + '?story=' + encodeURIComponent(j.open); else location.reload(); });
+      return;
+    }
     if (m.type === 'open') { location.href = '/story/' + encodeURIComponent(m.folder); return; }
     if (m.type === 'delete' && !confirm('Move “' + (LIB.stories.filter(function (s) { return s.folder === m.folder; })[0] || {}).title + '” to the Trash?\n\nThe story, its backups and its pictures go to the Trash. You can put them back from there.')) return;
     fetch('/api/library', { method: 'POST', credentials: 'same-origin', headers: { 'X-TL': '1', 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(m) })
@@ -107,22 +136,29 @@ dialog input[type=text] { width: 100%; padding: 9px 11px; border: 1px solid var(
   var dlg = $('#dlg'), mode = null;   // 'new' | { rename: folder }
   function ask(title, text, value, ok, then) {
     $('#demoRow').hidden = then !== 'new'; if (then === 'new') $('#dlgDemo').checked = !(LIB.stories || []).length;   // the very first story starts with the examples ticked
+    var gf = MULTI ? (LIB.folders || []).filter(function (f) { return f.perm === 'granted'; }) : [], fs = $('#dlgFolder'); fs.replaceChildren();
+    gf.forEach(function (f) { var o = document.createElement('option'); o.value = f.id; o.textContent = f.name; fs.appendChild(o); });
+    $('#folderRow').hidden = then !== 'new' || gf.length < 2;   // only when there is a choice
     $('#dlgTitle').textContent = title; $('#dlgText').textContent = text; $('#dlgOk').textContent = ok; $('#dlgInput').value = value || ''; mode = then;
     dlg.showModal(); var i = $('#dlgInput'); i.focus(); i.select();
   }
   $('#dlgCancel').addEventListener('click', function () { dlg.close(); });
   $('#form').addEventListener('submit', function (ev) {
     ev.preventDefault(); var v = $('#dlgInput').value.trim().slice(0, 120); if (!mode) return;
-    if (mode === 'new') { dlg.close(); post({ type: 'new', title: v || 'Untitled story', demo: $('#dlgDemo').checked }); }
+    if (mode === 'new') { dlg.close(); post({ type: 'new', title: v || 'Untitled story', demo: $('#dlgDemo').checked, root: MULTI && !$('#folderRow').hidden ? $('#dlgFolder').value : undefined }); }
     else { if (!v) return; dlg.close(); post({ type: 'rename', folder: mode.rename, title: v }); }
   });
-  function startNew() { ask('New story', 'What is it called? You can change it later.', '', 'Create', 'new'); }
+  function granted() { return (LIB.folders || []).filter(function (f) { return f.perm === 'granted'; }); }
+  function startNew() {
+    if (WEB && !granted().length) { window.WS.ready().then(openFolders); return; }   // a story needs somewhere to live first
+    ask('New story', 'What is it called? You can change it later.', '', 'Create', 'new');
+  }
   function card(s) {
     var c = h('article', { 'class': 'card', tabindex: '0', role: 'button', 'aria-label': 'Open ' + s.title }), bits = [];
     c.appendChild(h('h2', { text: s.title || 'Untitled story' }));
     bits.push(plural(s.chapters, 'chapter')); bits.push(plural(s.characters, 'character')); if (s.scenes) bits.push(plural(s.scenes, 'scene'));
     c.appendChild(h('div', { 'class': 'meta', text: bits.join(' · ') }));
-    var words = s.words ? s.words.toLocaleString() + ' words · ' : ''; c.appendChild(h('div', { 'class': 'when', text: words + ago(s.modified) }));
+    var words = s.words ? s.words.toLocaleString() + ' words · ' : '', where = MULTI && (LIB.folders || []).length > 1 && s.rootName ? 'in ' + s.rootName + ' · ' : ''; c.appendChild(h('div', { 'class': 'when', text: where + words + ago(s.modified) }));
     var acts = h('div', { 'class': 'acts' }), mk = function (label, cls, fn) { var b = h('button', { type: 'button', 'class': cls || '', text: label }); b.addEventListener('click', function (ev) { ev.stopPropagation(); fn(); }); b.addEventListener('keydown', function (ev) { ev.stopPropagation(); }); return b; };
     acts.appendChild(mk('Rename', '', function () { ask('Rename story', 'The name shown here, in the window and in exports.', s.title, 'Rename', { rename: s.folder }); }));
     acts.appendChild(mk('Duplicate', '', function () { post({ type: 'duplicate', folder: s.folder }); }));
@@ -137,13 +173,67 @@ dialog input[type=text] { width: 100%; padding: 9px 11px; border: 1px solid var(
     var list = (LIB.stories || []).filter(function (s) { return !f || (s.title || '').toLowerCase().indexOf(f) >= 0; });
     var nc = h('button', { type: 'button', 'class': 'card new', 'aria-label': 'New story' }, [h('span', { 'class': 'plus', text: '+' }), h('span', { text: 'New story' })]); nc.addEventListener('click', startNew); g.appendChild(nc);
     list.forEach(function (s) { g.appendChild(card(s)); });
-    $('#empty').hidden = (LIB.stories || []).length > 0; $('#find').hidden = (LIB.stories || []).length < 7;
-    $('#tag').textContent = (LIB.stories || []).length ? 'Choose a story to open, or start a new one.' : 'Welcome. Start by creating a story.';
+    $('#empty').hidden = (LIB.stories || []).length > 0 || (WEB && (LIB.folders || []).length > 0 && !granted().length); $('#find').hidden = (LIB.stories || []).length < 7;
+    $('#tag').textContent = WEB && (LIB.folders || []).length && !granted().length ? 'Your stories are waiting: press the button above to let Scriptorium open them.' : WEB && !(LIB.folders || []).length ? 'Welcome. First, choose where your stories will be kept.' : ((LIB.stories || []).length ? 'Choose a story to open, or start a new one.' : 'Welcome. Start by creating a story.');
   }
   $('#find').addEventListener('input', render);
-  if (SRV) { $('#reveal').hidden = true; $('#choose').hidden = true; }   // a browser cannot open Finder or pick a folder
+  if (SRV) { $('#reveal').hidden = true; $('#choose').hidden = !WEB; }   // a browser cannot open Finder (the web version manages its folders)
+  if (APP && MULTI) $('#reveal').hidden = true;   // "Show in Finder" is per folder now, inside the folders dialog
+  function foldersNow() { return WEB ? window.WS.folders() : (LIB.folders || []); }
+  function whenReady(fn) { if (WEB) window.WS.ready().then(fn); else fn(); }
+  function openFolders() {   // connect more folders, or stop using one (the Mac app and the web version share this dialog)
+    var list = $('#folderList'), fl = foldersNow(); list.replaceChildren();
+    if (!fl.length) list.appendChild(h('p', { text: 'No folder is connected. Add one to keep your stories in it.' }));
+    fl.forEach(function (f) {
+      var row = h('div', { 'class': 'fr' }, [h('span', { 'class': 'fn', text: f.name })]);
+      if (APP && f.path) row.firstChild.appendChild(h('small', { 'class': 'fp', text: f.path }));
+      if (f.perm !== 'granted') {
+        row.appendChild(h('span', { 'class': 'fs', text: f.perm === 'missing' ? 'folder not found' : (f.kind === 'drive' ? 'needs you to sign in' : 'needs your permission') }));
+        if (f.perm !== 'missing') { var rc = h('button', { type: 'button', 'class': 'btn', text: f.kind === 'drive' ? 'Sign in' : 'Reconnect' }); rc.addEventListener('click', function () { window.WS.grantFolder(f.id).then(function (st) { if (st.folders.filter(function (x) { return x.id === f.id; })[0].perm === 'granted') location.reload(); else alert('That did not work. You can try again, or remove it.'); }, function (e) { if (e && e.name !== 'AbortError') alert(e.message || 'That did not work.'); }); }); row.appendChild(rc); }
+      }
+      if (APP && f.perm === 'granted') { var sf = h('button', { type: 'button', 'class': 'btn', text: 'Show in Finder' }); sf.addEventListener('click', function () { post({ type: 'revealFolder', id: f.id }); }); row.appendChild(sf); }
+      var rm = h('button', { type: 'button', 'class': 'btn', text: 'Remove' });
+      if (APP && fl.length < 2) { rm.disabled = true; rm.title = 'Scriptorium needs at least one folder'; }
+      rm.addEventListener('click', function () {
+        if (APP) { post({ type: 'removeFolder', id: f.id }); return; }   // the app asks for confirmation itself
+        if (confirm('Stop using “' + f.name + '”?\n\nIts stories disappear from this list. Nothing ' + (f.kind === 'drive' ? 'in your Google Drive' : 'inside the folder') + ' is deleted, and you can add it again any time.')) window.WS.removeFolder(f.id).then(function () { location.reload(); });
+      });
+      row.appendChild(rm); list.appendChild(row);
+    });
+    var note = '';
+    if (WEB) {
+      var drv = window.WS.driveAvailable(), fs = window.WS.supported(); $('#driveAdd').disabled = !drv; $('#foldersAdd').disabled = !fs; if (drv) window.WS.prepareDrive();
+      note = !drv ? 'Google Drive is not switched on in this copy of Scriptorium. Whoever runs it can turn it on (see docs/google-drive-setup.md).' : (!fs ? 'This browser cannot use folders on your computer (Chrome, Edge, Brave and Opera can). Google Drive works in any browser.' : '');
+    } else { $('#driveAdd').hidden = true; note = 'To keep stories in Google Drive on this Mac, install Google Drive for desktop and add its folder here.'; }
+    $('#driveNote').hidden = !note; $('#driveNote').textContent = note;
+    $('#dlgFolders').showModal();
+  }
+  if (MULTI) {
+    $('#choose').textContent = 'Add/remove folder…';
+    if (WEB && !(LIB.folders || []).length) {   // first visit: nothing is connected yet, so say so and open the one place that fixes it
+      $('#tag').textContent = 'Welcome. First, choose where your stories will be kept.'; $('#where').parentNode.firstChild.textContent = ''; $('#where').textContent = '';
+      var em = $('#empty'); em.innerHTML = ''; em.appendChild(h('strong', { text: 'Where should your stories live?' })); em.appendChild(document.createTextNode('In a folder on this computer, or in your own Google Drive. Nothing is uploaded anywhere else.'));
+      setTimeout(function () { whenReady(openFolders); }, 0);
+    }
+    var fl0 = LIB.folders || [], lost = fl0.filter(function (f) { return f.perm !== 'granted'; });
+    if (WEB) $('#where').textContent = fl0.map(function (f) { return f.name + (f.perm === 'granted' ? '' : ' (needs permission)'); }).join(', ') || LIB.root || '';
+    else if (fl0.length > 1) $('#where').textContent = fl0.map(function (f) { return f.name + (f.perm === 'granted' ? '' : ' (not found)'); }).join(', ');
+    if (lost.length) {
+      $('#permText').textContent = lost.length === 1 ? '“' + lost[0].name + (lost[0].perm === 'missing' ? '” cannot be found (is the drive connected?), so its stories are not shown.' : '” needs your permission before its stories can be shown.') : lost.length + ' of your places are not available, so their stories are not shown.';
+      $('#permNote').hidden = false; $('#permBtn').textContent = 'Manage…'; $('#permBtn').addEventListener('click', function () { whenReady(openFolders); });
+    }
+    $('#foldersClose').addEventListener('click', function () { $('#dlgFolders').close(); });
+    if (APP) $('#dlgFolders > p').textContent = 'Your stories are kept in the folders below. Adding a folder shows the stories in it; removing one only stops Scriptorium using it: nothing in it is deleted, and you can add it again any time.';
+    if (WEB) {
+      $('#driveAdd').addEventListener('click', function () { window.WS.addDrive().then(function () { location.reload(); }, function (e) { if (e && e.name !== 'AbortError') alert(e.message || 'Google Drive could not be connected.'); }); });
+      $('#foldersAdd').addEventListener('click', function () { window.WS.addFolder().then(function () { location.reload(); }, function (e) { if (e && e.name !== 'AbortError') alert('That folder could not be opened: ' + (e.message || e.name)); }); });
+    } else {
+      $('#foldersAdd').addEventListener('click', function () { post({ type: 'addFolder' }); });
+    }
+    if (LIB.openFolders) setTimeout(function () { whenReady(openFolders); }, 0);
+  }
   $('#reveal').addEventListener('click', function () { post({ type: 'reveal' }); });
-  $('#choose').addEventListener('click', function () { post({ type: 'chooseLibrary' }); });
+  $('#choose').addEventListener('click', function () { if (MULTI) { whenReady(openFolders); return; } post({ type: 'chooseLibrary' }); });
   document.addEventListener('keydown', function (ev) { if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'n' && !dlg.open) { ev.preventDefault(); startNew(); } });
   window.__tlHome = { stories: function () { return LIB.stories; } };
   render();

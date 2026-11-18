@@ -593,18 +593,39 @@ table.ed input[type=text], table.ed select { width: 100%; }
 'use strict';
 var EMBEDDED = JSON.parse(document.getElementById('data').textContent);
 var APP_NAME = 'Scriptorium';   // the name of the product (the build takes the app's name from here); the name of the STORY is data (meta.title in data.json)
-var SERVER = __SERVER__;   // in a browser, served by `scriptorium.py --serve`: { story, stamp, img }; otherwise null
+var SERVER = __SERVER__;   // in a browser: { story, stamp, img } from `scriptorium.py --serve`, or { web: true, story, stamp } from the static web version (folder on the author's device); otherwise null
 var NATIVE = !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.tl);   // inside the Mac app
 var APP = NATIVE || !!SERVER;   // can this page edit and save? (a read-only copy opened from a file cannot)
 var PREFS = {};
 if (SERVER) { try { PREFS = JSON.parse(localStorage.getItem('scriptorium:prefs:' + SERVER.story) || '{}') || {}; } catch (e) { PREFS = {}; } } else if (NATIVE) PREFS = window.__TL_PREFS || {};
-function imgUrl(f) { return SERVER ? SERVER.img + encodeURIComponent(f) : 'tlimg://x/' + f; }
+function imgUrl(f) { return SERVER ? (SERVER.web ? window.WS.imgUrl(SERVER.story, f) : SERVER.img + encodeURIComponent(f)) : 'tlimg://x/' + f; }
 function download(name, text, type) { var a = document.createElement('a'), u = URL.createObjectURL(new Blob([text], { type: type || 'text/plain' })); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); }
 function serverApi(url, body, headers) {
   return fetch(url, { method: 'POST', credentials: 'same-origin', headers: Object.assign({ 'X-TL': '1', 'Content-Type': 'text/plain;charset=utf-8' }, headers || {}), body: body })
     .then(function (r) { return r.json().catch(function () { return { error: 'The server answered with something unexpected.' }; }); });
 }
+function hideReauth() { var b = document.getElementById('reauthBar'); if (b) b.remove(); }
+function askReauth(msg) {   // Google Drive: the sign-in ran out (about an hour); nothing is lost, the page asks once and saves again
+  if (document.getElementById('reauthBar')) return;
+  var bar = document.createElement('div'); bar.id = 'reauthBar'; bar.setAttribute('role', 'alert');
+  bar.style.cssText = 'position:fixed;left:50%;bottom:58px;transform:translateX(-50%);z-index:200;display:flex;gap:12px;align-items:center;max-width:92vw;padding:10px 14px;border-radius:12px;background:var(--surface-1);color:var(--text-primary);border:1px solid var(--critical);box-shadow:0 8px 30px rgba(0,0,0,.35);font:13.5px/1.4 system-ui,sans-serif';
+  var t = document.createElement('span'); t.textContent = 'Your Google sign-in has run out, so your last change is not saved yet.'; bar.appendChild(t);
+  var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Sign in again'; b.className = 'btn'; b.style.cssText = 'font-weight:600;white-space:nowrap';
+  b.addEventListener('click', function () { window.WS.reauth(SERVER.story.split('/')[0]).then(function () { hideReauth(); toApp(msg); }, function (e) { if (e && e.name !== 'AbortError') t.textContent = (e && e.message) || 'Signing in did not work. Try again.'; }); });
+  bar.appendChild(b); document.body.appendChild(bar);
+}
 function toApp(msg) {   // everything the page asks of its host: save, pictures, files to keep, settings, going back to the stories
+  if (SERVER && SERVER.web) {   // the static web version: the story lives in a folder on the author's computer, read and written by webstore.js
+    switch (msg.type) {
+      case 'save': window.WS.ready().then(function () { return window.WS.save(SERVER.story, msg.json, SERVER.stamp); }).then(function (j) { if (j.ok) { SERVER.stamp = j.stamp; hideReauth(); window.__tlSaved(true, '', j.time); } else { window.__tlSaved(false, j.error || 'the story could not be saved', ''); if (j.reauth) askReauth(msg); } }, function () { window.__tlSaved(false, 'the folder could not be used', ''); }); return true;
+      case 'image': window.WS.ready().then(function () { return window.WS.addImage(SERVER.story, msg.ext, msg.data); }).then(function (j) { window.__tlImage(msg.token, !!j.ok, j.ok ? j.name : (j.error || 'failed')); }, function () { window.__tlImage(msg.token, false, 'the folder could not be used'); }); return true;
+      case 'export': download(msg.name, msg.json, 'application/json'); return true;
+      case 'exportText': download(msg.name, msg.text, msg.ext === 'html' ? 'text/html' : 'text/markdown'); return true;
+      case 'prefs': try { localStorage.setItem('scriptorium:prefs:' + SERVER.story, msg.json); } catch (e) {} return true;
+      case 'home': location.href = location.pathname; return true;
+      default: return true;
+    }
+  }
   if (SERVER) {
     var enc = encodeURIComponent(SERVER.story);
     switch (msg.type) {
@@ -2580,7 +2601,7 @@ function buildTable() {
       if (!stripLinks(val).trim() && !pics.length && !S.tableEmpty) return;
       n++;
       var tr = h('tr', { 'class': 'clickable', title: 'Open the details panel on this column' }), cell = h('td', { 'class': 'val' });
-      if (col.type === 'images') { if (pics.length) { pics.slice(0, 6).forEach(function (im) { cell.appendChild(h('img', { src: imgUrl(im.f), alt: im.cap || 'picture', style: 'width:44px;height:44px;object-fit:cover;border-radius:6px;margin-right:4px' })); }); if (pics.length > 6) cell.appendChild(document.createTextNode('+' + (pics.length - 6))); } else cell.appendChild(h('span', { 'class': 'muted', text: '—' })); }
+      if (col.type === 'images') { if (pics.length) { pics.slice(0, 6).forEach(function (im) { cell.appendChild(h('img', { src: imgUrl(im.f), 'data-f': im.f, alt: im.cap || 'picture', style: 'width:44px;height:44px;object-fit:cover;border-radius:6px;margin-right:4px' })); }); if (pics.length > 6) cell.appendChild(document.createTextNode('+' + (pics.length - 6))); } else cell.appendChild(h('span', { 'class': 'muted', text: '—' })); }
       else if (stripLinks(val).trim()) markupInto(cell, val, { plain: true }); else cell.appendChild(h('span', { 'class': 'muted', text: '—' }));
       tr.appendChild(h('td', { 'class': 'muted', text: kindWord[k] })); tr.appendChild(h('td', {}, [h('strong', { text: it.name })])); tr.appendChild(h('td', { 'class': 'muted', text: it.sub })); tr.appendChild(cell);
       tr.addEventListener('click', function () { jumpTo(k, it.id, col.id); });
@@ -4395,7 +4416,7 @@ function bodyImages(body, tb, info) {
   }
   var grid = h('div', { 'class': 'thumbs' });
   imgs.forEach(function (im, i) {
-    var th = h('div', { 'class': 'thumb' }), img = h('img', { src: imgUrl(im.f), alt: im.cap || 'Picture ' + (i + 1), title: 'Click to enlarge' }); img.addEventListener('click', function () { lightbox(imgUrl(im.f)); });
+    var th = h('div', { 'class': 'thumb' }), img = h('img', { src: imgUrl(im.f), 'data-f': im.f, alt: im.cap || 'Picture ' + (i + 1), title: 'Click to enlarge' }); img.addEventListener('click', function () { lightbox(imgUrl(im.f)); });
     th.appendChild(img);
     if (APP) {
       var x = h('button', { 'class': 'x', type: 'button', 'aria-label': 'Remove this picture', title: 'Remove this picture (the file stays in user-data/images)', text: '✕' });
