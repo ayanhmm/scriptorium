@@ -354,3 +354,18 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - The Formatting bar's dialogue and link buttons join the tie-to-another-scene, remove-link and mark-appearances buttons as one set of line icons, all the same size and aligned with the text buttons.
 - All guide screenshots retaken (`16-callbacks.png` replaces `16-foreshadowing.png`).
 - Suggested commit: `refactor: rename foreshadowing to callbacks; unify toolbar icons`
+
+## F50 · Several stories: a first screen to pick or start one
+*finished 2026-11-18*
+
+- The app opens on a **stories screen** (`app-src/home.html`): one card per story with its name, chapter / character / scene / word counts and when it was last edited, a **New story** card, and **Rename**, **Duplicate** and **Delete…** (to the Trash, after asking) on each card. A **Find a story** box appears with more than six stories.
+- Every story is a folder of its own inside `user-data/` (`data.json`, `backups/`, `images/`, `timeline.html`). A single story kept directly in `user-data/` by earlier versions is moved, untouched, into its own folder on first launch, with its settings.
+- **‹ Stories** in the top bar and **File ▸ All Stories…** (⇧⌘O) save the open story and return to the list. View settings (hidden groups, zoom, theme, filters…) are now remembered per story.
+- **File ▸ Choose Stories Folder…** replaces Choose Data Folder; `timeline.py` gains `--list` and `--story NAME`.
+- Suggested commit: `feat: stories screen; one folder per story`
+
+## F51 · New story can start with example elements
+*finished 2026-11-18*
+
+- The **New story** dialog has a **Start with example elements** checkbox (ticked by default only when there are no stories yet). Ticked, the new story starts with a few made-up names only (`app-src/demo-story.json`, bundled in the app): groups, characters, belongings, locations, chapters and storylines. Nothing is plotted on the chart and no descriptions, scenes, arcs, relationships or notes are included. Unticked, it starts empty as before. Either way it carries the name you typed.
+- Suggested commit: `feat: optional example elements when creating a story`

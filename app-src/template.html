@@ -510,6 +510,7 @@ table.ed input[type=text], table.ed select { width: 100%; }
 <body class="viz-root">
 <div id="app">
   <header id="bar">
+    <button class="btn" id="homeBtn" type="button" title="All stories (⇧⌘O)" aria-label="All stories" hidden>‹ Stories</button>
     <h1 id="projTitle">Untitled story</h1>
     <span id="saveState" class="status" aria-live="polite"></span>
     <span class="spacer"></span>
@@ -4939,6 +4940,7 @@ function setBoard(on) {
 $('#scenesBtn').addEventListener('click', function () { setBoard(!S.board); });
 $('#storyBtn').addEventListener('click', function () { setStory(!S.story); });
 $('#projTitle').addEventListener('dblclick', renameStory);
+if (APP) { $('#homeBtn').hidden = false; $('#homeBtn').addEventListener('click', function () { toApp({ type: 'home' }); }); }
 $('#wrExit').addEventListener('click', leaveWriting); $('#wrJump').addEventListener('change', function () { var v = $('#wrJump').value; if (!v || !WR) return; var pr = v.split('|'); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); enterWriting(pr[0], pr[1]); }); $('#wrSideClose').addEventListener('click', function () { WSIDE = null; WHIST = []; WFWD = []; buildWrSide(); }); $('#wrSideBack').addEventListener('click', wrBack); $('#wrSideFwd').addEventListener('click', wrForward); $('#wrOrder').addEventListener('change', function () { S.wrOrder = $('#wrOrder').value; persistPrefs(); if (WR) enterWriting(WR.mid, WR.sid, true); }); (function () {   // pinch (and ctrl + scroll) changes the text size on the writing desk
   var host = $('#detail'), base = 1, wt = 0;
   host.addEventListener('gesturestart', function (ev) { if (!WR) return; ev.preventDefault(); base = wrZ(); }, { passive: false });

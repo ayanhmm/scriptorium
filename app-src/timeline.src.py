@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
 """Scriptorium data tool: the story's data (who was where, and when, and the rest). (Nothing in this file is specific to one story: the story itself is the data in user-data/.)
 
-The app is the way to use it: double-click the app (built by app-src/build.py), edit in its window,
-and every change is saved into user-data/data.json (the last 60 versions are kept in user-data/backups/).
-Everything you create lives in user-data/; the rest of this folder is the app and its sources.
+The app is the way to use it: double-click the app (built by app-src/build.py), pick or start a story, edit in its window,
+and every change is saved into that story's folder, user-data/<story>/data.json (the last 60 versions are kept in its backups/).
+Everything you create lives in user-data/ (one folder per story); the rest of this folder is the app and its sources.
 
 This script is the command-line side:
 
-    python3 timeline.py --build      rewrite user-data/timeline.html (a read-only copy of the page) from data.json;
-                                     a new, empty story is started if there is no data.json yet
-    python3 timeline.py --adopt FILE make a copy exported from the app (File > Export a Copy) the folder's data.json;
-                                     with no FILE it takes the newest *timeline-*.json from Downloads
+    python3 timeline.py --list           the stories in user-data/
+    python3 timeline.py --build          rewrite each story's timeline.html (a read-only copy of the page) from its data.json;
+                                         a new, empty story is started if there are no stories yet
+    python3 timeline.py --story NAME ... work on one story only (NAME is its folder in user-data/)
+    python3 timeline.py --story NAME --adopt FILE
+                                         make a copy exported from the app (File > Export a Copy) that story's data.json;
+                                         with no FILE it takes the newest *timeline-*.json from Downloads
 
 Everything stays on your machine; nothing is sent anywhere.
 data.json is the story data. timeline.html is a copy that is rewritten whenever data.json changes.
@@ -21,18 +24,29 @@ a character was at a moment; until their next key they stay there. A belonging k
 import argparse, datetime, glob, json, os, re, secrets, shutil, sys, time
 
 HERE = os.environ.get("TIMELINE_DIR") or os.path.dirname(os.path.abspath(__file__))
-DATA_DIR = os.environ.get("TIMELINE_DATA_DIR") or f"{HERE}/user-data"   # everything the author creates; the rest of the folder is the app
+LIBRARY = os.environ.get("TIMELINE_DATA_DIR") or f"{HERE}/user-data"   # everything the author creates, one folder per story; the rest of the folder is the app
+DATA_DIR = LIBRARY      # the story being worked on (set by use_story)
 DATA = f"{DATA_DIR}/data.json"
 BACKUPS = f"{DATA_DIR}/backups"
 STATIC = f"{DATA_DIR}/timeline.html"
 
 
-def tidy_legacy():
-    """Older versions kept the author's files elsewhere or under other names: move them once (nothing is overwritten)."""
-    for name in ("data.json", "backups"):
-        old, new = f"{HERE}/{name}", f"{DATA_DIR}/{name}"
-        if os.path.exists(old) and not os.path.exists(new):
-            shutil.move(old, new)
+def use_story(folder):
+    """Point the rest of this script at one story's folder."""
+    global DATA_DIR, DATA, BACKUPS, STATIC
+    DATA_DIR = folder
+    DATA, BACKUPS, STATIC = f"{folder}/data.json", f"{folder}/backups", f"{folder}/timeline.html"
+
+
+def list_stories():
+    """The story folders in the library (a story is a folder with a data.json). An older single story kept directly in the library counts as one."""
+    if os.path.isfile(f"{LIBRARY}/data.json"):
+        return [LIBRARY]
+    try:
+        names = sorted(n for n in os.listdir(LIBRARY) if not n.startswith(".") and os.path.isfile(f"{LIBRARY}/{n}/data.json"))
+    except OSError:
+        names = []
+    return [f"{LIBRARY}/{n}" for n in names]
 
 # Colour slots 1-8 are the validated categorical palette (slot 0 = neutral). Groups can also carry their own hex colour.
 GROUPS = [   # the starting character groups of a new story; from then on the groups live in data.json and are edited in the app
@@ -70,7 +84,7 @@ def _t(i, label, typ="text"):
 
 
 DEFAULT_TABS = {   # the columns (tabs) of the details panel
-    "episode": [_t("premise", "Premise"), _t("plot", "Plot", "plot"), _t("appears", "Appearances", "appearances"), _t("foreshadow", "Foreshadowing", "foreshadow"), _t("sidenotes", "Side notes", "notes")],
+    "episode": [_t("premise", "Premise"), _t("plot", "Plot", "plot"), _t("appears", "Appearances", "appearances"), _t("foreshadow", "Callbacks", "foreshadow"), _t("sidenotes", "Side notes", "notes")],
     "char": [_t("premise", "Premise"), _t("aliases", "Aliases", "aliases"), _t("appearance", "Appearance"), _t("abilities", "Belongings & abilities", "weapons"), _t("backstory", "Backstory"), _t("notes", "Notes"), _t("sidenotes", "Side notes", "notes"), _t("images", "Pictures", "images")],
     "weapon": [_t("premise", "Premise"), _t("aliases", "Aliases", "aliases"), _t("appearance", "Appearance"), _t("powers", "Powers"), _t("owners", "Owners", "owners"), _t("notes", "Notes"), _t("sidenotes", "Side notes", "notes"), _t("images", "Pictures", "images")],
     "place": [_t("premise", "Premise"), _t("aliases", "Aliases", "aliases"), _t("appearance", "Appearance"), _t("history", "History"), _t("notes", "Notes"), _t("sidenotes", "Side notes", "notes"), _t("images", "Pictures", "images")],
@@ -343,7 +357,11 @@ def validate(d):
         ai = next((i for i, x in enumerate(tabs["episode"]) if x["type"] == "appearances"), None)
         if ai is None:
             ai = next((i for i, x in enumerate(tabs["episode"]) if x["type"] == "plot"), None)
-        tabs["episode"].insert(len(tabs["episode"]) if ai is None else ai + 1, {"id": fid, "label": "Foreshadowing", "type": "foreshadow"})
+        tabs["episode"].insert(len(tabs["episode"]) if ai is None else ai + 1, {"id": fid, "label": "Callbacks", "type": "foreshadow"})
+    if not (isinstance(d.get("tabsRev"), int) and d["tabsRev"] >= 12):   # Foreshadowing is now called Callbacks
+        for x in tabs["episode"]:
+            if x["type"] == "foreshadow" and x["label"] == "Foreshadowing":
+                x["label"] = "Callbacks"
     owners_mig = False
     if not (isinstance(d.get("tabsRev"), int) and d["tabsRev"] >= 9):
         ht = next((x for x in tabs["weapon"] if x["id"] == "history" and x["type"] == "text"), None)
@@ -508,7 +526,7 @@ def validate(d):
     return {"version": 4, "meta": {"nextId": nxt, "saved": str(meta.get("saved", ""))[:40], "source": str(meta.get("source", ""))[:120],
                                    "id": str(meta.get("id") or "")[:40], "rev": str(meta.get("rev") or "")[:40],
                                    "title": (meta.get("title").strip() if isinstance(meta.get("title"), str) else "")[:120]},
-            "groups": groups, "places": places, "entities": ents, "weapons": weapons, "moments": moments, "arcs": spans["arcs"], "subarcs": spans["subarcs"], "keys": keys, "wkeys": wkeys, "filters": filters, "tabs": tabs, "tabsRev": 11, "placesRev": 1, "plotlines": plotlines, "links": links, "relations": relations, "relpos": relpos, "details": details}
+            "groups": groups, "places": places, "entities": ents, "weapons": weapons, "moments": moments, "arcs": spans["arcs"], "subarcs": spans["subarcs"], "keys": keys, "wkeys": wkeys, "filters": filters, "tabs": tabs, "tabsRev": 12, "placesRev": 1, "plotlines": plotlines, "links": links, "relations": relations, "relpos": relpos, "details": details}
 
 
 # ---- files -------------------------------------------------------------------------------------------------------------
@@ -572,30 +590,60 @@ def adopt(path):
 
 def main():
     ap = argparse.ArgumentParser(description="Scriptorium data tools")
-    ap.add_argument("--build", action="store_true", help="rewrite timeline.html from data.json (a new, empty story is started if there is no data.json)")
-    ap.add_argument("--adopt", nargs="?", const="", metavar="FILE", help="make a copy exported from the app the folder's data.json")
+    ap.add_argument("--list", action="store_true", help="list the stories in user-data/")
+    ap.add_argument("--story", metavar="NAME", help="work on one story (its folder name in user-data/)")
+    ap.add_argument("--build", action="store_true", help="rewrite timeline.html from data.json (a new, empty story is started if there are no stories yet)")
+    ap.add_argument("--adopt", nargs="?", const="", metavar="FILE", help="make a copy exported from the app that story's data.json")
     a = ap.parse_args()
-    os.makedirs(DATA_DIR, exist_ok=True)
-    tidy_legacy()
+    stories = list_stories()
+    if a.list:
+        for s in stories:
+            try:
+                title = (json.load(open(f"{s}/data.json", encoding="utf-8")).get("meta") or {}).get("title") or "Untitled story"
+            except (OSError, ValueError):
+                title = "(unreadable)"
+            print(f"{os.path.basename(s)}\t{title}")
+        return 0
+    if a.story:
+        folder = a.story if os.path.isabs(a.story) else f"{LIBRARY}/{a.story}"
+        if os.path.dirname(os.path.abspath(folder)) != os.path.abspath(LIBRARY) and os.path.abspath(folder) != os.path.abspath(LIBRARY):
+            print("A story is a folder inside user-data/.")
+            return 2
+        stories = [folder]
     if a.adopt is not None:
+        if len(stories) != 1:
+            print("Say which story with --story NAME (see --list).")
+            return 2
+        use_story(stories[0])
         adopt(a.adopt)
         return 0
-    old_id = ""
-    if os.path.exists(DATA):
-        try:
-            old_id = str((json.load(open(DATA, encoding="utf-8")).get("meta") or {}).get("id") or "")
-        except (OSError, ValueError):
-            pass
-    if not os.path.exists(DATA):
+    if not stories:   # nothing yet: start an empty story
+        folder = f"{LIBRARY}/story"
+        os.makedirs(folder, exist_ok=True)
+        use_story(folder)
         fresh = validate(new_data())
-        fresh["meta"]["id"] = old_id or fresh["meta"]["id"]
         write_data(fresh)
         print("Started a new, empty story in", DATA)
-    data = load_data()
-    if not data["meta"]["id"] or not data["meta"]["rev"]:
-        write_data(data)
-    write_static(data)
-    print(f"Wrote {STATIC}")
+        stories = [folder]
+    for folder in stories:
+        use_story(folder)
+        os.makedirs(DATA_DIR, exist_ok=True)
+        old_id = ""
+        if os.path.exists(DATA):
+            try:
+                old_id = str((json.load(open(DATA, encoding="utf-8")).get("meta") or {}).get("id") or "")
+            except (OSError, ValueError):
+                pass
+        if not os.path.exists(DATA):
+            fresh = validate(new_data())
+            fresh["meta"]["id"] = old_id or fresh["meta"]["id"]
+            write_data(fresh)
+            print("Started a new, empty story in", DATA)
+        data = load_data()
+        if not data["meta"]["id"] or not data["meta"]["rev"]:
+            write_data(data)
+        write_static(data)
+        print(f"Wrote {STATIC}")
     return 0
 
 

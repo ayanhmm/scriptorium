@@ -107,6 +107,8 @@ def build_app():
     os.makedirs(f"{APP}/Contents/Resources")
     shutil.copy2(f"{work}/{NAME}", f"{APP}/Contents/MacOS/{NAME}")
     shutil.copy2(f"{SRC}/template.html", f"{APP}/Contents/Resources/template.html")
+    shutil.copy2(f"{SRC}/home.html", f"{APP}/Contents/Resources/home.html")
+    shutil.copy2(f"{SRC}/demo-story.json", f"{APP}/Contents/Resources/demo-story.json")   # the example story offered by "New story"
     plist = {
         "CFBundleName": PRODUCT, "CFBundleDisplayName": PRODUCT,
         "CFBundleIdentifier": "local.scriptorium", "CFBundleExecutable": NAME, "CFBundlePackageType": "APPL",
@@ -114,8 +116,8 @@ def build_app():
         "NSHighResolutionCapable": True, "NSPrincipalClass": "NSApplication",
         "LSApplicationCategoryType": "public.app-category.productivity",
         "NSSupportsSuddenTermination": False, "NSSupportsAutomaticTermination": False,
-        "NSDesktopFolderUsageDescription": "The timeline keeps its data file (user-data/data.json) in the story folder it lives in, if that folder is on the Desktop.",
-        "NSDocumentsFolderUsageDescription": "The timeline keeps its data file (user-data/data.json) in the story folder it lives in.",
+        "NSDesktopFolderUsageDescription": "Your stories are kept in the user-data folder next to the app, if that folder is on the Desktop.",
+        "NSDocumentsFolderUsageDescription": "Your stories are kept in the user-data folder next to the app.",
     }
     iconset = f"{work}/AppIcon.iconset"
     if make_icon(iconset) and subprocess.run(["iconutil", "-c", "icns", iconset, "-o", f"{APP}/Contents/Resources/AppIcon.icns"]).returncode == 0:
