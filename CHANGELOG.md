@@ -478,3 +478,19 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - Web only, by request: the Mac app is unchanged.
 - 7 new checks (the pictures exist, are light and have alt text and sizes; the front page loads nothing from outside; the privacy page covers what it must and links only to Google's own pages; both carry the tab icon).
 - Suggested commit: `feat: front page and privacy page for the browser version`
+
+## F65 · Ready for Cloudflare Pages
+*finished 2026-11-18*
+
+- `web/` now carries what a host needs: `_headers` (safe security headers only: no opener policy, which would block Google's sign-in window, and no content policy until Drive sign-in is tested live) and a `404.html` that leads back to the app. Both are checked by the tests.
+- `deploy-web.sh` rebuilds and uploads to Cloudflare Pages by direct upload (no git); `docs/hosting-cloudflare.md` is the step-by-step guide (account, upload, updating, Google origins, what to look at afterwards).
+- Suggested commit: `docs: hosting guide, headers, 404 page and deploy helper for Cloudflare Pages`
+
+## F66 · Short feature clips on the front page
+*finished 2026-11-18*
+
+- Five small silent clips (about 70 to 210 KB each, 1100 px wide, H.264) now show on the front page in place of the matching screenshots: placing people on the chart, split scene wise and chronological order, moving a scene on the scenes board, the writing desk, and search. Each has a "Watch" badge and a poster, plays only while on screen, pauses when scrolled away, has a pause/play button, and starts paused for visitors who prefer less motion. They load nothing from outside.
+- They are recorded, not drawn: `tests/make-videos.py` runs each script in `tests/videos/` in the Mac app's hidden test mode on an invented story (`lib.js` adds a cursor, a click ring and a caption inside the page and takes one picture per step), then `ffmpeg` joins the pictures. Re-record after the interface changes: `python3 app-src/build.py && python3 tests/make-videos.py`.
+- The build copies `docs/videos/` to `web/video/`, drops pictures the pages no longer use, and the tests check the clips (silent, looping, posters, small, nothing external, a button each).
+- Web only: the Mac app is unchanged.
+- Suggested commit: `feat(web): short feature clips on the front page, recorded from the app`

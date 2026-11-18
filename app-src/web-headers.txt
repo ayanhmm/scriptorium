@@ -1,0 +1,14 @@
+# Headers Cloudflare Pages adds to every page (this file is published as _headers).
+# Kept to the safe ones on purpose:
+#  - no Cross-Origin-Opener-Policy: it would break the Google sign-in window;
+#  - no Content-Security-Policy yet: add one only after Google Drive sign-in has been tested on the live site.
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Strict-Transport-Security: max-age=31536000
+
+# the screenshots on the front page change rarely; let browsers keep them for a week
+/img/*
+  Cache-Control: public, max-age=604800

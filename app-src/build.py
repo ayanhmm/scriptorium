@@ -12,7 +12,7 @@ except to refresh the read-only copy.
 Run:  python3 app-src/build.py        (needs the Xcode command line tools: swiftc, codesign, iconutil)
 Sources: template.html (the page), main.swift (the app), scriptorium.src.py (the command-line tool).
 """
-import math, os, plistlib, re, shutil, subprocess, sys, tempfile
+import glob, math, os, plistlib, re, shutil, subprocess, sys, tempfile
 
 SRC = os.path.dirname(os.path.abspath(__file__))
 TL = os.path.dirname(SRC)                                   # the Scriptorium folder
@@ -64,19 +64,31 @@ def build_web():
     """The static web version: a folder of plain files (no server) that can be put on any free static host. Stories are kept in a folder on the author's own computer."""
     out = os.path.join(TL, "web")
     os.makedirs(out, exist_ok=True)
-    for src, dst in (("web-landing.html", "index.html"), ("web-shell.html", "app.html"), ("web-privacy.html", "privacy.html"), ("webstore.js", "webstore.js"), ("webdrive.js", "webdrive.js"), ("template.html", "story-page.html"), ("home.html", "home-page.html"), ("demo-story.json", "demo-story.json")):
+    for src, dst in (("web-landing.html", "index.html"), ("web-shell.html", "app.html"), ("web-privacy.html", "privacy.html"), ("web-headers.txt", "_headers"), ("web-404.html", "404.html"), ("webstore.js", "webstore.js"), ("webdrive.js", "webdrive.js"), ("template.html", "story-page.html"), ("home.html", "home-page.html"), ("demo-story.json", "demo-story.json")):
         shutil.copyfile(f"{SRC}/{src}", f"{out}/{dst}")
-    shots = {"chart": "22-chart", "chart-edit": "08-arcs-edit", "split": "23-split-scenes", "board": "11-scenes-board", "writing": "21-entire-script",
-             "connections": "18-relationships", "callbacks": "16-callbacks", "search": "12-search", "export": "13-export", "light": "15-light-theme"}
+    shots = {"chart": "22-chart", "connections": "18-relationships", "callbacks": "16-callbacks", "export": "13-export", "light": "15-light-theme"}
     try:   # the front page's pictures: the guide's screenshots, as light WebP files
         from PIL import Image
         os.makedirs(f"{out}/img", exist_ok=True)
+        for old in glob.glob(f"{out}/img/*"):   # pictures a page no longer uses
+            if os.path.basename(old)[:-5] not in shots:
+                os.remove(old)
         for name, src in shots.items():
             im = Image.open(f"{TL}/docs/screenshots/{src}.png").convert("RGB")
             assert im.size == (1500, 937), (src, im.size)   # the page gives these sizes to the browser, so layout does not jump
             im.save(f"{out}/img/{name}.webp", "WEBP", quality=86, method=6)
     except ImportError:
         print("  (Pillow is missing: the front page's pictures were not made)")
+    clips = sorted(glob.glob(f"{TL}/docs/videos/*.mp4"))   # the short feature clips (recorded by tests/make-videos.py) and their posters
+    if clips:
+        os.makedirs(f"{out}/video", exist_ok=True)
+        for old in glob.glob(f"{out}/video/*"):
+            os.remove(old)
+        for f in clips:
+            shutil.copyfile(f, f"{out}/video/{os.path.basename(f)}")
+            shutil.copyfile(f.replace(".mp4", "-poster.webp"), f"{out}/video/{os.path.basename(f).replace('.mp4', '-poster.webp')}")
+    else:
+        print("  (no clips in docs/videos: run python3 tests/make-videos.py to record them)")
     sys.path.insert(0, SRC)
     import icons
     master = icons.render()   # the same icon as the Mac app: tab icon and home-screen icons

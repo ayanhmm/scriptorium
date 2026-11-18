@@ -275,6 +275,9 @@ def web_checks():
     shell = open(f"{web}/app.html", encoding="utf-8").read() if os.path.exists(f"{web}/app.html") else ""
     found["the web folder has the shell, stores, config, pages and example story"] = all(os.path.isfile(f"{web}/{n}") for n in ("index.html", "app.html", "privacy.html", "webstore.js", "webdrive.js", "config.js", "story-page.html", "home-page.html", "demo-story.json"))
     found["the story page has each placeholder the shell fills in exactly once"] = page.count("__SERVER__") == 1 and page.count("__DATA__") == 1 and page.count('<script id="data"') == 1
+    hdr = open(f"{web}/_headers", encoding="utf-8").read() if os.path.exists(f"{web}/_headers") else ""
+    found["the hosting headers are there, safe for Google sign-in (no opener policy that would block its window)"] = "X-Content-Type-Options: nosniff" in hdr and "Strict-Transport-Security" in hdr and not re.search(r"^\s*Cross-Origin-Opener-Policy", hdr, re.M)
+    found["a 404 page is there and leads back to the app"] = os.path.isfile(f"{web}/404.html") and 'href="/app.html"' in open(f"{web}/404.html", encoding="utf-8").read()
     found["the web pages carry the icon: tab icon and home-screen icon, on the shell, the stories screen and the story page"] = shell.count('href="favicon.png"') == 3 and shell.count('apple-touch-icon.png') == 3 and all(os.path.isfile(f"{web}/{n}") and os.path.getsize(f"{web}/{n}") > 1000 for n in ("favicon.png", "apple-touch-icon.png", "icon-192.png", "icon-512.png"))
     found["the stories page has the slot the shell fills in"] = open(f"{web}/home-page.html", encoding="utf-8").read().count("<!--__BOOT__-->") == 1 if os.path.exists(f"{web}/home-page.html") else False
     def text(n):
@@ -287,7 +290,10 @@ def web_checks():
     found["a rebuild keeps the host's own config.js"] = "never overwritten" in text("config.js")
     landing, privacy = text("index.html"), text("privacy.html")
     imgs = re.findall(r'src="(img/[^"]+)"', landing)
-    found["the front page has its pictures: each exists, is light, and has alt text and a size"] = len(imgs) >= 10 and all(os.path.isfile(f"{web}/{i}") and os.path.getsize(f"{web}/{i}") < 250_000 for i in imgs) and all(re.search(r'alt="[^"]{10,}"', t) and 'width="1500"' in t and 'height="937"' in t for t in re.findall(r'<img src="img/[^>]*>', landing))
+    found["the front page has its pictures: each exists, is light, and has alt text and a size"] = len(imgs) >= 5 and all(os.path.isfile(f"{web}/{i}") and os.path.getsize(f"{web}/{i}") < 250_000 for i in imgs) and all(re.search(r'alt="[^"]{10,}"', t) and 'width="1500"' in t and 'height="937"' in t for t in re.findall(r'<img src="img/[^>]*>', landing))
+    vids = re.findall(r"<video[^>]*>.*?</video>", landing, re.S)
+    found["the front page's clips are silent, loop, stay in the page, have a poster and a small file, and load nothing from outside"] = len(vids) == 5 and all(all(k in v for k in (" muted", " loop", " playsinline", 'preload="none"', "aria-label=")) and "autoplay" not in v and not re.search(r'(src|poster)="https?://', v) and all(os.path.isfile(f"{web}/{f}") for f in re.findall(r'(?:src|poster)="(video/[^"]+)"', v)) for v in vids) and all(os.path.getsize(f"{web}/{f}") < 600_000 for f in re.findall(r'src="(video/[^"]+\.mp4)"', landing))
+    found["each clip has a button to pause or play it"] = landing.count('class="vbtn') == len(vids) and "prefers-reduced-motion" in landing
     found["the front page opens the app and the privacy page, and says what it is"] = 'href="app.html"' in landing and 'href="privacy.html"' in landing and "<title>Scriptorium" in landing and "Private by design" in landing
     found["the front page loads no outside script, picture or font"] = not re.search(r'(src|href)="https?://', landing) and "webstore.js" not in landing and not re.search(r"@import|fonts\.googleapis", landing)
     found["the privacy page says what is stored, what Google can see, and how to remove it"] = all(k in privacy for k in ("drive.file", "Limited Use", "myaccount.google.com/permissions", "session storage", "no accounts", "Last updated"))
