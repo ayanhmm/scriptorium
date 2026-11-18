@@ -316,3 +316,10 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 
 - The product name (`APP_NAME` in `template.html`) is now **Scriptorium**; the app bundle, executable, window title, permission messages and docs follow from it (`Scriptorium.app`). The bundle id is `local.scriptorium`; saved settings were copied over from the old id.
 - Suggested commit: `chore: rename the app to Scriptorium`
+
+## F45 · Writing desk: Show entire script
+*finished 2026-11-18*
+
+- A **Show entire script** checkbox in the writing bar puts every scene of the story on one scrolling page, each in its own writing box under a chapter heading (reading or chronological order, as chosen), instead of one scene at a time.
+- Writing anywhere on the page saves as usual; the scene you are in drives the top bar, Scene settings and the right-hand tab. **Jump to…** and **◀ ▶** scroll to a scene without rebuilding the page, and the word count adds the script total. The choice is remembered.
+- Suggested commit: `feat: writing desk shows the entire script on one page`
