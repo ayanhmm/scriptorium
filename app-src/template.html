@@ -304,6 +304,7 @@ a.flink.flash { outline: 2px solid var(--s4); }
 .snrow { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--grid); } .snm { min-width: 0; font-size: 12px; } .snb { display: flex; gap: 4px; flex: none; }
 .sdiff { font: 12.5px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; border: 1px solid var(--ring); border-radius: 8px; overflow: hidden; }
 .sd { padding: 2px 10px; } .sd.del { background: color-mix(in srgb, #e5484d 22%, transparent); } .sd.add { background: color-mix(in srgb, #2f9e5f 24%, transparent); } .sd.same { color: var(--text-secondary); } .sd.skip { color: var(--text-muted); text-align: center; font-style: italic; }
+.gsec { border-top: 1px solid var(--grid); padding: 6px 0 8px; } .gsec > summary { cursor: pointer; font-weight: 600; font-size: 13px; padding: 4px 0; color: var(--text-primary); }
 .fsq { font-size: 12px; font-style: italic; color: var(--text-secondary); margin: 0 0 6px; }
 .rte a.flink { cursor: text; }
 a.nlink.broken { color: var(--critical); }
@@ -359,6 +360,8 @@ input.ntitle:focus { border-color: var(--s1); background: var(--surface-1); outl
 #lightbox img { max-width: 92vw; max-height: 90vh; border-radius: 8px; }
 svg .mhit { cursor: pointer; }
 svg .mhit:hover { fill: var(--grid); opacity: .6; }
+#pEdit > .ph { display: none; }
+#pEdit .pb { padding: 5px 12px; }
 #undoNote { position: fixed; left: 16px; bottom: 44px; max-width: 420px; z-index: 71; background: var(--pop); color: var(--text-primary); border: 2px solid var(--s2); padding: 9px 14px; border-radius: 12px; font-size: 13px; font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,.4); pointer-events: none; }
 #undoNote.warn { border-color: var(--s4); }
 #toast { position: fixed; left: 50%; bottom: 50px; transform: translateX(-50%); z-index: 70; background: var(--pop); color: var(--text-primary); border: 2px solid var(--s1); padding: 10px 20px; border-radius: 999px; font-size: 14px; font-weight: 600; box-shadow: 0 0 0 4px color-mix(in srgb, var(--s1) 28%, transparent), 0 14px 38px rgba(0,0,0,.45); pointer-events: none; }
@@ -482,7 +485,7 @@ table.ed input[type=text], table.ed select { width: 100%; }
     <button class="btn" id="storyBtn" aria-pressed="false" style="min-width:170px">Reading order</button>
     <button class="btn" id="scenesBtn" hidden aria-pressed="false">Scenes</button><button class="btn" id="relBtn" hidden aria-pressed="false">Relationships</button><button class="btn" id="tableBtn" hidden aria-pressed="false">Table</button>
   </header>
-  <section class="panel" id="pEdit" hidden data-name="edit"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Editing tools</span></button><div class="pb" id="editbar"></div></section>
+  <section class="panel" id="pEdit" hidden data-name="edit"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Editing</span></button><div class="pb" id="editbar"></div></section>
   <section class="panel" id="pFormat" hidden data-name="format"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Formatting</span></button><div class="pb" id="formatBar"></div></section>
     <section class="panel collapsed" id="pFilters" data-name="filters"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Filters</span></button><div class="pb" id="filters"></div></section>
   <div id="work">
@@ -577,6 +580,7 @@ function cleanSpans(moments, arcs, subs) {   // keeps only well-formed groups: n
       seen[sp.id] = 1; var a = idx[sp.from], b = idx[sp.to]; if (a > b) { var t = a; a = b; b = t; }
       var o = { id: sp.id, name: (typeof sp.name === 'string' ? sp.name : '').slice(0, 80), from: moments[a].id, to: moments[b].id, a: a, b: b };
       if (typeof sp.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(sp.color)) o.color = sp.color.toLowerCase();
+      if (typeof sp.desc === 'string' && sp.desc.trim()) o.desc = sp.desc.trim().slice(0, 400);
       out.push(o);
     });
     out.sort(function (x, y) { return x.a - y.a; });
@@ -584,10 +588,10 @@ function cleanSpans(moments, arcs, subs) {   // keeps only well-formed groups: n
     return res;
   }
   var A = norm(arcs), B = norm(subs).filter(function (sb) { return !A.some(function (ar) { return sb.a <= ar.b && sb.b >= ar.a && !(sb.a >= ar.a && sb.b <= ar.b); }); });
-  function strip(l) { return l.map(function (o) { var r = { id: o.id, name: o.name, from: o.from, to: o.to }; if (o.color) r.color = o.color; return r; }); }
+  function strip(l) { return l.map(function (o) { var r = { id: o.id, name: o.name, from: o.from, to: o.to }; if (o.color) r.color = o.color; if (o.desc) r.desc = o.desc; return r; }); }
   return { arcs: strip(A), subarcs: strip(B) };
 }
-function spanIdx(list) { return list.map(function (sp) { return { id: sp.id, name: sp.name, color: sp.color, a: CIDX[sp.from], b: CIDX[sp.to] }; }).filter(function (sp) { return sp.a !== undefined && sp.b !== undefined; }); }
+function spanIdx(list) { return list.map(function (sp) { return { id: sp.id, name: sp.name, color: sp.color, desc: sp.desc, a: CIDX[sp.from], b: CIDX[sp.to] }; }).filter(function (sp) { return sp.a !== undefined && sp.b !== undefined; }); }
 function arcColor(row, sp, i) {
   if (sp.color) return sp.color;
   if (row === 0) return 'var(--s' + (i % 8 + 1) + ')';
@@ -613,7 +617,7 @@ function drawArcRows(W) {   // the two rows above the chapter names: arcs, and t
       sv('rect', { x: x, y: y0 + 2, width: w, height: ARC_H - 4, rx: 5, style: 'fill:' + col + ';fill-opacity:.26;stroke:' + col + ';stroke-width:1' }, g);
       var shown = fitText(label, w - 12, 11); if (shown) { var tx = sv('text', { x: x + 6, y: y0 + ARC_H / 2 + 4, 'class': 'arct' }, g); tx.textContent = shown; }
       if (S.edit) { var hw = Math.min(8, w / 2); [['from', x], ['to', x + w - hw]].forEach(function (e) { var eh = sv('rect', { x: e[1], y: y0 + 2, width: hw, height: ARC_H - 4, rx: 3, 'class': 'arcedge', 'data-edge': row + ':' + sp.id + ':' + e[0] }, gTop); sv('title', {}, eh).textContent = 'Drag to change where this ' + spanWord(row).toLowerCase() + ' ' + (e[0] === 'from' ? 'starts' : 'ends'); }); }
-      sv('title', {}, g).textContent = label + ' · ' + spanWord(row).toLowerCase() + ' · chapters ' + (sp.a + 1) + (sp.b > sp.a ? '–' + (sp.b + 1) : '') + (S.edit ? ' (click to change)' : '');
+      sv('title', {}, g).textContent = label + ' · ' + spanWord(row).toLowerCase() + ' · chapters ' + (sp.a + 1) + (sp.b > sp.a ? '–' + (sp.b + 1) : '') + (S.edit ? ' (click to change)' : '') + (sp.desc ? '\n' + sp.desc : '');
     });
     if (S.edit) {
       for (var t2 = 0; t2 < M; t2++) if (!covered[t2]) { var sl = sv('rect', { x: X(t2) - G.colW / 2, y: y0, width: G.colW, height: ARC_H, fill: 'transparent', 'data-arcrow': row, 'data-t': t2, 'class': 'arcslot' }, gTop); sv('title', {}, sl).textContent = 'Drag across chapters to make a ' + spanWord(row).toLowerCase(); }
@@ -655,11 +659,13 @@ function nudgeSpan(row, id, which, delta) {
 function openSpan(key, anchor) {
   var row = +key.charAt(0), id = key.slice(2), cur = function () { return spanList(row).filter(function (x) { return x.id === id; })[0]; }, sp = cur(); if (!sp) return;
   var li = spanList(row).indexOf(sp), label = spanLabel(row, sp, li);
-  if (!S.edit) { toast(label + ': chapters ' + (CIDX[sp.from] + 1) + (sp.to !== sp.from ? '–' + (CIDX[sp.to] + 1) : '') + '. Turn on Edit to change it.'); return; }
+  if (!S.edit) { toast(label + ': chapters ' + (CIDX[sp.from] + 1) + (sp.to !== sp.from ? '–' + (CIDX[sp.to] + 1) : '') + (sp.desc ? '. ' + sp.desc : '') + '. Turn on Edit to change it.'); return; }
   openPop(anchor, spanWord(row), function (pop) {
     var nm = h('input', { type: 'text', value: sp.name, maxlength: 80, placeholder: spanWord(row) + ' name', 'aria-label': spanWord(row) + ' name' });
     nm.addEventListener('input', function () { var c = cur(); if (c) { c.name = nm.value; touch(); } }); nm.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') closePop(); });
     pop.appendChild(h('div', { 'class': 'row' }, [nm]));
+    var ds = h('textarea', { rows: 3, maxlength: 400, placeholder: 'Description: what this ' + spanWord(row).toLowerCase() + ' is about (shown when you hover it, and in writing mode)', 'aria-label': spanWord(row) + ' description', style: 'width:100%;margin-top:6px;background:var(--surface-1);border:1px solid var(--ring);border-radius:8px;padding:6px 8px;color:var(--text-primary);font:inherit;resize:vertical' }); ds.value = sp.desc || '';
+    ds.addEventListener('input', function () { var c = cur(); if (c) { var v = ds.value.trim(); if (v) c.desc = v.slice(0, 400); else delete c.desc; touch(); } }); pop.appendChild(ds);
     var info = h('div', { 'class': 'small', style: 'margin:8px 0 4px' }), paint = function () { var c = cur(); if (!c) return; var i0 = CIDX[c.from], i1 = CIDX[c.to]; info.textContent = 'Chapters ' + (i0 + 1) + (i1 > i0 ? '–' + (i1 + 1) : '') + ' (' + (i1 - i0 + 1) + ' in this ' + spanWord(row).toLowerCase() + ')'; };
     pop.appendChild(info); paint();
     [['from', 'Starts at'], ['to', 'Ends at']].forEach(function (w) {
@@ -1468,7 +1474,7 @@ function updateEmpty() {
   e.hidden = false;
   if (PLACES.length && NCH && SCENEV && !M && !S.plotOn.size) { e.appendChild(h('h2', { text: 'No scenes yet' })); e.appendChild(h('div', { text: 'Chronological order shows only scenes. Add scenes to your chapters (a chapter’s Plot tab), or switch back to Reading order.' })); return; }
   if (PLACES.length && NCH && S.plotOn.size && !M) { e.appendChild(h('h2', { text: 'Nothing is on those storylines' })); e.appendChild(h('div', { text: 'No scene is on the storylines switched on in Filters. Switch them off, or put scenes on them.' })); return; }
-  if (!PLACES.length) { e.appendChild(h('h2', { text: 'No places yet' })); e.appendChild(h('div', { text: 'Places are the rows of the chart. Turn on Edit, then Places… in the editing tools.' })); return; }
+  if (!PLACES.length) { e.appendChild(h('h2', { text: 'No places yet' })); e.appendChild(h('div', { text: 'Places are the rows of the chart. Choose Places… in the Edit tools menu (top bar).' })); return; }
   e.appendChild(h('h2', { text: 'The chart is empty' }));
   e.appendChild(h('div', { text: S.edit ? 'Add an chapter: it becomes a column. Then pick someone in the Cast list on the left and click where they were.' : 'Turn on Edit to add chapters and say where everyone was.' }));
   if (S.edit) { var b = h('button', { 'class': 'btn', type: 'button', text: '＋ Add the first chapter' }); b.addEventListener('click', function () { addMoment(); }); e.appendChild(b); }
@@ -2280,7 +2286,7 @@ function buildCast() {
   var wi = sv('svg', { width: 11, height: 11, viewBox: '0 0 11 11', 'aria-hidden': 'true' }); marker('diamond', 5.5, 5.5, 3, wi, 'mk w');
   WGROUPS.forEach(function (g) { var ic = keyIcon(g.icon, gcolor(g), 11); section(g, 'weapon', g.id, g.label, ic); });
   if (!WGROUPS.length || membersOf('weapon', '').length) section(null, 'weapon', '', WGROUPS.length ? 'Belongings (no group)' : 'Belongings', wi);
-  if (!box.children.length) box.appendChild(h('div', { 'class': 'muted', text: f ? 'Nobody matches “' + f + '”.' : 'No characters or belongings yet. Use Characters… or Belongings… in the editing tools.' }));
+  if (!box.children.length) box.appendChild(h('div', { 'class': 'muted', text: f ? 'Nobody matches “' + f + '”.' : 'No characters or belongings yet. Use Characters… or Belongings… in the Edit tools menu (top bar).' }));
 }
 $('#castSearch').addEventListener('input', buildCast);
 
@@ -2373,9 +2379,6 @@ function fillFilter(id) {
 function buildEditBar() {
   var bar = $('#editbar'); bar.replaceChildren();
   bar.appendChild(h('span', { 'class': 'hint', text: hintText() }));
-  var mk = function (id, text, fn, title) { var b = h('button', { 'class': 'btn small', type: 'button', text: text }); if (id) b.id = id; if (title) b.title = title; b.addEventListener('click', fn); bar.appendChild(b); return b; };
-  mk('', '＋ Chapter', function () { addMoment(); }, 'Add a new column at the end');
-  mk('', 'Chapters…', openMoments); mk('', 'Places…', openPlaces); mk('', 'Storylines…', openPlotlines, 'The storylines you can put scenes on'); mk('', 'Characters…', openChars); mk('', 'Belongings…', openWeapons); mk('', 'Groups…', openGroups, 'Groups, colours and icons for characters, belongings and places');
 }
 function buildCaption() {
   var cap = $('#cap'); cap.replaceChildren();
@@ -2623,11 +2626,12 @@ function fillWeapons() {
 function openWeapons() { fillWeapons(); var d = $('#dlgWeap'); if (!d.open) d.showModal(); }
 function openGroups() { fillGroups(); var d = $('#dlgGroups'); if (!d.open) d.showModal(); }
 function membersCount(g) { return g.kind === 'char' ? D.entities.filter(function (e) { return e.group === g.id; }).length : g.kind === 'weapon' ? D.weapons.filter(function (w) { return w.group === g.id; }).length : D.places.filter(function (p) { return p.group === g.id; }).length; }
+var GR_OPEN = {};   // which sections of the Groups dialog are open
 function fillGroups() {
   var dlg = $('#dlgGroups'), sh = dlgShell(dlg, 'Groups'), body = sh.body;
   body.appendChild(h('p', { 'class': 'muted', text: 'Groups give characters, belongings and places a colour and an icon, and keep the Cast list tidy. Rename them, pick their icon from the catalogue and their colour, add your own. Everything is saved in your timeline file.' }));
   [['char', 'Character groups', 'circle', 'Characters get a shade of the group colour each.'], ['weapon', 'Belonging groups', 'diamond', 'Belongings take the group colour and icon (still dashed lines).'], ['place', 'Place groups', 'square', 'Places show the group icon and a colour stripe beside their name.']].forEach(function (spec) {
-    var kind = spec[0]; body.appendChild(h('h4', { text: spec[1] })); body.appendChild(h('div', { 'class': 'muted', style: 'font-size:12px;margin-bottom:4px', text: spec[3] }));
+    var kind = spec[0], nGroups = D.groups.filter(function (x) { return x.kind === kind; }).length, det = h('details', { 'class': 'gsec' }, [h('summary', { text: spec[1] + ' · ' + nGroups })]); if (GR_OPEN[kind]) det.open = true; det.addEventListener('toggle', function () { GR_OPEN[kind] = det.open; }); body.appendChild(det); det.appendChild(h('div', { 'class': 'muted', style: 'font-size:12px;margin:6px 0 4px', text: spec[3] }));
     var tb = h('table', { 'class': 'ed' }), hr = h('tr'); ['Icon', 'Colour', 'Name', 'Members', '', ''].forEach(function (c) { hr.appendChild(h('th', { text: c })); }); tb.appendChild(h('thead', {}, [hr]));
     var tbody = h('tbody'), mine = D.groups.filter(function (g) { return g.kind === kind; });
     mine.forEach(function (g) {
@@ -2650,10 +2654,10 @@ function fillGroups() {
       });
       tbody.appendChild(h('tr', {}, [h('td', {}, [ib]), h('td', {}, [cb]), h('td', {}, [nm]), h('td', { 'class': 'muted', text: String(membersCount(g)) }), h('td', { style: 'white-space:nowrap' }, [up, dn]), h('td', {}, [del])]));
     });
-    tb.appendChild(tbody); body.appendChild(tb);
+    tb.appendChild(tbody); det.appendChild(tb);
     var add = h('button', { 'class': 'btn', type: 'button', text: '＋ New ' + (kind === 'char' ? 'character' : kind) + ' group' });
     add.addEventListener('click', function () { D.groups.push({ id: newId('g'), label: 'New group', kind: kind, slot: kind === 'weapon' ? 0 : ((mine.length % 8) + 1), color: '', icon: spec[2] }); touch({ now: true }); fillGroups(); });
-    body.appendChild(h('div', { 'class': 'addrow' }, [add]));
+    det.appendChild(h('div', { 'class': 'addrow' }, [add]));
   });
   sh.restore();
 }
@@ -3551,7 +3555,7 @@ function goView(v) {   // one of the main views: chart, scenes board, relationsh
   updateViewBtn();
 }
 function openToolsMenu(anchor) {   // the same tools as the editing bar, always at hand
-  var items = [['＋ Add a chapter', function () { addMoment(); }], ['Chapters…', openMoments], ['Places…', openPlaces], ['Storylines…', openPlotlines], ['Characters…', openChars], ['Belongings…', openWeapons], ['Groups…', openGroups]];
+  var items = [['＋ Add a chapter', function () { addMoment(); }], ['Chapters…', openMoments], ['Places…', openPlaces], ['Storylines…', openPlotlines], ['Characters…', openChars], ['Belongings…', openWeapons], ['Groups…', openGroups], ['Columns…', openAllColumns]];
   openPop(anchor, 'Edit tools', function (pop) { items.forEach(function (it) { pop.appendChild(menuItem(it[0], function () { closePop(); it[1](); })); }); }, false, true);
 }
 function openViewMenu(anchor) {
@@ -3573,7 +3577,15 @@ function buildWrJump() {   // every chapter (a heading) with its scenes under it
 function buildSceneBar() {   // writing mode: the scene's settings (status, place, storylines, chronological order, snapshots, links) in a panel of their own
   var bar = $('#sceneBar'); if (!bar) return; bar.replaceChildren(); if (!WR) return;
   var l = scenesOfChapter(WR.mid), sc = l.filter(function (x) { return x.id === WR.sid; })[0]; if (!sc) return;
-  var row = sceneMeta(sc, WR.mid, l, true, buildSceneBar); if (row) bar.appendChild(row);
+  var ci = CIDX[WR.mid], row = sceneMeta(sc, WR.mid, l, true, buildSceneBar);
+  var where = h('div', { 'class': 'smeta', style: 'margin-bottom:14px' });
+  [[ARCI, 0, 'Arc'], [SUBI, 1, 'Sub-arc']].forEach(function (lr) {
+    var g = lr[0].filter(function (x) { return ci >= x.a && ci <= x.b; })[0]; if (!g) return;
+    var f = h('div', { 'class': 'sfield' }), v = h('div', { 'class': 'sfv', style: 'display:block' }); f.appendChild(h('div', { 'class': 'sflab', text: lr[2] }));
+    v.appendChild(h('div', { style: 'font-weight:600', text: spanLabel(lr[1], g, lr[0].indexOf(g)) + '  ·  chapters ' + (g.a + 1) + (g.b > g.a ? '–' + (g.b + 1) : '') })); if (g.desc) v.appendChild(h('div', { 'class': 'muted', style: 'font-size:12px;margin-top:3px;white-space:pre-wrap', text: g.desc })); f.appendChild(v); where.appendChild(f);
+  });
+  if (where.firstChild) bar.appendChild(where);
+  if (row) bar.appendChild(row);
 }
 var WSIDE = null, WHIST = [], WFWD = [], wrFree = false;   // writing mode's right-hand tab: { tab: 'notes' | 'fs' | 'appears' | 'entity', arg, arg0 }; WHIST: where Back goes; wrFree: the writing mode itself may switch the main panel
 function openWrSide(tab, arg, noPush) {
@@ -4163,34 +4175,49 @@ function afterTabsChange(kind) {
   touch({ noRender: true });
   if (DT.kind === kind) { var tabs = D.tabs[kind]; if (!tabs.some(function (x) { return x.id === DT.tab; })) DT.tab = tabs[0].id; buildDetailTabs(); buildDetailBody(); }
 }
-function fillTabs(kind) {
-  var words = { episode: 'chapters', char: 'characters', weapon: 'belongings', place: 'places' }, dlg = $('#dlgTabs'), sh = dlgShell(dlg, 'Columns for ' + words[kind]), body = sh.body, tabs = D.tabs[kind];
+function tabsSection(kind, body, refresh) {   // the columns of one kind (tabs of its details panel) in `body`
+  var words = { episode: 'chapters', char: 'characters', weapon: 'belongings', place: 'places' }, tabs = D.tabs[kind];
   body.appendChild(h('p', { 'class': 'muted', text: 'These are the tabs of the details panel for ' + words[kind] + '. Rename them, put them in a different order, remove the ones you do not need, or add your own.' }));
   var tb = h('table', { 'class': 'ed' }), hr = h('tr'); ['Column', 'Kind', 'Also used for', '', ''].forEach(function (c) { hr.appendChild(h('th', { text: c })); }); tb.appendChild(h('thead', {}, [hr]));
   var tbody = h('tbody'), cat = allColumns();
   tabs.forEach(function (tab, i) {
-    var nm = h('input', { type: 'text', value: tab.label, maxlength: 40, 'aria-label': 'Column name' }); nm.addEventListener('change', function () { var v = nm.value.trim(); if (v) { DKINDS.forEach(function (k) { D.tabs[k].forEach(function (x) { if (x.id === tab.id) x.label = v; }); }); afterTabsChange(kind); fillTabs(kind); } else nm.value = tab.label; });   // a column has one name everywhere
+    var nm = h('input', { type: 'text', value: tab.label, maxlength: 40, 'aria-label': 'Column name' }); nm.addEventListener('change', function () { var v = nm.value.trim(); if (v) { DKINDS.forEach(function (k) { D.tabs[k].forEach(function (x) { if (x.id === tab.id) x.label = v; }); }); afterTabsChange(kind); refresh(); } else nm.value = tab.label; });   // a column has one name everywhere
     var mv = [h('button', { 'class': 'btn small', type: 'button', text: '▲', 'aria-label': 'Move up' }), h('button', { 'class': 'btn small', type: 'button', text: '▼', 'aria-label': 'Move down' })];
-    mv[0].addEventListener('click', function () { if (swap(tabs, i, i - 1)) { afterTabsChange(kind); fillTabs(kind); } }); mv[1].addEventListener('click', function () { if (swap(tabs, i, i + 1)) { afterTabsChange(kind); fillTabs(kind); } });
+    mv[0].addEventListener('click', function () { if (swap(tabs, i, i - 1)) { afterTabsChange(kind); refresh(); } }); mv[1].addEventListener('click', function () { if (swap(tabs, i, i + 1)) { afterTabsChange(kind); refresh(); } });
     var del = h('button', { 'class': 'btn small danger', type: 'button', text: 'Remove' });
     del.addEventListener('click', function () {
       if (tabs.length < 2) { alert('Keep at least one column.'); return; }
       var used = Object.keys(D.details || {}).filter(function (k) { return k.indexOf(kind + ':') === 0 && (D.details[k].text[tab.id] || (D.details[k].scenes && D.details[k].scenes[tab.id])); }).length;
       if (!confirm('Remove the column “' + tab.label + '”' + (used ? ' and what you wrote in it for ' + used + ' item' + (used > 1 ? 's' : '') : '') + '? (Undo brings it back.)')) return;
       Object.keys(D.details || {}).forEach(function (k) { if (k.indexOf(kind + ':') === 0) { delete D.details[k].text[tab.id]; if (D.details[k].scenes) delete D.details[k].scenes[tab.id]; } });
-      tabs.splice(i, 1); afterTabsChange(kind); fillTabs(kind);
+      tabs.splice(i, 1); afterTabsChange(kind); refresh();
     });
     var info = cat.filter(function (c) { return c.id === tab.id; })[0], others = info ? info.kinds.filter(function (k) { return k !== kind; }).map(function (k) { return KIND_WORDS[k]; }).join(', ') : '';
     tbody.appendChild(h('tr', {}, [h('td', {}, [nm]), h('td', { 'class': 'muted', text: TAB_TYPE_WORDS[tab.type] || 'Text' }), h('td', { 'class': 'muted', style: 'font-size:12px', text: others || '(only here)' }), h('td', { style: 'white-space:nowrap' }, mv), h('td', {}, [del])]));
   });
   tb.appendChild(tbody); body.appendChild(tb);
-  var addb = h('button', { 'class': 'btn', type: 'button', text: '＋ Add a column…' }); addb.addEventListener('click', function () { openAddColumn(kind, addb, function () { afterTabsChange(kind); fillTabs(kind); }); });
+  var addb = h('button', { 'class': 'btn', type: 'button', text: '＋ Add a column…' }); addb.addEventListener('click', function () { openAddColumn(kind, addb, function () { afterTabsChange(kind); refresh(); }); });
   body.appendChild(h('div', { 'class': 'addrow' }, [addb]));
   body.appendChild(h('p', { 'class': 'muted', style: 'font-size:12px;margin-top:8px', text: 'A column has the same name everywhere it is used, so renaming it here renames it for every kind. Removing it only removes it from ' + words[kind] + '.' }));
   var rs = h('button', { 'class': 'btn small', type: 'button', style: 'margin-top:12px', text: 'Back to the default columns' });
-  rs.addEventListener('click', function () { if (!confirm('Put the default columns back? Text written in columns that are not in the default set stays saved but is hidden.')) return; D.tabs[kind] = DEFAULT_TABS[kind].map(function (x) { return Object.assign({}, x); }); afterTabsChange(kind); fillTabs(kind); });
-  body.appendChild(rs); sh.restore();
+  rs.addEventListener('click', function () { if (!confirm('Put the default columns back? Text written in columns that are not in the default set stays saved but is hidden.')) return; D.tabs[kind] = DEFAULT_TABS[kind].map(function (x) { return Object.assign({}, x); }); afterTabsChange(kind); refresh(); });
+  body.appendChild(rs);
 }
+function fillTabs(kind) {
+  var words = { episode: 'chapters', char: 'characters', weapon: 'belongings', place: 'places' }, dlg = $('#dlgTabs'), sh = dlgShell(dlg, 'Columns for ' + words[kind]);
+  tabsSection(kind, sh.body, function () { fillTabs(kind); }); sh.restore();
+}
+var CL_OPEN = {};   // which sections of the all-kinds Columns dialog are open
+function fillAllTabs() {   // Edit tools ▸ Columns…: every kind's columns, one dropdown section each (like Groups)
+  var dlg = $('#dlgTabs'), sh = dlgShell(dlg, 'Columns'), body = sh.body;
+  body.appendChild(h('p', { 'class': 'muted', text: 'The columns (tabs) of the details panel, for each kind of thing. Open a section to rename its columns, reorder them, add or remove them.' }));
+  [['episode', 'Chapters'], ['char', 'Characters'], ['weapon', 'Belongings'], ['place', 'Places']].forEach(function (k) {
+    var det = h('details', { 'class': 'gsec' }, [h('summary', { text: k[1] + ' · ' + D.tabs[k[0]].length + ' columns' })]); if (CL_OPEN[k[0]]) det.open = true; det.addEventListener('toggle', function () { CL_OPEN[k[0]] = det.open; });
+    body.appendChild(det); tabsSection(k[0], det, fillAllTabs);
+  });
+  sh.restore();
+}
+function openAllColumns() { fillAllTabs(); var d = $('#dlgTabs'); if (!d.open) d.showModal(); }
 
 /* ---------- copies in and out ---------- */
 function stampName() { var d = new Date(), p = function (n) { return String(n).padStart(2, '0'); }; return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()); }

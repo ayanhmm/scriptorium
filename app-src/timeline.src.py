@@ -193,6 +193,8 @@ def clean_spans(moments, arcs, subs):
             o = {"id": sp["id"], "name": (sp.get("name") if isinstance(sp.get("name"), str) else "")[:80], "from": moments[a]["id"], "to": moments[b]["id"], "a": a, "b": b}
             if isinstance(sp.get("color"), str) and re.fullmatch(r"#[0-9a-fA-F]{6}", sp["color"]):
                 o["color"] = sp["color"].lower()
+            if isinstance(sp.get("desc"), str) and sp["desc"].strip():
+                o["desc"] = sp["desc"].strip()[:400]
             out.append(o)
         out.sort(key=lambda o: o["a"])
         res = []

@@ -276,5 +276,11 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - Write bar **Jump to…**; top-bar **Edit tools** menu; ◀ ▶ symbol buttons on the right tabs; Cast boxes cycle shown → blacked out → hidden also next to a filter.
 - Suggested commit: `feat: jump menu, edit tools menu, forward buttons`
 
+## F39 · Arc descriptions, groups as dropdowns, one Columns dialog
+*finished 2026-11-18 12:19*
+
+- Arcs/sub-arcs get descriptions (hover; shown in Scene settings); Groups dialog sections are dropdowns; the editing-tools row is replaced by the top-bar menu; **Edit tools ▸ Columns…** for every kind.
+- Suggested commit: `feat: arc descriptions, grouped dialogs, columns dialog`
+
 
 *(entries for later features are added by the commits that make them)*
