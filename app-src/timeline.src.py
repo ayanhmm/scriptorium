@@ -10,13 +10,13 @@ This script is the command-line side:
     python3 timeline.py --build      rewrite user-data/timeline.html (a read-only copy of the page) from data.json
     python3 timeline.py --adopt FILE make a copy exported from the app (File > Export a Copy) the folder's data.json;
                                          with no FILE it takes the newest timeline-*.json from Downloads
-    python3 timeline.py --reimport   start again: data.json keeps only the lists of characters, belongings and places,
+    python3 timeline.py --reimport   start again: data.json keeps only the lists of characters, belongings and locations,
                                          read from the Obsidian story notes (the old data.json goes to backups/)
 
 Everything stays on your machine; nothing is sent anywhere.
 data.json is the story data. timeline.html is a copy that is rewritten whenever data.json changes.
 
-Data shape (version 4; version 3 files are upgraded when read): the chart is a set of time points ("moments", the columns) and places (the rows). A key says where
+Data shape (version 4; version 3 files are upgraded when read): the chart is a set of time points ("moments", the columns) and locations (the rows). A key says where
 a character was at a moment; until their next key they stay there. A belonging key says where a belonging was, or who held it.
 """
 import argparse, datetime, glob, json, os, re, secrets, shutil, sys, time
@@ -72,7 +72,7 @@ def _clean(x):
 
 
 def place_names(used_in_order):
-    """Every place from the story notes: the ones the old episodes used first (in story order), then the rest A to Z."""
+    """Every location from the story notes: the ones the old episodes used first (in story order), then the rest A to Z."""
     names = list(used_in_order)
     try:
         extra = sorted(f[:-3] for f in os.listdir(f"{VAULT}/Codex/Locations") if f.endswith(".md"))
@@ -285,11 +285,11 @@ def validate(d):
         ents.append(ent)
     places, pids, pnames = [], set(), set()
     for p in d["places"]:
-        pid, nm = _s(p["id"], "place id", 20), _s(p["name"], "place name", 80).strip()
+        pid, nm = _s(p["id"], "location id", 20), _s(p["name"], "location name", 80).strip()
         if not ID.match(pid) or pid in pids:
-            raise ValueError("bad or duplicate place id")
+            raise ValueError("bad or duplicate location id")
         if not nm or nm.lower() in pnames:
-            raise ValueError(f"duplicate or empty place name {nm!r}")
+            raise ValueError(f"duplicate or empty location name {nm!r}")
         pids.add(pid)
         pnames.add(nm.lower())
         pg = p.get("group") if gkind.get(p.get("group")) == "place" else ""
@@ -355,7 +355,7 @@ def validate(d):
         elif isinstance(k.get("p"), str) and (k["p"] == "" or k["p"] in pids):
             wkeys.append(dict({"w": k["w"], "m": k["m"], "p": k["p"]}, **extra))
         else:
-            raise ValueError("a belonging position needs a place or a holder")
+            raise ValueError("a belonging position needs a location or a holder")
     filters, fids = [], set()
     for f in (d.get("filters") or []):
         if not isinstance(f, dict):
@@ -576,7 +576,7 @@ def validate(d):
     nxt = meta.get("nextId", len(places) + len(moments) + 1)
     if not isinstance(nxt, int) or isinstance(nxt, bool) or nxt < 1:
         raise ValueError("bad id counter")
-    if not (isinstance(d.get("placesRev"), int) and d["placesRev"] >= 1):   # two places every story has: before someone is born and after they die
+    if not (isinstance(d.get("placesRev"), int) and d["placesRev"] >= 1):   # two locations every story has: before someone is born and after they die
         for nm in ("Not born", "Dead"):
             if any(p["name"].lower() == nm.lower() for p in places):
                 continue
@@ -631,7 +631,7 @@ def load_data():
         print("Kept your earlier chart in", keep_copy("before-reset"))
         new = validate(migrate_v2(raw))
         write_data(new)
-        print(f"The chart is cleared. data.json keeps {len(new['entities'])} characters, {len(new['weapons'])} belongings and {len(new['places'])} places.")
+        print(f"The chart is cleared. data.json keeps {len(new['entities'])} characters, {len(new['weapons'])} belongings and {len(new['places'])} locations.")
         return new
     return validate(raw)
 
@@ -652,7 +652,7 @@ def adopt(path):
         new["meta"]["id"] = load_data()["meta"]["id"] or new["meta"]["id"]
     write_data(new)
     write_static(new)
-    print(f"data.json now holds {path}: {len(new['moments'])} chapters, {len(new['entities'])} characters, {len(new['places'])} places.")
+    print(f"data.json now holds {path}: {len(new['moments'])} chapters, {len(new['entities'])} characters, {len(new['places'])} locations.")
 
 
 def main():

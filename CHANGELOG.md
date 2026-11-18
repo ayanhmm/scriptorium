@@ -282,5 +282,9 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - Arcs/sub-arcs get descriptions (hover; shown in Scene settings); Groups dialog sections are dropdowns; the editing-tools row is replaced by the top-bar menu; **Edit tools ▸ Columns…** for every kind.
 - Suggested commit: `feat: arc descriptions, grouped dialogs, columns dialog`
 
+## F40 · Locations (wording), hint heading, columns button removed
+*finished 2026-11-18 12:27*
 
-*(entries for later features are added by the commits that make them)*
+- UI word **places → locations**; the edit hint strip gets the heading '✎ Editing'; Columns… removed from the details panel head.
+- Suggested commit: `chore: rename places to locations in the UI; tidy the details panel`
+- Suggested tag: **v1.0 — current state**
