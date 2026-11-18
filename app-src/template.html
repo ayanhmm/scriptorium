@@ -386,6 +386,7 @@ body.writing #pScene { display: flex; flex-direction: column; width: var(--sideW
 #sceneBar select, #sceneBar input[type=number] { width: 100%; box-sizing: border-box; }
 #wrSide { display: none; }
 body.writing #wrSide:not([hidden]) { display: flex; flex-direction: column; width: 400px; flex: none; border-left: 1px solid var(--ring); background: var(--surface-1); min-height: 0; }
+#wrSideNav, .wrSideNav { display: inline-flex; gap: 4px; }
 #wrSideHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--ring); }
 #wrSideTabs { display: flex; gap: 2px; padding: 4px 8px 0; border-bottom: 1px solid var(--ring); flex-wrap: wrap; }
 #wrSideTabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 6px 8px; color: var(--text-secondary); cursor: pointer; font-size: 13px; }
@@ -476,6 +477,7 @@ table.ed input[type=text], table.ed select { width: 100%; }
     <span id="armedChip" class="chip" hidden></span>
     <button class="btn" id="editBtn" aria-pressed="false">Edit</button>
     <button class="btn" id="searchBtn" title="Find anything in the story: names, premises, scenes, dialogue, side notes, comments (⌘F)">Search</button>
+    <button class="btn" id="toolsBtn" aria-haspopup="menu" title="Add chapters, and manage chapters, places, storylines, characters, belongings and groups">Edit tools ▾</button>
     <button class="btn" id="viewBtn" aria-haspopup="menu" title="Timeline Chart, Scene Board, Connections, Table View or Writing Desk">View: Timeline Chart ▾</button>
     <button class="btn" id="storyBtn" aria-pressed="false" style="min-width:170px">Reading order</button>
     <button class="btn" id="scenesBtn" hidden aria-pressed="false">Scenes</button><button class="btn" id="relBtn" hidden aria-pressed="false">Relationships</button><button class="btn" id="tableBtn" hidden aria-pressed="false">Table</button>
@@ -502,7 +504,7 @@ table.ed input[type=text], table.ed select { width: 100%; }
     <main id="relView" hidden aria-label="Character relationships"></main>
     <div id="detailResize" hidden role="separator" aria-orientation="vertical" aria-label="Drag to resize the details panel" title="Drag to resize the details panel (double-click: back to normal)"></div>
     <aside id="detail" hidden aria-label="Details"><div id="dHead"></div><div id="dTabs" role="tablist" aria-label="Columns"></div><div id="dBody"></div></aside>
-    <aside id="wrSide" hidden aria-label="Notes and links for this scene"><div id="wrSideHead"><button class="btn small" id="wrSideBack" type="button" title="Back to what you were looking at on this tab" disabled>◀ Back</button><strong id="wrSideTitle">Notes and links</strong><button class="btn small" id="wrSideClose" type="button" aria-label="Close this panel" title="Close">✕</button></div><div id="wrSideTabs" role="tablist"></div><div id="wrSideBody"></div></aside>
+    <aside id="wrSide" hidden aria-label="Notes and links for this scene"><div id="wrSideHead"><span class="wrSideNav"><button class="btn small" id="wrSideBack" type="button" title="Back to what you were looking at on this tab" aria-label="Back" disabled>◀</button><button class="btn small" id="wrSideFwd" type="button" title="Forward again, after going back" aria-label="Forward" disabled>▶</button></span><strong id="wrSideTitle">Notes and links</strong><button class="btn small" id="wrSideClose" type="button" aria-label="Close this panel" title="Close">✕</button></div><div id="wrSideTabs" role="tablist"></div><div id="wrSideBody"></div></aside>
   </div>
   <section class="panel collapsed" id="pCap" data-name="cap"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Legend and help</span></button><div class="pb" id="cap"></div></section>
   <section id="tableView" hidden aria-label="Table view"></section>
@@ -523,7 +525,7 @@ table.ed input[type=text], table.ed select { width: 100%; }
 <div id="search" hidden><div class="sbox" role="dialog" aria-label="Search the story"><input id="searchIn" type="search" placeholder="Search names, premises, scenes, dialogue, side notes, comments…" aria-label="Search the story" autocomplete="off"><div id="searchRes" role="listbox"></div><div class="shint">↑ ↓ to choose · Enter to open · Esc to close</div></div></div>
 <div id="toast" role="status" hidden></div>
 <div id="undoNote" role="status" aria-live="polite" hidden></div>
-<div id="writeBar"><div class="wrL"><span id="wrChap"></span><strong id="wrScene"></strong></div><div class="wrR"><span class="wrNav"><button class="btn small" id="wrPrev" type="button" title="The scene before this one">◀</button><button class="btn small" id="wrNext" type="button" title="The scene after this one">▶</button></span><select id="wrOrder" aria-label="Order of the arrows" title="Which scene the arrows move to: the next one in reading order, or the next one in the order things happen"><option value="read">Reading order</option><option value="chrono">Chronological order</option></select><span id="wrWords" class="muted"></span><button class="btn small" id="wrExit" type="button" title="Leave writing mode (Esc)">Done writing</button></div></div>
+<div id="writeBar"><div class="wrL"><span id="wrChap"></span><strong id="wrScene"></strong></div><div class="wrR"><select id="wrJump" aria-label="Jump to a chapter or scene" title="Jump to any chapter or scene"></select><span class="wrNav"><button class="btn small" id="wrPrev" type="button" title="The scene before this one">◀</button><button class="btn small" id="wrNext" type="button" title="The scene after this one">▶</button></span><select id="wrOrder" aria-label="Order of the arrows" title="Which scene the arrows move to: the next one in reading order, or the next one in the order things happen"><option value="read">Reading order</option><option value="chrono">Chronological order</option></select><span id="wrWords" class="muted"></span><button class="btn small" id="wrExit" type="button" title="Leave writing mode (Esc)">Done writing</button></div></div>
 <script id="data" type="application/json">__DATA__</script>
 <script>
 (function () {
@@ -2228,12 +2230,15 @@ function buildCast() {
     var gHid = S.hidden.has(e.kind === 'weapon' ? (e.group || '_w') : e.group), fOut = !!(FILTERSET && !FILTERSET.has(e.id)), outAny = gHid || fOut, inEx = S.extra.has(e.id), noFocus = !!(FOCUS && !FOCUS.set.has(e.id));
     var vs = noFocus ? 'out' : (outAny && !inEx ? 'out' : visState(e.id));   // the box shows what you actually see: not shown because of a filter / group / chapter focus => dashed +
     var why = noFocus ? 'Not in the chapter the chart is focused on (turn that off in Filters ▸ Chart).' : (fOut ? 'Not in the filter you have on. Click to show it too.' : 'Its group is switched off. Click to show just this one.');
-    var vb = h('button', { 'class': 'vis ' + vs, type: 'button', 'aria-label': e.name + ': ' + (vs === 'out' ? 'not shown' : visWords[vs]), title: vs === 'out' ? why : (outAny ? 'Added next to the ' + (fOut ? 'filter' : 'hidden group') + '. Click to take it out again.' : visWords[vs] + ' (click to change)') });
+    var vb = h('button', { 'class': 'vis ' + vs, type: 'button', 'aria-label': e.name + ': ' + (vs === 'out' ? 'not shown' : visWords[vs]), title: vs === 'out' ? why : (outAny ? 'Added next to the ' + (fOut ? 'filter' : 'hidden group') + ': ' + visWords[vs].toLowerCase() + '. Click: shown, then blacked out, then hidden, then back out of the view.' : visWords[vs] + ' (click to change)') });
     vb.addEventListener('click', function (ev) {
       ev.stopPropagation();
       if (noFocus) { toast('Chapter focus is on: only what appears in that chapter shows. Turn it off in Filters ▸ Chart.'); return; }
-      if (outAny) { if (inEx) S.extra.delete(e.id); else { S.extra.add(e.id); S.hiddenEnt.delete(e.id); } persistPrefs(); derive(); renderAll(); }   // next to a filter or a hidden group, one click adds or removes someone
-      else cycleVis(e.id);
+      if (outAny) {   // next to a filter or a hidden group: not shown -> added (shown) -> blacked out -> hidden -> not shown again
+        if (!inEx) { S.extra.add(e.id); S.hiddenEnt.delete(e.id); S.blackEnt.delete(e.id); }
+        else { var cs = visState(e.id); if (cs === 'show') S.blackEnt.add(e.id); else if (cs === 'black') S.hiddenEnt.add(e.id); else { S.extra.delete(e.id); S.hiddenEnt.delete(e.id); S.blackEnt.delete(e.id); } }
+        persistPrefs(); derive(); renderAll();
+      } else cycleVis(e.id);
     });
     vb.addEventListener('keydown', function (ev) { ev.stopPropagation(); });
     if (vs === 'out') r.classList.add('out'); else if (outAny) r.classList.add('extra');
@@ -2670,13 +2675,21 @@ function dInfo() {
   var pi = PIDX[id]; if (pi === undefined) return null; var p = PLACES[pi], pg = p.group && GBY[p.group] ? GBY[p.group] : null;
   return { name: p.name, sub: 'Place' + (pg ? ' · ' + pg.label : ''), icon: pg ? keyIcon(pg.icon, gcolor(pg), 18) : null, rec: p };
 }
-var DHIST = [], DBACK = false;   // where the details panel has been: Back goes there
-function dPush() { if (DBACK || !DT.kind || DT.id === null) return; var tp = DHIST[DHIST.length - 1]; if (!tp || tp.kind !== DT.kind || tp.id !== DT.id || tp.tab !== DT.tab) DHIST.push({ kind: DT.kind, id: DT.id, tab: DT.tab }); if (DHIST.length > 60) DHIST.shift(); updateBack(); }
-function updateBack() { var b = document.querySelector('#dHead .dback'); if (b) b.disabled = !DHIST.length; }
-function dBack() {
-  var st = DHIST.pop(); if (!st) return; DBACK = true;
+var DHIST = [], DFWD = [], DBACK = false;   // where the details panel has been: Back goes there
+function dPush() { if (DBACK) return; DFWD = []; if (!DT.kind || DT.id === null) return; var tp = DHIST[DHIST.length - 1]; if (!tp || tp.kind !== DT.kind || tp.id !== DT.id || tp.tab !== DT.tab) DHIST.push({ kind: DT.kind, id: DT.id, tab: DT.tab }); if (DHIST.length > 60) DHIST.shift(); updateBack(); }
+function updateBack() { var b = document.querySelector('#dHead .dback'), f = document.querySelector('#dHead .dfwd'); if (b) b.disabled = !DHIST.length; if (f) f.disabled = !DFWD.length; }
+function dGo(st, from) {   // show a remembered state of the panel (Back / Forward): `from` is where we are leaving, remembered for the other direction
+  DBACK = true;
   try { if (st.kind !== DT.kind || st.id !== DT.id) openDetail(st.kind, st.id); if (DT.kind && tabsFor(DT.kind).some(function (x) { return x.id === st.tab; }) && st.tab !== DT.tab) selectTab(st.tab); } finally { DBACK = false; }
-  if (!DT.kind && DHIST.length) dBack(); else updateBack();   // what it was no longer exists: the one before
+  return !!DT.kind;
+}
+function dBack() {
+  var st = DHIST.pop(); if (!st) return; var cur = DT.kind ? { kind: DT.kind, id: DT.id, tab: DT.tab } : null; if (cur) DFWD.push(cur);
+  if (!dGo(st) && DHIST.length) { dBack(); return; } updateBack();   // what it was no longer exists: the one before
+}
+function dForward() {
+  var st = DFWD.pop(); if (!st) return; var cur = DT.kind ? { kind: DT.kind, id: DT.id, tab: DT.tab } : null; if (cur) DHIST.push(cur);
+  if (!dGo(st) && DFWD.length) { dForward(); return; } updateBack();
 }
 function openDetail(kind, id) {
   if (WR && !wrFree) { wrOpenOther(kind, id); return; }   // in writing mode nothing opens over the writing area: it opens in the side tab
@@ -2686,7 +2699,7 @@ function openDetail(kind, id) {
   $('#detail').hidden = false; showDetail();
 }
 function followFocus() { if (S.chapFocus !== '@open') return; var k = focusChapter(); if (k === (S.lastFocus || '')) return; S.lastFocus = k; derive(); renderAll(); }
-function closeDetail() { DHIST = []; DT.kind = null; $('#detail').hidden = true; followFocus(); var pf = $('#pFormat'); if (pf) pf.hidden = true; }
+function closeDetail() { DHIST = []; DFWD = []; DT.kind = null; $('#detail').hidden = true; followFocus(); var pf = $('#pFormat'); if (pf) pf.hidden = true; }
 function showDetail() {
   if (!dInfo()) { closeDetail(); return; }
   if (APP && !RBAR) { RBAR = richBar(); $('#formatBar').appendChild(RBAR.el); }
@@ -2695,7 +2708,7 @@ function buildDetailHead() {
   var info = dInfo(); if (!info) return; var head = $('#dHead'), act = document.activeElement;
   if (act && head.contains(act)) { var h2 = head.querySelector('h2'); if (h2) h2.textContent = info.name; return; }   // do not disturb typing
   head.replaceChildren();
-  var top = h('div', { 'class': 'top' }); var bk = h('button', { 'class': 'btn small dback', type: 'button', title: 'Back to what this panel showed before (another tab, character, chapter…)', text: '◀ Back' }); bk.disabled = !DHIST.length; bk.addEventListener('click', dBack); top.appendChild(bk); if (info.icon) top.appendChild(info.icon); var h2n = h('h2', { text: info.name, title: APP && DT.kind !== 'episode' ? info.name + ' (double-click to rename)' : info.name }); if (APP && DT.kind !== 'episode') h2n.addEventListener('dblclick', function () { renameInPlace(h2n); }); top.appendChild(h2n);
+  var top = h('div', { 'class': 'top' }); var bk = h('button', { 'class': 'btn small dback', type: 'button', title: 'Back to what this panel showed before (another tab, character, chapter…)', 'aria-label': 'Back', text: '◀' }), fw = h('button', { 'class': 'btn small dfwd', type: 'button', title: 'Forward again, after going back', 'aria-label': 'Forward', text: '▶' }); bk.disabled = !DHIST.length; fw.disabled = !DFWD.length; bk.addEventListener('click', dBack); fw.addEventListener('click', dForward); top.appendChild(bk); top.appendChild(fw); if (info.icon) top.appendChild(info.icon); var h2n = h('h2', { text: info.name, title: APP && DT.kind !== 'episode' ? info.name + ' (double-click to rename)' : info.name }); if (APP && DT.kind !== 'episode') h2n.addEventListener('dblclick', function () { renameInPlace(h2n); }); top.appendChild(h2n);
   var cn = null;
   var cols = h('button', { 'class': 'btn small', type: 'button', title: 'Rename, reorder, add or remove the columns (tabs) of this panel', text: 'Columns…' }); cols.addEventListener('click', function () { openTabsDialog(DT.kind); });
   var x = h('button', { 'class': 'btn small', type: 'button', 'aria-label': 'Close details', title: 'Close', text: '✕' }); x.addEventListener('click', closeDetail);
@@ -3537,6 +3550,10 @@ function goView(v) {   // one of the main views: chart, scenes board, relationsh
   else if (v === 'write') { if (!WR) enterWriting(); }
   updateViewBtn();
 }
+function openToolsMenu(anchor) {   // the same tools as the editing bar, always at hand
+  var items = [['＋ Add a chapter', function () { addMoment(); }], ['Chapters…', openMoments], ['Places…', openPlaces], ['Storylines…', openPlotlines], ['Characters…', openChars], ['Belongings…', openWeapons], ['Groups…', openGroups]];
+  openPop(anchor, 'Edit tools', function (pop) { items.forEach(function (it) { pop.appendChild(menuItem(it[0], function () { closePop(); it[1](); })); }); }, false, true);
+}
 function openViewMenu(anchor) {
   openPop(anchor, 'View', function (pop) {
     [['chart', 'Timeline Chart', ''], ['scenes', 'Scene Board', '⌘J'], ['rel', 'Connections', ''], ['table', 'Table View', '⌘T'], ['write', 'Writing Desk', '⌥⌘W']].forEach(function (v) {
@@ -3544,24 +3561,34 @@ function openViewMenu(anchor) {
     });
   }, false, true);
 }
+function buildWrJump() {   // every chapter (a heading) with its scenes under it; choosing one goes there
+  var sel = $('#wrJump'); if (!sel) return; sel.replaceChildren(); sel.appendChild(h('option', { value: '', text: 'Jump to…' }));
+  CH.forEach(function (m, ci) {
+    var l = scenesOfChapter(m.id), og = h('optgroup', { label: (ci + 1) + '. ' + (m.title || 'Chapter ' + (ci + 1)) });
+    if (!l.length) og.appendChild(h('option', { value: '', text: '(no scenes yet)', disabled: 'disabled' }));
+    l.forEach(function (sc, si) { og.appendChild(h('option', { value: m.id + '|' + sc.id, text: sc.title || 'Scene ' + (si + 1) })); }); sel.appendChild(og);
+  });
+  sel.value = '';
+}
 function buildSceneBar() {   // writing mode: the scene's settings (status, place, storylines, chronological order, snapshots, links) in a panel of their own
   var bar = $('#sceneBar'); if (!bar) return; bar.replaceChildren(); if (!WR) return;
   var l = scenesOfChapter(WR.mid), sc = l.filter(function (x) { return x.id === WR.sid; })[0]; if (!sc) return;
   var row = sceneMeta(sc, WR.mid, l, true, buildSceneBar); if (row) bar.appendChild(row);
 }
-var WSIDE = null, WHIST = [], wrFree = false;   // writing mode's right-hand tab: { tab: 'notes' | 'fs' | 'appears' | 'entity', arg, arg0 }; WHIST: where Back goes; wrFree: the writing mode itself may switch the main panel
+var WSIDE = null, WHIST = [], WFWD = [], wrFree = false;   // writing mode's right-hand tab: { tab: 'notes' | 'fs' | 'appears' | 'entity', arg, arg0 }; WHIST: where Back goes; wrFree: the writing mode itself may switch the main panel
 function openWrSide(tab, arg, noPush) {
-  if (!WR) return; var cur = WSIDE; if (cur && !noPush && !(cur.tab === tab && JSON.stringify(cur.arg0 || null) === JSON.stringify(arg || null))) WHIST.push({ tab: cur.tab, arg: cur.arg0 });
+  if (!WR) return; var cur = WSIDE; if (!noPush) WFWD = []; if (cur && !noPush && !(cur.tab === tab && JSON.stringify(cur.arg0 || null) === JSON.stringify(arg || null))) WHIST.push({ tab: cur.tab, arg: cur.arg0 });
   WSIDE = { tab: tab, arg: arg || null, arg0: arg || null }; buildWrSide();
   var sb = $('#wrSideBody'); var fl = sb && sb.querySelector('.flash'); if (fl && fl.scrollIntoView) fl.scrollIntoView({ block: 'nearest' });
 }
-function wrBack() { var p = WHIST.pop(); if (!p) return; openWrSide(p.tab, p.arg, true); }
+function wrBack() { var p = WHIST.pop(); if (!p) return; if (WSIDE) WFWD.push({ tab: WSIDE.tab, arg: WSIDE.arg0 }); openWrSide(p.tab, p.arg, true); }
+function wrForward() { var n = WFWD.pop(); if (!n) return; if (WSIDE) WHIST.push({ tab: WSIDE.tab, arg: WSIDE.arg0 }); openWrSide(n.tab, n.arg, true); }
 function wrOpenOther(kind, id) {   // something that would open elsewhere (a character, a chapter…) opens in the side tab instead
   if (kind === 'episode' && id === WR.mid) return; openWrSide('entity', { k: kind, id: id });
 }
 function buildWrSide() {
   var sd = $('#wrSide'); if (!sd) return; if (!WR || !WSIDE) { sd.hidden = true; return; }
-  sd.hidden = false; var tabsEl = $('#wrSideTabs'), body = $('#wrSideBody'), info = dInfo(); tabsEl.replaceChildren(); body.replaceChildren(); $('#wrSideBack').disabled = !WHIST.length; if (!info) return;
+  sd.hidden = false; var tabsEl = $('#wrSideTabs'), body = $('#wrSideBody'), info = dInfo(); tabsEl.replaceChildren(); body.replaceChildren(); $('#wrSideBack').disabled = !WHIST.length; $('#wrSideFwd').disabled = !WFWD.length; if (!info) return;
   var kinds = [['notes', 'notes', 'Side notes'], ['fs', 'foreshadow', 'Foreshadowing'], ['appears', 'appearances', 'Appearances']];
   kinds.forEach(function (k) { var tb = tabsFor('episode').filter(function (x) { return x.type === k[1]; })[0]; if (!tb) return; var b = h('button', { type: 'button', role: 'tab', 'class': WSIDE.tab === k[0] ? 'on' : '', text: tb.label || k[2] }); b.addEventListener('click', function () { openWrSide(k[0]); }); tabsEl.appendChild(b); });
   if (WSIDE.tab === 'entity') { var eb = h('button', { type: 'button', role: 'tab', 'class': 'on', text: 'Info' }); tabsEl.appendChild(eb); }
@@ -3594,9 +3621,9 @@ function enterWriting(mid, sid) {
   WR = { mid: mid, sid: sid }; document.body.classList.add('writing'); wrFree = true; openDetail('episode', mid); selectTab(pt.id); wrFree = false; DT.editPlot = true; DT.closed.delete(sid); DT.focusEditor = sid; buildDetailBody();
   var ci = CIDX[mid], sc = l.filter(function (x) { return x.id === sid; })[0]; $('#wrChap').textContent = (ci + 1) + '. ' + (CH[ci].title || 'Chapter ' + (ci + 1)); $('#wrScene').textContent = (sc && sc.title) || 'Scene ' + (l.indexOf(sc) + 1);
   $('#wrOrder').value = S.wrOrder === 'chrono' ? 'chrono' : 'read';
-  buildSceneBar(); updateViewBtn(); clearInterval(wrTimer); wrTimer = setInterval(wrUpdate, 500); wrUpdate();
+  buildWrJump(); buildSceneBar(); updateViewBtn(); clearInterval(wrTimer); wrTimer = setInterval(wrUpdate, 500); wrUpdate();
 }
-function leaveWriting() { if (!WR) return; clearInterval(wrTimer); var w = WR; WR = null; WSIDE = null; WHIST = []; buildWrSide(); document.body.classList.remove('writing'); buildSceneBar(); updateViewBtn(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); DT.flashScene = w.sid; buildDetailBody(); derive(); renderAll(); }
+function leaveWriting() { if (!WR) return; clearInterval(wrTimer); var w = WR; WR = null; WSIDE = null; WHIST = []; WFWD = []; buildWrSide(); document.body.classList.remove('writing'); buildSceneBar(); updateViewBtn(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); DT.flashScene = w.sid; buildDetailBody(); derive(); renderAll(); }
 function writingStep(dir) {   // the next / previous scene, in reading order or in chronological order
   var fl = flatScenes(); if (S.wrOrder === 'chrono') fl.sort(function (a, b) { return a.t - b.t || a.ci - b.ci || a.si - b.si; }); var i = fl.findIndex(function (f) { return f.mid === WR.mid && f.sc.id === WR.sid; }), t = fl[i + dir]; if (!t) { toast(dir > 0 ? 'That is the last scene' + (S.wrOrder === 'chrono' ? ' in chronological order.' : '.') : 'That is the first scene' + (S.wrOrder === 'chrono' ? ' in chronological order.' : '.')); return; }
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); enterWriting(t.mid, t.sc.id);
@@ -4730,8 +4757,9 @@ function setBoard(on) {
 }
 $('#scenesBtn').addEventListener('click', function () { setBoard(!S.board); });
 $('#storyBtn').addEventListener('click', function () { setStory(!S.story); });
-$('#wrExit').addEventListener('click', leaveWriting); $('#wrSideClose').addEventListener('click', function () { WSIDE = null; WHIST = []; buildWrSide(); }); $('#wrSideBack').addEventListener('click', wrBack); $('#wrOrder').addEventListener('change', function () { S.wrOrder = $('#wrOrder').value; persistPrefs(); if (WR) enterWriting(WR.mid, WR.sid); });
-$('#viewBtn').addEventListener('click', function () { openViewMenu($('#viewBtn')); }); $('#wrPrev').addEventListener('click', function () { writingStep(-1); }); $('#wrNext').addEventListener('click', function () { writingStep(1); });
+$('#wrExit').addEventListener('click', leaveWriting); $('#wrJump').addEventListener('change', function () { var v = $('#wrJump').value; if (!v || !WR) return; var pr = v.split('|'); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); enterWriting(pr[0], pr[1]); }); $('#wrSideClose').addEventListener('click', function () { WSIDE = null; WHIST = []; WFWD = []; buildWrSide(); }); $('#wrSideBack').addEventListener('click', wrBack); $('#wrSideFwd').addEventListener('click', wrForward); $('#wrOrder').addEventListener('change', function () { S.wrOrder = $('#wrOrder').value; persistPrefs(); if (WR) enterWriting(WR.mid, WR.sid); });
+$('#viewBtn').addEventListener('click', function () { openViewMenu($('#viewBtn')); });
+$('#toolsBtn').addEventListener('click', function () { openToolsMenu($('#toolsBtn')); }); $('#wrPrev').addEventListener('click', function () { writingStep(-1); }); $('#wrNext').addEventListener('click', function () { writingStep(1); });
 document.addEventListener('keydown', function (ev) { if (WR && ev.key === 'Escape' && !document.querySelector('#colPop, dialog[open]')) { ev.preventDefault(); leaveWriting(); } });
 function setTable(on) { if (on && S.board) setBoard(false); if (on && S.rel) setRel(false); S.table = on; updateViewBtn(); if (on) buildTable(); $('#tableBtn').setAttribute('aria-pressed', String(on)); $('#tableBtn').textContent = on ? 'Chart' : 'Table'; $('#work').hidden = on; $('#tableView').hidden = !on; }
 function zoomBy(f) { G.colW = clamp(Math.round(G.colW * f), 18, 200); G.slotH = clamp(Math.round(G.slotH * f * 10) / 10, 5, 32); render(); persistPrefs(); }

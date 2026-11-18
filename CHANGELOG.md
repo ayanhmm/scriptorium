@@ -270,5 +270,11 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - Details panel gets a **Back** button; View menu names chosen (Timeline Chart, Scene Board, Connections, Table View, Writing Desk).
 - Suggested commit: `feat: typewriter default, numeric font sizes, back button, view names`
 
+## F38 · Jump menu, Edit tools menu, forward buttons, 3-state Cast boxes
+*finished 2026-11-18 12:10*
+
+- Write bar **Jump to…**; top-bar **Edit tools** menu; ◀ ▶ symbol buttons on the right tabs; Cast boxes cycle shown → blacked out → hidden also next to a filter.
+- Suggested commit: `feat: jump menu, edit tools menu, forward buttons`
+
 
 *(entries for later features are added by the commits that make them)*
