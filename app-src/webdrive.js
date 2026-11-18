@@ -1,0 +1,212 @@
+/* Scriptorium: Google Drive as one more place stories can live (the web version only).
+ *
+ * A Drive account is made to look like a folder on the computer: it offers the same few calls as a FileSystemDirectoryHandle
+ * (getDirectoryHandle, getFileHandle, entries, removeEntry, getFile, createWritable), so webstore.js keeps stories there with
+ * exactly the same code it uses for a real folder.
+ *
+ * What it can see: only the narrow "drive.file" permission, so only the files and folders this app creates itself, in a folder
+ * called "Scriptorium" in the person's My Drive. Their other files are invisible to it. Nothing goes to any server of ours:
+ * the page talks straight to Google, with a sign-in that lives in the person's own browser (about an hour at a time; there is no
+ * server to hold a longer one, so the page asks them to sign in again when it runs out).
+ *
+ * Google's own scripts and servers are only contacted after the person asks to use Drive.
+ */
+(function (g) {
+  'use strict';
+  var API = 'https://www.googleapis.com/drive/v3/', UP = 'https://www.googleapis.com/upload/drive/v3/';
+  var FOLDER = 'application/vnd.google-apps.folder', SCOPE = 'https://www.googleapis.com/auth/drive.file', APP_FOLDER = 'Scriptorium';
+  var JSON_H = { 'Content-Type': 'application/json' };
+  var X = {};   // exported as WSDrive; X.testFetch lets the tests stand in for Google
+
+  function cfg() { return g.SCRIPTORIUM_CONFIG || {}; }
+  function configured() { return !!cfg().googleClientId; }
+  function err(name, msg) { var e = new Error(msg || name); e.name = name; return e; }
+
+  /* ---------- the sign-in token (kept for this browser tab only) ---------- */
+  var mem = {};
+  function tkey(id) { return 'scriptorium:gtoken:' + id; }
+  function setToken(id, token, secs) { var t = { token: token, exp: Date.now() + secs * 1000 }; mem[id] = t; try { g.sessionStorage.setItem(tkey(id), JSON.stringify(t)); } catch (e) {} }
+  function getToken(id) {
+    var t = mem[id];
+    if (!t) { try { t = JSON.parse(g.sessionStorage.getItem(tkey(id)) || 'null'); } catch (e) { t = null; } if (t) mem[id] = t; }
+    return t && t.token && t.exp - Date.now() > 60000 ? t.token : null;
+  }
+  function forget(id) { delete mem[id]; try { g.sessionStorage.removeItem(tkey(id)); } catch (e) {} }
+
+  /* ---------- talking to Google: never more than 4 requests at once, and a patient retry when Google says "slow down" ---------- */
+  var active = 0, waiting = [];
+  function slot() { return new Promise(function (res) { if (active < 4) { active++; res(); } else waiting.push(res); }); }
+  function release() { var n = waiting.shift(); if (n) n(); else active--; }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function http(ctx, url, init, tries) {
+    tries = tries || 0;
+    var tok = ctx.token(); if (!tok) return Promise.reject(err('AuthExpired', 'Your Google sign-in has expired.'));
+    var f = X.testFetch || g.fetch.bind(g);
+    init = Object.assign({}, init); init.headers = Object.assign({ Authorization: 'Bearer ' + tok }, init.headers || {});
+    return slot().then(function () {
+      return f(url, init).then(function (r) { release(); return r; }, function () { release(); throw err('NetworkError', 'Google Drive cannot be reached. Are you online?'); });
+    }).then(function (r) {
+      if (r.ok) return r;
+      if (r.status === 401) throw err('AuthExpired', 'Your Google sign-in has expired.');
+      if (r.status === 404) throw err('NotFoundError', 'not found');
+      return r.text().then(function (t) {
+        var j = {}; try { j = JSON.parse(t); } catch (e) {}
+        var reason = (j.error && j.error.errors && j.error.errors[0] && j.error.errors[0].reason) || '';
+        if ((r.status === 429 || r.status >= 500 || (r.status === 403 && /ratelimit/i.test(reason))) && tries < 4) return sleep((X.retryMs === undefined ? 400 : X.retryMs) * Math.pow(2, tries)).then(function () { return http(ctx, url, init, tries + 1); });
+        if (reason === 'storageQuotaExceeded') throw err('QuotaExceededError', 'Your Google Drive is full.');
+        throw err('DriveError', (j.error && j.error.message) || ('Google Drive answered ' + r.status + '.'));
+      });
+    });
+  }
+  function jsonOf(r) { return r.json(); }
+
+  function mimeOf(name) {
+    var e = String(name).split('.').pop().toLowerCase();
+    return { json: 'application/json', html: 'text/html', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' }[e] || 'application/octet-stream';
+  }
+
+  /* ---------- a folder in Drive ---------- */
+  // _kids remembers what is in it (name -> { id, kind, t }) because Google's listings can lag a few seconds behind what was just
+  // created or removed; entries made or removed in the last two minutes are trusted over the listing.
+  function Dir(ctx, id, name) { this.kind = 'directory'; this.name = name; this._drive = true; this._ctx = ctx; this._id = id; this._kids = {}; this._gone = {}; this._making = {}; }
+  Dir.prototype._list = function () {
+    var self = this, base = API + 'files?q=' + encodeURIComponent("'" + self._id + "' in parents and trashed=false") + '&fields=' + encodeURIComponent('nextPageToken,files(id,name,mimeType)') + '&pageSize=1000';
+    function page(tok, acc) { return http(self._ctx, base + (tok ? '&pageToken=' + encodeURIComponent(tok) : '')).then(jsonOf).then(function (j) { acc = acc.concat(j.files || []); return j.nextPageToken ? page(j.nextPageToken, acc) : acc; }); }
+    return page('', []).then(function (files) {
+      var now = Date.now(), seen = {};
+      files.forEach(function (f) {
+        if (self._gone[f.name] && now - self._gone[f.name] < 120000) return;
+        seen[f.name] = 1; var old = self._kids[f.name], kind = f.mimeType === FOLDER ? 'directory' : 'file';
+        self._kids[f.name] = { id: f.id, kind: kind, t: 0, obj: old && old.id === f.id ? old.obj : null };
+      });
+      Object.keys(self._kids).forEach(function (n) { if (!seen[n] && !(self._kids[n].t && now - self._kids[n].t < 120000)) delete self._kids[n]; });
+      return Object.keys(self._kids).map(function (n) { return [n, self._kids[n]]; });
+    });
+  };
+  Dir.prototype._handle = function (name, kid) { if (!kid.obj) kid.obj = kid.kind === 'directory' ? new Dir(this._ctx, kid.id, name) : new FileH(this, name, kid); return kid.obj; };
+  Dir.prototype._find = function (name) { var self = this, k = this._kids[name]; if (k) return Promise.resolve(k); return this._list().then(function () { return self._kids[name] || null; }); };
+  Dir.prototype.getDirectoryHandle = function (name, o) {
+    var self = this;
+    return this._find(name).then(function (k) {
+      if (k) { if (k.kind !== 'directory') throw err('TypeMismatchError'); return self._handle(name, k); }
+      if (!(o && o.create)) throw err('NotFoundError');
+      if (self._making[name]) return self._making[name];   // two callers asking for the same new folder get the one folder
+      var p = http(self._ctx, API + 'files?fields=id', { method: 'POST', headers: JSON_H, body: JSON.stringify({ name: name, mimeType: FOLDER, parents: [self._id] }) }).then(jsonOf).then(function (j) {
+        var kid = self._kids[name] = { id: j.id, kind: 'directory', t: Date.now(), obj: null }; delete self._gone[name]; delete self._making[name]; return self._handle(name, kid);
+      }, function (e) { delete self._making[name]; throw e; });
+      self._making[name] = p; return p;
+    });
+  };
+  Dir.prototype.getFileHandle = function (name, o) {
+    var self = this;
+    return this._find(name).then(function (k) {
+      if (k) { if (k.kind !== 'file') throw err('TypeMismatchError'); return self._handle(name, k); }
+      if (!(o && o.create)) throw err('NotFoundError');
+      delete self._gone[name];
+      var kid = self._kids[name] = { id: null, kind: 'file', t: Date.now(), obj: null };   // really created on the first write
+      return self._handle(name, kid);
+    });
+  };
+  Dir.prototype.removeEntry = function (name, o) {   // goes to the Drive trash (recoverable), unless { permanent: true }
+    var self = this;
+    return this._find(name).then(function (k) {
+      if (!k) throw err('NotFoundError');
+      var done = function () { delete self._kids[name]; self._gone[name] = Date.now(); };
+      if (!k.id) { done(); return; }
+      var p = o && o.permanent ? http(self._ctx, API + 'files/' + k.id, { method: 'DELETE' }) : http(self._ctx, API + 'files/' + k.id + '?fields=id', { method: 'PATCH', headers: JSON_H, body: '{"trashed":true}' });
+      return p.then(done, function (e) { if (e.name === 'NotFoundError') { done(); return; } throw e; });
+    });
+  };
+  Dir.prototype.moveEntry = function (name, dest, newName) {   // one call instead of copying every file: used to put a deleted story in "Deleted stories"
+    var self = this; newName = newName || name;
+    return this._find(name).then(function (k) {
+      if (!k || !k.id) throw err('NotFoundError');
+      return http(self._ctx, API + 'files/' + k.id + '?addParents=' + encodeURIComponent(dest._id) + '&removeParents=' + encodeURIComponent(self._id) + '&fields=id', { method: 'PATCH', headers: JSON_H, body: JSON.stringify({ name: newName }) }).then(function () {
+        delete self._kids[name]; self._gone[name] = Date.now(); dest._kids[newName] = { id: k.id, kind: k.kind, t: Date.now(), obj: null }; delete dest._gone[newName];
+      });
+    });
+  };
+  Dir.prototype.isSameEntry = function (o) { return Promise.resolve(o === this); };
+  Dir.prototype.entries = function () {
+    var self = this, items = null, i = 0;
+    var it = { next: function () {
+      var go = items ? Promise.resolve() : self._list().then(function (l) { items = l; });
+      return go.then(function () { if (i >= items.length) return { done: true, value: undefined }; var e = items[i++]; return { done: false, value: [e[0], self._handle(e[0], e[1])] }; });
+    } };
+    if (typeof Symbol !== 'undefined' && Symbol.asyncIterator) it[Symbol.asyncIterator] = function () { return it; };
+    return it;
+  };
+
+  /* ---------- a file in Drive ---------- */
+  function FileH(dir, name, kid) { this.kind = 'file'; this.name = name; this._dir = dir; this._kid = kid; }
+  FileH.prototype.getFile = function () {   // the answer is fresh from Google each time: the "changed elsewhere" check depends on it
+    var ctx = this._dir._ctx, kid = this._kid;
+    if (!kid.id) return Promise.reject(err('NotFoundError'));
+    return http(ctx, API + 'files/' + kid.id + '?fields=modifiedTime,size,trashed').then(jsonOf).then(function (m) {
+      if (m.trashed) throw err('NotFoundError');
+      var body = function () { return http(ctx, API + 'files/' + kid.id + '?alt=media'); };
+      return { lastModified: Date.parse(m.modifiedTime) || 0, size: Number(m.size) || 0, text: function () { return body().then(function (r) { return r.text(); }); }, arrayBuffer: function () { return body().then(function (r) { return r.arrayBuffer(); }); } };
+    });
+  };
+  FileH.prototype.createWritable = function () {
+    var self = this, buf = null;
+    return Promise.resolve({ write: function (d) { buf = d; return Promise.resolve(); }, close: function () { return self._put(buf === null ? '' : buf); } });
+  };
+  FileH.prototype._put = function (data) {
+    var ctx = this._dir._ctx, kid = this._kid, name = this.name, parent = this._dir._id, mime = mimeOf(name), body = new Blob([data], { type: mime });
+    if (kid.id) return http(ctx, UP + 'files/' + kid.id + '?uploadType=media&fields=id', { method: 'PATCH', headers: { 'Content-Type': mime }, body: body }).then(function () {});
+    var b = 'scriptorium' + Math.random().toString(36).slice(2);
+    var head = '--' + b + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify({ name: name, parents: [parent] }) + '\r\n--' + b + '\r\nContent-Type: ' + mime + '\r\n\r\n';
+    return http(ctx, UP + 'files?uploadType=multipart&fields=id', { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + b }, body: new Blob([head, body, '\r\n--' + b + '--']) }).then(jsonOf).then(function (j) { kid.id = j.id; kid.t = Date.now(); });
+  };
+
+  /* ---------- signing in ---------- */
+  function loadGis() {   // Google's sign-in script, fetched only when the person asks for Drive
+    return new Promise(function (res, rej) {
+      if (g.google && g.google.accounts && g.google.accounts.oauth2) return res();
+      var s = g.document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+      s.onload = function () { res(); }; s.onerror = function () { rej(err('NetworkError', 'Google sign-in could not be loaded. Are you online?')); };
+      g.document.head.appendChild(s);
+    });
+  }
+  function requestToken(o) {   // must run from a click, or the browser blocks Google's sign-in window
+    return loadGis().then(function () {
+      return new Promise(function (res, rej) {
+        var conf = {   // only real settings: an empty or undefined one can turn into a bad parameter that Google answers with "400 malformed"
+          client_id: cfg().googleClientId, scope: SCOPE,
+          callback: function (r) {
+            if (r.error) return rej(err('DriveError', r.error_description || r.error));
+            if (!g.google.accounts.oauth2.hasGrantedAllScopes(r, SCOPE)) return rej(err('NotAllowedError', 'Scriptorium needs permission to keep its own files in your Google Drive. Try again and leave that box ticked.'));
+            res({ token: r.access_token, secs: Number(r.expires_in) || 3600 });
+          },
+          error_callback: function (e) { rej(e && e.type === 'popup_closed' ? err('AbortError', 'closed') : (e && e.type === 'popup_failed_to_open' ? err('PopupBlocked', 'Your browser blocked the Google sign-in window. Allow pop-ups for this page and try again.') : err('DriveError', 'Google sign-in did not finish.'))); }
+        };
+        if (o.prompt) conf.prompt = o.prompt;
+        if (o.hint) conf.hint = o.hint;
+        var c = g.google.accounts.oauth2.initTokenClient(conf);
+        c.requestAccessToken();
+      });
+    });
+  }
+  function signIn(id, hint) { return requestToken({ prompt: '', hint: hint }).then(function (t) { setToken(id, t.token, t.secs); return true; }); }
+  function connect() {   // adds an account: sign in, then find (or make) the "Scriptorium" folder in its My Drive
+    var tmp = null, ctx = { token: function () { return tmp; } }, out;
+    return requestToken({ prompt: 'select_account' }).then(function (t) {
+      tmp = t.token; out = t;
+      return http(ctx, API + 'about?fields=user(displayName,emailAddress)').then(jsonOf);
+    }).then(function (a) {
+      var u = a.user || {};
+      var q = "name='" + APP_FOLDER + "' and mimeType='" + FOLDER + "' and 'root' in parents and trashed=false";
+      return http(ctx, API + 'files?q=' + encodeURIComponent(q) + '&fields=files(id)').then(jsonOf).then(function (j) {
+        if (j.files && j.files.length) return j.files[0].id;
+        return http(ctx, API + 'files?fields=id', { method: 'POST', headers: JSON_H, body: JSON.stringify({ name: APP_FOLDER, mimeType: FOLDER, parents: ['root'] }) }).then(jsonOf).then(function (f) { return f.id; });
+      }).then(function (folderId) { return { rec: { email: u.emailAddress || '', name: u.displayName || '', folderId: folderId }, token: out.token, secs: out.secs }; });
+    });
+  }
+  function label(rec) { return 'Google Drive' + (rec.email ? ' (' + rec.email + ')' : ''); }
+  function dir(rec, id) { return new Dir({ token: function () { return getToken(id); } }, rec.folderId, label(rec)); }
+
+  g.WSDrive = X;
+  X.configured = configured; X.prepare = loadGis; X.connect = connect; X.signIn = signIn; X.dir = dir; X.label = label;
+  X.hasToken = function (id) { return !!getToken(id); }; X.setToken = setToken; X.forget = forget; X.SCOPE = SCOPE;
+})(typeof window !== 'undefined' ? window : globalThis);
