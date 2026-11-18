@@ -1,9 +1,8 @@
-# Story Timeline: user guide
+# Scriptorium: user guide
 
-A small Mac app that answers one question: **who was where, at each point of the story?**
-Every character and belonging is one coloured line. Rows are locations, columns are chapters (or any points in time you choose).
-A line stays level while someone stays put, and slants straight to the next location when they move. When people are in the same
-location at the same time, their lines run together.
+A small Mac app for planning and writing a story, in one place. It keeps the cast, the locations, the chapters and scenes, the storylines and the notes together, and shows them in several views: a timeline chart, a scene board, a connections map, a table and a writing desk.
+
+Its heart is the chart, which answers one question: **who was where, at each point of the story?** Every character and belonging is one coloured line. Rows are locations, columns are chapters (or any points in time you choose). A line stays level while someone stays put, and slants straight to the next location when they move. When people are in the same location at the same time, their lines run together.
 
 Everything stays on your Mac. Nothing is sent anywhere, and the app never connects to the internet.
 
@@ -15,7 +14,7 @@ Everything stays on your Mac. Nothing is sent anywhere, and the app never connec
 
 ## 1. Opening it
 
-Double-click **`Story Timeline.app`** in this folder (drag it to the Dock if you like).
+Double-click **`Scriptorium.app`** in this folder (drag it to the Dock if you like).
 
 The first time, macOS asks whether the app may use your Desktop folder. Click **Allow**, otherwise it cannot save.
 
@@ -23,7 +22,7 @@ The first time, macOS asks whether the app may use your Desktop folder. Click **
 
 | Item | What it is |
 |---|---|
-| `Story Timeline.app` | The app. |
+| `Scriptorium.app` | The app. |
 | **`user-data/`** | **Everything you create.** `data.json` is your timeline; `backups/` holds the last 60 versions; `images/` holds the pictures you add; `timeline.html` is a read-only copy of the chart you can open in a browser. |
 | `app-src/` | The app's source files, only needed to rebuild the app. |
 | `timeline.py` | A small command-line helper (see section 18). |

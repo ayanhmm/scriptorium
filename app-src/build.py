@@ -17,7 +17,7 @@ SRC = os.path.dirname(os.path.abspath(__file__))
 TL = os.path.dirname(SRC)                                   # the timeline folder
 PRODUCT = re.search(r"var APP_NAME = '([^']+)'", open(f"{SRC}/template.html", encoding="utf-8").read()).group(1)   # the product's name lives in the page
 APP = os.path.join(TL, PRODUCT + ".app")
-NAME = re.sub(r"[^A-Za-z0-9]", "", PRODUCT) or "StoryTimeline"
+NAME = re.sub(r"[^A-Za-z0-9]", "", PRODUCT) or "Scriptorium"
 
 
 def step(msg):
@@ -94,7 +94,7 @@ def make_icon(iconset):
 
 
 def build_app():
-    work = tempfile.mkdtemp(prefix="story-timeline-build-")
+    work = tempfile.mkdtemp(prefix="scriptorium-build-")
     swift = open(f"{SRC}/main.swift", encoding="utf-8").read()
     open(f"{work}/main.swift", "w", encoding="utf-8").write(swift)
     step("compiling the app (Swift, system frameworks only)")
@@ -109,7 +109,7 @@ def build_app():
     shutil.copy2(f"{SRC}/template.html", f"{APP}/Contents/Resources/template.html")
     plist = {
         "CFBundleName": PRODUCT, "CFBundleDisplayName": PRODUCT,
-        "CFBundleIdentifier": "local.story.timeline", "CFBundleExecutable": NAME, "CFBundlePackageType": "APPL",
+        "CFBundleIdentifier": "local.scriptorium", "CFBundleExecutable": NAME, "CFBundlePackageType": "APPL",
         "CFBundleShortVersionString": "1.0", "CFBundleVersion": "1", "LSMinimumSystemVersion": "12.0",
         "NSHighResolutionCapable": True, "NSPrincipalClass": "NSApplication",
         "LSApplicationCategoryType": "public.app-category.productivity",

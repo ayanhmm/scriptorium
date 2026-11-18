@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Story timeline: who was where, and when. (Nothing in this file is specific to one story: the story itself is the data in user-data/.)
+"""Scriptorium data tool: the story's data (who was where, and when, and the rest). (Nothing in this file is specific to one story: the story itself is the data in user-data/.)
 
 The app is the way to use it: double-click the app (built by app-src/build.py), edit in its window,
 and every change is saved into user-data/data.json (the last 60 versions are kept in user-data/backups/).
@@ -571,7 +571,7 @@ def adopt(path):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Story timeline tools")
+    ap = argparse.ArgumentParser(description="Scriptorium data tools")
     ap.add_argument("--build", action="store_true", help="rewrite timeline.html from data.json (a new, empty story is started if there is no data.json)")
     ap.add_argument("--adopt", nargs="?", const="", metavar="FILE", help="make a copy exported from the app the folder's data.json")
     a = ap.parse_args()

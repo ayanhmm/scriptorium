@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Story Timeline</title>
+<title>Scriptorium</title>
 <style>
 /* Palette = the validated categorical set (8 slots, fixed order). Light and dark are separate selected steps. */
 body.viz-root {
@@ -538,7 +538,7 @@ table.ed input[type=text], table.ed select { width: 100%; }
 (function () {
 'use strict';
 var EMBEDDED = JSON.parse(document.getElementById('data').textContent);
-var APP_NAME = 'Story Timeline';   // the name of the product (the build takes the app's name from here); the name of the STORY is data (meta.title in data.json)
+var APP_NAME = 'Scriptorium';   // the name of the product (the build takes the app's name from here); the name of the STORY is data (meta.title in data.json)
 var APP = !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.tl);   // inside the native app
 var PREFS = APP ? (window.__TL_PREFS || {}) : {};
 function toApp(msg) { try { window.webkit.messageHandlers.tl.postMessage(msg); return true; } catch (e) { return false; } }

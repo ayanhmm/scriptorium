@@ -1,4 +1,4 @@
-// Story Timeline: a small native macOS app around the timeline page. (Nothing here is specific to one story: the name of the
+// Scriptorium: a small native macOS app around the story page. (Nothing here is specific to one story: the name of the
 // story is data in data.json, the name of the product comes from the app's own Info.plist.)
 // The window is a WKWebView (Safari's engine) showing the page; the page talks to this file through one message
 // handler, and this file writes data.json (with rolling backups) into the timeline folder. No server, no network.
@@ -6,7 +6,7 @@ import Cocoa
 import WebKit
 import UniformTypeIdentifiers
 
-let appTitle = (Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String) ?? "Story Timeline"
+let appTitle = (Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String) ?? "Scriptorium"
 
 // MARK: - command line (the test options are only used by the build checks)
 struct Options {

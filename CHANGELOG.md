@@ -1,4 +1,4 @@
-# Changelog: Story Timeline
+# Changelog: Scriptorium
 
 Every feature of the app in the order it was built, with the date it was finished, what it does for you, and a ready commit message. The same list drives [COMMIT-PLAN.md](COMMIT-PLAN.md), which says what to put in each commit.
 
@@ -310,3 +310,9 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 
 - All 18 pictures in `docs/screenshots/` are retaken from a small invented story ("The Salt Road": a few characters, two belongings, six locations, eight chapters), so nothing from the author's own story is in the repository.
 - Suggested commit: `docs: retake the screenshots from a fictional demo story`
+
+## F44 · The app is called Scriptorium
+*finished 2026-11-18*
+
+- The product name (`APP_NAME` in `template.html`) is now **Scriptorium**; the app bundle, executable, window title, permission messages and docs follow from it (`Scriptorium.app`). The bundle id is `local.scriptorium`; saved settings were copied over from the old id.
+- Suggested commit: `chore: rename the app to Scriptorium`
