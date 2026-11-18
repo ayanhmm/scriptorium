@@ -7,6 +7,7 @@ Everything you create lives in user-data/ (one folder per story); the rest of th
 
 This script is the command-line side:
 
+    python3 scriptorium.py --serve       run Scriptorium in your browser (a local server for this Mac only; opens the stories screen)
     python3 scriptorium.py --list           the stories in user-data/
     python3 scriptorium.py --build          rewrite each story's story.html (a read-only copy of the page) from its data.json;
                                          a new, empty story is started if there are no stories yet
@@ -24,6 +25,7 @@ a character was at a moment; until their next key they stay there. A belonging k
 import argparse, datetime, glob, json, os, re, secrets, shutil, sys, time
 
 HERE = os.environ.get("TIMELINE_DIR") or os.path.dirname(os.path.abspath(__file__))
+PRODUCT_NAME = "Scriptorium"
 LIBRARY = os.environ.get("TIMELINE_DATA_DIR") or f"{HERE}/user-data"   # everything the author creates, one folder per story; the rest of the folder is the app
 DATA_DIR = LIBRARY      # the story being worked on (set by use_story)
 DATA = f"{DATA_DIR}/data.json"
@@ -531,11 +533,15 @@ def validate(d):
 
 # ---- files -------------------------------------------------------------------------------------------------------------
 PAGE = None  # __PAGE__ (filled in when this script is packaged)
+HOME = None  # __HOME__ (the stories screen, filled in when this script is packaged)
+DEMO = None  # __DEMO__ (the names-only example story, filled in when this script is packaged)
 
 
-def render_page(data):
+def render_page(data, server=None):
+    """The story page with the story embedded. `server` (the browser version) is the small settings object the page needs to talk to the local server."""
     page = PAGE or open(os.environ["TIMELINE_TEMPLATE"], encoding="utf-8").read()
-    return page.replace("__TOKEN__", "").replace("__DATA__", json.dumps(data, ensure_ascii=False).replace("</", "<\\/"))
+    cfg = json.dumps(server).replace("</", "<\\/") if server else "null"
+    return page.replace("__TOKEN__", "").replace("__SERVER__", cfg).replace("__DATA__", json.dumps(data, ensure_ascii=False).replace("</", "<\\/"))
 
 
 def write_data(data):
@@ -588,13 +594,358 @@ def adopt(path):
     print(f"data.json now holds {path}: {len(new['moments'])} chapters, {len(new['entities'])} characters, {len(new['places'])} locations.")
 
 
+# ---- the browser version: a small server on this Mac (127.0.0.1 only) around the same pages and the same folders -----------
+FOLDER_OK = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._-]{0,80}$")
+IMAGE_OK = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$")
+MIMES = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "gif": "image/gif", "webp": "image/webp"}
+
+
+def slug(title):
+    import unicodedata
+    s = unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode().lower()
+    s = re.sub(r"[^a-z0-9]+", "-", s).strip("-")[:40].strip("-")
+    return s or "story"
+
+
+def stamp_of(path):
+    try:
+        return str(os.stat(path).st_mtime_ns)
+    except OSError:
+        return ""
+
+
+class Library:
+    """The stories in user-data/: one folder each (the same layout the Mac app uses)."""
+
+    def __init__(self, root):
+        self.root = root
+
+    def path(self, folder):
+        return os.path.join(self.root, folder)
+
+    def is_story(self, folder):
+        return bool(FOLDER_OK.match(folder or "")) and os.path.isfile(os.path.join(self.root, folder, "data.json"))
+
+    def unique(self, title):
+        base, name, n = slug(title), slug(title), 2
+        while os.path.exists(self.path(name)):
+            name, n = f"{base}-{n}", n + 1
+        return name
+
+    def read(self, folder):
+        try:
+            with open(os.path.join(self.path(folder), "data.json"), encoding="utf-8") as f:
+                o = json.load(f)
+            return o if isinstance(o, dict) else None
+        except (OSError, ValueError):
+            return None
+
+    def title(self, folder):
+        t = str(((self.read(folder) or {}).get("meta") or {}).get("title") or "").strip()
+        return t or "Untitled story"
+
+    def info(self, folder):
+        o = self.read(folder) or {}
+        scenes = words = 0
+        for en in (o.get("details") or {}).values():
+            for lst in ((en or {}).get("scenes") or {}).values():
+                for sc in lst or []:
+                    scenes += 1
+                    words += len(re.sub("⟦[^⟧]*⟧", "", str((sc or {}).get("text") or "")).split())
+        mod = os.stat(os.path.join(self.path(folder), "data.json")).st_mtime
+        return {"folder": folder, "title": self.title(folder), "chapters": len(o.get("moments") or []), "characters": len(o.get("entities") or []),
+                "scenes": scenes, "words": words, "modified": mod * 1000}
+
+    def list(self):
+        try:
+            names = [n for n in os.listdir(self.root) if not n.startswith(".") and self.is_story(n)]
+        except OSError:
+            names = []
+        return sorted((self.info(n) for n in names), key=lambda i: -i["modified"])
+
+    def migrate_legacy(self):
+        """One story kept directly in the library folder (the layout before there were several): move it into a folder of its own."""
+        if not os.path.isfile(os.path.join(self.root, "data.json")):
+            return None
+        try:
+            with open(os.path.join(self.root, "data.json"), encoding="utf-8") as f:
+                title = str(((json.load(f).get("meta") or {}).get("title")) or "")
+        except (OSError, ValueError, AttributeError):
+            title = ""
+        folder = self.unique(title or "story")
+        os.makedirs(self.path(folder))
+        for name in ("data.json", "backups", "images", "story.html", "timeline.html"):
+            src = os.path.join(self.root, name)
+            if os.path.exists(src):
+                shutil.move(src, os.path.join(self.path(folder), name))
+        return folder
+
+    def create(self, title, demo=False):
+        title = (title or "").strip()[:120] or "Untitled story"
+        folder = self.unique(title)
+        data = json.loads(DEMO) if (demo and DEMO) else {"version": 4, "meta": {}, "groups": [], "places": [], "entities": [], "weapons": [], "moments": [], "keys": [], "wkeys": [], "filters": []}
+        data["meta"] = dict(data.get("meta") or {}, nextId=(data.get("meta") or {}).get("nextId", 1), saved="", id="", rev="", source="", title=title)
+        os.makedirs(self.path(folder))
+        with open(os.path.join(self.path(folder), "data.json"), "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False)
+        return folder
+
+    def duplicate(self, folder):
+        o = self.read(folder)
+        if o is None:
+            return None
+        title = self.title(folder) + " copy"
+        copy = self.unique(title)
+        o["meta"] = dict(o.get("meta") or {}, title=title, id="", rev="")
+        os.makedirs(self.path(copy))
+        with open(os.path.join(self.path(copy), "data.json"), "w", encoding="utf-8") as f:
+            json.dump(o, f, ensure_ascii=False)
+        if os.path.isdir(os.path.join(self.path(folder), "images")):
+            shutil.copytree(os.path.join(self.path(folder), "images"), os.path.join(self.path(copy), "images"))
+        return copy
+
+    def rename(self, folder, title):
+        o = self.read(folder)
+        title = (title or "").strip()[:120]
+        if o is None or not title:
+            return False
+        bdir = os.path.join(self.path(folder), "backups")
+        os.makedirs(bdir, exist_ok=True)
+        shutil.copy2(os.path.join(self.path(folder), "data.json"), os.path.join(bdir, f"data-{time.strftime('%Y%m%d-%H%M%S')}-before-rename.json"))
+        o["meta"] = dict(o.get("meta") or {}, title=title)
+        tmp = os.path.join(self.path(folder), "data.json.tmp")
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(o, f, ensure_ascii=False)
+        os.replace(tmp, os.path.join(self.path(folder), "data.json"))
+        return True
+
+    def trash(self, folder):
+        """Moves the story to the Mac's Trash (never deletes it outright)."""
+        trash = os.path.expanduser("~/.Trash")
+        if not os.path.isdir(trash):
+            return False
+        dest, n = os.path.join(trash, folder), 2
+        while os.path.exists(dest):
+            dest, n = os.path.join(trash, f"{folder} {n}"), n + 1
+        shutil.move(self.path(folder), dest)
+        return True
+
+    def save(self, folder, text, base):
+        """Writes a story the page sent: checked, backed up (at most one a minute, newest 60) and written atomically. Returns (status, answer)."""
+        if len(text) > 12_000_000:
+            return 413, {"error": "The story is larger than 12 MB, which looks wrong."}
+        try:
+            o = json.loads(text)
+        except ValueError:
+            return 400, {"error": "That is not a story file."}
+        if not (isinstance(o, dict) and isinstance(o.get("version"), int) and o["version"] >= 3 and all(isinstance(o.get(k), list) for k in ("places", "moments", "entities", "weapons"))):
+            return 400, {"error": "That is not a story file."}
+        data_path = os.path.join(self.path(folder), "data.json")
+        if base != stamp_of(data_path):
+            return 409, {"error": "This story was changed somewhere else (another window, or the Mac app). Reload this page to see the latest version; your last edit here was not saved."}
+        bdir = os.path.join(self.path(folder), "backups")
+        os.makedirs(bdir, exist_ok=True)
+        existing = sorted(n for n in os.listdir(bdir) if n.startswith("data-2") and n.endswith(".json"))
+        if not existing or time.time() - os.stat(os.path.join(bdir, existing[-1])).st_mtime >= 60:
+            shutil.copy2(data_path, os.path.join(bdir, f"data-{time.strftime('%Y%m%d-%H%M%S')}.json"))
+            existing = sorted(n for n in os.listdir(bdir) if n.startswith("data-2") and n.endswith(".json"))
+            for old in existing[:-60]:
+                os.remove(os.path.join(bdir, old))
+        tmp = data_path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            f.write(text + "\n")
+        os.replace(tmp, data_path)
+        try:
+            with open(os.path.join(self.path(folder), "story.html"), "w", encoding="utf-8") as f:
+                f.write(render_page(o))
+            os.remove(os.path.join(self.path(folder), "timeline.html"))
+        except OSError:
+            pass
+        return 200, {"ok": True, "time": time.strftime("%H:%M:%S"), "stamp": stamp_of(data_path)}
+
+    def add_image(self, folder, ext, b64):
+        ext = "jpg" if str(ext).lower() == "jpeg" else str(ext).lower()
+        if ext not in ("png", "jpg", "gif", "webp") or len(b64) > 14_000_000:
+            return None
+        try:
+            raw = base64.b64decode(b64, validate=True)
+        except ValueError:
+            return None
+        imgs = os.path.join(self.path(folder), "images")
+        os.makedirs(imgs, exist_ok=True)
+        name = f"img-{int(time.time() * 1000)}-{secrets.token_hex(2)}.{ext}"
+        with open(os.path.join(imgs, name), "wb") as f:
+            f.write(raw)
+        return name
+
+
+import base64
+import http.server
+import urllib.parse
+
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    server_version = "Scriptorium"
+
+    def log_message(self, *a):
+        pass
+
+    # ----- who may talk to this server: this Mac only, with the secret from the link printed when it started
+    def _send(self, code, body=b"", ctype="text/html; charset=utf-8", headers=None):
+        if isinstance(body, str):
+            body = body.encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        for k, v in (headers or {}).items():
+            self.send_header(k, v)
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _json(self, code, obj):
+        self._send(code, json.dumps(obj), "application/json; charset=utf-8")
+
+    def _host_ok(self):
+        host = (self.headers.get("Host") or "").rsplit(":", 1)[0]
+        origin = self.headers.get("Origin")
+        if origin and origin != f"http://{self.headers.get('Host')}":
+            return False
+        return host in ("127.0.0.1", "localhost")
+
+    def _authed(self):
+        for part in (self.headers.get("Cookie") or "").split(";"):
+            k, _, v = part.strip().partition("=")
+            if k == "tl" and secrets.compare_digest(v, self.server.token):
+                return True
+        return False
+
+    def _story(self, folder):
+        return urllib.parse.unquote(folder) if self.server.lib.is_story(urllib.parse.unquote(folder)) else None
+
+    def do_GET(self):
+        if not self._host_ok():
+            return self._send(403, "Forbidden", "text/plain")
+        u = urllib.parse.urlparse(self.path)
+        q = urllib.parse.parse_qs(u.query)
+        lib = self.server.lib
+        if u.path == "/" and q.get("t") == [self.server.token]:   # the link from the terminal: remember it in a cookie, then show the stories
+            return self._send(303, "", headers={"Set-Cookie": f"tl={self.server.token}; Path=/; HttpOnly; SameSite=Strict", "Location": "/"})
+        if not self._authed():
+            return self._send(401, "<p style='font:16px system-ui;margin:40px'>Open the link that was printed in the terminal when Scriptorium started (it carries a secret that keeps other websites out).</p>")
+        if u.path == "/":
+            payload = {"name": PRODUCT_NAME, "root": lib.root, "theme": "", "stories": lib.list()}
+            boot = "<script>window.__LIB=%s;window.__TL_SERVER={};</script>" % json.dumps(payload).replace("</", "<\\/")
+            return self._send(200, (HOME or "").replace("<!--__BOOT__-->", boot))
+        if u.path.startswith("/story/"):
+            folder = self._story(u.path[len("/story/"):])
+            if not folder:
+                return self._send(404, "No such story.", "text/plain")
+            data = lib.read(folder)
+            cfg = {"story": folder, "stamp": stamp_of(os.path.join(lib.path(folder), "data.json")), "img": "/img/" + urllib.parse.quote(folder) + "/"}
+            try:
+                data = validate(data)
+            except (ValueError, KeyError, TypeError, AttributeError) as e:
+                return self._send(500, f"This story could not be opened: {e}", "text/plain")
+            return self._send(200, render_page(data, cfg))
+        if u.path.startswith("/img/"):
+            parts = u.path[len("/img/"):].split("/")
+            folder = self._story(parts[0]) if len(parts) == 2 else None
+            name = urllib.parse.unquote(parts[1]) if len(parts) == 2 else ""
+            fp = os.path.join(lib.path(folder), "images", name) if folder and IMAGE_OK.match(name) else None
+            if not fp or not os.path.isfile(fp):
+                return self._send(404, "", "text/plain")
+            with open(fp, "rb") as f:
+                return self._send(200, f.read(), MIMES.get(name.rsplit(".", 1)[-1].lower(), "application/octet-stream"), {"Cache-Control": "private, max-age=3600"})
+        return self._send(404, "Not found", "text/plain")
+
+    def do_POST(self):
+        if not self._host_ok() or self.headers.get("X-TL") != "1" or not self._authed():
+            return self._json(403, {"error": "Not allowed."})
+        n = int(self.headers.get("Content-Length") or 0)
+        if n > 30_000_000:
+            return self._json(413, {"error": "Too large."})
+        body = self.rfile.read(n).decode("utf-8", "replace")
+        lib = self.server.lib
+        u = urllib.parse.urlparse(self.path)
+        if u.path.startswith("/api/save/"):
+            folder = self._story(u.path[len("/api/save/"):])
+            if not folder:
+                return self._json(404, {"error": "No such story."})
+            code, ans = lib.save(folder, body, self.headers.get("X-TL-Base", ""))
+            return self._json(code, ans)
+        if u.path.startswith("/api/image/"):
+            folder = self._story(u.path[len("/api/image/"):])
+            try:
+                m = json.loads(body)
+                name = lib.add_image(folder, m.get("ext"), m.get("data") or "") if folder else None
+            except (ValueError, AttributeError):
+                name = None
+            return self._json(200 if name else 400, {"ok": True, "name": name} if name else {"error": "That picture could not be read."})
+        if u.path == "/api/library":
+            try:
+                m = json.loads(body)
+            except ValueError:
+                return self._json(400, {"error": "Bad request."})
+            kind, folder = m.get("type"), str(m.get("folder") or "")
+            try:
+                if kind == "new":
+                    return self._json(200, {"open": lib.create(m.get("title"), bool(m.get("demo")))})
+                if not lib.is_story(folder):
+                    return self._json(404, {"error": "No such story."})
+                if kind == "rename":
+                    return self._json(200, {"ok": lib.rename(folder, m.get("title"))})
+                if kind == "duplicate":
+                    return self._json(200, {"ok": bool(lib.duplicate(folder))})
+                if kind == "delete":
+                    ok = lib.trash(folder)
+                    return self._json(200 if ok else 500, {"ok": True} if ok else {"error": "The story could not be moved to the Trash."})
+            except OSError as e:
+                return self._json(500, {"error": str(e)})
+        return self._json(404, {"error": "Not found."})
+
+
+def serve(port=0, open_browser=True):
+    """Runs the browser version: http://127.0.0.1:<port>/ , for this Mac only. Stop it with Ctrl+C."""
+    lib = Library(LIBRARY)
+    os.makedirs(LIBRARY, exist_ok=True)
+    lib.migrate_legacy()
+    for p in ([port] if port else [8765, 0]):
+        try:
+            httpd = http.server.ThreadingHTTPServer(("127.0.0.1", p), Handler)
+            break
+        except OSError:
+            httpd = None
+    if httpd is None:
+        sys.exit("Could not start the local server (the port is busy).")
+    httpd.lib, httpd.token = lib, secrets.token_urlsafe(24)
+    url = f"http://127.0.0.1:{httpd.server_address[1]}/?t={httpd.token}"
+    print(f"Scriptorium is running in your browser: {url}", flush=True)
+    print("It only answers this Mac. Press Ctrl+C here (or close this window) to stop it. Close the Mac app first, or only edit a story in one place at a time.", flush=True)
+    if open_browser:
+        import webbrowser
+        webbrowser.open(url)
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(description="Scriptorium data tools")
+    ap.add_argument("--serve", action="store_true", help="run Scriptorium in your browser (a local server for this Mac only)")
+    ap.add_argument("--port", type=int, default=0, help="with --serve: the port (default 8765, or any free one)")
+    ap.add_argument("--no-open", action="store_true", help="with --serve: do not open the browser")
     ap.add_argument("--list", action="store_true", help="list the stories in user-data/")
     ap.add_argument("--story", metavar="NAME", help="work on one story (its folder name in user-data/)")
     ap.add_argument("--build", action="store_true", help="rewrite story.html from data.json (a new, empty story is started if there are no stories yet)")
     ap.add_argument("--adopt", nargs="?", const="", metavar="FILE", help="make a copy exported from the app that story's data.json")
     a = ap.parse_args()
+    if a.serve:
+        return serve(a.port, not a.no_open)
     stories = list_stories()
     if a.list:
         for s in stories:

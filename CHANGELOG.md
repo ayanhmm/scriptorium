@@ -405,3 +405,11 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - **Names:** the command-line helper is `scriptorium.py` (source `app-src/scriptorium.src.py`), each story's read-only copy is `story.html` (an old `timeline.html` is removed on the next save), exported copies are named `<story>-copy-<date>.json`, wording says "story" instead of "timeline"; the working snapshots in `history/` and `COMMIT-PLAN.md` use the new names too.
 - **`tests/`:** `run-tests.py` checks the app on a copy of an invented story (78 checks: top bar, filters and cast, writing desk and entire script, stories screen, new story and examples, restoring, the old column name, the command-line tool); `make-screenshots.py` retakes the guide's pictures, now including the stories screen, the New story window and the entire script.
 - Suggested commit: `test: keep the checks and screenshot script in the project; feat: restore a previous version; chore: rename helper files`
+
+## F57 · Browser version
+*finished 2026-11-18*
+
+- `python3 scriptorium.py --serve` (or double-click `Scriptorium in Browser.command`) runs the same app in a web browser: a small server on `127.0.0.1` only, guarded by a secret in the printed link (cookie, SameSite=Strict, a custom header on every write and a Host/Origin check), serving the stories screen and the story page and saving into the same `user-data/<story>/` folders (backups, pictures and the read-only copy included).
+- The page now knows three hosts: the Mac app, the browser server and a read-only file. In a browser there is a **File ▾** button in the top bar, Option+letter shortcuts, view settings kept in the browser per story, downloads for exports, and a warning before leaving unsaved work. A save is refused (not overwritten) when the story was changed elsewhere since the page loaded.
+- `scriptorium.py` now embeds the stories screen and the example story; 21 new checks in `tests/run-tests.py` cover the server (access rules, save and conflict, pictures, new / rename / duplicate / delete).
+- Suggested commit: `feat: run Scriptorium in a web browser through a local server`

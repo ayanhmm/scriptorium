@@ -37,8 +37,13 @@ def embed_script():
     s = open(f"{SRC}/scriptorium.src.py", encoding="utf-8").read()
     tpl = open(f"{SRC}/template.html", encoding="utf-8").read()
     marker = "PAGE = None  # __PAGE__ (filled in when this script is packaged)"
+    home = open(f"{SRC}/home.html", encoding="utf-8").read()
+    demo = open(f"{SRC}/demo-story.json", encoding="utf-8").read()
+    assert "'''" not in home and "'''" not in demo
     assert s.count(marker) == 1 and "\'\'\'" not in tpl
     s = s.replace(marker, "# The editor page (HTML + CSS + JS). __TOKEN__ and __DATA__ are filled in when the page is written or served.\nPAGE = r\'\'\'" + tpl + "\'\'\'")
+    s = s.replace("HOME = None  # __HOME__ (the stories screen, filled in when this script is packaged)", "HOME = r'''" + home + "'''").replace("DEMO = None  # __DEMO__ (the names-only example story, filled in when this script is packaged)", "DEMO = r'''" + demo + "'''")
+    s = s.replace('PRODUCT_NAME = "Scriptorium"', f"PRODUCT_NAME = {PRODUCT!r}")
     open(f"{TL}/scriptorium.py", "w", encoding="utf-8").write(s)
     subprocess.run([sys.executable, f"{TL}/scriptorium.py", "--build"], check=True, stdout=subprocess.DEVNULL)
 

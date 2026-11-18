@@ -151,6 +151,85 @@ def python_tool_checks():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def server_checks():
+    """The browser version: start `scriptorium.py --serve` on a scratch library and talk to it like a browser would."""
+    import base64, http.client, socket, time
+    tmp = tempfile.mkdtemp(prefix="scriptorium-test-")
+    proc = None
+    try:
+        lib = f"{tmp}/lib"
+        write_json(f"{lib}/the-salt-road/data.json", story())
+        os.makedirs(f"{tmp}/home/.Trash")
+        s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()
+        env = dict(os.environ, TIMELINE_DATA_DIR=lib, HOME=f"{tmp}/home")
+        proc = subprocess.Popen([sys.executable, f"{ROOT}/scriptorium.py", "--serve", "--no-open", "--port", str(port)], stdout=subprocess.PIPE, text=True, env=env)
+        line = proc.stdout.readline()
+        m = re.search(r"\?t=([\w-]+)", line)
+        token = m.group(1) if m else ""
+        ck = {}
+
+        def req(method, path, body=None, headers=None, cookie=True, host=None):
+            c = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+            h = dict(headers or {})
+            if cookie:
+                h["Cookie"] = "tl=" + token
+            if host:
+                h["Host"] = host
+            c.request(method, path, body=body, headers=h)
+            r = c.getresponse()
+            data = r.read()
+            return r.status, dict(r.getheaders()), data
+        ck["it started and printed a link with a secret"] = bool(token)
+        ck["no secret, no access"] = req("GET", "/", cookie=False)[0] == 401
+        st, hd, _ = req("GET", "/?t=" + token, cookie=False)
+        ck["the link sets a cookie and goes to the stories"] = st == 303 and "tl=" in hd.get("Set-Cookie", "") and "HttpOnly" in hd.get("Set-Cookie", "")
+        st, _, body = req("GET", "/")
+        ck["the stories screen lists the story"] = st == 200 and b"The Salt Road" in body and b"__LIB" in body
+        ck["another host name is refused"] = req("GET", "/", host="evil.example")[0] == 403
+        st, _, body = req("GET", "/story/the-salt-road")
+        page = body.decode("utf-8", "replace")
+        stamp = re.search(r'"stamp": "(\d+)"', page)
+        ck["a story opens in the editor page"] = st == 200 and "Silver compass" in page and "var SERVER = {" in page and bool(stamp)
+        ck["a story that does not exist is a 404"] = req("GET", "/story/nope")[0] == 404 and req("GET", "/story/..%2F..%2Fetc")[0] == 404
+        d = story("Edited In The Browser")
+        text = json.dumps(d)
+        ck["saving needs the page's own header"] = req("POST", "/api/save/the-salt-road", text)[0] == 403
+        ck["saving needs the cookie"] = req("POST", "/api/save/the-salt-road", text, {"X-TL": "1"}, cookie=False)[0] == 403
+        st, _, body = req("POST", "/api/save/the-salt-road", text, {"X-TL": "1", "X-TL-Base": stamp.group(1) if stamp else ""})
+        ans = json.loads(body or b"{}")
+        on_disk = json.load(open(f"{lib}/the-salt-road/data.json", encoding="utf-8"))
+        ck["a save is written to the story's file"] = st == 200 and ans.get("ok") and on_disk["meta"]["title"] == "Edited In The Browser"
+        ck["a backup of the old version is kept"] = len(os.listdir(f"{lib}/the-salt-road/backups")) == 1
+        ck["the read-only copy is refreshed"] = "Edited In The Browser" in open(f"{lib}/the-salt-road/story.html", encoding="utf-8").read()
+        st, _, body = req("POST", "/api/save/the-salt-road", text, {"X-TL": "1", "X-TL-Base": stamp.group(1) if stamp else ""})
+        ck["a stale page cannot overwrite a newer file"] = st == 409
+        st, _, body = req("POST", "/api/save/the-salt-road", text, {"X-TL": "1", "X-TL-Base": ans.get("stamp", "")})
+        ck["the next save with the new stamp works"] = st == 200
+        st, _, body = req("POST", "/api/save/the-salt-road", "not json", {"X-TL": "1", "X-TL-Base": json.loads(body)["stamp"]})
+        ck["rubbish is refused"] = st == 400
+        png = base64.b64encode(base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==")).decode()
+        st, _, body = req("POST", "/api/image/the-salt-road", json.dumps({"ext": "png", "data": png}), {"X-TL": "1"})
+        name = json.loads(body or b"{}").get("name", "")
+        st2, hd2, _ = req("GET", f"/img/the-salt-road/{name}")
+        ck["a picture can be added and fetched"] = st == 200 and name.endswith(".png") and st2 == 200 and hd2.get("Content-Type") == "image/png"
+        ck["pictures cannot reach other files"] = req("GET", "/img/the-salt-road/..%2Fdata.json")[0] == 404 and req("GET", "/img/the-salt-road/data.json")[0] == 404
+        api = lambda m: json.loads(req("POST", "/api/library", json.dumps(m), {"X-TL": "1"})[2] or b"{}")
+        new = api({"type": "new", "title": "Browser Tale", "demo": True})
+        made = json.load(open(f"{lib}/{new['open']}/data.json", encoding="utf-8"))
+        ck["a new story can start with the example names"] = made["meta"]["title"] == "Browser Tale" and len(made["entities"]) == 8 and not made["keys"]
+        api({"type": "rename", "folder": new["open"], "title": "Renamed Tale"})
+        ck["rename changes the title"] = json.load(open(f"{lib}/{new['open']}/data.json", encoding="utf-8"))["meta"]["title"] == "Renamed Tale"
+        api({"type": "duplicate", "folder": new["open"]})
+        ck["duplicate adds a copy"] = any(os.path.isfile(f"{lib}/{d}/data.json") and json.load(open(f"{lib}/{d}/data.json", encoding="utf-8"))["meta"]["title"] == "Renamed Tale copy" for d in os.listdir(lib))
+        api({"type": "delete", "folder": new["open"]})
+        ck["delete moves the story to the Trash"] = not os.path.exists(f"{lib}/{new['open']}") and os.path.isdir(f"{tmp}/home/.Trash/{new['open']}")
+        return ck
+    finally:
+        if proc:
+            proc.terminate()
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def main():
     keep = "--keep" in sys.argv
     pick = sys.argv[sys.argv.index("-k") + 1].lower() if "-k" in sys.argv else ""
@@ -183,6 +262,12 @@ def main():
             print(("PASS " if not bad else "FAIL ") + f"command-line tool  ({len(found)} checks)")
             for b in bad:
                 print("     ✗ " + b)
+    if (not pick or "browser" in pick) and os.path.exists(f"{ROOT}/scriptorium.py"):
+        found = server_checks(); bad = [k for k, v in found.items() if not v]
+        total += len(found); failed += len(bad)
+        print(("PASS " if not bad else "FAIL ") + f"browser version (local server)  ({len(found)} checks)")
+        for b in bad:
+            print("     ✗ " + b)
     print(f"\n{total - failed} of {total} checks passed" + ("" if not failed else f", {failed} failed"))
     return 1 if failed else 0
 

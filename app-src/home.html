@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stories</title>
+<!--__BOOT__-->
 <style>
 /* Same palette as the story page: light and dark are separate selected steps. */
 :root { color-scheme: light; --page: #f9f9f7; --surface-1: #fcfcfb; --card: #ffffff; --card-ring: #c9c8c0; --text-primary: #0b0b0b; --text-secondary: #52514e; --text-muted: #898781; --grid: #e1e0d9; --ring: rgba(11,11,11,.10); --critical: #d03b3b; --s1: #2a78d6; --accent: #1a1a19; --accent-ink: #fcfcfb; }
@@ -80,9 +81,18 @@ dialog input[type=text] { width: 100%; padding: 9px 11px; border: 1px solid var(
 (function () {
   'use strict';
   var LIB = window.__LIB || { root: '', stories: [], name: 'Scriptorium' };
-  var APP = !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.tl);
+  var APP = !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.tl);   // inside the Mac app
+  var SRV = !!window.__TL_SERVER;   // in a browser, served by scriptorium.py --serve
   function $(s) { return document.querySelector(s); }
-  function post(m) { if (APP) window.webkit.messageHandlers.tl.postMessage(m); }
+  function post(m) {
+    if (APP) { window.webkit.messageHandlers.tl.postMessage(m); return; }
+    if (!SRV) return;
+    if (m.type === 'open') { location.href = '/story/' + encodeURIComponent(m.folder); return; }
+    if (m.type === 'delete' && !confirm('Move “' + (LIB.stories.filter(function (s) { return s.folder === m.folder; })[0] || {}).title + '” to the Trash?\n\nThe story, its backups and its pictures go to the Trash. You can put them back from there.')) return;
+    fetch('/api/library', { method: 'POST', credentials: 'same-origin', headers: { 'X-TL': '1', 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(m) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (j.error) alert(j.error); else if (j.open) location.href = '/story/' + encodeURIComponent(j.open); else location.reload(); }, function () { alert('The local server cannot be reached. Is it still running?'); });
+  }
   function h(tag, attrs, kids) { var n = document.createElement(tag); for (var k in (attrs || {})) { if (k === 'text') n.textContent = attrs[k]; else n.setAttribute(k, attrs[k]); } (kids || []).forEach(function (c) { n.appendChild(c); }); return n; }
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')); }
   function ago(ms) {
@@ -131,6 +141,7 @@ dialog input[type=text] { width: 100%; padding: 9px 11px; border: 1px solid var(
     $('#tag').textContent = (LIB.stories || []).length ? 'Choose a story to open, or start a new one.' : 'Welcome. Start by creating a story.';
   }
   $('#find').addEventListener('input', render);
+  if (SRV) { $('#reveal').hidden = true; $('#choose').hidden = true; }   // a browser cannot open Finder or pick a folder
   $('#reveal').addEventListener('click', function () { post({ type: 'reveal' }); });
   $('#choose').addEventListener('click', function () { post({ type: 'chooseLibrary' }); });
   document.addEventListener('keydown', function (ev) { if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'n' && !dlg.open) { ev.preventDefault(); startNew(); } });

@@ -48,7 +48,7 @@ func jsLit(_ s: String) -> String {
 }
 func render(template: String, json: String, token: String = "") -> String {
     let blob = json.replacingOccurrences(of: "</", with: "<\\/")
-    return template.replacingOccurrences(of: "__TOKEN__", with: token).replacingOccurrences(of: "__DATA__", with: blob)
+    return template.replacingOccurrences(of: "__TOKEN__", with: token).replacingOccurrences(of: "__SERVER__", with: "null").replacingOccurrences(of: "__DATA__", with: blob)
 }
 func clock() -> String {
     let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "HH:mm:ss"

@@ -28,6 +28,16 @@ The first time, macOS asks whether the app may use your Desktop folder. Click **
 
 If you used an earlier version that kept one story directly in `user-data/`, it is moved, untouched, into a folder of its own the first time you open this version, and shows up as your first card.
 
+### In a web browser
+
+The same app also runs in a browser, on the same stories: double-click **`Scriptorium in Browser.command`** (or run `python3 scriptorium.py --serve`). A window opens that says Scriptorium is running and your browser opens on the stories screen. It is a small server that only answers **this Mac** (it listens on `127.0.0.1` and wants the secret from the link it printed, so other websites and other computers cannot reach your stories), and nothing is sent anywhere. Close that window, or press **Ctrl+C**, to stop it.
+
+- It uses the same `user-data/` folders as the Mac app, so a story you start in one opens in the other. **Edit a story in one place at a time:** if the story was changed somewhere else (the other app, another browser tab) since you opened it, saving stops with a message and asks you to reload, instead of overwriting it.
+- With no menu bar, the Mac app's **File** menu is a **File ▾** button in the top bar (copies, story bible, manuscript, rename, all stories). *Restore a Previous Version* stays Mac-menu-only (or copy a backup by hand).
+- Shortcuts that would clash with the browser's own use **Option (Alt) + a letter** instead: **E** edit, **J** scene board, **T** table, **W** writing desk, **B** black out, **H** hide, **F** focus chart. Zoom the text with the browser's own zoom (⌘+ / ⌘−); the chart has its − + Fit buttons. Pictures, exports (they download as files), search, undo and everything else work as in the Mac app.
+- View settings (hidden groups, zoom, theme, folded groups…) are remembered **by the browser**, per story, so each browser keeps its own.
+- Checked in a Chromium-based browser; Safari and Firefox use only standard features and should work too (scrollbars are only styled in Safari and Chrome-based browsers).
+
 ## 2. What is in this folder
 
 | Item | What it is |
@@ -35,7 +45,8 @@ If you used an earlier version that kept one story directly in `user-data/`, it 
 | `Scriptorium.app` | The app. |
 | **`user-data/`** | **Everything you create: one folder per story.** Inside a story's folder, `data.json` is the story; `backups/` holds its last 60 versions; `images/` holds the pictures you add; `story.html` is a read-only copy of the chart you can open in a browser. |
 | `app-src/` | The app's source files, only needed to rebuild the app. |
-| `scriptorium.py` | A small command-line helper (see section 18). |
+| `Scriptorium in Browser.command` | Double-click to run Scriptorium in a web browser (see section 1). |
+| `scriptorium.py` | The command-line helper and the browser version's server (see sections 1 and 18). |
 | `tests/` | The app's checks and the script that retakes the guide's pictures. |
 | `docs/screenshots/` | The pictures used in this guide. |
 | `README.md` | This guide. |
@@ -368,7 +379,7 @@ Press **⌘F** (or **Search** in the top bar, or Edit ▸ Find in Story…).
 - All of these are in the **File menu**, not on the screen: **Export a Copy…** (**⇧⌘E**) saves the whole timeline as a file anywhere you like; **Import a Copy…** (**⇧⌘I**) replaces everything with such a file (it asks first, and **⌘Z** brings your current version back; files that are not a timeline are refused); **Show data.json in Finder** (**⇧⌘O**); **Reload from Disk** (**⌘R**) rereads `data.json` if you changed it outside the app; **Choose Data Folder…** points the app at a different folder that holds a `data.json`.
 - Each story's `story.html` is a read-only snapshot of the chart, rewritten on every save. Open it in any browser to look (it cannot edit).
 - Files from older versions of the app are upgraded automatically the first time they are saved.
-- Command-line helper (rarely needed), run from this folder: `python3 scriptorium.py --list` lists the stories, `--build` rewrites every story's snapshot (and starts an empty story if there are none yet);
+- Command-line helper (rarely needed), run from this folder: `python3 scriptorium.py --serve` runs the browser version (`--port N`, `--no-open`); `python3 scriptorium.py --list` lists the stories, `--build` rewrites every story's snapshot (and starts an empty story if there are none yet);
   `--story NAME --adopt FILE` makes an exported file that story's current data (the old data is kept in its `backups/`).
 
 ## 19. Undo and redo

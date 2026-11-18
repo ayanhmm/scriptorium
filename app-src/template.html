@@ -533,6 +533,7 @@ table.ed input[type=text], table.ed select { width: 100%; }
     <span class="spacer"></span>
     <span id="armedChip" class="chip" hidden></span>
     <button class="btn" id="searchBtn" title="Find anything in the story: names, premises, scenes, dialogue, side notes, comments (⌘F)">Search</button>
+    <button class="btn" id="fileBtn" aria-haspopup="menu" title="Copies, the story bible and manuscript, rename, all stories" hidden>File ▾</button>
     <button class="btn" id="toolsBtn" aria-haspopup="menu" title="Add chapters, and manage chapters, locations, storylines, characters, belongings and groups">Elements ▾</button>
     <button class="btn" id="viewBtn" aria-haspopup="menu" title="Timeline Chart, Scene Board, Connections, Table View or Writing Desk">View: Timeline Chart ▾</button>
     <button class="btn" id="storyBtn" aria-pressed="false" style="min-width:170px">Reading order</button>
@@ -589,9 +590,32 @@ table.ed input[type=text], table.ed select { width: 100%; }
 'use strict';
 var EMBEDDED = JSON.parse(document.getElementById('data').textContent);
 var APP_NAME = 'Scriptorium';   // the name of the product (the build takes the app's name from here); the name of the STORY is data (meta.title in data.json)
-var APP = !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.tl);   // inside the native app
-var PREFS = APP ? (window.__TL_PREFS || {}) : {};
-function toApp(msg) { try { window.webkit.messageHandlers.tl.postMessage(msg); return true; } catch (e) { return false; } }
+var SERVER = __SERVER__;   // in a browser, served by `scriptorium.py --serve`: { story, stamp, img }; otherwise null
+var NATIVE = !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.tl);   // inside the Mac app
+var APP = NATIVE || !!SERVER;   // can this page edit and save? (a read-only copy opened from a file cannot)
+var PREFS = {};
+if (SERVER) { try { PREFS = JSON.parse(localStorage.getItem('scriptorium:prefs:' + SERVER.story) || '{}') || {}; } catch (e) { PREFS = {}; } } else if (NATIVE) PREFS = window.__TL_PREFS || {};
+function imgUrl(f) { return SERVER ? SERVER.img + encodeURIComponent(f) : 'tlimg://x/' + f; }
+function download(name, text, type) { var a = document.createElement('a'), u = URL.createObjectURL(new Blob([text], { type: type || 'text/plain' })); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); }
+function serverApi(url, body, headers) {
+  return fetch(url, { method: 'POST', credentials: 'same-origin', headers: Object.assign({ 'X-TL': '1', 'Content-Type': 'text/plain;charset=utf-8' }, headers || {}), body: body })
+    .then(function (r) { return r.json().catch(function () { return { error: 'The server answered with something unexpected.' }; }); });
+}
+function toApp(msg) {   // everything the page asks of its host: save, pictures, files to keep, settings, going back to the stories
+  if (SERVER) {
+    var enc = encodeURIComponent(SERVER.story);
+    switch (msg.type) {
+      case 'save': serverApi('/api/save/' + enc, msg.json, { 'X-TL-Base': SERVER.stamp }).then(function (j) { if (j.ok) { SERVER.stamp = j.stamp; window.__tlSaved(true, '', j.time); } else window.__tlSaved(false, j.error || 'the story could not be saved', ''); }, function () { window.__tlSaved(false, 'the local server cannot be reached (is it still running?)', ''); }); return true;
+      case 'image': serverApi('/api/image/' + enc, JSON.stringify({ ext: msg.ext, data: msg.data })).then(function (j) { window.__tlImage(msg.token, !!j.ok, j.ok ? j.name : (j.error || 'failed')); }, function () { window.__tlImage(msg.token, false, 'the local server cannot be reached'); }); return true;
+      case 'export': download(msg.name, msg.json, 'application/json'); return true;
+      case 'exportText': download(msg.name, msg.text, msg.ext === 'html' ? 'text/html' : 'text/markdown'); return true;
+      case 'prefs': try { localStorage.setItem('scriptorium:prefs:' + SERVER.story, msg.json); } catch (e) {} return true;
+      case 'home': location.href = '/'; return true;
+      default: return true;
+    }
+  }
+  try { window.webkit.messageHandlers.tl.postMessage(msg); return true; } catch (e) { return false; }
+}
 var NS = 'http://www.w3.org/2000/svg';
 function $(s, r) { return (r || document).querySelector(s); }
 function qa(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -2525,7 +2549,7 @@ function buildTable() {
       if (!stripLinks(val).trim() && !pics.length && !S.tableEmpty) return;
       n++;
       var tr = h('tr', { 'class': 'clickable', title: 'Open the details panel on this column' }), cell = h('td', { 'class': 'val' });
-      if (col.type === 'images') { if (pics.length) { pics.slice(0, 6).forEach(function (im) { cell.appendChild(h('img', { src: 'tlimg://x/' + im.f, alt: im.cap || 'picture', style: 'width:44px;height:44px;object-fit:cover;border-radius:6px;margin-right:4px' })); }); if (pics.length > 6) cell.appendChild(document.createTextNode('+' + (pics.length - 6))); } else cell.appendChild(h('span', { 'class': 'muted', text: '—' })); }
+      if (col.type === 'images') { if (pics.length) { pics.slice(0, 6).forEach(function (im) { cell.appendChild(h('img', { src: imgUrl(im.f), alt: im.cap || 'picture', style: 'width:44px;height:44px;object-fit:cover;border-radius:6px;margin-right:4px' })); }); if (pics.length > 6) cell.appendChild(document.createTextNode('+' + (pics.length - 6))); } else cell.appendChild(h('span', { 'class': 'muted', text: '—' })); }
       else if (stripLinks(val).trim()) markupInto(cell, val, { plain: true }); else cell.appendChild(h('span', { 'class': 'muted', text: '—' }));
       tr.appendChild(h('td', { 'class': 'muted', text: kindWord[k] })); tr.appendChild(h('td', {}, [h('strong', { text: it.name })])); tr.appendChild(h('td', { 'class': 'muted', text: it.sub })); tr.appendChild(cell);
       tr.addEventListener('click', function () { jumpTo(k, it.id, col.id); });
@@ -3641,6 +3665,10 @@ function goView(v) {   // one of the main views: chart, scenes board, relationsh
   else if (v === 'write') { if (!WR) enterWriting(); }
   updateViewBtn();
 }
+function openFileMenu(anchor) {   // in a browser there is no menu bar: the File menu lives here
+  var items = [['Export a Copy…', exportCopy], ['Import a Copy…', function () { $('#fileIn').click(); }], ['Export Story Bible or Script…', openBible], ['Compile to Manuscript (Reading Order)…', function () { compileManuscript('read'); }], ['Compile to Manuscript (Chronological Order)…', function () { compileManuscript('chrono'); }], ['Rename Story…', renameStory], ['All Stories', function () { toApp({ type: 'home' }); }]];
+  openPop(anchor, 'File', function (pop) { items.forEach(function (it) { pop.appendChild(menuItem(it[0], function () { closePop(); it[1](); })); }); }, false, true);
+}
 function openToolsMenu(anchor) {   // the same tools as the editing bar, always at hand
   var items = [['＋ Add a chapter', function () { addMoment(); }], ['Chapters…', openMoments], ['Locations…', openPlaces], ['Storylines…', openPlotlines], ['Characters…', openChars], ['Belongings…', openWeapons], ['Groups…', openGroups], ['Columns…', openAllColumns]];
   openPop(anchor, 'Elements', function (pop) { items.forEach(function (it) { pop.appendChild(menuItem(it[0], function () { closePop(); it[1](); })); }); }, false, true);
@@ -4336,7 +4364,7 @@ function bodyImages(body, tb, info) {
   }
   var grid = h('div', { 'class': 'thumbs' });
   imgs.forEach(function (im, i) {
-    var th = h('div', { 'class': 'thumb' }), img = h('img', { src: 'tlimg://x/' + im.f, alt: im.cap || 'Picture ' + (i + 1), title: 'Click to enlarge' }); img.addEventListener('click', function () { lightbox('tlimg://x/' + im.f); });
+    var th = h('div', { 'class': 'thumb' }), img = h('img', { src: imgUrl(im.f), alt: im.cap || 'Picture ' + (i + 1), title: 'Click to enlarge' }); img.addEventListener('click', function () { lightbox(imgUrl(im.f)); });
     th.appendChild(img);
     if (APP) {
       var x = h('button', { 'class': 'x', type: 'button', 'aria-label': 'Remove this picture', title: 'Remove this picture (the file stays in user-data/images)', text: '✕' });
@@ -5047,6 +5075,13 @@ function setTheme(mode) { if (mode === 'light' || mode === 'dark') document.docu
 try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { renderAll(); }); } catch (e) {}
 if (APP && PREFS.theme) document.documentElement.setAttribute('data-theme', PREFS.theme);
 if (!APP) { $('#editBtn2').hidden = true; }
+if (SERVER) {   // the browser version: the File menu button, shortcuts that do not clash with the browser's own, and a warning before leaving unsaved work
+  $('#fileBtn').hidden = false; $('#fileBtn').addEventListener('click', function () { openFileMenu($('#fileBtn')); });
+  var ALT = { KeyE: 'edit', KeyJ: 'board', KeyT: 'table', KeyW: 'writing', KeyB: 'blackout', KeyH: 'hide', KeyF: 'focus' };   // Alt (Option) + letter
+  document.addEventListener('keydown', function (ev) { if (!ev.altKey || ev.metaKey || ev.ctrlKey || ev.shiftKey || !ALT[ev.code]) return; ev.preventDefault(); window.__tlMenu(ALT[ev.code]); });
+  window.addEventListener('beforeunload', function (ev) { if (dirty) { clearTimeout(saveTimer); saveToApp(); ev.preventDefault(); ev.returnValue = ''; } });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden' && dirty) { clearTimeout(saveTimer); saveToApp(); } });
+}
 window.__tlMenu = function (cmd) {
   if (cmd.indexOf('theme:') === 0) setTheme(cmd.slice(6)); else if (cmd === 'blackout') { if (RTE_ACTIVE) RTE_ACTIVE.exec('bold'); else toggleBlackSelected(); } else if (cmd === 'hide') toggleHideSelected(); else if (cmd === 'edit') { if (S.board || S.rel || S.table || WR) toast('Edit works on the timeline chart: switch to it with View ▸ Timeline Chart.'); else setEdit(!S.edit); } else if (cmd === 'search') openSearch(); else if (cmd === 'rename') renameStory(); else if (cmd === 'board') setBoard(!S.board); else if (cmd === 'writing') { if (WR) leaveWriting(); else enterWriting(); } else if (cmd === 'bible') openBible(); else if (cmd.indexOf('compile:') === 0) compileManuscript(cmd.slice(8)); else if (cmd === 'export') exportCopy(); else if (cmd === 'import') $('#fileIn').click();
   else if (cmd === 'undo' || cmd === 'redo') { var ae = document.activeElement; if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable)) { document.execCommand(cmd); if (RTE_ACTIVE) RTE_ACTIVE.commit(); } else if (APP) { if (cmd === 'undo') undo(); else redo(); } } else if (cmd === 'table') setTable(!S.table);
