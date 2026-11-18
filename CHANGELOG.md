@@ -227,5 +227,12 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - Pinch zoom on the relationships page; chronological order shows **only scenes**.
 - Suggested commit: `feat: belongings on relationships page; rename weapons to belongings`
 
+## F32 · Undo and redo that never act out of sight
+*finished 2026-11-18 10:38*
+
+- Undo/redo explain what they did (box at bottom left); a change that is not on screen is **shown first, then applied on the second press**.
+- Relationships page gets Undo/Redo; belongings can be shown, greyed out or hidden there.
+- Suggested commit: `feat: safe undo/redo with explanations`
+
 
 *(entries for later features are added by the commits that make them)*
