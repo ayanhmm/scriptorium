@@ -38,6 +38,12 @@ def main():
             print([l for l in out.splitlines() if "FAIL" in l or "TEST SCRIPT" in l])
         for f in sorted(glob.glob(f"{tmp}/s-[0-9]*.png")):
             put(f, os.path.basename(f)[2:-4])
+        # the whole chart on a fresh copy (also with every scene as its own column), for the guide and the web page
+        os.makedirs(f"{tmp}/chart")
+        shutil.copy(FIX, f"{tmp}/chart/data.json")
+        run(["--data-dir", f"{tmp}/chart"], f"{ROOT}/tests/shots/chart.js", f"{tmp}/c")
+        for f in sorted(glob.glob(f"{tmp}/c-[0-9]*.png")):
+            put(f, os.path.basename(f)[2:-4])
         # 2. the stories screen: three stories at different ages
         lib = f"{tmp}/lib"
         for folder, title, src in (("the-salt-road", "The Salt Road", FIX), ("harbour-notes", "Harbour Notes", f"{ROOT}/app-src/demo-story.json"), ("a-quiet-ending", "A Quiet Ending", None)):
