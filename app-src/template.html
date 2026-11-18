@@ -393,6 +393,8 @@ svg .pie-ring { fill: none; stroke: var(--surface-1); stroke-width: 1.6; }
 #plot { position: absolute; inset: 0; overflow: auto; }
 #chartTools { position: absolute; bottom: 14px; right: 26px; z-index: 5; display: flex; gap: 4px; padding: 3px; background: var(--surface-1); border: 1px solid var(--ring); border-radius: 9px; box-shadow: 0 2px 10px rgba(0,0,0,.12); }
 #chartTools .btn { padding: 3px 9px; }
+#chartTools .chk { display: inline-flex; align-items: center; gap: 6px; user-select: none; }
+#chartTools .chk input { margin: 0; accent-color: var(--s1); cursor: pointer; }
 body.editing #chartArea::after { content: ''; position: absolute; inset: 0; border: 2px solid var(--s1); pointer-events: none; z-index: 4; }
 #empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; color: var(--text-secondary); pointer-events: none; padding: 0 40px; }
 #empty .btn { pointer-events: auto; }
@@ -553,6 +555,7 @@ table.ed input[type=text], table.ed select { width: 100%; }
         <button class="btn small" id="zOut" title="Zoom the chart out (⌘−)" aria-label="Zoom out">−</button>
         <button class="btn small" id="zIn" title="Zoom the chart in (⌘+)" aria-label="Zoom in">+</button>
         <button class="btn small" id="zFit" title="Fit the whole chart in the window (⌘0)">Fit</button>
+        <label class="btn small chk" id="splitLbl" title="Reading order, but every scene gets its own column. The scenes of a chapter stay together, in the chapter’s place."><input type="checkbox" id="splitChk"> Split scene wise</label>
         <button class="btn small" id="editBtn2" aria-pressed="false" title="Turn editing on or off (⌘E)">✎ Edit</button>
         <button class="btn small" id="focusBtn2" title="Show or hide the panels (⌘\)">⤢</button>
       </div>
@@ -1009,6 +1012,7 @@ UI.sideW = 262; UI.detailW = 410;
   if (typeof p.chapFocus === 'string') S.chapFocus = p.chapFocus;
   if (p.names === false) S.names = false;
   if (p.story === true) S.story = true;
+  if (p.split === true) S.split = true;
   if (Array.isArray(p.plotOn)) S.plotOn = new Set(p.plotOn);
   if (p.cfold && typeof p.cfold === 'object') Object.keys(p.cfold).forEach(function (k) { if (typeof p.cfold[k] === 'boolean') UI.cfold[k] = p.cfold[k]; });
   if (p.collapsed && typeof p.collapsed === 'object') Object.keys(UI.collapsed).forEach(function (k) { if (typeof p.collapsed[k] === 'boolean') UI.collapsed[k] = p.collapsed[k]; });
@@ -1023,7 +1027,7 @@ UI.sideW = 262; UI.detailW = 410;
 })();
 function persistPrefs() {
   if (!APP) return;
-  toApp({ type: 'prefs', json: JSON.stringify({ hidden: Array.from(S.hidden), hiddenEnt: Array.from(S.hiddenEnt), extra: Array.from(S.extra), boardZoom: S.boardZ || 1, relZoom: S.relZ || 1, relBel: S.relBel || 'show', wrOrder: S.wrOrder || 'read', wrAll: !!S.wrAll, wrZoom: S.wrZoom || 1, blackEnt: Array.from(S.blackEnt), filterOn: Array.from(S.filterOn), tabPref: S.tabPref, tableMode: S.tableMode, chapFocus: S.chapFocus, story: !!S.story, plotOn: Array.from(S.plotOn), names: S.names, edit: S.edit,
+  toApp({ type: 'prefs', json: JSON.stringify({ hidden: Array.from(S.hidden), hiddenEnt: Array.from(S.hiddenEnt), extra: Array.from(S.extra), boardZoom: S.boardZ || 1, relZoom: S.relZ || 1, relBel: S.relBel || 'show', wrOrder: S.wrOrder || 'read', wrAll: !!S.wrAll, wrZoom: S.wrZoom || 1, blackEnt: Array.from(S.blackEnt), filterOn: Array.from(S.filterOn), tabPref: S.tabPref, tableMode: S.tableMode, chapFocus: S.chapFocus, story: !!S.story, split: !!S.split, plotOn: Array.from(S.plotOn), names: S.names, edit: S.edit,
     theme: document.documentElement.getAttribute('data-theme') || '', collapsed: UI.collapsed, cfold: UI.cfold, colW: G.colW, slotH: G.slotH, leftW: G.leftW, topH: G.topH, sideW: UI.sideW, detailW: UI.detailW }) });
 }
 
@@ -1139,7 +1143,7 @@ function derive() {
 }
 
 /* ---------- story order: every scene has a time of its own (a float), chapters keep the reading order ---------- */
-var SCENEV = false;
+var SCENEV = false, SPLITV = false;   // SCENEV: every scene is a column; SPLITV: ... in reading order (a chapter's scenes sit together, where the chapter is)
 function CE() { return S.edit; }
 function timeBetween(a, b) { return a !== null && b !== null ? (a + b) / 2 : (a !== null ? a + 1 : (b !== null ? b - 1 : 1)); }   // new scene: the mean of its neighbours; after the last one +1; before the first -1
 function hasT(sc) { return typeof sc.t === 'number' && isFinite(sc.t); }
@@ -1177,7 +1181,7 @@ function setSceneTimeAt(mid, sid, bref, aref) {   // story order drag: the scene
   sc.t = t; touch({ now: true }); return true;
 }
 function buildCols() {   // the chart's columns: chapters, or (chronological order) scenes sorted by their time; with storylines switched on in Filters, only those that are on them
-  var list = [], pt = planTab(); SCENEV = !!S.story && !!pt && NCH > 0;
+  var list = [], pt = planTab(); SCENEV = !!(S.story || S.split) && !!pt && NCH > 0; SPLITV = SCENEV && !S.story;
   var pf = pt && S.plotOn && S.plotOn.size ? S.plotOn : null, okSc = function (sc) { return !pf || (sc.plotlines || []).some(function (id) { return pf.has(id); }); };
   var byC = {}; if (SCENEV || pf) flatScenes().forEach(function (f) { (byC[f.ci] = byC[f.ci] || []).push(f); });
   if (SCENEV) {
@@ -1185,9 +1189,9 @@ function buildCols() {   // the chart's columns: chapters, or (chronological ord
     CH.forEach(function (m, ci) {
       var fs = byC[ci], nm = m.title || ('Chapter ' + (ci + 1));
       if (!fs) return;   // a chapter with no scenes has no column here: only scenes are shown
-      fs.forEach(function (f) { last = f.t; if (!okSc(f.sc)) return; var sn = f.sc.title || 'Scene ' + (f.si + 1); list.push({ id: m.id, ci: ci, sid: f.sc.id, si: f.si, t: f.t, ord: ord++, title: (ci + 1) + '.' + (f.si + 1) + ' ' + sn, full: nm + ' › ' + sn }); });
+      fs.forEach(function (f) { last = f.t; if (!okSc(f.sc)) return; var sn = f.sc.title || 'Scene ' + (f.si + 1); list.push({ id: m.id, ci: ci, sid: f.sc.id, si: f.si, t: f.t, ord: ord++, title: (ci + 1) + '.' + (f.si + 1) + ' ' + sn, chap: nm, full: nm + ' › ' + sn }); });
     });
-    list.sort(function (a, b) { return a.t - b.t || a.ord - b.ord; });
+    if (!SPLITV) list.sort(function (a, b) { return a.t - b.t || a.ord - b.ord; });   // chronological order sorts by time; split reading order keeps chapter, then scene
   } else CH.forEach(function (m, ci) { if (pf && !(byC[ci] || []).some(function (f) { return okSc(f.sc); })) return; list.push({ id: m.id, ci: ci, sid: null, title: m.title, full: m.title || ('Chapter ' + (ci + 1)) }); });
   COLMAP = SCENEV || list.length !== NCH; COLS = MOM = list; M = list.length; MIDX = {}; CFIRST = new Array(NCH);
   list.forEach(function (c, i) { if (MIDX[c.id] === undefined) MIDX[c.id] = i; if (CFIRST[c.ci] === undefined) CFIRST[c.ci] = i; });
@@ -1197,7 +1201,14 @@ function setStory(on) {
   S.story = on; derive(); renderAll(); persistPrefs(); buildStoryBtn();
   if (on) toast('Chronological order: every scene is a column, in the order things happen. Drag a scene’s name along the top to change when it happens.');
 }
-function buildStoryBtn() { var b = $('#storyBtn'); if (!b) return; b.setAttribute('aria-pressed', String(!!S.story)); b.textContent = S.story ? 'Chronological order' : 'Reading order'; b.title = S.story ? 'Columns are scenes, in the order things happen. Click to go back to reading order (chapters).' : 'Columns are chapters, in the order they are read. Click to see every scene in the order things happen.'; }
+function setSplit(on) {
+  if (on && !planTab()) { toast('Chapters have no Plot column, so there are no scenes to split into.'); buildStoryBtn(); return; }
+  S.split = !!on; derive(); renderAll(); persistPrefs(); buildStoryBtn();
+  if (on) toast('Split scene wise: every scene is its own column, still in reading order. A chapter’s scenes stay together; drag one to move the whole chapter.');
+}
+function buildStoryBtn() {
+  var sl = $('#splitLbl'), sc = $('#splitChk'); if (sl && sc) { sl.hidden = !!S.story; sc.checked = !!S.split; }   // chronological order already has a column per scene
+  var b = $('#storyBtn'); if (!b) return; b.setAttribute('aria-pressed', String(!!S.story)); b.textContent = S.story ? 'Chronological order' : 'Reading order'; b.title = S.story ? 'Columns are scenes, in the order things happen. Click to go back to reading order (chapters).' : 'Columns are chapters, in the order they are read. Click to see every scene in the order things happen.'; }
 function aliasAt(e, t) {   // the name the chart shows for this character at chapter t (their main name until an alias starts)
   var nm = e.name, best = -1; if (!e.aliases) return nm; if (COLS[t]) t = COLS[t].ci;
   for (var i = 0; i < e.aliases.length; i++) { var a = e.aliases[i]; if (a.t <= t && t <= a.to && a.t >= best) { nm = a.name; best = a.t; } }   // a name applies from one chapter to another (or to the end); the latest start wins
@@ -1210,7 +1221,7 @@ derive();
 /* ---------- geometry ---------- */
 var BAND = [], GONE = null, TOTAL_H = 0, TOP = 60, LEFT = 150;
 function layoutChart() {
-  var maxT = 0; MOM.forEach(function (m) { maxT = Math.max(maxT, (m.title || '').length); });
+  var maxT = 0; MOM.forEach(function (m) { maxT = Math.max(maxT, (m.title || '').length, (m.chap || '').length); });
   TOP = G.topH ? G.topH : (M ? clamp(26 + 0.82 * Math.min(maxT * 6.2, 190), 58, 220) : 58);
   var maxP = 0; PLACES.forEach(function (p) { maxP = Math.max(maxP, p.name.length); });
   var anyPG = PLACES.some(function (p) { return p.group && GBY[p.group]; });
@@ -1509,10 +1520,19 @@ function render() {
   MOM.forEach(function (m, t3) {
     var ca = { 'data-m': m.id, 'data-c': t3 }; if (m.sid) ca['data-s'] = m.sid;
     sv('rect', Object.assign({ x: X(t3) - G.colW / 2, y: ARCH, width: G.colW, height: TOP - ARCH, fill: 'transparent', 'class': 'mhit' }, ca), gTop);
-    var x = X(t3), y = TOP - 8, tx2 = sv('text', Object.assign({ x: x - 1, y: y, 'class': 'ttl', transform: 'rotate(-55 ' + (x - 1) + ' ' + y + ')' }, ca), gTop);
-    tx2.textContent = fitText(m.title || ('Chapter ' + (t3 + 1)), (TOP - ARCH - 14) / 0.82, 12) || String(t3 + 1); sv('title', {}, tx2).textContent = (t3 + 1) + ' · ' + (m.title || '');
+    var x = X(t3), y = TOP - 8, tx2, maxW = (TOP - ARCH - 14) / 0.82;
+    if (SPLITV && m.chap !== undefined && G.colW * 0.82 >= 34) {   // split scene wise: the chapter's name, and on the next line the scene's
+      var rot = 'rotate(-55 ' + (x - 1) + ' ' + y + ')';
+      tx2 = sv('text', Object.assign({ x: x - 1, y: y - 8, 'class': 'ttl', transform: rot }, ca), gTop); tx2.textContent = fitText(m.chap, maxW, 12) || String(m.ci + 1);
+      var tx3 = sv('text', Object.assign({ x: x - 1, y: y + 8, 'class': 'ttl', style: 'fill:var(--text-secondary)', transform: rot }, ca), gTop); tx3.textContent = fitText(m.title, maxW, 12) || String(t3 + 1);
+      sv('title', {}, tx3).textContent = m.full; sv('title', {}, tx2).textContent = m.full;
+    } else {
+      tx2 = sv('text', Object.assign({ x: x - 1, y: y, 'class': 'ttl', transform: 'rotate(-55 ' + (x - 1) + ' ' + y + ')' }, ca), gTop);
+      tx2.textContent = fitText(m.title || ('Chapter ' + (t3 + 1)), maxW, 12) || String(t3 + 1); sv('title', {}, tx2).textContent = (t3 + 1) + ' · ' + (m.title || '');
+    }
     var nn = sv('text', { x: x, y: TOP - 0.5 - 0, 'text-anchor': 'middle', 'class': 'muted', style: 'font-size:9.5px;visibility:hidden' }, gTop); nn.textContent = String(t3 + 1);
   });
+  if (SPLITV) MOM.forEach(function (m, t3) { if (t3 && MOM[t3 - 1].id !== m.id) { var bx = LEFT + t3 * G.colW, ln = { x1: bx, x2: bx, stroke: 'var(--baseline)', 'stroke-width': 1, 'stroke-dasharray': '3 4', 'stroke-opacity': 0.7, 'pointer-events': 'none' }; sv('line', Object.assign({ y1: ARCH, y2: TOP }, ln), gTop); sv('line', Object.assign({ y1: TOP, y2: GONE.y0 + GONE.h }, ln), gGrid); } });   // a chapter ends here
   drawArcRows(W);
   sv('rect', { x: 0, y: TOP - 4, width: W, height: 8, 'class': 'rsz rszy' }, gTop);
   sv('rect', { x: LEFT - 4, y: 0, width: 8, height: TOTAL_H, 'class': 'rsz rszx' }, gLeft);
@@ -1555,7 +1575,7 @@ function updateEmpty() {
   var e = $('#empty'); e.replaceChildren();
   if (M && PLACES.length) { e.hidden = true; return; }
   e.hidden = false;
-  if (PLACES.length && NCH && SCENEV && !M && !S.plotOn.size) { e.appendChild(h('h2', { text: 'No scenes yet' })); e.appendChild(h('div', { text: 'Chronological order shows only scenes. Add scenes to your chapters (a chapter’s Plot tab), or switch back to Reading order.' })); return; }
+  if (PLACES.length && NCH && SCENEV && !M && !S.plotOn.size) { e.appendChild(h('h2', { text: 'No scenes yet' })); e.appendChild(h('div', { text: (SPLITV ? 'Split scene wise shows only scenes. Add scenes to your chapters (a chapter’s Plot tab), or untick it.' : 'Chronological order shows only scenes. Add scenes to your chapters (a chapter’s Plot tab), or switch back to Reading order.') })); return; }
   if (PLACES.length && NCH && S.plotOn.size && !M) { e.appendChild(h('h2', { text: 'Nothing is on those storylines' })); e.appendChild(h('div', { text: 'No scene is on the storylines switched on in Filters. Switch them off, or put scenes on them.' })); return; }
   if (!PLACES.length) { e.appendChild(h('h2', { text: 'No locations yet' })); e.appendChild(h('div', { text: 'Locations are the rows of the chart. Choose Locations… in the Elements menu (top bar).' })); return; }
   e.appendChild(h('h2', { text: 'The chart is empty' }));
@@ -1724,25 +1744,36 @@ svg.addEventListener('pointerup', function (ev) { arcDragEnd(ev, false); }); svg
 var chdrag = null;
 function chPreview() {   // while dragging a chapter name along the top: its column is tinted and a line shows where it will land
   var d = chdrag; if (!d) return; (d.els || []).forEach(function (e) { e.remove(); });
-  var t0 = d.t0, x = LEFT + d.ins * G.colW;
-  d.els = [sv('rect', { x: X(t0) - G.colW / 2, y: ARCH, width: G.colW, height: TOTAL_H - ARCH, fill: 'var(--s1)', 'fill-opacity': 0.12, 'pointer-events': 'none' }, gTop), sv('line', { x1: x, x2: x, y1: ARCH, y2: TOTAL_H, stroke: 'var(--s1)', 'stroke-width': 3, 'stroke-linecap': 'round', 'pointer-events': 'none' }, gTop)];
+  var t0 = d.t0, x = LEFT + d.ins * G.colW, nb = d.span ? d.span[1] - d.span[0] + 1 : 1;
+  if (d.span) t0 = d.span[0];
+  d.els = [sv('rect', { x: X(t0) - G.colW / 2, y: ARCH, width: G.colW * nb, height: TOTAL_H - ARCH, fill: 'var(--s1)', 'fill-opacity': 0.12, 'pointer-events': 'none' }, gTop), sv('line', { x1: x, x2: x, y1: ARCH, y2: TOTAL_H, stroke: 'var(--s1)', 'stroke-width': 3, 'stroke-linecap': 'round', 'pointer-events': 'none' }, gTop)];
 }
 svg.addEventListener('pointerdown', function (ev) {   // drag a chapter's name left or right to move its column (a plain click still opens the chapter)
   if (!APP || ev.button !== 0) return; var m = ev.target.closest ? ev.target.closest('[data-m]') : null; if (!m || M < 2 || (COLMAP && !SCENEV)) return;
   var c0 = +m.getAttribute('data-c'); if (!isFinite(c0)) c0 = MIDX[m.getAttribute('data-m')];
   chdrag = { mid: m.getAttribute('data-m'), sid: m.getAttribute('data-s') || '', t0: c0, x0: ev.clientX, moved: false, ins: c0, els: [], pid: ev.pointerId };
+  if (SPLITV) { var sp = blockOf(m.getAttribute('data-m')); chdrag.span = sp; chdrag.ins = sp[0]; }   // split reading order: the whole chapter's scenes are what moves
 });
 svg.addEventListener('pointermove', function (ev) {
   var d = chdrag; if (!d) return;
   if (!d.moved) { if (Math.abs(ev.clientX - d.x0) < 7) return; d.moved = true; tip.hidden = true; document.body.style.cursor = 'grabbing'; try { svg.setPointerCapture(d.pid); } catch (e) {} }
   var pr = plot.getBoundingClientRect(); if (ev.clientX < pr.left + LEFT + 30) plot.scrollLeft -= 14; else if (ev.clientX > pr.right - 30) plot.scrollLeft += 14;
-  d.ins = clamp(Math.round((svgPoint(ev).x - LEFT) / G.colW), 0, M); chPreview();
+  d.ins = clamp(Math.round((svgPoint(ev).x - LEFT) / G.colW), 0, M); if (d.span) d.ins = snapToBlock(d.ins); chPreview();
 });
 function chEnd(ev, cancel) {
   var d = chdrag; if (!d) return; chdrag = null; (d.els || []).forEach(function (e) { e.remove(); }); document.body.style.cursor = ''; try { svg.releasePointerCapture(ev.pointerId); } catch (e) {}
-  if (!d.moved) return; suppressClick = true; setTimeout(function () { suppressClick = false; }, 60); if (cancel) return; if (SCENEV) dropSceneColumn(d); else moveChapter(d.mid, d.ins);
+  if (!d.moved) return; suppressClick = true; setTimeout(function () { suppressClick = false; }, 60); if (cancel) return; if (SPLITV) dropChapterBlock(d); else if (SCENEV) dropSceneColumn(d); else moveChapter(d.mid, d.ins);
 }
 svg.addEventListener('pointerup', function (ev) { chEnd(ev, false); }); svg.addEventListener('pointercancel', function (ev) { chEnd(ev, true); });
+function blockOf(mid) { var a = -1, b = -1; COLS.forEach(function (c, i) { if (c.id === mid) { if (a < 0) a = i; b = i; } }); return [a, b]; }   // the first and last column a chapter has
+function snapToBlock(i) {   // a column gap (0..M) -> the nearest gap between two chapters, so a chapter's scenes are never pulled apart
+  if (i <= 0 || i >= M || COLS[i - 1].id !== COLS[i].id) return i;
+  var b = blockOf(COLS[i].id); return i - b[0] <= b[1] + 1 - i ? b[0] : b[1] + 1;
+}
+function dropChapterBlock(d) {   // split reading order: the chapter's scenes were dragged as one; the chapter lands before the chapter whose columns start at d.ins
+  var to = d.ins >= M ? D.moments.length : CIDX[COLS[d.ins].id];
+  if (to === undefined) return; moveChapter(d.mid, to);
+}
 function dropSceneColumn(d) {   // story order: a scene column was dragged to a new place; it happens at the mean of the scenes now on either side of it
   if (!d.sid) { toast('This chapter has no scenes yet, so it has no time of its own. Add a scene to it first.'); return; }
   var rest = COLS.filter(function (c, i) { return i !== d.t0; }), ins = d.ins > d.t0 ? d.ins - 1 : d.ins; if (ins === d.t0) return;
@@ -2061,7 +2092,7 @@ function placeAt(cell, pt) {
   var e = entOf(S.armed); if (!e) return;
   var target = targetFor(e, cell, pt), rf = colRef(cell.t), i = findKey(e, rf.m, rf.s);
   if (i >= 0) { toast(e.name + ' already has a position at this ' + (rf.s ? 'scene' : 'chapter') + ': drag its mark to move it.'); return; }
-  if (SCENEV && rf.s && !S.sceneHint) { S.sceneHint = true; toast('In chronological order a position belongs to that scene only; the other scenes keep what their chapter says.'); }   // never changes or deletes an existing position
+  if (SCENEV && rf.s && !S.sceneHint) { S.sceneHint = true; toast('With a column for every scene, a position belongs to that scene only; the other scenes keep what their chapter says.'); }   // never changes or deletes an existing position
   setKey(e, cell.t, target); touch({ now: true });
 }
 function removeMarkPositions(kd) {   // ⌥-click on a solid mark
@@ -3641,7 +3672,7 @@ function openSnapshots(anchor, sc, after) {
         cmp.addEventListener('click', function () { closePop(); openSnapDiff(sc, sn); });
         rs.addEventListener('click', function () {
           if ((sc.text || '') !== sn.text || (sc.title || '') !== sn.title) { if (!saveSnap(sc, 'Before restoring “' + sn.name + '”')) return; }
-          sc.text = sn.text; sc.title = sn.title; touch(S.story ? {} : { noRender: true }); closePop(); if (after) after(); toast('Restored “' + sn.name + '”. The scene as it was is saved as a snapshot, and ⌘Z undoes this.');
+          sc.text = sn.text; sc.title = sn.title; touch(SCENEV ? {} : { noRender: true }); closePop(); if (after) after(); toast('Restored “' + sn.name + '”. The scene as it was is saved as a snapshot, and ⌘Z undoes this.');
         });
         del.addEventListener('click', function () { sc.snaps = (sc.snaps || []).filter(function (z) { return z !== sn; }); if (!sc.snaps.length) delete sc.snaps; touch({ noRender: true }); paint(); if (after) after(); });
         row.appendChild(h('div', { 'class': 'snm' }, [h('strong', { text: sn.name }), h('span', { 'class': 'muted', text: ' ' + sn.at + ' · ' + (stripLinks(sn.text).match(/\S+/g) || []).length + ' words' })])); row.appendChild(h('div', { 'class': 'snb' }, [cmp, rs, del])); list.appendChild(row);
@@ -3825,7 +3856,7 @@ function startSceneDrag(ev, grip, sc, scenes, body) {   // drag a scene by its h
     grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', up); grip.removeEventListener('pointercancel', cancelUp);
     try { grip.releasePointerCapture(ev.pointerId); } catch (x) {} line.remove(); document.body.style.cursor = ''; me.classList.remove('dragging');
     if (cancel || !moved) return; var to = ins > from ? ins - 1 : ins; if (to === from) return;
-    scenes.splice(from, 1); scenes.splice(to, 0, sc); DT.flashScene = sc.id; touch(S.story ? {} : { noRender: true }); buildDetailBody();
+    scenes.splice(from, 1); scenes.splice(to, 0, sc); DT.flashScene = sc.id; touch(SCENEV ? {} : { noRender: true }); buildDetailBody();
   };
   var up = function (e) { end(e, false); }, cancelUp = function (e) { end(e, true); };
   grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', up); grip.addEventListener('pointercancel', cancelUp);
@@ -3849,7 +3880,7 @@ function scriptFlat() {
   return fl;
 }
 function scriptCard(f) {   // one scene of the whole script: read-only text with its heading, or (for the one being edited) a writing box
-  var sc = f.sc, mid = f.mid, key = mid + '|' + sc.id, editing = WRE === key, en = dEntry('episode', mid, true), saveS = function () { touch(S.story ? {} : { noRender: true }); }, save = function () { touch({ noRender: true }); };
+  var sc = f.sc, mid = f.mid, key = mid + '|' + sc.id, editing = WRE === key, en = dEntry('episode', mid, true), saveS = function () { touch(SCENEV ? {} : { noRender: true }); }, save = function () { touch({ noRender: true }); };
   var card = h('div', { 'class': 'ncard scene wr' + (WR.sid === sc.id && WR.mid === mid ? ' cur' : '') + (editing ? ' editing' : ''), 'data-sid': sc.id, 'data-mid': mid }), head = h('div', { 'class': 'nh scenehead' }), folded = WRC.s.has(key);
   if (folded) card.classList.add('folded');
   var tg = h('button', { 'class': 'btn small wrTog', type: 'button', 'aria-expanded': folded ? 'false' : 'true', 'aria-label': 'Fold or open this scene', text: folded ? '▸' : '▾' });
@@ -3909,7 +3940,7 @@ function bodyScriptAll(body, tb) {   // the writing desk with "Show entire scrip
 function bodyPlot(body, tb, info) {
   var kind = DT.kind, id = DT.id, en = dEntry(kind, id, APP);
   if (!en) { body.appendChild(h('div', { 'class': 'muted', text: '(no plot written yet)' })); return; }
-  var scenes = scenesOf(en, tb, APP), editing = APP && (DT.editPlot || !scenes.length), save = function () { touch({ noRender: true }); }, saveS = function () { touch(S.story ? {} : { noRender: true }); };
+  var scenes = scenesOf(en, tb, APP), editing = APP && (DT.editPlot || !scenes.length), save = function () { touch({ noRender: true }); }, saveS = function () { touch(SCENEV ? {} : { noRender: true }); };
   var bar = h('div', { 'class': 'bar' });
   if (APP) {
     var tg = h('button', { 'class': 'btn small', type: 'button', text: editing && scenes.length ? 'Done' : 'Edit scenes' }); if (!scenes.length) tg.hidden = true;
@@ -5000,6 +5031,7 @@ function setBoard(on) {
 }
 $('#scenesBtn').addEventListener('click', function () { setBoard(!S.board); });
 $('#storyBtn').addEventListener('click', function () { setStory(!S.story); });
+$('#splitChk').addEventListener('change', function () { setSplit(this.checked); });
 if (APP) $('#homeBtn').addEventListener('click', function () { toApp({ type: 'home' }); }); else { $('#homeBtn').classList.add('plain'); $('#homeBtn .chev').hidden = true; }   // a read-only copy has no stories screen: the name is just shown
 $('#wrExit').addEventListener('click', leaveWriting); $('#wrJump').addEventListener('change', function () { var v = $('#wrJump').value; if (!v || !WR) return; var pr = v.split('|'); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); enterWriting(pr[0], pr[1]); }); $('#wrSideClose').addEventListener('click', function () { WSIDE = null; WHIST = []; WFWD = []; buildWrSide(); }); $('#wrSideBack').addEventListener('click', wrBack); $('#wrSideFwd').addEventListener('click', wrForward); $('#wrOrder').addEventListener('change', function () { S.wrOrder = $('#wrOrder').value; persistPrefs(); if (WR) enterWriting(WR.mid, WR.sid, true); }); (function () {   // pinch (and ctrl + scroll) changes the text size on the writing desk
   var host = $('#detail'), base = 1, wt = 0;

@@ -37,6 +37,13 @@ def setup_story(tmp):
     write_json(f"{tmp}/story/data.json", story())
 
 
+def setup_split(tmp):   # chapter 1's second scene happens long after the others, so time order and reading order differ
+    def late(d):
+        for sc in d["details"]["episode:m1"]["scenes"].values():
+            sc[1]["t"] = 5
+    write_json(f"{tmp}/story/data.json", story(mutate=late))
+
+
 def setup_old_column(tmp):
     def old(d):
         d["tabsRev"] = 11
@@ -97,6 +104,7 @@ TESTS = [
     ("top bar, menus and help", "story", setup_story, ["topbar.js"], None),
     ("filters and cast dropdowns", "story", setup_story, ["filters_cast.js"], None),
     ("writing desk and entire script", "story", setup_story, ["writing.js"], None),
+    ("split scene wise (chart)", "story", setup_split, ["split.js"], None),
     ("old column name is upgraded", "story", setup_old_column, ["migration.js"], None),
     ("restore a previous version", "story", setup_restore, ["restore1.js", "restore2.js"], verify_restore),
     ("stories screen", "lib", setup_library, [f"stories{i}.js" for i in range(1, 7)], verify_library),

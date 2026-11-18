@@ -413,3 +413,10 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - The page now knows three hosts: the Mac app, the browser server and a read-only file. In a browser there is a **File ▾** button in the top bar, Option+letter shortcuts, view settings kept in the browser per story, downloads for exports, and a warning before leaving unsaved work. A save is refused (not overwritten) when the story was changed elsewhere since the page loaded.
 - `scriptorium.py` now embeds the stories screen and the example story; 21 new checks in `tests/run-tests.py` cover the server (access rules, save and conflict, pictures, new / rename / duplicate / delete).
 - Suggested commit: `feat: run Scriptorium in a web browser through a local server`
+
+## F58 · Split scene wise
+*finished 2026-11-18*
+
+- A **Split scene wise** checkbox in the chart's bottom toolbar (beside Fit and Edit): in Reading order every scene gets its own column, but the scenes of a chapter stay together, in the chapter's place (no sorting by time). A dashed line marks where a chapter ends. Each column heading shows the chapter name with the scene name on the next line. Dragging any scene's name moves the whole chapter (its scenes travel as one block and never land inside another chapter). It is remembered per story, hidden in Chronological order (which already has a column per scene), and positions set in this view belong to that scene, as in Chronological order.
+- New checks in `tests/scripts/split.js` (11): grouping when a scene is dated late, hiding in Chronological order, block drag, untick.
+- Suggested commit: `feat: split the chart scene wise in reading order, chapters kept together`
