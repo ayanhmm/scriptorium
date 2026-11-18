@@ -96,6 +96,17 @@ p { margin: 0 0 14px; }
 .shot figcaption { padding: 10px 16px; font-size: 14px; color: #a9a8ba; background: #17171f; border-top: 1px solid rgba(255,255,255,.07); }
 .alt { background: var(--bg2); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 
+/* short clips */
+.clip { position: relative; background: #111; }
+.clip video { width: 100%; height: auto; display: block; aspect-ratio: 1100 / 690; background: #111; }
+.clip.playing .badge { display: none; }
+.vbtn { position: absolute; right: 10px; top: 10px; width: 34px; height: 34px; opacity: .85; border-radius: 50%; border: 1px solid rgba(255,255,255,.3); background: rgba(12,12,20,.72); color: #fff; cursor: pointer; display: grid; place-items: center; padding: 0; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.vbtn:hover { background: rgba(12,12,20,.9); }
+.vbtn:hover, .vbtn:focus-visible { opacity: 1; }
+.vbtn svg { width: 14px; height: 14px; fill: currentColor; }
+.vbtn .play { display: none; } .vbtn.paused .play { display: inline; } .vbtn.paused .pause { display: none; }
+.badge { position: absolute; left: 12px; top: 12px; padding: 4px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 650; color: #fff; background: rgba(12,12,20,.72); border: 1px solid rgba(255,255,255,.22); letter-spacing: .02em; }
+
 /* small features */
 .center { text-align: center; max-width: 44em; margin: 0 auto 52px; }
 .center p { color: var(--muted); font-size: 18px; }
@@ -211,7 +222,7 @@ footer a { text-decoration: none; } footer a:hover { color: var(--text); text-de
         <li>Group chapters into arcs and sub-arcs, and focus on any one chapter</li>
       </ul>
     </div>
-    <figure class="shot rv"><img src="img/chart-edit.webp" width="1500" height="937" alt="The timeline chart in edit mode, with the cast list on the left and arcs along the top." loading="lazy"><figcaption>Place people on the chart and the story's shape appears.</figcaption></figure>
+    <figure class="shot rv"><div class="clip"><video muted loop playsinline preload="none" poster="video/place-poster.webp" width="1100" height="690" aria-label="A short demo: starting from an empty chart, a character is picked from the cast list and placed at a location in each chapter, and their line appears."><source src="video/place.mp4" type="video/mp4"></video><span class="badge" aria-hidden="true">Watch</span><button class="vbtn paused" type="button" aria-label="Play the demo"><svg class="pause" viewBox="0 0 16 16"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg><svg class="play" viewBox="0 0 16 16"><path d="M4 2l10 6-10 6z"/></svg></button></div><figcaption>Place people on the chart and the story's shape appears.</figcaption></figure>
   </div>
 </section>
 
@@ -227,7 +238,7 @@ footer a { text-decoration: none; } footer a:hover { color: var(--text); text-de
         <li>Place a character in a single scene, for flashbacks and time jumps</li>
       </ul>
     </div>
-    <figure class="shot rv"><img src="img/split.webp" width="1500" height="937" alt="The chart with every scene as its own column, each labelled with the chapter and scene name." loading="lazy"><figcaption>Split scene wise: each column is one scene.</figcaption></figure>
+    <figure class="shot rv"><div class="clip"><video muted loop playsinline preload="none" poster="video/split-poster.webp" width="1100" height="690" aria-label="A short demo: ticking Split scene wise gives every scene its own column, then switching to chronological order reorders the scenes by when they happen."><source src="video/split.mp4" type="video/mp4"></video><span class="badge" aria-hidden="true">Watch</span><button class="vbtn paused" type="button" aria-label="Play the demo"><svg class="pause" viewBox="0 0 16 16"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg><svg class="play" viewBox="0 0 16 16"><path d="M4 2l10 6-10 6z"/></svg></button></div><figcaption>Split scene wise, then the order things happen.</figcaption></figure>
   </div>
 </section>
 
@@ -243,7 +254,7 @@ footer a { text-decoration: none; } footer a:hover { color: var(--text); text-de
         <li>Open any scene right where it is</li>
       </ul>
     </div>
-    <figure class="shot rv"><img src="img/board.webp" width="1500" height="937" alt="The scenes board: columns for each chapter, with a card for every scene." loading="lazy"><figcaption>The scenes board: the whole story as cards.</figcaption></figure>
+    <figure class="shot rv"><div class="clip"><video muted loop playsinline preload="none" poster="video/board-poster.webp" width="1100" height="690" aria-label="A short demo: on the scenes board, a scene card is dragged from one chapter to another."><source src="video/board.mp4" type="video/mp4"></video><span class="badge" aria-hidden="true">Watch</span><button class="vbtn paused" type="button" aria-label="Play the demo"><svg class="pause" viewBox="0 0 16 16"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg><svg class="play" viewBox="0 0 16 16"><path d="M4 2l10 6-10 6z"/></svg></button></div><figcaption>The scenes board: drag a scene to another chapter.</figcaption></figure>
   </div>
 </section>
 
@@ -259,7 +270,7 @@ footer a { text-decoration: none; } footer a:hover { color: var(--text); text-de
         <li>Zoom the text by pinching, and use snapshots to try bold edits</li>
       </ul>
     </div>
-    <figure class="shot rv"><img src="img/writing.webp" width="1500" height="937" alt="The writing desk showing the entire script on one page, with scene settings on the left." loading="lazy"><figcaption>The entire script on one page, with scene settings beside it.</figcaption></figure>
+    <figure class="shot rv"><div class="clip"><video muted loop playsinline preload="none" poster="video/writing-poster.webp" width="1100" height="690" aria-label="A short demo of the writing desk: showing the entire script on one page, folding a chapter, and zooming the text."><source src="video/writing.mp4" type="video/mp4"></video><span class="badge" aria-hidden="true">Watch</span><button class="vbtn paused" type="button" aria-label="Play the demo"><svg class="pause" viewBox="0 0 16 16"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg><svg class="play" viewBox="0 0 16 16"><path d="M4 2l10 6-10 6z"/></svg></button></div><figcaption>The writing desk: the entire script on one page.</figcaption></figure>
   </div>
 </section>
 
@@ -303,7 +314,7 @@ footer a { text-decoration: none; } footer a:hover { color: var(--text); text-de
       <p>Search every name, premise, scene, line of dialogue and note. Turn the whole story into a story bible or a manuscript you can print.</p>
     </div>
     <div class="duo">
-      <figure class="shot rv"><img src="img/search.webp" width="1500" height="937" alt="Search results for the word compass across characters, belongings, chapters and scenes." loading="lazy"><figcaption><b>Search everything:</b> names, scenes, dialogue, notes and comments.</figcaption></figure>
+      <figure class="shot rv"><div class="clip"><video muted loop playsinline preload="none" poster="video/search-poster.webp" width="1100" height="690" aria-label="A short demo: typing the word compass into search shows matching characters, belongings, chapters and scenes as you type."><source src="video/search.mp4" type="video/mp4"></video><span class="badge" aria-hidden="true">Watch</span><button class="vbtn paused" type="button" aria-label="Play the demo"><svg class="pause" viewBox="0 0 16 16"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg><svg class="play" viewBox="0 0 16 16"><path d="M4 2l10 6-10 6z"/></svg></button></div><figcaption><b>Search everything:</b> names, scenes, dialogue, notes and comments.</figcaption></figure>
       <figure class="shot rv"><img src="img/export.webp" width="1500" height="937" alt="The export window for a story bible or a script, with choices of what to include." loading="lazy"><figcaption><b>Export:</b> a story bible or manuscript, as Markdown or a page to print.</figcaption></figure>
     </div>
   </div>
@@ -383,6 +394,17 @@ footer a { text-decoration: none; } footer a:hover { color: var(--text); text-de
     var io = new IntersectionObserver(function (entries) { entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } }); }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
     els.forEach(function (e) { io.observe(e); });
   }
+  // the short clips: play while on screen, pause when scrolled away; people who prefer less motion get them paused, with a button to play
+  var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  Array.prototype.forEach.call(document.querySelectorAll('.clip'), function (box) {
+    var v = box.querySelector('video'), b = box.querySelector('.vbtn'), userPaused = calm;
+    function sync() { var p = v.paused; box.classList.toggle('playing', !p); b.classList.toggle('paused', p); b.setAttribute('aria-label', p ? 'Play the demo' : 'Pause the demo'); }
+    function play() { var r = v.play(); if (r && r.catch) r.catch(function () {}); }
+    b.addEventListener('click', function () { if (v.paused) { userPaused = false; play(); } else { userPaused = true; v.pause(); } sync(); });
+    v.addEventListener('play', sync); v.addEventListener('pause', sync);
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting && !userPaused) { v.preload = 'auto'; play(); } else if (!e.isIntersecting) v.pause(); }); }, { threshold: 0.45 }).observe(box);
+    sync();
+  });
   // someone who has been here before goes straight to their stories (read-only look at the browser's own record; nothing is created)
   try {
     if (!indexedDB.databases) return;
