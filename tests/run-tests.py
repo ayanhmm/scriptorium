@@ -65,6 +65,11 @@ def setup_library(tmp):   # the layout of earlier versions (one story directly i
     write_json(f"{tmp}/lib/harbour-notes/data.json", story("Harbour Notes"))
 
 
+def setup_two_libraries(tmp):   # two folders of stories, the way the Mac app can keep them
+    write_json(f"{tmp}/lib/harbour-notes/data.json", story("Harbour Notes"))
+    write_json(f"{tmp}/lib2/far-island/data.json", story("Far Island"))
+
+
 def setup_empty_library(tmp):
     os.makedirs(f"{tmp}/lib")
 
@@ -95,6 +100,20 @@ def verify_restore(tmp):
     }
 
 
+def verify_multi(tmp):
+    def title(p):
+        try:
+            return json.load(open(p, encoding="utf-8"))["meta"]["title"]
+        except OSError:
+            return None
+    return {
+        "the story made in the third folder is on disk there": title(f"{tmp}/lib3/third-tale/data.json") == "Third Tale",
+        "the rename reached the other folder's file": title(f"{tmp}/lib2/far-island/data.json") == "Far Isle",
+        "the copy is in the first folder, beside the original": title(f"{tmp}/lib/harbour-notes-copy/data.json") == "Harbour Notes copy",
+        "removing a folder deleted nothing inside it": os.path.isfile(f"{tmp}/lib2/far-island/data.json") and os.path.isfile(f"{tmp}/lib3/third-tale/data.json"),
+    }
+
+
 def verify_new(tmp):
     f = folders(tmp)
     return {"two stories were created": sorted(f) == ["blank-tale", "example-tale"]}
@@ -108,12 +127,13 @@ TESTS = [
     ("old column name is upgraded", "story", setup_old_column, ["migration.js"], None),
     ("restore a previous version", "story", setup_restore, ["restore1.js", "restore2.js"], verify_restore),
     ("stories screen", "lib", setup_library, [f"stories{i}.js" for i in range(1, 7)], verify_library),
+    ("several folders (Mac app)", "multi", setup_two_libraries, [f"multi{i}.js" for i in range(1, 9)], verify_multi),
     ("new story and examples", "lib", setup_empty_library, [f"newstory{i}.js" for i in range(1, 5)], verify_new),
 ]
 
 
 def run_app(tmp, kind, scripts):
-    args = ["--data-dir", f"{tmp}/story"] if kind == "story" else ["--library", f"{tmp}/lib"]
+    args = ["--data-dir", f"{tmp}/story"] if kind == "story" else ["--library", f"{tmp}/lib"] + (["--extra-library", f"{tmp}/lib2"] if kind == "multi" else [])
     cmd = [APP] + args + ["--test-script", ",".join(f"{SCRIPTS}/{s}" for s in scripts), "--size", "1300x800"]
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
@@ -198,6 +218,9 @@ def server_checks():
         page = body.decode("utf-8", "replace")
         stamp = re.search(r'"stamp": "(\d+)"', page)
         ck["a story opens in the editor page"] = st == 200 and "Silver compass" in page and "var SERVER = {" in page and bool(stamp)
+        stf, hdf, bodyf = req("GET", "/favicon.png", cookie=False)
+        ck["the browser tab gets the app icon (served without the secret: it is only a picture)"] = stf == 200 and bodyf[:4] == b"\x89PNG" and "image/png" in str(hdf)
+        ck["the stories screen and the editor page both point to the icon"] = b'href="/favicon.png"' in req("GET", "/")[2] and 'href="/favicon.png"' in page
         ck["a story that does not exist is a 404"] = req("GET", "/story/nope")[0] == 404 and req("GET", "/story/..%2F..%2Fetc")[0] == 404
         d = story("Edited In The Browser")
         text = json.dumps(d)
@@ -238,6 +261,42 @@ def server_checks():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def web_checks():
+    """The static web version: the folder store against a fake folder (Node), and the files the build makes."""
+    found = {}
+    try:
+        r = subprocess.run(["node", f"{ROOT}/tests/webstore-test.js"], capture_output=True, text=True, timeout=120)
+        out = r.stdout.strip().splitlines()[-1] if r.stdout.strip() else ""
+        found.update(json.loads(out)["checks"] if out.startswith("{") else {"the folder store ran (" + (out or r.stderr.strip()[:80]) + ")": False})
+    except (OSError, ValueError, subprocess.TimeoutExpired) as e:
+        found["the folder store ran (" + str(e)[:60] + ")"] = False
+    web = f"{ROOT}/web"
+    page = open(f"{web}/story-page.html", encoding="utf-8").read() if os.path.exists(f"{web}/story-page.html") else ""
+    shell = open(f"{web}/app.html", encoding="utf-8").read() if os.path.exists(f"{web}/app.html") else ""
+    found["the web folder has the shell, stores, config, pages and example story"] = all(os.path.isfile(f"{web}/{n}") for n in ("index.html", "app.html", "privacy.html", "webstore.js", "webdrive.js", "config.js", "story-page.html", "home-page.html", "demo-story.json"))
+    found["the story page has each placeholder the shell fills in exactly once"] = page.count("__SERVER__") == 1 and page.count("__DATA__") == 1 and page.count('<script id="data"') == 1
+    found["the web pages carry the icon: tab icon and home-screen icon, on the shell, the stories screen and the story page"] = shell.count('href="favicon.png"') == 3 and shell.count('apple-touch-icon.png') == 3 and all(os.path.isfile(f"{web}/{n}") and os.path.getsize(f"{web}/{n}") > 1000 for n in ("favicon.png", "apple-touch-icon.png", "icon-192.png", "icon-512.png"))
+    found["the stories page has the slot the shell fills in"] = open(f"{web}/home-page.html", encoding="utf-8").read().count("<!--__BOOT__-->") == 1 if os.path.exists(f"{web}/home-page.html") else False
+    def text(n):
+        return open(f"{web}/{n}", encoding="utf-8").read() if os.path.exists(f"{web}/{n}") else ""
+    others = shell + text("webstore.js") + text("home-page.html") + text("story-page.html") + text("config.js")
+    found["the web version contacts no other site, unless Google Drive is asked for"] = bool(shell) and not re.search(r"https?://(?!www\.w3\.org)", others)
+    drive = text("webdrive.js")
+    found["the only outside addresses in the Drive code are Google's sign-in and Drive"] = bool(drive) and set(re.findall(r"https?://([^/'\" )]+)", drive)) <= {"accounts.google.com", "www.googleapis.com"}
+    found["the Drive code asks only for the narrow drive.file permission"] = drive.count("auth/drive") == 1 and "auth/drive.file" in drive and "auth/drive'" not in drive
+    found["a rebuild keeps the host's own config.js"] = "never overwritten" in text("config.js")
+    landing, privacy = text("index.html"), text("privacy.html")
+    imgs = re.findall(r'src="(img/[^"]+)"', landing)
+    found["the front page has its pictures: each exists, is light, and has alt text and a size"] = len(imgs) >= 10 and all(os.path.isfile(f"{web}/{i}") and os.path.getsize(f"{web}/{i}") < 250_000 for i in imgs) and all(re.search(r'alt="[^"]{10,}"', t) and 'width="1500"' in t and 'height="937"' in t for t in re.findall(r'<img src="img/[^>]*>', landing))
+    found["the front page opens the app and the privacy page, and says what it is"] = 'href="app.html"' in landing and 'href="privacy.html"' in landing and "<title>Scriptorium" in landing and "Private by design" in landing
+    found["the front page loads no outside script, picture or font"] = not re.search(r'(src|href)="https?://', landing) and "webstore.js" not in landing and not re.search(r"@import|fonts\.googleapis", landing)
+    found["the privacy page says what is stored, what Google can see, and how to remove it"] = all(k in privacy for k in ("drive.file", "Limited Use", "myaccount.google.com/permissions", "session storage", "no accounts", "Last updated"))
+    hosts = set(re.findall(r'href="https?://([^/"]+)', privacy))
+    found["the privacy page links only to Google's own policy and permission pages"] = hosts <= {"policies.google.com", "myaccount.google.com", "developers.google.com"} and not re.search(r'<script[^>]+src="https?://', privacy)
+    found["the front page and the privacy page carry the tab icon"] = all('href="favicon.png"' in t for t in (landing, privacy))
+    return found
+
+
 def main():
     keep = "--keep" in sys.argv
     pick = sys.argv[sys.argv.index("-k") + 1].lower() if "-k" in sys.argv else ""
@@ -274,6 +333,12 @@ def main():
         found = server_checks(); bad = [k for k, v in found.items() if not v]
         total += len(found); failed += len(bad)
         print(("PASS " if not bad else "FAIL ") + f"browser version (local server)  ({len(found)} checks)")
+        for b in bad:
+            print("     ✗ " + b)
+    if not pick or "web" in pick:
+        found = web_checks(); bad = [k for k, v in found.items() if not v]
+        total += len(found); failed += len(bad)
+        print(("PASS " if not bad else "FAIL ") + f"web version, folder on device  ({len(found)} checks)")
         for b in bad:
             print("     ✗ " + b)
     print(f"\n{total - failed} of {total} checks passed" + ("" if not failed else f", {failed} failed"))

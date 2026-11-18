@@ -420,3 +420,61 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - A **Split scene wise** checkbox in the chart's bottom toolbar (beside Fit and Edit): in Reading order every scene gets its own column, but the scenes of a chapter stay together, in the chapter's place (no sorting by time). A dashed line marks where a chapter ends. Each column heading shows the chapter name with the scene name on the next line. Dragging any scene's name moves the whole chapter (its scenes travel as one block and never land inside another chapter). It is remembered per story, hidden in Chronological order (which already has a column per scene), and positions set in this view belong to that scene, as in Chronological order.
 - New checks in `tests/scripts/split.js` (11): grouping when a scene is dated late, hiding in Chronological order, block drag, untick.
 - Suggested commit: `feat: split the chart scene wise in reading order, chapters kept together`
+
+## F59 · Web version: stories in a folder on the author's computer
+*finished 2026-11-18*
+
+- `python3 app-src/build.py` now also writes **`web/`**, the whole app as static files (no server): `index.html` (a small shell that finds the folder and opens the stories screen or a story), `webstore.js`, the two pages and the example story. Any static host can serve it.
+- **`app-src/webstore.js`** keeps stories in a folder the author picks (the browser's File System Access API; the handle is remembered, permission is asked again with one **Reconnect** click). It uses the Mac app's layout (`<story>/data.json`, `backups/` newest 60 and at most one a minute, `images/`, `story.html`), refuses to overwrite a story changed elsewhere (a stamp from the file's modified time), moves a deleted story into **Deleted stories** instead of destroying it, and explains lost permission in plain words. Nothing is sent anywhere.
+- The story page and the stories screen got a third host next to the Mac app and the local server (`SERVER.web`, `window.__TL_WEB`); pictures load lazily from the folder. Chrome, Edge, Brave and Opera on a computer only; other browsers get a clear message.
+- 37 new checks (`tests/webstore-test.js` runs the store against a fake folder under Node; plus checks on the files the build makes). Tried by hand in a Chromium browser using the browser's private storage in place of a real folder; the real folder picker was not driven.
+- Suggested commit: `feat: static web version that keeps stories in a folder on the author's device`
+
+## F60 · Web version: several folders
+*finished 2026-11-18*
+
+- The web version's "Change folder…" is now **Add/remove folder…**: a dialog lists every connected folder, with **Add a folder…**, **Remove** (only forgets it; nothing inside is touched) and, for a folder the browser has stopped trusting, **Reconnect**. Adding a folder that is already connected just reconnects it.
+- Stories from every connected folder show together on the stories screen (a card says "in <folder>" when there is more than one); *New story* offers a choice of folder when there is more than one; a story is named by `<folder id>/<story folder>`, so two folders can hold stories of the same name; copy and Deleted stories stay inside the story's own folder. A folder that needs permission shows a note with a Reconnect button instead of hiding its stories silently.
+- 10 new checks (`tests/webstore-test.js`): identical folder names told apart, same story name in two folders, saving to the right one, copy and delete per folder, adding the same folder twice, removing one leaves its files alone and its stories cannot be opened or saved. Tried by hand in a Chromium browser with two private test folders (`?store=test2`); the real folder picker was not driven.
+- Suggested commit: `feat: web version can use several folders (Add/remove folder)`
+
+## F61 · Web version: Google Drive
+*finished 2026-11-18*
+
+- **Add/remove folder… → Add Google Drive…** keeps stories in a **Scriptorium** folder in the person's own Drive, with the narrow `drive.file` permission (only files the app makes). A Drive account is made to look like a folder (`app-src/webdrive.js` offers the same few calls as a folder handle), so the whole store, with backups, pictures, rename, copy, delete and the changed-elsewhere guard, is the same code as for a folder on the computer.
+- Sign-in runs in the person's browser (Google Identity Services token flow; no server, no secret). The token lives only in that tab's session storage; when it runs out (about an hour) the story page shows **Sign in again**, then saves what was waiting. A returning visitor sees a **Sign in** button; the Google scripts and servers are contacted only after Drive is asked for.
+- Drive specifics: listings that lag behind what was just made are covered by remembering recent changes for two minutes; "slow down" and server errors are retried; at most 4 requests at once; a deleted story is moved (one call) to **Deleted stories**; pruned backups are removed for good, other removals go to Drive's bin; the read-only `story.html` copy is not sent.
+- First visit: with nothing connected, the stories screen itself opens the Add/remove folder dialog (a folder, or Drive). Safari, Firefox and phones can use Drive. The folder button is disabled with an explanation where the browser cannot do folders.
+- `web/config.js` holds the host's Google client ID (never overwritten by a rebuild); `docs/google-drive-setup.md` walks through getting one.
+- A bug found on the way: a lost permission or sign-in was being read as "not found" and shown as "changed somewhere else"; lost permission or sign-in is now passed on and explained.
+- 47 new checks: the whole store suite runs again over a fake Google Drive (`tests/fake-drive.js`), plus Drive-only checks (listing lag, retries, expired sign-in, moves and removals, byte-exact pictures, adding an account and adding it twice). Tried by hand in a Chromium browser against a stand-in for Google; real Google sign-in was tried by the author on 2026-11-18 (client ID in `web/config.js`, app in Testing with the author as a test user) and works after the sign-in request was cleaned up (only real settings are sent: an undefined `hint` had produced Google's bare "400 malformed").
+- Suggested commit: `feat: web version can keep stories in the person's own Google Drive`
+
+## F62 · Mac app: several folders
+*finished 2026-11-18*
+
+- The Mac app's stories screen had only one folder ("Show in Finder", "Change folder…"). It now has the same **Add/remove folder…** dialog as the web version, kept in step: the footer lists the folders; the dialog shows each folder's path with **Show in Finder** and **Remove** (always at least one folder; removing only forgets it); **Add a folder…** opens the Mac's folder picker (a folder that is itself one story is refused with a hint). Stories from every folder are listed together with an "in <folder>" tag when there is more than one; **New story** offers which folder; rename, copy and delete (to the Trash) work in the story's own folder.
+- File menu: *Choose Stories Folder…* is now **Add or Remove Stories Folder…** and opens that dialog. The list of folders is saved for this copy of the app only (`libraryRoots`, with the app's path, like the old single choice); the first folder keeps its stories' plain names, so existing view settings and "last opened story" carry over.
+- A story in another folder is referred to as `<folder id>/<story folder>` (view settings are kept under that name); `Libraries` in `main.swift` is the new list, `Library` is still one folder. Test option `--extra-library` adds folders for checks.
+- The Mac app has no Google sign-in (Google does not allow its sign-in inside an app's own embedded window): it uses Google Drive through a **Google Drive for desktop** folder added like any other.
+- The home page script is shared by the Mac app and the web version (`MULTI`); the local `--serve` browser version still uses the one folder next to the app.
+- 21 new checks (`several folders (Mac app)`): two folders listed with tags, dialog rows, adding a third by path, choosing where a new story goes, rename and copy in the right folder, removing folders deletes nothing, the last folder cannot be removed.
+- Suggested commit: `feat: Mac app can keep stories in several folders (Add/remove folder)`
+
+## F63 · New icon
+*finished 2026-11-18*
+
+- The app icon (and the web version's tab icon and home-screen icons) is now a rolled scroll with seven lines of black writing, crossed by a gold quill, on dark blue (design `fusion2`). It replaces the six-thread braid.
+- Icons are drawn in code by `app-src/icons.py` (Pillow), in about 40 designs; `app-src/icon.txt` names the one in use, and `python3 app-src/icons.py` redraws the option sheets in `docs/icons/`. `build.py` uses it for the Mac app (`AppIcon.icns`) and for `web/` (`favicon.png`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`).
+- Suggested commit: `feat: new app and web icon (scroll and quill)`
+
+## F64 · Web version: front page and privacy page
+*finished 2026-11-18*
+
+- **`web/index.html` is now a front page** for the browser version: a poster-style hero (animated six-colour threads, the timeline chart in a window frame), a strip of reasons to trust it, six feature sections with screenshots (the timeline chart, split scene wise and chronological order, the scenes board, the writing desk, connections, callbacks), search and export, a grid of smaller features, three steps to get started, a "private by design" block, and a final call to action. Dark and light (it follows the visitor's computer), responsive to phone width, with gentle scroll-in motion that is off for people who ask for less motion. Someone who has been here before sees *Start writing* (read from the browser's own record; nothing is created).
+- **The app moved to `web/app.html`** (the same shell; every link inside it is relative, so nothing else changed). The front page's *Open Scriptorium* button goes there.
+- **`web/privacy.html`**: a plain-language privacy page: no server holds the stories, no accounts, no analytics or ads; what the page remembers in the browser (folder reference, view settings, the Google sign-in token in the tab's session storage); exactly what the Drive permission lets Scriptorium see; how to remove everything; Google's Limited Use statement. A contact line appears when `contactEmail` is set in `web/config.js`. It is a draft in plain words for the site's owner to read and adjust (the hosting provider's logs are described in general terms).
+- Pictures: the build turns ten of the guide's screenshots into light WebP files in `web/img/`; two new screenshots (the whole chart, and every scene as its own column) are taken by `tests/shots/chart.js` on a fresh story.
+- Web only, by request: the Mac app is unchanged.
+- 7 new checks (the pictures exist, are light and have alt text and sizes; the front page loads nothing from outside; the privacy page covers what it must and links only to Google's own pages; both carry the tab icon).
+- Suggested commit: `feat: front page and privacy page for the browser version`

@@ -22,6 +22,8 @@ The first screen lists your **stories**, one card each (its name, how many chapt
 
 To switch stories, press **‹ Stories** at the top left of a story (or **File ▸ All Stories…**, **⇧⌘O**): the story is saved first, then the list comes back.
 
+**Several folders (Mac app).** The line at the bottom of the stories screen says where your stories are kept, with an **Add/remove folder…** button (also **File ▸ Add or Remove Stories Folder…**). The dialog lists each folder with its path, a **Show in Finder** button and **Remove**; **Add a folder…** picks another one (an empty folder is fine, or one in iCloud Drive, Dropbox, or a Google Drive for desktop folder to keep stories in Google Drive). Stories from every folder show together, each card saying which folder it is in once there is more than one; **New story** asks which folder to keep the new story in; a copy stays beside its original. **Remove** only stops Scriptorium using a folder: nothing inside it is deleted, and there is always at least one folder. The choice is remembered for this copy of the app. (The web version has the same dialog; see section 1, *On the web*.)
+
 ![The New story window with the example elements box ticked](docs/screenshots/20-new-story.png)
 
 The first time, macOS asks whether the app may use your Desktop folder. Click **Allow**, otherwise it cannot save.
@@ -38,6 +40,20 @@ The same app also runs in a browser, on the same stories: double-click **`Script
 - View settings (hidden groups, zoom, theme, folded groups…) are remembered **by the browser**, per story, so each browser keeps its own.
 - Checked in a Chromium-based browser; Safari and Firefox use only standard features and should work too (scrollbars are only styled in Safari and Chrome-based browsers).
 
+### On the web, with your stories in a folder on your own computer
+
+The `web/` folder (made by `python3 app-src/build.py`, or just `python3 app-src/build.py --web`) is the whole app as **plain files with no server**. Put it on any static host, or try it here with `cd web && python3 -m http.server 8792` and open `http://127.0.0.1:8792/`. The first time, the page asks you to **choose a folder**; your stories are then kept in it exactly as the Mac app keeps them (one folder per story with `data.json`, `backups/`, `images/` and a read-only `story.html`), so you can pick the Mac app's `user-data` folder, or an empty folder (or one inside iCloud Drive, Dropbox or a synced drive to have the stories on every computer).
+
+- **The pages.** `index.html` is the **front page** (what Scriptorium does, with screenshots, and an *Open Scriptorium* button; someone who has been here before sees *Start writing*); `app.html` is the app itself; `privacy.html` is the **privacy page** (it shows a contact address if you set `contactEmail` in `web/config.js`). The front page's pictures are the guide's screenshots, turned into light WebP files by the build (`tests/make-screenshots.py` retakes them).
+- **Nothing is uploaded.** The page has no server to send your story to; it reads and writes your folder directly, and its files never contact any other site.
+- **Folders on your computer need Chrome, Edge, Brave or Opera on a computer** (they are the browsers that let a page save into a folder). Safari, Firefox, phones and tablets can only use Google Drive (below), or show a message saying so.
+- **Several folders.** The stories screen's **Add/remove folder…** button (bottom of the page) lists the folders you have connected: **Add a folder…** connects another (its stories appear alongside the others, each card saying which folder it is in, and *New story* asks which folder to keep the new story in); **Remove** only stops Scriptorium using a folder, and nothing inside it is deleted. A copy of a story stays in its own folder.
+- Each time you come back the browser asks for permission again: press **Reconnect** (one click per folder).
+- **Delete** moves a story into a **Deleted stories** folder inside yours (drag it back out to restore it). A story changed somewhere else (another tab, the Mac app) is never overwritten: the save stops and says so.
+- Everything else (File ▾ button, Option+letter shortcuts, view settings kept per browser) is as in the browser version above.
+- **Google Drive.** If the host has switched it on (`web/config.js`, see [docs/google-drive-setup.md](docs/google-drive-setup.md)), **Add/remove folder… → Add Google Drive…** keeps stories in a **Scriptorium** folder in your own Drive. The app sees only the files it makes itself, nothing else in your Drive. It works in every browser, not only Chrome and Edge. Google's sign-in lasts about an hour; when it runs out the page shows **Sign in again** and saves what was waiting. The read-only `story.html` copy is not kept in Drive.
+- Not done yet: keeping stories in the browser's own storage (planned).
+
 ## 2. What is in this folder
 
 | Item | What it is |
@@ -46,9 +62,11 @@ The same app also runs in a browser, on the same stories: double-click **`Script
 | **`user-data/`** | **Everything you create: one folder per story.** Inside a story's folder, `data.json` is the story; `backups/` holds its last 60 versions; `images/` holds the pictures you add; `story.html` is a read-only copy of the chart you can open in a browser. |
 | `app-src/` | The app's source files, only needed to rebuild the app. |
 | `Scriptorium in Browser.command` | Double-click to run Scriptorium in a web browser (see section 1). |
+| `web/` | The static web version (plain files, no server): see section 1. Made by the build; not part of your stories. |
 | `scriptorium.py` | The command-line helper and the browser version's server (see sections 1 and 18). |
 | `tests/` | The app's checks and the script that retakes the guide's pictures. |
 | `docs/screenshots/` | The pictures used in this guide. |
+| `docs/icons/` | The icon designs that were tried (the chosen one is named in `app-src/icon.txt`; `app-src/icons.py` draws them all). |
 | `README.md` | This guide. |
 
 Back up or move `user-data/` and you have moved all your stories (copy one story's folder to move just that story). Nothing you create is stored anywhere else
@@ -437,6 +455,6 @@ run `python3 app-src/build.py` from this folder (needs the Xcode command-line to
 
 **Your stories are data, not code.** Nothing in the app is specific to one story. A story's name (rename it with **File ▸ Rename Story…** (⌥⌘R) or **Rename** on its card), its characters, locations, belongings, groups, storylines, chapters, scenes, relationships and every setting live in its own folder, `user-data/<story>/data.json`; the name appears in the heading, the window title and the exports (story bible, manuscript, copies). A new copy of the app starts with no stories, and shows only the **New story** card.
 
-**Paths are relative.** The app finds its stories in the `user-data/` folder next to it (the folder it sits in), never at a path fixed at build time, so you can move or copy the whole folder anywhere. If you pick another folder with **File ▸ Choose Stories Folder…**, that choice is remembered only for that one copy of the app. The only absolute path anywhere is the one macOS gives to the running app.
+**Paths are relative.** The app finds its stories in the `user-data/` folder next to it (the folder it sits in), never at a path fixed at build time, so you can move or copy the whole folder anywhere. The folders you add with **Add/remove folder…** (stories screen, or **File ▸ Add or Remove Stories Folder…**) are remembered only for that one copy of the app. The only absolute path anywhere is the one macOS gives to the running app.
 
 **History and git.** [CHANGELOG.md](CHANGELOG.md) lists every feature in the order it was built, each with a suggested commit message. [COMMIT-PLAN.md](COMMIT-PLAN.md) says what goes into each commit when the project is put on GitHub (private repository, `timeline/` as its root; `.gitignore` keeps your `user-data/` out). The saved states it uses are in `history/`.

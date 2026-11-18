@@ -2,6 +2,7 @@
 """Rebuilds everything in the Scriptorium folder from the sources in this folder:
 
     scriptorium.py                          the command-line tool, with the page embedded
+    web/                                    the static web version (plain files, no server; stories live in a folder on the author's computer)
     <Product name>.app                   the app (a window around the page, saving straight into user-data/data.json)
 
 The product name is APP_NAME in template.html; the name of the story is data (meta.title in user-data/data.json).
@@ -44,53 +45,58 @@ def embed_script():
     s = s.replace(marker, "# The editor page (HTML + CSS + JS). __TOKEN__ and __DATA__ are filled in when the page is written or served.\nPAGE = r\'\'\'" + tpl + "\'\'\'")
     s = s.replace("HOME = None  # __HOME__ (the stories screen, filled in when this script is packaged)", "HOME = r'''" + home + "'''").replace("DEMO = None  # __DEMO__ (the names-only example story, filled in when this script is packaged)", "DEMO = r'''" + demo + "'''")
     s = s.replace('PRODUCT_NAME = "Scriptorium"', f"PRODUCT_NAME = {PRODUCT!r}")
+    icon_b64 = ""
+    try:   # the icon, for the browser version's tab
+        sys.path.insert(0, SRC)
+        import icons, base64, io
+        from PIL import Image
+        master = icons.render()
+        if master is not None:
+            buf = io.BytesIO(); master.resize((192, 192), Image.LANCZOS).save(buf, "PNG"); icon_b64 = base64.b64encode(buf.getvalue()).decode()
+    except ImportError:
+        pass
+    s = s.replace("ICON = None  # __ICON__ (the app icon as base64 PNG, filled in when this script is packaged)", f'ICON = "{icon_b64}"')
     open(f"{TL}/scriptorium.py", "w", encoding="utf-8").write(s)
     subprocess.run([sys.executable, f"{TL}/scriptorium.py", "--build"], check=True, stdout=subprocess.DEVNULL)
 
 
-def make_icon(iconset):
-    try:
-        from PIL import Image, ImageDraw
+def build_web():
+    """The static web version: a folder of plain files (no server) that can be put on any free static host. Stories are kept in a folder on the author's own computer."""
+    out = os.path.join(TL, "web")
+    os.makedirs(out, exist_ok=True)
+    for src, dst in (("web-landing.html", "index.html"), ("web-shell.html", "app.html"), ("web-privacy.html", "privacy.html"), ("webstore.js", "webstore.js"), ("webdrive.js", "webdrive.js"), ("template.html", "story-page.html"), ("home.html", "home-page.html"), ("demo-story.json", "demo-story.json")):
+        shutil.copyfile(f"{SRC}/{src}", f"{out}/{dst}")
+    shots = {"chart": "22-chart", "chart-edit": "08-arcs-edit", "split": "23-split-scenes", "board": "11-scenes-board", "writing": "21-entire-script",
+             "connections": "18-relationships", "callbacks": "16-callbacks", "search": "12-search", "export": "13-export", "light": "15-light-theme"}
+    try:   # the front page's pictures: the guide's screenshots, as light WebP files
+        from PIL import Image
+        os.makedirs(f"{out}/img", exist_ok=True)
+        for name, src in shots.items():
+            im = Image.open(f"{TL}/docs/screenshots/{src}.png").convert("RGB")
+            assert im.size == (1500, 937), (src, im.size)   # the page gives these sizes to the browser, so layout does not jump
+            im.save(f"{out}/img/{name}.webp", "WEBP", quality=86, method=6)
     except ImportError:
+        print("  (Pillow is missing: the front page's pictures were not made)")
+    sys.path.insert(0, SRC)
+    import icons
+    master = icons.render()   # the same icon as the Mac app: tab icon and home-screen icons
+    if master is not None:
+        from PIL import Image
+        for name, px in (("favicon.png", 64), ("apple-touch-icon.png", 180), ("icon-192.png", 192), ("icon-512.png", 512)):
+            master.resize((px, px), Image.LANCZOS).save(f"{out}/{name}")
+    if not os.path.exists(f"{out}/config.js"):   # the Google client id is the host's own: a rebuild must not wipe it
+        shutil.copyfile(f"{SRC}/web-config.js", f"{out}/config.js")
+    step("wrote web/ (the static web version: upload this folder to any static host)")
+
+
+def make_icon(iconset):
+    """The Mac app's icon, from the design named in icon.txt (see icons.py)."""
+    sys.path.insert(0, SRC)
+    import icons
+    master = icons.render()
+    if master is None:
         return False
-    K, S = 2, 1024
-    W = S * K
-    img = Image.new("RGBA", (W, W), (0, 0, 0, 0))
-    m, size, r = 100 * K, W - 200 * K, 185 * K
-    grad = Image.new("RGBA", (size, size))
-    gd = ImageDraw.Draw(grad)
-    for y in range(size):
-        t = y / size
-        gd.line([(0, y), (size, y)], fill=(int(36 - 20 * t), int(36 - 20 * t), int(40 - 22 * t), 255))
-    mask = Image.new("L", (size, size), 0)
-    ImageDraw.Draw(mask).rounded_rectangle([0, 0, size - 1, size - 1], radius=r, fill=255)
-    img.paste(grad, (m, m), mask)
-    d = ImageDraw.Draw(img)
-    cols = [(57, 135, 229), (217, 89, 38), (25, 158, 112), (201, 133, 0), (213, 81, 129), (144, 133, 233)]
-    starts = [300 + i * 85 for i in range(6)]
-    bundle = [512 + (i - 2.5) * 30 for i in range(6)]
-    ends = [300 + p * 85 for p in (4, 1, 5, 0, 3, 2)]
-    xl, xm, xr = 190, 512, 834
-
-    def bez(p0, p1, p2, p3, n=260):
-        for k in range(n + 1):
-            t = k / n
-            u = 1 - t
-            yield (u**3 * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t**3 * p3[0],
-                   u**3 * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t**3 * p3[1])
-
-    for i, c in enumerate(cols):
-        for (xa, ya, xb, yb) in ((xl, starts[i], xm, bundle[i]), (xm, bundle[i], xr, ends[i])):
-            dx = (xb - xa) * 0.5
-            for (px, py) in bez((xa, ya), (xa + dx, ya), (xb - dx, yb), (xb, yb)):
-                rr = 12 * K
-                d.ellipse([px * K - rr, py * K - rr, px * K + rr, py * K + rr], fill=c + (255,))
-    for i, c in enumerate(cols):
-        for (px, py) in ((xl, starts[i]), (xm, bundle[i]), (xr, ends[i])):
-            ro, ri = 25 * K, 17 * K
-            d.ellipse([px * K - ro, py * K - ro, px * K + ro, py * K + ro], fill=(24, 24, 27, 255))
-            d.ellipse([px * K - ri, py * K - ri, px * K + ri, py * K + ri], fill=c + (255,))
-    master = img.resize((S, S), Image.LANCZOS)
+    from PIL import Image
     os.makedirs(iconset, exist_ok=True)
     for base in (16, 32, 128, 256, 512):
         master.resize((base, base), Image.LANCZOS).save(f"{iconset}/icon_{base}x{base}.png")
@@ -139,8 +145,13 @@ def build_app():
 
 
 if __name__ == "__main__":
+    if "--web" in sys.argv:   # only the static web version (no app rebuild)
+        check_css()
+        build_web()
+        raise SystemExit(0)
     step("writing scriptorium.py and user-data/story.html from the page source")
     check_css()
     embed_script()
+    build_web()
     build_app()
     print(f"\nDone: {APP}\nThe app finds its data in the user-data folder next to it.")
