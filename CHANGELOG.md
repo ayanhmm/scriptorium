@@ -220,5 +220,12 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - UI words: story time → chronological order, plotlines → storylines; speaker change only while editing.
 - Suggested commit: `feat: anchored foreshadowing, scene positions, ages, relationships, manuscript compile`
 
+## F31 · Belongings on the relationships page; belongings rename; zoom
+*finished 2026-11-18 10:16*
+
+- UI word **weapons → belongings**; belongings can be put on the relationships page and linked to characters.
+- Pinch zoom on the relationships page; chronological order shows **only scenes**.
+- Suggested commit: `feat: belongings on relationships page; rename weapons to belongings`
+
 
 *(entries for later features are added by the commits that make them)*

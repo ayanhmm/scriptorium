@@ -10,14 +10,14 @@ This script is the command-line side:
     python3 timeline.py --build      rewrite user-data/timeline.html (a read-only copy of the page) from data.json
     python3 timeline.py --adopt FILE make a copy exported from the app (File > Export a Copy) the folder's data.json;
                                          with no FILE it takes the newest timeline-*.json from Downloads
-    python3 timeline.py --reimport   start again: data.json keeps only the lists of characters, weapons and places,
+    python3 timeline.py --reimport   start again: data.json keeps only the lists of characters, belongings and places,
                                          read from the Obsidian story notes (the old data.json goes to backups/)
 
 Everything stays on your machine; nothing is sent anywhere.
 data.json is the story data. timeline.html is a copy that is rewritten whenever data.json changes.
 
 Data shape (version 4; version 3 files are upgraded when read): the chart is a set of time points ("moments", the columns) and places (the rows). A key says where
-a character was at a moment; until their next key they stay there. A weapon key says where a weapon was, or who held it.
+a character was at a moment; until their next key they stay there. A belonging key says where a belonging was, or who held it.
 """
 import argparse, datetime, glob, json, os, re, secrets, shutil, sys, time
 
@@ -151,7 +151,7 @@ def _t(i, label, typ="text"):
 
 DEFAULT_TABS = {   # the columns (tabs) of the details panel
     "episode": [_t("premise", "Premise"), _t("plot", "Plot", "plot"), _t("appears", "Appearances", "appearances"), _t("foreshadow", "Foreshadowing", "foreshadow"), _t("sidenotes", "Side notes", "notes")],
-    "char": [_t("premise", "Premise"), _t("aliases", "Aliases", "aliases"), _t("appearance", "Appearance"), _t("abilities", "Weapons & abilities", "weapons"), _t("backstory", "Backstory"), _t("notes", "Notes"), _t("sidenotes", "Side notes", "notes"), _t("images", "Pictures", "images")],
+    "char": [_t("premise", "Premise"), _t("aliases", "Aliases", "aliases"), _t("appearance", "Appearance"), _t("abilities", "Belongings & abilities", "weapons"), _t("backstory", "Backstory"), _t("notes", "Notes"), _t("sidenotes", "Side notes", "notes"), _t("images", "Pictures", "images")],
     "weapon": [_t("premise", "Premise"), _t("aliases", "Aliases", "aliases"), _t("appearance", "Appearance"), _t("powers", "Powers"), _t("owners", "Owners", "owners"), _t("notes", "Notes"), _t("sidenotes", "Side notes", "notes"), _t("images", "Pictures", "images")],
     "place": [_t("premise", "Premise"), _t("aliases", "Aliases", "aliases"), _t("appearance", "Appearance"), _t("history", "History"), _t("notes", "Notes"), _t("sidenotes", "Side notes", "notes"), _t("images", "Pictures", "images")],
 }
@@ -294,11 +294,11 @@ def validate(d):
         places.append(pl)
     weapons, wids = [], set()
     for w in d["weapons"]:
-        wid = _s(w["id"], "weapon name", 80).strip()
+        wid = _s(w["id"], "belonging name", 80).strip()
         if not wid or wid in wids:
-            raise ValueError(f"duplicate or empty weapon name {wid!r}")
+            raise ValueError(f"duplicate or empty belonging name {wid!r}")
         if wid in names:
-            raise ValueError(f"a weapon and a character are both called {wid!r}")
+            raise ValueError(f"a belonging and a character are both called {wid!r}")
         wids.add(wid)
         wg = w.get("group") if gkind.get(w.get("group")) == "weapon" else ""
         nw = {"id": wid, "note": _s(w.get("note", ""), "note", 600), "group": wg}
@@ -337,20 +337,20 @@ def validate(d):
     wkeys, wseen = [], set()
     for k in d["wkeys"]:
         if k["w"] not in wids or k["m"] not in mids:
-            raise ValueError("a weapon position points at something that does not exist")
+            raise ValueError("a belonging position points at something that does not exist")
         ks = k["s"] if isinstance(k.get("s"), str) and ID.match(k["s"]) else ""
         if (k["w"], k["m"], ks) in wseen:
-            raise ValueError("a weapon has two positions at the same episode")
+            raise ValueError("a belonging has two positions at the same episode")
         wseen.add((k["w"], k["m"], ks))
         extra = {"s": ks} if ks else {}
         if "h" in k:
             if k["h"] not in names:
-                raise ValueError("a weapon is held by someone who does not exist")
+                raise ValueError("a belonging is held by someone who does not exist")
             wkeys.append(dict({"w": k["w"], "m": k["m"], "h": k["h"]}, **extra))
         elif isinstance(k.get("p"), str) and (k["p"] == "" or k["p"] in pids):
             wkeys.append(dict({"w": k["w"], "m": k["m"], "p": k["p"]}, **extra))
         else:
-            raise ValueError("a weapon position needs a place or a holder")
+            raise ValueError("a belonging position needs a place or a holder")
     filters, fids = [], set()
     for f in (d.get("filters") or []):
         if not isinstance(f, dict):
@@ -406,6 +406,11 @@ def validate(d):
         for x in tabs["char"]:
             if x["id"] == "abilities" and x["type"] == "text":
                 x["type"] = "weapons"
+    if not (isinstance(d.get("tabsRev"), int) and d["tabsRev"] >= 11):   # Weapons are now called Belongings
+        for k in tabs:
+            for x in tabs[k]:
+                if "weapon" in x["label"].lower():
+                    x["label"] = x["label"].replace("Weapons", "Belongings").replace("Weapon", "Belonging").replace("weapons", "belongings").replace("weapon", "belonging")
     if not (isinstance(d.get("tabsRev"), int) and d["tabsRev"] >= 10) and not any(x["type"] == "foreshadow" for x in tabs["episode"]):
         fid = "foreshadow"
         while any(x["id"] == fid for x in tabs["episode"]):
@@ -540,7 +545,7 @@ def validate(d):
     wkeys = [k for k in wkeys if not k.get("s") or has_scene(k["m"], k["s"])]
     relations, rids = [], set()   # how characters are related, and where they sit on the Relationships page
     for r in (d.get("relations") if isinstance(d.get("relations"), list) else [])[:1500]:
-        if not isinstance(r, dict) or not isinstance(r.get("id"), str) or not ID.match(r["id"]) or r["id"] in rids or r.get("a") not in names or r.get("b") not in names or r["a"] == r["b"]:
+        if not isinstance(r, dict) or not isinstance(r.get("id"), str) or not ID.match(r["id"]) or r["id"] in rids or not (r.get("a") in names or r.get("a") in wids) or not (r.get("b") in names or r.get("b") in wids) or r["a"] == r["b"]:
             continue
         rids.add(r["id"])
         o = {"id": r["id"], "a": r["a"], "b": r["b"], "label": (r.get("label").strip() if isinstance(r.get("label"), str) else "")[:60]}
@@ -550,7 +555,7 @@ def validate(d):
     relpos = {}
     if isinstance(d.get("relpos"), dict):
         for k, v in list(d["relpos"].items())[:400]:
-            if k in names and isinstance(v, dict) and all(isinstance(v.get(c), (int, float)) and not isinstance(v.get(c), bool) and v.get(c) == v.get(c) and abs(v.get(c)) < 1e9 for c in ("x", "y")):
+            if (k in names or k in wids) and isinstance(v, dict) and all(isinstance(v.get(c), (int, float)) and not isinstance(v.get(c), bool) and v.get(c) == v.get(c) and abs(v.get(c)) < 1e9 for c in ("x", "y")):
                 relpos[k] = {"x": round(v["x"]), "y": round(v["y"])}
     if len(ents) > 400 or len(places) > 300 or len(moments) > 400 or len(weapons) > 200 or len(keys) > 20000 or len(wkeys) > 5000 or len(groups) > 80 or len(filters) > 100:
         raise ValueError("the timeline is larger than expected")
@@ -569,7 +574,7 @@ def validate(d):
             nxt += 1
     return {"version": 4, "meta": {"nextId": nxt, "saved": str(meta.get("saved", ""))[:40], "source": str(meta.get("source", ""))[:120],
                                    "id": str(meta.get("id") or "")[:40], "rev": str(meta.get("rev") or "")[:40]},
-            "groups": groups, "places": places, "entities": ents, "weapons": weapons, "moments": moments, "arcs": spans["arcs"], "subarcs": spans["subarcs"], "keys": keys, "wkeys": wkeys, "filters": filters, "tabs": tabs, "tabsRev": 10, "placesRev": 1, "plotlines": plotlines, "links": links, "relations": relations, "relpos": relpos, "details": details}
+            "groups": groups, "places": places, "entities": ents, "weapons": weapons, "moments": moments, "arcs": spans["arcs"], "subarcs": spans["subarcs"], "keys": keys, "wkeys": wkeys, "filters": filters, "tabs": tabs, "tabsRev": 11, "placesRev": 1, "plotlines": plotlines, "links": links, "relations": relations, "relpos": relpos, "details": details}
 
 
 # ---- files -------------------------------------------------------------------------------------------------------------
@@ -613,7 +618,7 @@ def load_data():
         print("Kept your earlier chart in", keep_copy("before-reset"))
         new = validate(migrate_v2(raw))
         write_data(new)
-        print(f"The chart is cleared. data.json keeps {len(new['entities'])} characters, {len(new['weapons'])} weapons and {len(new['places'])} places.")
+        print(f"The chart is cleared. data.json keeps {len(new['entities'])} characters, {len(new['weapons'])} belongings and {len(new['places'])} places.")
         return new
     return validate(raw)
 
