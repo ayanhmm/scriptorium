@@ -242,5 +242,12 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - **Writing mode**: one scene, everything else out of the way.
 - Suggested commit: `feat: scene snapshots, writing mode, richer bible and search`
 
+## F34 · View menu, Scene settings, write-order arrows
+*finished 2026-11-18 11:11*
+
+- One **View** dropdown replaces separate Scenes/Relationships/Table buttons.
+- Writing mode gets a Scene settings panel and ◀ ▶ that follow reading or chronological order.
+- Suggested commit: `feat: view menu and writing-mode scene settings`
+
 
 *(entries for later features are added by the commits that make them)*

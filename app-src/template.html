@@ -376,11 +376,16 @@ body.editing #chartArea::after { content: ''; position: absolute; inset: 0; bord
 #empty .btn { pointer-events: auto; }
 #empty h2 { margin: 0; font-size: 16px; color: var(--text-primary); }
 body.focus #bar, body.focus .panel, body.focus #detail { display: none; }
+#pScene { display: none; }
+body.writing #pScene { display: block; }
+#sceneBar { padding: 6px 12px 8px; }
+#sceneBar .smeta { margin: 0; }
+#writeBar select { background: var(--surface-1); border: 1px solid var(--ring); border-radius: 8px; padding: 3px 6px; font-size: 12px; }
 #writeBar { display: none; }
 body.writing #app { padding-top: 44px; box-sizing: border-box; }
 body.writing #writeBar { position: fixed; top: 0; left: 0; right: 0; z-index: 60; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 8px 12px; background: var(--surface-1); border-bottom: 1px solid var(--ring); font-size: 13px; }
 body.writing #writeBar #wrTitle { font-weight: 600; max-width: 55vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-body.writing #bar, body.writing .panel:not(#pFormat), body.writing #side, body.writing #sideResize, body.writing #chartArea, body.writing #boardView, body.writing #relView, body.writing #tableView, body.writing #detailResize, body.writing #dHead, body.writing #dTabs { display: none !important; }
+body.writing #bar, body.writing .panel:not(#pFormat):not(#pScene), body.writing #side, body.writing #sideResize, body.writing #chartArea, body.writing #boardView, body.writing #relView, body.writing #tableView, body.writing #detailResize, body.writing #dHead, body.writing #dTabs { display: none !important; }
 body.writing #pFormat:not([hidden]) { display: block !important; }
 body.writing #detail { width: 100%; flex: 1; border-left: none; align-items: center; }
 body.writing #dBody { width: 100%; max-width: 780px; padding: 18px 20px 60px; box-sizing: border-box; }
@@ -456,12 +461,12 @@ table.ed input[type=text], table.ed select { width: 100%; }
     <span id="armedChip" class="chip" hidden></span>
     <button class="btn" id="editBtn" aria-pressed="false">Edit</button>
     <button class="btn" id="searchBtn" title="Find anything in the story: names, premises, scenes, dialogue, side notes, comments (⌘F)">Search</button>
-    <button class="btn" id="scenesBtn" aria-pressed="false" title="A board of every scene, chapter by chapter: drag a scene to reorder it or move it to another chapter (⌘J)">Scenes</button>
-    <button class="btn" id="relBtn" aria-pressed="false" title="A page of the characters and how they are related: drag them around, drag from one to another to link them">Relationships</button>
+    <button class="btn" id="viewBtn" aria-haspopup="menu" title="Chart, Scenes board, Relationships, Table or Writing mode">View: Chart ▾</button>
     <button class="btn" id="storyBtn" aria-pressed="false" style="min-width:170px">Reading order</button>
-    <button class="btn" id="tableBtn" aria-pressed="false">Table</button>
+    <button class="btn" id="scenesBtn" hidden aria-pressed="false">Scenes</button><button class="btn" id="relBtn" hidden aria-pressed="false">Relationships</button><button class="btn" id="tableBtn" hidden aria-pressed="false">Table</button>
   </header>
   <section class="panel" id="pEdit" hidden data-name="edit"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Editing tools</span></button><div class="pb" id="editbar"></div></section>
+  <section class="panel" id="pScene" data-name="scene"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Scene settings</span></button><div class="pb" id="sceneBar"></div></section>
   <section class="panel" id="pFormat" hidden data-name="format"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Formatting</span></button><div class="pb" id="formatBar"></div></section>
     <section class="panel collapsed" id="pFilters" data-name="filters"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Filters</span></button><div class="pb" id="filters"></div></section>
   <div id="work">
@@ -502,7 +507,7 @@ table.ed input[type=text], table.ed select { width: 100%; }
 <div id="search" hidden><div class="sbox" role="dialog" aria-label="Search the story"><input id="searchIn" type="search" placeholder="Search names, premises, scenes, dialogue, side notes, comments…" aria-label="Search the story" autocomplete="off"><div id="searchRes" role="listbox"></div><div class="shint">↑ ↓ to choose · Enter to open · Esc to close</div></div></div>
 <div id="toast" role="status" hidden></div>
 <div id="undoNote" role="status" aria-live="polite" hidden></div>
-<div id="writeBar"><button class="btn small" id="wrPrev" type="button" title="The scene before this one">◀</button><span id="wrTitle"></span><button class="btn small" id="wrNext" type="button" title="The scene after this one">▶</button><span id="wrWords" class="muted"></span><button class="btn small" id="wrExit" type="button" title="Leave writing mode (Esc)">Done writing</button></div>
+<div id="writeBar"><button class="btn small" id="wrPrev" type="button" title="The scene before this one">◀</button><span id="wrTitle"></span><button class="btn small" id="wrNext" type="button" title="The scene after this one">▶</button><select id="wrOrder" aria-label="Order of the arrows" title="Which scene the arrows move to: the next one in reading order, or the next one in the order things happen"><option value="read">Reading order</option><option value="chrono">Chronological order</option></select><span id="wrWords" class="muted"></span><button class="btn small" id="wrExit" type="button" title="Leave writing mode (Esc)">Done writing</button></div>
 <script id="data" type="application/json">__DATA__</script>
 <script>
 (function () {
@@ -875,7 +880,7 @@ var KINDS = ['char', 'weapon', 'place'];
 /* ---------- state ---------- */
 var D; try { D = validateData(EMBEDDED); } catch (e) { D = EMBEDDED; }
 var S = { rel: false, plotOn: new Set(), extra: new Set(), chapFocus: '', tableMode: 'pos', tableKinds: new Set(['char', 'weapon', 'place', 'episode']), tableEmpty: false, tabPref: {}, filterOn: new Set(), hoverIds: [], hoverKey: '', sel: null, dragEnt: null, blackEnt: new Set(), hidden: new Set(), hiddenEnt: new Set(), names: true, edit: false, armed: null, follow: new Set(), hover: null, hoverEnt: null, table: false };
-var UI = { collapsed: { edit: false, filters: true, format: false, side: false, cap: true }, focus: false };
+var UI = { collapsed: { scene: false, edit: false, filters: true, format: false, side: false, cap: true }, focus: false };
 var G = { colW: 64, slotH: 11, padY: 5, goneH: 28, bottom: 30, leftW: 0, topH: 0 };   // leftW / topH: 0 = sized automatically; otherwise the width of the place names / height of the chapter names you dragged to
 UI.sideW = 262; UI.detailW = 410;
 (function loadPrefs() {
@@ -886,6 +891,7 @@ UI.sideW = 262; UI.detailW = 410;
   if (typeof p.boardZoom === 'number') S.boardZ = clamp(p.boardZoom, 0.4, 2);
   if (typeof p.relZoom === 'number') S.relZ = clamp(p.relZoom, 0.3, 2.5);
   if (p.relBel === 'grey' || p.relBel === 'hide') S.relBel = p.relBel;
+  if (p.wrOrder === 'chrono') S.wrOrder = 'chrono';
   if (Array.isArray(p.blackEnt)) S.blackEnt = new Set(p.blackEnt);
   if (p.showWeapons === false) S.hidden.add('_w');
   if (Array.isArray(p.filterOn)) S.filterOn = new Set(p.filterOn);
@@ -907,7 +913,7 @@ UI.sideW = 262; UI.detailW = 410;
 })();
 function persistPrefs() {
   if (!APP) return;
-  toApp({ type: 'prefs', json: JSON.stringify({ hidden: Array.from(S.hidden), hiddenEnt: Array.from(S.hiddenEnt), extra: Array.from(S.extra), boardZoom: S.boardZ || 1, relZoom: S.relZ || 1, relBel: S.relBel || 'show', blackEnt: Array.from(S.blackEnt), filterOn: Array.from(S.filterOn), tabPref: S.tabPref, tableMode: S.tableMode, chapFocus: S.chapFocus, story: !!S.story, plotOn: Array.from(S.plotOn), names: S.names, edit: S.edit,
+  toApp({ type: 'prefs', json: JSON.stringify({ hidden: Array.from(S.hidden), hiddenEnt: Array.from(S.hiddenEnt), extra: Array.from(S.extra), boardZoom: S.boardZ || 1, relZoom: S.relZ || 1, relBel: S.relBel || 'show', wrOrder: S.wrOrder || 'read', blackEnt: Array.from(S.blackEnt), filterOn: Array.from(S.filterOn), tabPref: S.tabPref, tableMode: S.tableMode, chapFocus: S.chapFocus, story: !!S.story, plotOn: Array.from(S.plotOn), names: S.names, edit: S.edit,
     theme: document.documentElement.getAttribute('data-theme') || '', collapsed: UI.collapsed, colW: G.colW, slotH: G.slotH, leftW: G.leftW, topH: G.topH, sideW: UI.sideW, detailW: UI.detailW }) });
 }
 
@@ -3388,8 +3394,8 @@ function openPlotPicker(anchor, sc, after) {   // which plotlines this scene is 
     paint();
   }, false, true);
 }
-function sceneMeta(sc, mid, scenes, editing) {   // while editing a scene: its status, plotlines and story time; always: its foreshadowing links
-  var row = h('div', { 'class': 'smeta' }), refresh = function () { buildDetailBody(); };
+function sceneMeta(sc, mid, scenes, editing, refreshFn) {   // while editing a scene: its status, plotlines and chronological order; always: its foreshadowing links
+  var row = h('div', { 'class': 'smeta' }), refresh = refreshFn || function () { buildDetailBody(); };
   if (APP && editing) {
     var st = statusOf(sc.status), sel = h('select', { 'class': 'sstatus', 'aria-label': 'Status of this scene', title: 'How far along this scene is. Reading it, the colour of its side edge shows this' });
     sel.appendChild(h('option', { value: '', text: 'No status' })); STATUSES.forEach(function (x) { sel.appendChild(h('option', { value: x.k, text: x.label })); }); sel.value = sc.status || '';
@@ -3408,7 +3414,7 @@ function sceneMeta(sc, mid, scenes, editing) {   // while editing a scene: its s
     ti.addEventListener('change', function () { var v = parseFloat(ti.value); if (!isFinite(v) || Math.abs(v) >= 1e9) { ti.value = fl ? fmtT(fl.t) : ''; return; } sc.t = v; touch(); });
     row.appendChild(tl);
     var snb = h('button', { 'class': 'btn small', type: 'button', title: 'Save a named copy of this scene, compare it with the scene later, or go back to it', text: 'Snapshots' + ((sc.snaps || []).length ? ' (' + sc.snaps.length + ')' : '') + ' ▾' }); snb.addEventListener('click', function () { openSnapshots(snb, sc, refresh); }); row.appendChild(snb);
-    var wb = h('button', { 'class': 'btn small', type: 'button', title: 'Write this scene with everything else out of the way (Esc leaves)', text: '✎ Write' }); wb.addEventListener('click', function () { enterWriting(mid, sc.id); }); row.appendChild(wb);
+    if (!WR) { var wb = h('button', { 'class': 'btn small', type: 'button', title: 'Write this scene with everything else out of the way (Esc leaves)', text: '✎ Write' }); wb.addEventListener('click', function () { enterWriting(mid, sc.id); }); row.appendChild(wb); }
   }
   sceneLinkChips(row, mid, sc.id);
   return row.firstChild ? row : null;
@@ -3469,19 +3475,46 @@ function openSnapshots(anchor, sc, after) {
 /* ---------- writing mode: one scene, everything else out of the way ---------- */
 var WR = null, wrTimer = 0;
 function wrUpdate() { var bar = $('#writeBar'); if (!WR || !bar) return; var sc = scenesOfChapter(WR.mid).filter(function (x) { return x.id === WR.sid; })[0]; if (!sc) return; var n = (stripLinks(sc.text).match(/\S+/g) || []).length; $('#wrWords').textContent = n + ' word' + (n === 1 ? '' : 's'); }
+function viewName() { return WR ? 'Write' : S.rel ? 'Relationships' : S.board ? 'Scenes' : S.table ? 'Table' : 'Chart'; }
+function updateViewBtn() { var b = $('#viewBtn'); if (b) b.textContent = 'View: ' + viewName() + ' ▾'; }
+function goView(v) {   // one of the main views: chart, scenes board, relationships, table, writing
+  if (v !== 'write' && WR) leaveWriting();
+  if (v === 'chart') { if (S.board) setBoard(false); if (S.rel) setRel(false); if (S.table) setTable(false); }
+  else if (v === 'scenes') { if (!S.board) setBoard(true); }
+  else if (v === 'rel') { if (!S.rel) setRel(true); }
+  else if (v === 'table') { if (!S.table) setTable(true); }
+  else if (v === 'write') { if (!WR) enterWriting(); }
+  updateViewBtn();
+}
+function openViewMenu(anchor) {
+  openPop(anchor, 'View', function (pop) {
+    [['chart', 'Chart', 'who is where, chapter by chapter'], ['scenes', 'Scenes', 'a board of every scene (⌘J)'], ['rel', 'Relationships', 'characters and belongings, and how they are linked'], ['table', 'Table', 'the same information as text (⌘T)'], ['write', 'Write', 'one scene, nothing else (⌥⌘W)']].forEach(function (v) {
+      var on = viewName() === v[1]; pop.appendChild(menuItem((on ? '✓  ' : '      ') + v[1] + '   ·  ' + v[2], function () { closePop(); goView(v[0]); }, { cur: on }));
+    });
+  }, false, true);
+}
+function buildSceneBar() {   // writing mode: the scene's settings (status, place, storylines, chronological order, snapshots, links) in a panel of their own
+  var bar = $('#sceneBar'); if (!bar) return; bar.replaceChildren(); if (!WR) return;
+  var l = scenesOfChapter(WR.mid), sc = l.filter(function (x) { return x.id === WR.sid; })[0]; if (!sc) return;
+  var row = sceneMeta(sc, WR.mid, l, true, buildSceneBar); if (row) bar.appendChild(row);
+}
 function enterWriting(mid, sid) {
   if (!APP) return; var pt = planTab(); if (!pt) { toast('Chapters have no Plot column, so there are no scenes to write.'); return; }
-  if (!mid) { mid = DT.kind === 'episode' ? DT.id : null; if (!mid) { var f = flatScenes()[0]; if (f) { mid = f.mid; sid = f.sc.id; } } }
+  if (!mid) {   // the chapter that is open (the scene you last worked in there, else its first); with nothing open, the first scene of the story
+    mid = DT.kind === 'episode' ? DT.id : null; if (mid && !sid && DT.lastScene && DT.lastSceneMid === mid && scenesOfChapter(mid).some(function (x) { return x.id === DT.lastScene; })) sid = DT.lastScene;
+    if (!mid || (!sid && !scenesOfChapter(mid).length)) { var f = flatScenes()[0]; if (f) { mid = f.mid; sid = f.sc.id; } }
+  }
   if (!mid) { toast('Add a scene to a chapter first.'); return; }
   var l = scenesOfChapter(mid); if (!sid) sid = l[0] && l[0].id; if (!sid) { toast('This chapter has no scenes yet. Add one in its Plot tab first.'); return; }
   if (S.rel) setRel(false); if (S.board) setBoard(false); if (S.table) setTable(false); closePop();
   WR = { mid: mid, sid: sid }; document.body.classList.add('writing'); openDetail('episode', mid); selectTab(pt.id); DT.editPlot = true; DT.closed.delete(sid); DT.focusEditor = sid; buildDetailBody();
   var ci = CIDX[mid], sc = l.filter(function (x) { return x.id === sid; })[0]; $('#wrTitle').textContent = (ci + 1) + '. ' + (CH[ci].title || 'Chapter ' + (ci + 1)) + ' › ' + ((sc && sc.title) || 'Scene');
-  clearInterval(wrTimer); wrTimer = setInterval(wrUpdate, 500); wrUpdate();
+  var chr = S.wrOrder === 'chrono', fl0 = flatScenes().filter(function (f) { return f.mid === mid && f.sc.id === sid; })[0]; if (chr && fl0) $('#wrTitle').textContent += '  (chronological ' + fmtT(fl0.t) + ')'; $('#wrOrder').value = chr ? 'chrono' : 'read';
+  buildSceneBar(); updateViewBtn(); clearInterval(wrTimer); wrTimer = setInterval(wrUpdate, 500); wrUpdate();
 }
-function leaveWriting() { if (!WR) return; clearInterval(wrTimer); var w = WR; WR = null; document.body.classList.remove('writing'); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); DT.flashScene = w.sid; buildDetailBody(); derive(); renderAll(); }
-function writingStep(dir) {   // the next / previous scene in reading order
-  var fl = flatScenes(), i = fl.findIndex(function (f) { return f.mid === WR.mid && f.sc.id === WR.sid; }), t = fl[i + dir]; if (!t) { toast(dir > 0 ? 'That is the last scene.' : 'That is the first scene.'); return; }
+function leaveWriting() { if (!WR) return; clearInterval(wrTimer); var w = WR; WR = null; document.body.classList.remove('writing'); buildSceneBar(); updateViewBtn(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); DT.flashScene = w.sid; buildDetailBody(); derive(); renderAll(); }
+function writingStep(dir) {   // the next / previous scene, in reading order or in chronological order
+  var fl = flatScenes(); if (S.wrOrder === 'chrono') fl.sort(function (a, b) { return a.t - b.t || a.ci - b.ci || a.si - b.si; }); var i = fl.findIndex(function (f) { return f.mid === WR.mid && f.sc.id === WR.sid; }), t = fl[i + dir]; if (!t) { toast(dir > 0 ? 'That is the last scene' + (S.wrOrder === 'chrono' ? ' in chronological order.' : '.') : 'That is the first scene' + (S.wrOrder === 'chrono' ? ' in chronological order.' : '.')); return; }
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); enterWriting(t.mid, t.sc.id);
 }
 function addPlotline(name) {
@@ -3570,6 +3603,7 @@ function bodyPlot(body, tb, info) {
       var hd = h('strong', { style: 'flex:1;cursor:pointer;color:var(--text-primary);font-size:13.5px', text: sc.title || 'Scene ' + (i + 1) }); hd.addEventListener('click', function (ev) { if (ev.detail >= 2) return; tgl.click(); });
       if (APP) { hd.title = 'Double-click to rename or edit the scene'; hd.addEventListener('dblclick', function () { DT.editPlot = true; DT.closed.delete(sc.id); DT.focusScene = sc.id; buildDetailBody(); }); } head.appendChild(hd);
     }
+    card.addEventListener('mousedown', function () { DT.lastScene = sc.id; DT.lastSceneMid = id; }); card.addEventListener('focusin', function () { DT.lastScene = sc.id; DT.lastSceneMid = id; });
     card.appendChild(head); { var edge = statusEdge(sc); if (edge) card.style.borderLeftColor = edge; }
     if (!editing) { var sub = sceneSub(sc); if (sub) card.appendChild(sub); }
     if (!closed) { var smeta = sceneMeta(sc, id, scenes, editing); if (smeta) card.appendChild(smeta); }
@@ -4483,7 +4517,7 @@ function relFit() { var host = $('#relView'), bar = host.querySelector('.rbar');
 function relSize(e) { return { w: Math.max(60, textW(e.name, 12) + 40), h: 28 }; }
 function setRel(on) {
   if (on && S.board) setBoard(false); if (on && S.table) setTable(false);
-  S.rel = on; document.body.classList.toggle('rel', on); $('#relView').hidden = !on; $('#relBtn').setAttribute('aria-pressed', String(on)); $('#relBtn').textContent = on ? 'Chart' : 'Relationships';
+  S.rel = on; updateViewBtn(); document.body.classList.toggle('rel', on); $('#relView').hidden = !on; $('#relBtn').setAttribute('aria-pressed', String(on)); $('#relBtn').textContent = on ? 'Chart' : 'Relationships';
   if (on) buildRel(); else { derive(); renderAll(); }
 }
 function relSpot() {   // a free place for a new card
@@ -4606,14 +4640,15 @@ $('#relBtn').addEventListener('click', function () { setRel(!S.rel); });
 function setBoard(on) {
   if (on && S.table) setTable(false);
   if (on && S.rel) setRel(false);
-  S.board = on; document.body.classList.toggle('board', on); $('#boardView').hidden = !on; $('#scenesBtn').setAttribute('aria-pressed', String(on)); $('#scenesBtn').textContent = on ? 'Chart' : 'Scenes';
+  S.board = on; updateViewBtn(); document.body.classList.toggle('board', on); $('#boardView').hidden = !on; $('#scenesBtn').setAttribute('aria-pressed', String(on)); $('#scenesBtn').textContent = on ? 'Chart' : 'Scenes';
   if (on) buildBoard(); else { derive(); renderAll(); }
 }
 $('#scenesBtn').addEventListener('click', function () { setBoard(!S.board); });
 $('#storyBtn').addEventListener('click', function () { setStory(!S.story); });
-$('#wrExit').addEventListener('click', leaveWriting); $('#wrPrev').addEventListener('click', function () { writingStep(-1); }); $('#wrNext').addEventListener('click', function () { writingStep(1); });
+$('#wrExit').addEventListener('click', leaveWriting); $('#wrOrder').addEventListener('change', function () { S.wrOrder = $('#wrOrder').value; persistPrefs(); if (WR) enterWriting(WR.mid, WR.sid); });
+$('#viewBtn').addEventListener('click', function () { openViewMenu($('#viewBtn')); }); $('#wrPrev').addEventListener('click', function () { writingStep(-1); }); $('#wrNext').addEventListener('click', function () { writingStep(1); });
 document.addEventListener('keydown', function (ev) { if (WR && ev.key === 'Escape' && !document.querySelector('#colPop, dialog[open]')) { ev.preventDefault(); leaveWriting(); } });
-function setTable(on) { if (on && S.board) setBoard(false); if (on && S.rel) setRel(false); S.table = on; if (on) buildTable(); $('#tableBtn').setAttribute('aria-pressed', String(on)); $('#tableBtn').textContent = on ? 'Chart' : 'Table'; $('#work').hidden = on; $('#tableView').hidden = !on; }
+function setTable(on) { if (on && S.board) setBoard(false); if (on && S.rel) setRel(false); S.table = on; updateViewBtn(); if (on) buildTable(); $('#tableBtn').setAttribute('aria-pressed', String(on)); $('#tableBtn').textContent = on ? 'Chart' : 'Table'; $('#work').hidden = on; $('#tableView').hidden = !on; }
 function zoomBy(f) { G.colW = clamp(Math.round(G.colW * f), 18, 200); G.slotH = clamp(Math.round(G.slotH * f * 10) / 10, 5, 32); render(); persistPrefs(); }
 /* Pinch on the trackpad zooms the chart around the fingers (Safari-style gesture events; ctrl + wheel is the same pinch in other browsers). */
 var PINCH = null;
@@ -4688,7 +4723,7 @@ window.__tlTest = {   // read-only helpers for the build checks
 };
 
 /* ---------- start ---------- */
-buildCaption(); buildEditBar(); applyCollapsed(); derive(); buildStoryBtn(); renderAll(); renderArmed();
+buildCaption(); buildEditBar(); applyCollapsed(); derive(); buildStoryBtn(); updateViewBtn(); renderAll(); renderArmed();
 if (APP && PREFS.edit) setEdit(true);
 })();
 </script>
