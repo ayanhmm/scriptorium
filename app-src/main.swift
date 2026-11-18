@@ -655,6 +655,7 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
     @objc func menuTable() { call("table") }
     @objc func showInFinder() { if screen == .story, let s = store { NSWorkspace.shared.activateFileViewerSelecting([s.dataURL]) } else { NSWorkspace.shared.open(library.root) } }
     @objc func menuHome() { goHome() }
+    @objc func menuRename() { call("rename") }
     @objc func menuChooseFolder() {
         guard let u = chooseFolder() else { return }
         library = Library(root: u)
@@ -713,6 +714,7 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
         }
         submenu("File") { m in
             add(m, "All Stories…", #selector(menuHome), "o", [.command, .shift], target: self)
+            add(m, "Rename Story…", #selector(menuRename), "r", [.command, .option], target: self)
             m.addItem(.separator())
             add(m, "Export a Copy…", #selector(menuExport), "e", [.command, .shift], target: self)
             add(m, "Export Story Bible or Script…", #selector(menuBible), "e", [.command, .option], target: self)

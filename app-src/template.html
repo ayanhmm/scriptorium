@@ -47,7 +47,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 #app { height: 100vh; display: flex; flex-direction: column; }
 
 #bar { flex: none; display: flex; align-items: center; gap: 8px; padding: 7px 12px; background: var(--surface-1); border-bottom: 1px solid var(--ring); }
-#bar h1 { font-size: 14.5px; font-weight: 600; margin: 0 8px 0 0; letter-spacing: -0.005em; white-space: nowrap; }
+#homeBtn { display: inline-flex; align-items: center; gap: 9px; margin-right: 6px; padding: 4px 13px 4px 9px; font-size: 14.5px; font-weight: 600; letter-spacing: -0.005em; max-width: 34vw; }
+#homeBtn .chev { font-size: 19px; font-weight: 400; line-height: 1; margin-top: -2px; color: var(--text-secondary); }
+#homeBtn #projTitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#homeBtn.plain { border-color: transparent; background: none; cursor: default; pointer-events: none; padding-left: 4px; }
 .spacer { flex: 1; }
 .btn { background: var(--surface-1); border: 1px solid var(--ring); border-radius: 8px; padding: 5px 11px; cursor: pointer; white-space: nowrap; }
 .btn:hover:not(:disabled) { background: var(--grid); }
@@ -75,11 +78,17 @@ button, input, select, textarea { font: inherit; color: inherit; }
 #editbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 #editbar .hint { flex: 1 1 340px; color: var(--text-secondary); }
 #pFilters .pb { padding: 0 10px 3px; }
-#filters { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 14px; max-height: 24vh; overflow: auto; }
-#filters .fcol { min-width: 96px; }
-#filters .fcol.wide { flex: 0 1 470px; }
-#filters .fcol.wide .frows { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); column-gap: 2px; }
-#filters .fhead { font-size: 9px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); padding: 0 4px; line-height: 1.3; }
+#filters { max-height: 34vh; overflow: auto; }
+#filters .fbar { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; padding: 1px 0; }
+#filters .fhead { display: inline-flex; align-items: center; gap: 5px; background: none; border: 1px solid var(--ring); border-radius: 6px; cursor: pointer; font-size: 10px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); padding: 2px 8px; line-height: 1.3; white-space: nowrap; }
+#filters .fhead:hover { color: var(--text-primary); background: var(--grid); }
+#filters .fhead.open { color: var(--text-primary); background: var(--grid); }
+#filters .fhead .chev { display: inline-block; transition: transform .12s; font-size: 9px; }
+#filters .fhead:not(.open) .chev { transform: rotate(-90deg); }
+#filters .fbody { display: none; }
+#filters .fbody.open { display: block; padding: 4px 2px 6px; margin-top: 4px; border-top: 1px solid var(--ring); }
+#filters .frows { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); column-gap: 2px; align-items: center; }
+#filters .frows > select, #filters .frows > .muted { grid-column: 1 / -1; justify-self: start; }
 .frow { display: flex; align-items: center; gap: 4px; padding: 0 4px; line-height: 1.38; border-radius: 4px; cursor: pointer; font-size: 11px; }
 .frow:hover, .frow:focus-visible { background: var(--grid); outline: none; }
 .frow .tick { width: 9px; flex: none; text-align: center; color: var(--s1); font-weight: 700; font-size: 10px; }
@@ -107,6 +116,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
 #side.collapsed .ph .t { display: none; }
 #castSearch { width: 100%; margin: 2px 0 6px; background: var(--surface-1); border: 1px solid var(--ring); border-radius: 8px; padding: 5px 9px; }
 .ghead { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; color: var(--text-muted); margin: 10px 0 2px; }
+#castTools { display: flex; justify-content: flex-end; margin: 6px 0 -4px; }
+#castTools .btn { font-size: 11.5px; padding: 1px 8px; }
+#cast .ghead { cursor: pointer; user-select: none; border-radius: 6px; padding: 1px 2px; }
+#cast .ghead:hover { color: var(--text-primary); }
+.ghead .gchev { display: inline-block; width: 9px; font-size: 9px; transition: transform .12s; }
+.ghead.fold .gchev { transform: rotate(-90deg); }
 .crow { display: flex; align-items: center; gap: 7px; width: 100%; text-align: left; background: none; border: 0; border-radius: 6px; padding: 2px 4px; cursor: pointer; }
 .crow:hover { background: var(--grid); }
 .crow.armed { background: var(--grid); outline: 1.5px solid var(--s1); font-weight: 600; }
@@ -361,7 +376,7 @@ input.ntitle:focus { border-color: var(--s1); background: var(--surface-1); outl
 svg .mhit { cursor: pointer; }
 svg .mhit:hover { fill: var(--grid); opacity: .6; }
 #projTitle.untitled { font-style: italic; opacity: .6; }
-#projTitle { cursor: default; }
+
 #pEdit > .ph { display: none; }
 #pEdit .pb { padding: 6px 12px; display: flex; gap: 12px; align-items: baseline; }
 #pEdit .hhead { white-space: nowrap; font-size: 13px; }
@@ -382,7 +397,10 @@ body.editing #chartArea::after { content: ''; position: absolute; inset: 0; bord
 #empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; color: var(--text-secondary); pointer-events: none; padding: 0 40px; }
 #empty .btn { pointer-events: auto; }
 #empty h2 { margin: 0; font-size: 16px; color: var(--text-primary); }
-body.focus #bar, body.focus .panel, body.focus #detail { display: none; }
+body.focus #bar, body.focus .panel, body.focus #detail, body.focus #capBar { display: none; }
+#capBar { flex: none; padding: 5px 12px; border-top: 1px solid var(--ring); background: var(--surface-1); }
+.helpbox { font-size: 13px; line-height: 1.5; }
+.helpbox > div { margin: 9px 0 !important; }
 #pScene { display: none; }
 body.writing #pScene { display: flex; flex-direction: column; width: var(--sideW, 262px); flex: none; border-right: 1px solid var(--ring); border-bottom: 0; }
 #pScene.collapsed { width: 30px !important; } #pScene.collapsed .ph .t { display: none; } #pScene.collapsed #sceneBar { display: none; }
@@ -434,7 +452,7 @@ body.writing #dBody.scriptAll .ncard.wr:hover .wrEd, body.writing #dBody.scriptA
 body.writing #dBody.scriptAll .ncard.wr:not(.editing) .rich { cursor: text; }
 body.writing #dBody.scriptAll .ncard.wr.cur .scenehead input, body.writing #dBody.scriptAll .ncard.wr.cur .wrTitle { color: var(--text-primary); }
 body.writing #dBody.scriptAll .ncard.wr:not(.cur) .scenehead input, body.writing #dBody.scriptAll .ncard.wr:not(.cur) .wrTitle { color: var(--text-secondary); }
-body.writing #bar, body.writing .panel:not(#pFormat):not(#pScene), body.writing #side, body.writing #sideResize, body.writing #chartArea, body.writing #boardView, body.writing #relView, body.writing #tableView, body.writing #detailResize, body.writing #dHead, body.writing #dTabs { display: none !important; }
+body.writing #bar, body.writing #capBar, body.writing .panel:not(#pFormat):not(#pScene), body.writing #side, body.writing #sideResize, body.writing #chartArea, body.writing #boardView, body.writing #relView, body.writing #tableView, body.writing #detailResize, body.writing #dHead, body.writing #dTabs { display: none !important; }
 body.writing #pFormat:not([hidden]) { display: block !important; }
 body.writing #detail { width: 100%; flex: 1; border-left: none; align-items: center; }
 body.writing #dBody { width: 100%; max-width: 780px; padding: 18px 20px 60px; box-sizing: border-box; }
@@ -510,12 +528,10 @@ table.ed input[type=text], table.ed select { width: 100%; }
 <body class="viz-root">
 <div id="app">
   <header id="bar">
-    <button class="btn" id="homeBtn" type="button" title="All stories (⇧⌘O)" aria-label="All stories" hidden>‹ Stories</button>
-    <h1 id="projTitle">Untitled story</h1>
+    <button class="btn" id="homeBtn" type="button" title="Back to all stories (⇧⌘O)" aria-label="Back to all stories"><span class="chev" aria-hidden="true">‹</span><span id="projTitle">Untitled story</span></button>
     <span id="saveState" class="status" aria-live="polite"></span>
     <span class="spacer"></span>
     <span id="armedChip" class="chip" hidden></span>
-    <button class="btn" id="editBtn" aria-pressed="false">Edit</button>
     <button class="btn" id="searchBtn" title="Find anything in the story: names, premises, scenes, dialogue, side notes, comments (⌘F)">Search</button>
     <button class="btn" id="toolsBtn" aria-haspopup="menu" title="Add chapters, and manage chapters, locations, storylines, characters, belongings and groups">Elements ▾</button>
     <button class="btn" id="viewBtn" aria-haspopup="menu" title="Timeline Chart, Scene Board, Connections, Table View or Writing Desk">View: Timeline Chart ▾</button>
@@ -527,7 +543,7 @@ table.ed input[type=text], table.ed select { width: 100%; }
     <section class="panel collapsed" id="pFilters" data-name="filters"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Filters</span></button><div class="pb" id="filters"></div></section>
   <div id="work">
     <aside class="panel" id="pScene" data-name="scene" aria-label="Scene settings"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Scene settings</span></button><div class="pb" id="sceneBar"></div></aside>
-    <aside class="panel" id="side" data-name="side"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Cast</span></button><div class="pb"><input id="castSearch" type="search" placeholder="Find a character or belonging…" aria-label="Find a character or belonging"><div id="cast"></div></div></aside>
+    <aside class="panel" id="side" data-name="side"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Cast</span></button><div class="pb"><input id="castSearch" type="search" placeholder="Find a character or belonging…" aria-label="Find a character or belonging"><div id="castTools"><button class="btn small" id="castFoldAll" type="button" title="Fold every group shut, or open them all again">Close all</button></div><div id="cast"></div></div></aside>
     <div id="sideResize" role="separator" aria-orientation="vertical" aria-label="Drag to resize the Cast column" title="Drag to resize the Cast column (double-click: back to normal)"></div>
     <main id="chartArea">
       <div id="plot"><svg id="chart" role="group" aria-label="Who was where, when: one line per character across the chapters. Use the Table view for the same information as text."></svg></div>
@@ -546,9 +562,10 @@ table.ed input[type=text], table.ed select { width: 100%; }
     <aside id="detail" hidden aria-label="Details"><div id="dHead"></div><div id="dTabs" role="tablist" aria-label="Columns"></div><div id="dBody"></div></aside>
     <aside id="wrSide" hidden aria-label="Notes and links for this scene"><div id="wrSideHead"><span class="wrSideNav"><button class="btn small" id="wrSideBack" type="button" title="Back to what you were looking at on this tab" aria-label="Back" disabled>◀</button><button class="btn small" id="wrSideFwd" type="button" title="Forward again, after going back" aria-label="Forward" disabled>▶</button></span><strong id="wrSideTitle">Notes and links</strong><button class="btn small" id="wrSideClose" type="button" aria-label="Close this panel" title="Close">✕</button></div><div id="wrSideTabs" role="tablist"></div><div id="wrSideBody"></div></aside>
   </div>
-  <section class="panel collapsed" id="pCap" data-name="cap"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Legend and help</span></button><div class="pb" id="cap"></div></section>
+  <div id="capBar"><button class="btn small" id="capBtn" type="button" title="What the lines and marks mean, and how to use the chart">ⓘ Legend and help</button></div>
   <section id="tableView" hidden aria-label="Table view"></section>
 </div>
+<dialog id="dlgHelp" aria-label="Legend and help"></dialog>
 <dialog id="dlgMoments" aria-label="Chapters"></dialog>
 <dialog id="dlgBible" aria-label="Export the story"></dialog>
 <dialog id="dlgPlaces" aria-label="Locations"></dialog>
@@ -946,7 +963,7 @@ var KINDS = ['char', 'weapon', 'place'];
 /* ---------- state ---------- */
 var D; try { D = validateData(EMBEDDED); } catch (e) { D = EMBEDDED; }
 var S = { rel: false, plotOn: new Set(), extra: new Set(), chapFocus: '', tableMode: 'pos', tableKinds: new Set(['char', 'weapon', 'place', 'episode']), tableEmpty: false, tabPref: {}, filterOn: new Set(), hoverIds: [], hoverKey: '', sel: null, dragEnt: null, blackEnt: new Set(), hidden: new Set(), hiddenEnt: new Set(), names: true, edit: false, armed: null, follow: new Set(), hover: null, hoverEnt: null, table: false };
-var UI = { collapsed: { scene: false, edit: false, filters: true, format: false, side: false, cap: true }, focus: false };
+var UI = { collapsed: { scene: false, edit: false, filters: true, format: false, side: false, cap: true }, fsec: {}, cfold: {}, focus: false };
 var G = { colW: 64, slotH: 11, padY: 5, goneH: 28, bottom: 30, leftW: 0, topH: 0 };   // leftW / topH: 0 = sized automatically; otherwise the width of the place names / height of the chapter names you dragged to
 UI.sideW = 262; UI.detailW = 410;
 (function loadPrefs() {
@@ -969,6 +986,8 @@ UI.sideW = 262; UI.detailW = 410;
   if (p.names === false) S.names = false;
   if (p.story === true) S.story = true;
   if (Array.isArray(p.plotOn)) S.plotOn = new Set(p.plotOn);
+  if (p.fsec && typeof p.fsec === 'object') Object.keys(p.fsec).forEach(function (k) { if (typeof p.fsec[k] === 'boolean') UI.fsec[k] = p.fsec[k]; });
+  if (p.cfold && typeof p.cfold === 'object') Object.keys(p.cfold).forEach(function (k) { if (typeof p.cfold[k] === 'boolean') UI.cfold[k] = p.cfold[k]; });
   if (p.collapsed && typeof p.collapsed === 'object') Object.keys(UI.collapsed).forEach(function (k) { if (typeof p.collapsed[k] === 'boolean') UI.collapsed[k] = p.collapsed[k]; });
   if (typeof p.colW === 'number') G.colW = clamp(p.colW, 18, 200);
   if (typeof p.slotH === 'number') G.slotH = clamp(p.slotH, 5, 32);
@@ -982,7 +1001,7 @@ UI.sideW = 262; UI.detailW = 410;
 function persistPrefs() {
   if (!APP) return;
   toApp({ type: 'prefs', json: JSON.stringify({ hidden: Array.from(S.hidden), hiddenEnt: Array.from(S.hiddenEnt), extra: Array.from(S.extra), boardZoom: S.boardZ || 1, relZoom: S.relZ || 1, relBel: S.relBel || 'show', wrOrder: S.wrOrder || 'read', wrAll: !!S.wrAll, wrZoom: S.wrZoom || 1, blackEnt: Array.from(S.blackEnt), filterOn: Array.from(S.filterOn), tabPref: S.tabPref, tableMode: S.tableMode, chapFocus: S.chapFocus, story: !!S.story, plotOn: Array.from(S.plotOn), names: S.names, edit: S.edit,
-    theme: document.documentElement.getAttribute('data-theme') || '', collapsed: UI.collapsed, colW: G.colW, slotH: G.slotH, leftW: G.leftW, topH: G.topH, sideW: UI.sideW, detailW: UI.detailW }) });
+    theme: document.documentElement.getAttribute('data-theme') || '', collapsed: UI.collapsed, fsec: UI.fsec, cfold: UI.cfold, colW: G.colW, slotH: G.slotH, leftW: G.leftW, topH: G.topH, sideW: UI.sideW, detailW: UI.detailW }) });
 }
 
 /* ---------- derived data (rebuilt after every edit) ---------- */
@@ -1855,7 +1874,7 @@ function projectTitle() { return (D.meta && D.meta.title) || ''; }
 function fileBase() { var t = projectTitle().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40); return t || 'story'; }
 var lastTitleSent = null;
 function updateTitle() {   // the name of the story (a piece of your data) is the heading, the window title and the page title
-  var t = projectTitle(), h1 = $('#projTitle'); if (h1) { h1.textContent = t || 'Untitled story'; h1.classList.toggle('untitled', !t); if (APP) h1.title = 'Double-click to name your story'; }
+  var t = projectTitle(), h1 = $('#projTitle'); if (h1) { h1.textContent = t || 'Untitled story'; h1.classList.toggle('untitled', !t); }
   document.title = (t ? t + ' · ' : '') + APP_NAME; if (APP && t !== lastTitleSent) { lastTitleSent = t; toApp({ type: 'state', title: t }); }
 }
 function renameStory() { if (!APP) return; var v = prompt('The name of your story:', projectTitle()); if (v === null) return; D.meta.title = v.trim().slice(0, 120); touch({ now: true }); }
@@ -2278,7 +2297,7 @@ function startRename(r, e) {
   r.draggable = false; r.removeAttribute('draggable'); nm.replaceWith(inp); inp.focus(); inp.select();
 }
 function buildCast() {
-  var box = $('#cast'), f = ($('#castSearch').value || '').trim().toLowerCase(); box.replaceChildren();
+  var box = $('#cast'), f = ($('#castSearch').value || '').trim().toLowerCase(), foldKeys = []; box.replaceChildren();
   function membersOf(kind, gid) { return Array.from(kind === 'weapon' ? WEP.values() : ENT.values()).filter(function (e) { return (e.group || '') === gid; }); }
   function row(e, siblings) {
     var counts = e.kind === 'weapon' ? (KEYS_W.get(e.id) || []).length : (KEYS_C.get(e.id) || []).length;
@@ -2324,18 +2343,22 @@ function buildCast() {
   function section(g, kind, gid, label, iconEl) {
     var all = membersOf(kind, gid), members = all.filter(function (e) { return !f || e.name.toLowerCase().indexOf(f) >= 0; });
     if (f && !members.length) return;
-    var head = h('div', { 'class': 'ghead', 'data-gid': gid }, [iconEl, label, h('span', { 'class': 'cnt', text: String(all.length) })]);
+    var key = kind + ':' + gid, folded = !f && !!UI.cfold[key]; foldKeys.push(key);   // each group is a dropdown: fold it shut with its heading (a search opens every group that matches)
+    var head = h('div', { 'class': 'ghead' + (folded ? ' fold' : ''), 'data-gid': gid, role: 'button', tabindex: '0', 'aria-expanded': folded ? 'false' : 'true', title: folded ? 'Open ' + label : 'Fold ' + label + ' shut' }, [h('span', { 'class': 'gchev', 'aria-hidden': 'true', text: '▾' }), iconEl, label, h('span', { 'class': 'cnt', text: String(all.length) })]);
+    var flip = function () { UI.cfold[key] = !UI.cfold[key]; persistPrefs(); buildCast(); };
+    head.addEventListener('click', flip); head.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); flip(); } });
     if (APP) {
       head.addEventListener('dragover', function (ev) { var d = S.dragEnt ? entOf(S.dragEnt) : null; if (!d || d.kind !== kind) return; ev.preventDefault(); clearDropMarks(); head.classList.add('dropin'); });
       head.addEventListener('dragleave', function () { head.classList.remove('dropin'); });
       head.addEventListener('drop', function (ev) { var d = S.dragEnt ? entOf(S.dragEnt) : null; if (!d || d.kind !== kind) return; ev.preventDefault(); S.dragEnt = null; clearDropMarks(); moveEntityTo(d.id, gid, null); });
     }
-    box.appendChild(head); members.forEach(function (e) { box.appendChild(row(e, members)); });
+    box.appendChild(head); if (!folded) members.forEach(function (e) { box.appendChild(row(e, members)); });
   }
   CGROUPS.forEach(function (g) { section(g, 'char', g.id, g.label, keyIcon(g.icon, gcolor(g), 11)); });
   var wi = sv('svg', { width: 11, height: 11, viewBox: '0 0 11 11', 'aria-hidden': 'true' }); marker('diamond', 5.5, 5.5, 3, wi, 'mk w');
   WGROUPS.forEach(function (g) { var ic = keyIcon(g.icon, gcolor(g), 11); section(g, 'weapon', g.id, g.label, ic); });
   if (!WGROUPS.length || membersOf('weapon', '').length) section(null, 'weapon', '', WGROUPS.length ? 'Belongings (no group)' : 'Belongings', wi);
+  var fb = $('#castFoldAll'); if (fb) { var allShut = foldKeys.length > 0 && foldKeys.every(function (k) { return UI.cfold[k]; }); fb.textContent = allShut ? 'Open all' : 'Close all'; fb.hidden = foldKeys.length < 2; fb.onclick = function () { if (allShut) foldKeys.forEach(function (k) { delete UI.cfold[k]; }); else foldKeys.forEach(function (k) { UI.cfold[k] = true; }); persistPrefs(); buildCast(); }; }
   if (!box.children.length) box.appendChild(h('div', { 'class': 'muted', text: f ? 'Nobody matches “' + f + '”.' : 'No characters or belongings yet. Use Characters… or Belongings… in the Elements menu (top bar).' }));
 }
 $('#castSearch').addEventListener('input', buildCast);
@@ -2344,7 +2367,16 @@ $('#castSearch').addEventListener('input', buildCast);
 function buildFilters() {   // the panel at the top: names in side-by-side columns, a ✓ beside the ones that are on
   var f = $('#filters'); f.replaceChildren(); var rows = null;
   var pht = document.querySelector('#pFilters .ph .t'); if (pht) pht.textContent = 'Filters' + (FOCUS ? ' · focused on chapter ' + (D.moments.findIndex(function (m) { return m.id === FOCUS.mid; }) + 1) : '');
-  var col = function (title, wide) { var c = h('div', { 'class': 'fcol' + (wide ? ' wide' : '') }); c.appendChild(h('div', { 'class': 'fhead', text: title })); rows = h('div', { 'class': 'frows' }); c.appendChild(rows); f.appendChild(c); };
+  var fbar = h('div', { 'class': 'fbar' }), heads = [];   // the dropdowns sit side by side on one line; the one you open shows its list underneath
+  f.appendChild(fbar);
+  var col = function (key, title, tip) {
+    var open = !!UI.fsec[key], hd = h('button', { 'class': 'fhead' + (open ? ' open' : ''), type: 'button', 'aria-expanded': open ? 'true' : 'false', title: tip || title }, [h('span', { 'class': 'chev', text: '▾' }), h('span', { text: title })]);
+    rows = h('div', { 'class': 'frows' }); var bd = h('div', { 'class': 'fbody' + (open ? ' open' : '') }, [rows]); fbar.appendChild(hd); f.appendChild(bd); heads.push({ key: key, hd: hd, bd: bd });
+    hd.addEventListener('click', function () {
+      var was = !!UI.fsec[key]; Object.keys(UI.fsec).forEach(function (k) { UI.fsec[k] = false; }); UI.fsec[key] = !was;   // one at a time
+      heads.forEach(function (x) { var on = !!UI.fsec[x.key]; x.hd.classList.toggle('open', on); x.hd.setAttribute('aria-expanded', on ? 'true' : 'false'); x.bd.classList.toggle('open', on); }); persistPrefs();
+    });
+  };
   var row = function (label, n, on, title, fn, pen) {
     var b = h('div', { 'class': 'frow' + (on ? ' on' : ''), role: 'menuitemcheckbox', 'aria-checked': on ? 'true' : 'false', tabindex: '0', title: title });
     b.appendChild(h('span', { 'class': 'tick', text: on ? '✓' : '' })); b.appendChild(h('span', { 'class': 'lb', text: label })); if (n !== null) b.appendChild(h('span', { 'class': 'n', text: String(n) }));
@@ -2363,7 +2395,7 @@ function buildFilters() {   // the panel at the top: names in side-by-side colum
       persistPrefs(); derive(); renderAll();
     };
   };
-  col('Show or hide', true);
+  col('show', 'Show or hide');
   CGROUPS.forEach(function (g) {
     var n = Array.from(ENT.values()).filter(function (e) { return e.group === g.id; }).length; if (!n) return;
     row(g.label, n, groupOn(g.id), FILTERSET ? 'Add or remove all of ' + g.label + ' next to your filter' : 'Show or hide ' + g.label, toggleGroup(g.id));
@@ -2371,7 +2403,7 @@ function buildFilters() {   // the panel at the top: names in side-by-side colum
   var wcount = function (gid) { return D.weapons.filter(function (w) { return (w.group || '') === gid; }).length; };
   WGROUPS.forEach(function (g) { var n = wcount(g.id); if (!n) return; row(g.label, n, groupOn(g.id), FILTERSET ? 'Add or remove all of ' + g.label + ' next to your filter' : 'Show or hide ' + g.label, toggleGroup(g.id)); });
   if (wcount('')) row(WGROUPS.length ? 'Belongings (no group)' : 'Belongings', wcount(''), groupOn('_w'), FILTERSET ? 'Add or remove these belongings next to your filter' : 'Show or hide these belongings', toggleGroup('_w'));
-  col('Custom filters (add or remove, click again to undo)');
+  col('custom', 'Custom filters', 'Custom filters: named sets of characters (add or remove, click again to undo)');
   (D.filters || []).forEach(function (fl) {
     row(fl.name, fl.members.length, S.filterOn.has(fl.id), 'Show only the ' + fl.members.length + ' in “' + fl.name + '” (click again to stop)',
       function () { if (S.filterOn.has(fl.id)) S.filterOn.delete(fl.id); else S.filterOn.add(fl.id); if (!S.filterOn.size) S.extra.clear(); persistPrefs(); derive(); renderAll(); }, function () { openFilter(fl.id); });
@@ -2379,14 +2411,14 @@ function buildFilters() {   // the panel at the top: names in side-by-side colum
   if (FILTERSET && S.extra.size) act('Clear the ' + S.extra.size + ' you added', '', 'Take the characters you added next to the filter out of the view again', function () { S.extra.clear(); persistPrefs(); derive(); renderAll(); });
   act('New filter', '＋', 'Make a named set of characters and belongings', function () { var fl = { id: newId('f'), name: 'New filter', members: [] }; D.filters.push(fl); touch({ now: true }); openFilter(fl.id); });
   if (D.plotlines.length) {
-    col('Storylines (show only these chapters / scenes)');
+    col('story', 'Storylines', 'Storylines: show only these chapters / scenes');
     D.plotlines.forEach(function (pl) {
       var n = 0; Object.keys(D.details || {}).forEach(function (k) { var en = D.details[k]; Object.keys(en.scenes || {}).forEach(function (t) { en.scenes[t].forEach(function (sc) { if ((sc.plotlines || []).indexOf(pl.id) >= 0) n++; }); }); });
       var r = row(pl.name, n, S.plotOn.has(pl.id), 'Show only the chapters and scenes on “' + pl.name + '” (click again to undo; several can be on together)' + (pl.desc ? '\n' + pl.desc : ''), function () { if (S.plotOn.has(pl.id)) S.plotOn.delete(pl.id); else S.plotOn.add(pl.id); persistPrefs(); derive(); renderAll(); });
       r.style.borderLeft = '3px solid ' + pl.color;
     });
   }
-  col('Chart');
+  col('chart', 'Chart');
   var fsel = h('select', { 'aria-label': 'Focus on a chapter', title: 'Show only what appears in one chapter (its Appearances list), and put the locations that go with it on top' });
   fsel.appendChild(h('option', { value: '', text: 'Chapter focus: off' })); fsel.appendChild(h('option', { value: '@open', text: 'Focus: the open chapter' }));
   D.moments.forEach(function (m, i) { fsel.appendChild(h('option', { value: m.id, text: 'Focus: ' + (i + 1) + '. ' + (m.title || 'Chapter ' + (i + 1)) })); });
@@ -2430,8 +2462,8 @@ function buildEditBar() {
   var bar = $('#editbar'); bar.replaceChildren();
   bar.appendChild(h('strong', { 'class': 'hhead', text: '✎ Editing' })); bar.appendChild(h('span', { 'class': 'hint', text: hintText() }));
 }
-function buildCaption() {
-  var cap = $('#cap'); cap.replaceChildren();
+function buildCaption(cap) {   // the legend and help text, written into the box of the Legend and help dialog
+  cap.replaceChildren();
   var line = function (icon, text) { cap.appendChild(h('div', { style: 'display:flex;align-items:center;gap:8px;margin:2px 0;color:var(--text-secondary)' }, [icon, text])); };
   var s1 = sv('svg', { width: 28, height: 10 }); sv('line', { x1: 1, x2: 27, y1: 5, y2: 5, stroke: 'var(--text-secondary)', 'stroke-width': 2, 'stroke-linecap': 'round' }, s1);
   var s2 = sv('svg', { width: 28, height: 12 }); sv('line', { x1: 1, x2: 27, y1: 6, y2: 6, 'class': 'ln w' }, s2); marker('diamond', 14, 6, 3.4, s2, 'mk w');
@@ -4522,6 +4554,8 @@ function fillBible() {
   });
   body.appendChild(h('div', { 'class': 'row' }, [go, closeBtn(dlg)])); sh.restore();
 }
+function openHelp() { var d = $('#dlgHelp'), sh = dlgShell(d, 'Legend and help'); var box = h('div', { 'class': 'helpbox' }); sh.body.appendChild(box); buildCaption(box); if (!d.open) d.showModal(); }
+$('#capBtn').addEventListener('click', openHelp);
 function openBible() { if (!APP) return; fillBible(); var d = $('#dlgBible'); if (!d.open) d.showModal(); }
 /* ---------- search everything ---------- */
 function searchDocs() {   // every piece of text in the story, with where it lives
@@ -4632,7 +4666,7 @@ qa('.panel > .ph').forEach(function (b) {
 function setFocus(on) { UI.focus = on; document.body.classList.toggle('focus', on); $('#focusBtn2').textContent = on ? '⤡' : '⤢'; toApp({ type: 'state', focus: on }); }   // the View menu's Focus Chart shows the tick
 function setEdit(on) {
   if (!APP) return;
-  S.edit = on; $('#editBtn').setAttribute('aria-pressed', String(on)); $('#editBtn2').setAttribute('aria-pressed', String(on)); $('#pEdit').hidden = !on; document.body.classList.toggle('editing', on);
+  S.edit = on; $('#editBtn2').setAttribute('aria-pressed', String(on)); $('#pEdit').hidden = !on; document.body.classList.toggle('editing', on);
   buildEditBar(); renderArmed(); render(); buildCast(); persistPrefs();
 }
 /* ---------- the scenes board: every scene, chapter by chapter ---------- */
@@ -4939,8 +4973,7 @@ function setBoard(on) {
 }
 $('#scenesBtn').addEventListener('click', function () { setBoard(!S.board); });
 $('#storyBtn').addEventListener('click', function () { setStory(!S.story); });
-$('#projTitle').addEventListener('dblclick', renameStory);
-if (APP) { $('#homeBtn').hidden = false; $('#homeBtn').addEventListener('click', function () { toApp({ type: 'home' }); }); }
+if (APP) $('#homeBtn').addEventListener('click', function () { toApp({ type: 'home' }); }); else { $('#homeBtn').classList.add('plain'); $('#homeBtn .chev').hidden = true; }   // a read-only copy has no stories screen: the name is just shown
 $('#wrExit').addEventListener('click', leaveWriting); $('#wrJump').addEventListener('change', function () { var v = $('#wrJump').value; if (!v || !WR) return; var pr = v.split('|'); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); enterWriting(pr[0], pr[1]); }); $('#wrSideClose').addEventListener('click', function () { WSIDE = null; WHIST = []; WFWD = []; buildWrSide(); }); $('#wrSideBack').addEventListener('click', wrBack); $('#wrSideFwd').addEventListener('click', wrForward); $('#wrOrder').addEventListener('change', function () { S.wrOrder = $('#wrOrder').value; persistPrefs(); if (WR) enterWriting(WR.mid, WR.sid, true); }); (function () {   // pinch (and ctrl + scroll) changes the text size on the writing desk
   var host = $('#detail'), base = 1, wt = 0;
   host.addEventListener('gesturestart', function (ev) { if (!WR) return; ev.preventDefault(); base = wrZ(); }, { passive: false });
@@ -5005,7 +5038,6 @@ function zoomFit() {
   G.slotH = clamp(Math.floor(((ah - pad) / Math.max(slots, 1)) * 10) / 10, 5, 32);
   render(); plot.scrollLeft = 0; plot.scrollTop = 0; applySticky(); persistPrefs();
 }
-$('#editBtn').addEventListener('click', function () { setEdit(!S.edit); });
 $('#editBtn2').addEventListener('click', function () { setEdit(!S.edit); });
 $('#tableBtn').addEventListener('click', function () { setTable(!S.table); });
 $('#focusBtn2').addEventListener('click', function () { setFocus(!UI.focus); });
@@ -5015,9 +5047,9 @@ $('#zFit').addEventListener('click', zoomFit);
 function setTheme(mode) { if (mode === 'light' || mode === 'dark') document.documentElement.setAttribute('data-theme', mode); else document.documentElement.removeAttribute('data-theme'); persistPrefs(); renderAll(); }
 try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { renderAll(); }); } catch (e) {}
 if (APP && PREFS.theme) document.documentElement.setAttribute('data-theme', PREFS.theme);
-if (!APP) { $('#editBtn2').hidden = true; var eb = $('#editBtn'); eb.disabled = true; eb.title = 'This is a read-only copy. Open the ' + APP_NAME + ' app to edit.'; }
+if (!APP) { $('#editBtn2').hidden = true; }
 window.__tlMenu = function (cmd) {
-  if (cmd.indexOf('theme:') === 0) setTheme(cmd.slice(6)); else if (cmd === 'blackout') { if (RTE_ACTIVE) RTE_ACTIVE.exec('bold'); else toggleBlackSelected(); } else if (cmd === 'hide') toggleHideSelected(); else if (cmd === 'edit') setEdit(!S.edit); else if (cmd === 'search') openSearch(); else if (cmd === 'board') setBoard(!S.board); else if (cmd === 'writing') { if (WR) leaveWriting(); else enterWriting(); } else if (cmd === 'bible') openBible(); else if (cmd.indexOf('compile:') === 0) compileManuscript(cmd.slice(8)); else if (cmd === 'export') exportCopy(); else if (cmd === 'import') $('#fileIn').click();
+  if (cmd.indexOf('theme:') === 0) setTheme(cmd.slice(6)); else if (cmd === 'blackout') { if (RTE_ACTIVE) RTE_ACTIVE.exec('bold'); else toggleBlackSelected(); } else if (cmd === 'hide') toggleHideSelected(); else if (cmd === 'edit') { if (S.board || S.rel || S.table || WR) toast('Edit works on the timeline chart: switch to it with View ▸ Timeline Chart.'); else setEdit(!S.edit); } else if (cmd === 'search') openSearch(); else if (cmd === 'rename') renameStory(); else if (cmd === 'board') setBoard(!S.board); else if (cmd === 'writing') { if (WR) leaveWriting(); else enterWriting(); } else if (cmd === 'bible') openBible(); else if (cmd.indexOf('compile:') === 0) compileManuscript(cmd.slice(8)); else if (cmd === 'export') exportCopy(); else if (cmd === 'import') $('#fileIn').click();
   else if (cmd === 'undo' || cmd === 'redo') { var ae = document.activeElement; if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable)) { document.execCommand(cmd); if (RTE_ACTIVE) RTE_ACTIVE.commit(); } else if (APP) { if (cmd === 'undo') undo(); else redo(); } } else if (cmd === 'table') setTable(!S.table);
   else if (cmd === 'focus') setFocus(!UI.focus); else if (cmd === 'zoomin') { if (WR) wrZoomBy(1.1); else if (S.rel) relZoomBy(1.15); else if (S.board) boardZoomBy(1.15); else zoomBy(1.15); } else if (cmd === 'zoomout') { if (WR) wrZoomBy(1 / 1.1); else if (S.rel) relZoomBy(1 / 1.15); else if (S.board) boardZoomBy(1 / 1.15); else zoomBy(1 / 1.15); } else if (cmd === 'zoomfit') { if (WR) { S.wrZoom = 1; applyWrZoom(); persistPrefs(); } else if (S.rel) relFit(); else if (S.board) boardFit(); else zoomFit(); }
 };
@@ -5034,7 +5066,7 @@ window.__tlTest = {   // read-only helpers for the build checks
 };
 
 /* ---------- start ---------- */
-buildCaption(); buildEditBar(); applyCollapsed(); derive(); buildStoryBtn(); updateViewBtn(); renderAll(); renderArmed();
+buildEditBar(); applyCollapsed(); derive(); buildStoryBtn(); updateViewBtn(); renderAll(); renderArmed();
 if (APP && PREFS.edit) setEdit(true);
 })();
 </script>

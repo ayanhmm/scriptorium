@@ -369,3 +369,30 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 
 - The **New story** dialog has a **Start with example elements** checkbox (ticked by default only when there are no stories yet). Ticked, the new story starts with a few made-up names only (`app-src/demo-story.json`, bundled in the app): groups, characters, belongings, locations, chapters and storylines. Nothing is plotted on the chart and no descriptions, scenes, arcs, relationships or notes are included. Unticked, it starts empty as before. Either way it carries the name you typed.
 - Suggested commit: `feat: optional example elements when creating a story`
+
+## F52 · Back button carries the story name; Filters as dropdowns; no top-bar Edit; Legend and help button
+*finished 2026-11-18*
+
+- The **‹ Stories** button and the story's name are one button, **‹ <story name>**, that goes back to the stories. Renaming moved to **File ▸ Rename Story…** (⌥⌘R) and the card's **Rename** (double-clicking the heading no longer renames, since pressing it now goes back).
+- The **Filters** panel's sections (*Show or hide*, *Custom filters*, *Storylines*, *Chart*) are dropdowns, closed until opened; which ones are open is remembered.
+- The top-bar **Edit** button is gone: Edit only applies to the timeline chart, which has its own **✎ Edit** button (and ⌘E, which now says so in the other views).
+- **Legend and help** is a button at the bottom of the window that opens a window of its own instead of a folding panel.
+- Suggested commit: `refactor: story name in the back button; filters as dropdowns; legend as a button; drop the top-bar edit button`
+
+## F53 · Filters dropdowns on one line
+*finished 2026-11-18*
+
+- The four Filters dropdowns (*Show or hide*, *Custom filters*, *Storylines*, *Chart*) now sit side by side on a single line instead of stacked; the one you open (only one at a time) shows its list underneath, so the closed panel is one thin row.
+- Suggested commit: `refactor: filters dropdowns on one line`
+
+## F54 · Cast list groups as dropdowns
+*finished 2026-11-18*
+
+- Each group in the Cast list is a dropdown: click its heading (▾) to fold its names away or open them again. Which groups are folded is remembered per story; searching opens whatever matches; dropping a name on a folded heading still moves it into that group.
+- Suggested commit: `feat: cast groups fold like dropdowns`
+
+## F55 · Close all / Open all for the Cast groups
+*finished 2026-11-18*
+
+- A **Close all / Open all** button under the Cast search box folds every group shut or opens them all (it reads *Open all* once everything is folded; hidden when there is only one group).
+- Suggested commit: `feat: close all / open all for cast groups`
