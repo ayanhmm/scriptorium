@@ -95,7 +95,7 @@ def make_icon(iconset):
 
 def build_app():
     work = tempfile.mkdtemp(prefix="story-timeline-build-")
-    swift = open(f"{SRC}/main.swift", encoding="utf-8").read().replace("__BAKED_DATA_DIR__", (TL + "/user-data").replace("\\", "\\\\").replace('"', '\\"'))
+    swift = open(f"{SRC}/main.swift", encoding="utf-8").read()
     open(f"{work}/main.swift", "w", encoding="utf-8").write(swift)
     step("compiling the app (Swift, system frameworks only)")
     subprocess.run(["swiftc", "-swift-version", "5", "-O", "-target", "arm64-apple-macos12.0", "-o", f"{work}/{NAME}", f"{work}/main.swift",
@@ -136,4 +136,4 @@ if __name__ == "__main__":
     check_css()
     embed_script()
     build_app()
-    print(f"\nDone: {APP}\nData folder baked in: {TL}/user-data")
+    print(f"\nDone: {APP}\nThe app finds its data in the user-data folder next to it.")

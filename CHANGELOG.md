@@ -297,3 +297,10 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - New stories start **empty** with generic groups (Main characters, Supporting characters, Antagonists, Others); the old seeding from one story's notes, its character/belonging/location lists and the v2 migration are gone.
 - Examples, placeholders and relationship presets in the UI are generic; export file names use the story's name.
 - Suggested commit: `refactor: make the app story-agnostic (story name and content live in user data)`
+
+## F42 · Relative paths: the app finds its data next to itself
+*finished 2026-11-18*
+
+- The data folder is no longer baked into the app at build time. The app looks in the folder it sits in (`user-data/`), so the whole folder can be moved or copied anywhere and each copy is its own story.
+- A folder chosen with "Choose data folder…" is remembered only for that copy of the app; a copy with no `user-data/` starts a new empty story there.
+- Suggested commit: `fix: resolve the data folder relative to the app instead of a baked absolute path`

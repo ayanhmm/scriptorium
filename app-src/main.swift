@@ -6,7 +6,6 @@ import Cocoa
 import WebKit
 import UniformTypeIdentifiers
 
-let bakedDataDir = "__BAKED_DATA_DIR__"      // build.py fills this in: the user-data folder (the one that holds data.json)
 let appTitle = (Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String) ?? "Story Timeline"
 
 // MARK: - command line (the test options are only used by the build checks)
@@ -87,6 +86,17 @@ final class Store {
         let inner = base.appendingPathComponent("user-data", isDirectory: true)
         if hasData(inner) { return inner }
         return hasData(base) ? base : nil
+    }
+
+    /// A brand-new, empty story in <base>/user-data (nil if that cannot be written).
+    static func startNew(in base: URL) -> URL? {
+        let inner = base.appendingPathComponent("user-data", isDirectory: true)
+        let empty = "{\"version\":4,\"meta\":{\"nextId\":1,\"saved\":\"\",\"id\":\"\",\"rev\":\"\",\"source\":\"\",\"title\":\"\"},\"groups\":[],\"places\":[],\"entities\":[],\"weapons\":[],\"moments\":[],\"keys\":[],\"wkeys\":[],\"filters\":[]}"
+        do {
+            try FileManager.default.createDirectory(at: inner, withIntermediateDirectories: true)
+            try empty.write(to: inner.appendingPathComponent("data.json"), atomically: true, encoding: .utf8)
+            return inner
+        } catch { return nil }
     }
 
     func read() throws -> String {
@@ -186,14 +196,18 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
         let a = NSAlert(); a.alertStyle = .critical; a.messageText = appTitle; a.informativeText = message; a.runModal(); NSApp.terminate(nil)
     }
 
+    /// Where the story's files are. Everything is found relative to the app, so a copied folder is a separate story:
+    ///   1. the folder the app sits in (its user-data/ subfolder, or data.json beside it);
+    ///   2. a folder you picked yourself with "Choose data folder…" — but only for this very copy of the app;
+    ///   3. otherwise a new, empty story is started in <app folder>/user-data (or you are asked to pick a folder if that is not writable).
     func resolveDataDir() -> URL? {
         if let d = opts.dataDir { let u = URL(fileURLWithPath: d, isDirectory: true); return Store.locate(u) ?? u }
         let defaults = UserDefaults.standard
-        var candidates: [URL] = []
-        if !opts.ephemeral, let saved = defaults.string(forKey: "dataDir") { candidates.append(URL(fileURLWithPath: saved, isDirectory: true)) }
-        candidates.append(Bundle.main.bundleURL.deletingLastPathComponent())
-        candidates.append(URL(fileURLWithPath: bakedDataDir, isDirectory: true))
-        for c in candidates { if let found = Store.locate(c) { return found } }
+        let home = Bundle.main.bundleURL.deletingLastPathComponent()
+        if let found = Store.locate(home) { return found }
+        if !opts.ephemeral, defaults.string(forKey: "dataDirApp") == Bundle.main.bundlePath,
+           let saved = defaults.string(forKey: "dataDir"), let found = Store.locate(URL(fileURLWithPath: saved, isDirectory: true)) { return found }
+        if let fresh = Store.startNew(in: home) { return fresh }
         return chooseFolder(required: true)
     }
 
@@ -203,7 +217,7 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
         p.message = "Choose the timeline folder (or its user-data folder): the one that contains data.json."
         p.prompt = "Use this folder"
         while p.runModal() == .OK {
-            if let u = p.url, let found = Store.locate(u) { if !opts.ephemeral { UserDefaults.standard.set(found.path, forKey: "dataDir") }; return found }
+            if let u = p.url, let found = Store.locate(u) { if !opts.ephemeral { UserDefaults.standard.set(found.path, forKey: "dataDir"); UserDefaults.standard.set(Bundle.main.bundlePath, forKey: "dataDirApp") }; return found }
             let a = NSAlert(); a.messageText = "That folder has no data.json."; a.informativeText = "Pick the folder that holds the timeline's data.json."; a.runModal()
         }
         return nil
