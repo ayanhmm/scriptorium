@@ -13,13 +13,16 @@
  */
 (function (g) {
   'use strict';
-  var API = 'https://www.googleapis.com/drive/v3/', UP = 'https://www.googleapis.com/upload/drive/v3/';
   var FOLDER = 'application/vnd.google-apps.folder', SCOPE = 'https://www.googleapis.com/auth/drive.file', APP_FOLDER = 'Scriptorium';
   var JSON_H = { 'Content-Type': 'application/json' };
   var X = {};   // exported as WSDrive; X.testFetch lets the tests stand in for Google
 
   function cfg() { return g.SCRIPTORIUM_CONFIG || {}; }
-  function configured() { return !!cfg().googleClientId; }
+  function slash(u) { return u.charAt(u.length - 1) === '/' ? u : u + '/'; }
+  // every address Google is reached at comes from the settings (settings.txt, written into config.js by the build), never from this code
+  function api() { return slash(cfg().googleDriveApi); }
+  function up() { return slash(cfg().googleDriveUpload); }
+  function configured() { var c = cfg(); return !!(c.googleClientId && c.googleSignInScript && c.googleDriveApi && c.googleDriveUpload); }
   function err(name, msg) { var e = new Error(msg || name); e.name = name; return e; }
 
   /* ---------- the sign-in token (kept for this browser tab only) ---------- */
@@ -70,7 +73,7 @@
   // created or removed; entries made or removed in the last two minutes are trusted over the listing.
   function Dir(ctx, id, name) { this.kind = 'directory'; this.name = name; this._drive = true; this._ctx = ctx; this._id = id; this._kids = {}; this._gone = {}; this._making = {}; }
   Dir.prototype._list = function () {
-    var self = this, base = API + 'files?q=' + encodeURIComponent("'" + self._id + "' in parents and trashed=false") + '&fields=' + encodeURIComponent('nextPageToken,files(id,name,mimeType)') + '&pageSize=1000';
+    var self = this, base = api() + 'files?q=' + encodeURIComponent("'" + self._id + "' in parents and trashed=false") + '&fields=' + encodeURIComponent('nextPageToken,files(id,name,mimeType)') + '&pageSize=1000';
     function page(tok, acc) { return http(self._ctx, base + (tok ? '&pageToken=' + encodeURIComponent(tok) : '')).then(jsonOf).then(function (j) { acc = acc.concat(j.files || []); return j.nextPageToken ? page(j.nextPageToken, acc) : acc; }); }
     return page('', []).then(function (files) {
       var now = Date.now(), seen = {};
@@ -91,7 +94,7 @@
       if (k) { if (k.kind !== 'directory') throw err('TypeMismatchError'); return self._handle(name, k); }
       if (!(o && o.create)) throw err('NotFoundError');
       if (self._making[name]) return self._making[name];   // two callers asking for the same new folder get the one folder
-      var p = http(self._ctx, API + 'files?fields=id', { method: 'POST', headers: JSON_H, body: JSON.stringify({ name: name, mimeType: FOLDER, parents: [self._id] }) }).then(jsonOf).then(function (j) {
+      var p = http(self._ctx, api() + 'files?fields=id', { method: 'POST', headers: JSON_H, body: JSON.stringify({ name: name, mimeType: FOLDER, parents: [self._id] }) }).then(jsonOf).then(function (j) {
         var kid = self._kids[name] = { id: j.id, kind: 'directory', t: Date.now(), obj: null }; delete self._gone[name]; delete self._making[name]; return self._handle(name, kid);
       }, function (e) { delete self._making[name]; throw e; });
       self._making[name] = p; return p;
@@ -113,7 +116,7 @@
       if (!k) throw err('NotFoundError');
       var done = function () { delete self._kids[name]; self._gone[name] = Date.now(); };
       if (!k.id) { done(); return; }
-      var p = o && o.permanent ? http(self._ctx, API + 'files/' + k.id, { method: 'DELETE' }) : http(self._ctx, API + 'files/' + k.id + '?fields=id', { method: 'PATCH', headers: JSON_H, body: '{"trashed":true}' });
+      var p = o && o.permanent ? http(self._ctx, api() + 'files/' + k.id, { method: 'DELETE' }) : http(self._ctx, api() + 'files/' + k.id + '?fields=id', { method: 'PATCH', headers: JSON_H, body: '{"trashed":true}' });
       return p.then(done, function (e) { if (e.name === 'NotFoundError') { done(); return; } throw e; });
     });
   };
@@ -121,7 +124,7 @@
     var self = this; newName = newName || name;
     return this._find(name).then(function (k) {
       if (!k || !k.id) throw err('NotFoundError');
-      return http(self._ctx, API + 'files/' + k.id + '?addParents=' + encodeURIComponent(dest._id) + '&removeParents=' + encodeURIComponent(self._id) + '&fields=id', { method: 'PATCH', headers: JSON_H, body: JSON.stringify({ name: newName }) }).then(function () {
+      return http(self._ctx, api() + 'files/' + k.id + '?addParents=' + encodeURIComponent(dest._id) + '&removeParents=' + encodeURIComponent(self._id) + '&fields=id', { method: 'PATCH', headers: JSON_H, body: JSON.stringify({ name: newName }) }).then(function () {
         delete self._kids[name]; self._gone[name] = Date.now(); dest._kids[newName] = { id: k.id, kind: k.kind, t: Date.now(), obj: null }; delete dest._gone[newName];
       });
     });
@@ -142,9 +145,9 @@
   FileH.prototype.getFile = function () {   // the answer is fresh from Google each time: the "changed elsewhere" check depends on it
     var ctx = this._dir._ctx, kid = this._kid;
     if (!kid.id) return Promise.reject(err('NotFoundError'));
-    return http(ctx, API + 'files/' + kid.id + '?fields=modifiedTime,size,trashed').then(jsonOf).then(function (m) {
+    return http(ctx, api() + 'files/' + kid.id + '?fields=modifiedTime,size,trashed').then(jsonOf).then(function (m) {
       if (m.trashed) throw err('NotFoundError');
-      var body = function () { return http(ctx, API + 'files/' + kid.id + '?alt=media'); };
+      var body = function () { return http(ctx, api() + 'files/' + kid.id + '?alt=media'); };
       return { lastModified: Date.parse(m.modifiedTime) || 0, size: Number(m.size) || 0, text: function () { return body().then(function (r) { return r.text(); }); }, arrayBuffer: function () { return body().then(function (r) { return r.arrayBuffer(); }); } };
     });
   };
@@ -154,17 +157,17 @@
   };
   FileH.prototype._put = function (data) {
     var ctx = this._dir._ctx, kid = this._kid, name = this.name, parent = this._dir._id, mime = mimeOf(name), body = new Blob([data], { type: mime });
-    if (kid.id) return http(ctx, UP + 'files/' + kid.id + '?uploadType=media&fields=id', { method: 'PATCH', headers: { 'Content-Type': mime }, body: body }).then(function () {});
+    if (kid.id) return http(ctx, up() + 'files/' + kid.id + '?uploadType=media&fields=id', { method: 'PATCH', headers: { 'Content-Type': mime }, body: body }).then(function () {});
     var b = 'scriptorium' + Math.random().toString(36).slice(2);
     var head = '--' + b + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify({ name: name, parents: [parent] }) + '\r\n--' + b + '\r\nContent-Type: ' + mime + '\r\n\r\n';
-    return http(ctx, UP + 'files?uploadType=multipart&fields=id', { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + b }, body: new Blob([head, body, '\r\n--' + b + '--']) }).then(jsonOf).then(function (j) { kid.id = j.id; kid.t = Date.now(); });
+    return http(ctx, up() + 'files?uploadType=multipart&fields=id', { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + b }, body: new Blob([head, body, '\r\n--' + b + '--']) }).then(jsonOf).then(function (j) { kid.id = j.id; kid.t = Date.now(); });
   };
 
   /* ---------- signing in ---------- */
   function loadGis() {   // Google's sign-in script, fetched only when the person asks for Drive
     return new Promise(function (res, rej) {
       if (g.google && g.google.accounts && g.google.accounts.oauth2) return res();
-      var s = g.document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+      var s = g.document.createElement('script'); s.src = cfg().googleSignInScript; s.async = true;
       s.onload = function () { res(); }; s.onerror = function () { rej(err('NetworkError', 'Google sign-in could not be loaded. Are you online?')); };
       g.document.head.appendChild(s);
     });
@@ -193,13 +196,13 @@
     var tmp = null, ctx = { token: function () { return tmp; } }, out;
     return requestToken({ prompt: 'select_account' }).then(function (t) {
       tmp = t.token; out = t;
-      return http(ctx, API + 'about?fields=user(displayName,emailAddress)').then(jsonOf);
+      return http(ctx, api() + 'about?fields=user(displayName,emailAddress)').then(jsonOf);
     }).then(function (a) {
       var u = a.user || {};
       var q = "name='" + APP_FOLDER + "' and mimeType='" + FOLDER + "' and 'root' in parents and trashed=false";
-      return http(ctx, API + 'files?q=' + encodeURIComponent(q) + '&fields=files(id)').then(jsonOf).then(function (j) {
+      return http(ctx, api() + 'files?q=' + encodeURIComponent(q) + '&fields=files(id)').then(jsonOf).then(function (j) {
         if (j.files && j.files.length) return j.files[0].id;
-        return http(ctx, API + 'files?fields=id', { method: 'POST', headers: JSON_H, body: JSON.stringify({ name: APP_FOLDER, mimeType: FOLDER, parents: ['root'] }) }).then(jsonOf).then(function (f) { return f.id; });
+        return http(ctx, api() + 'files?fields=id', { method: 'POST', headers: JSON_H, body: JSON.stringify({ name: APP_FOLDER, mimeType: FOLDER, parents: ['root'] }) }).then(jsonOf).then(function (f) { return f.id; });
       }).then(function (folderId) { return { rec: { email: u.emailAddress || '', name: u.displayName || '', folderId: folderId }, token: out.token, secs: out.secs }; });
     });
   }

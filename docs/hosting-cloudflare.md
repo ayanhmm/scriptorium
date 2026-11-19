@@ -8,7 +8,7 @@ Scriptorium's web version is plain files (the `web/` folder), so any static host
 python3 app-src/build.py --web
 ```
 
-This fills `web/` (front page, app, privacy page, pictures, `_headers`, `404.html`). Your Google client ID in `web/config.js` is kept. Optionally put an address for privacy questions in `contactEmail` in `web/config.js` first. To offer a feedback form, put its link in `feedbackUrl` in the same file (a Google Form with a star rating works well; set it to *Anyone with the link* and do not collect email addresses). The front page, the app's footer and the privacy page then show it; leave it empty and none of them do.
+This fills `web/` (front page, app, privacy page, pictures, `_headers`, `404.html`). It reads your own values from `settings.txt` (the Google client ID, the feedback form link, an optional contact address, and Google's addresses) and writes `web/config.js` from them; nothing outside is written into the code. To offer a feedback form, put its link after `feedbackUrl =` in `settings.txt` (a Google Form with a star rating works well; set it to *Anyone with the link* and do not collect email addresses), then rebuild. The front page, the app's footer and the privacy page show it; leave it empty and none of them do.
 
 ## 2. Make a Cloudflare account
 

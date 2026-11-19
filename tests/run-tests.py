@@ -282,12 +282,12 @@ def web_checks():
     found["the stories page has the slot the shell fills in"] = open(f"{web}/home-page.html", encoding="utf-8").read().count("<!--__BOOT__-->") == 1 if os.path.exists(f"{web}/home-page.html") else False
     def text(n):
         return open(f"{web}/{n}", encoding="utf-8").read() if os.path.exists(f"{web}/{n}") else ""
-    others = shell + text("webstore.js") + text("home-page.html") + text("story-page.html") + re.sub(r"feedbackUrl:.*", "", text("config.js"))   # the feedback form link is an opt-in link the visitor presses, not something the page contacts
+    others = shell + text("webstore.js") + text("home-page.html") + text("story-page.html") 
     found["the web version contacts no other site, unless Google Drive is asked for"] = bool(shell) and not re.search(r"https?://(?!www\.w3\.org)", others)
     drive = text("webdrive.js")
-    found["the only outside addresses in the Drive code are Google's sign-in and Drive"] = bool(drive) and set(re.findall(r"https?://([^/'\" )]+)", drive)) <= {"accounts.google.com", "www.googleapis.com"}
+    found["the Drive code has no address written into it except the name of its one narrow permission: Google's addresses come from the settings"] = bool(drive) and re.findall(r"https?://[^'\" )]+", drive) == ["https://www.googleapis.com/auth/drive.file"] and "gsi/client" not in drive + text("webstore.js")
     found["the Drive code asks only for the narrow drive.file permission"] = drive.count("auth/drive") == 1 and "auth/drive.file" in drive and "auth/drive'" not in drive
-    found["a rebuild keeps the host's own config.js"] = "never overwritten" in text("config.js")
+    found["config.js is written from settings.txt by the build, and says so"] = "settings.txt" in text("config.js") and all(k in text("config.js") for k in ("googleClientId", "feedbackUrl", "contactEmail", "googleSignInScript", "googleDriveApi", "googleDriveUpload"))
     landing, privacy = text("index.html"), text("privacy.html")
     imgs = re.findall(r'src="(img/[^"]+)"', landing)
     found["the front page has its pictures: each exists, is light, and has alt text and a size"] = len(imgs) >= 5 and all(os.path.isfile(f"{web}/{i}") and os.path.getsize(f"{web}/{i}") < 250_000 for i in imgs) and all(re.search(r'alt="[^"]{10,}"', t) and 'width="1500"' in t and 'height="937"' in t for t in re.findall(r'<img src="img/[^>]*>', landing))
@@ -302,9 +302,19 @@ def web_checks():
     found["the front page and the privacy page carry the tab icon"] = all('href="favicon.png"' in t for t in (landing, privacy))
     home = text("home-page.html")
     cfgt = text("config.js")
-    found["the feedback link is a setting (feedbackUrl in config.js), not written into any page"] = "feedbackUrl" in cfgt and not re.search(r"(forms\.gle|docs\.google\.com/forms)", landing + privacy + home + shell)
+    found["outside addresses are settings (settings.txt), not written into any page or script"] = "feedbackUrl" in cfgt and not re.search(r"(forms\.gle|docs\.google\.com/forms|googleapis\.com/(drive|upload)|accounts\.google\.com/gsi)", landing + privacy + home + shell + text("webstore.js") + text("webdrive.js"))
     found["the front page, the stories screen and the privacy page show feedback only when it is set, and only for an https link"] = all("SCRIPTORIUM_CONFIG.feedbackUrl" in t and r"^https:" in t.replace("\\/", "") for t in (landing, privacy, home)) and 'id="feedback" hidden' in landing and 'id="feedback" href="#" target="_blank" rel="noopener noreferrer" hidden' in home and 'id="fb-s" hidden' in privacy and 'src="config.js"' in landing and 'src="config.js"' in privacy
     found["the privacy page says what the feedback form collects and where it goes"] = all(k in privacy for k in ("Google Form", "optional", "do not paste your story"))
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("scriptorium_build", f"{ROOT}/app-src/build.py"); bm = importlib.util.module_from_spec(spec); spec.loader.exec_module(bm)
+    with tempfile.TemporaryDirectory() as td:
+        f = f"{td}/settings.txt"
+        open(f, "w", encoding="utf-8").write("# a note\n\ngoogleClientId = 12-ab.apps.googleusercontent.com\nfeedbackUrl = https://example.org/form?a=1&b=2\ncontactEmail = not an email\nunknownThing = 1\ngoogleDriveApi = http://insecure.example/\nthis line has no equals\n")
+        cfg, notes = bm.read_settings(f)
+        js = bm.config_js({**cfg, "feedbackUrl": 'https://x.test/</script>"'})
+        found["settings.txt is read: notes and blanks skipped, good values kept, bad or unknown lines ignored with a note"] = cfg["googleClientId"] == "12-ab.apps.googleusercontent.com" and cfg["feedbackUrl"] == "https://example.org/form?a=1&b=2" and cfg["contactEmail"] == "" and cfg["googleDriveApi"] == "" and len(notes) == 4
+        found["the settings are written out safely (quotes escaped, no script tag can close early)"] = "</script>" not in js and js.count("window.SCRIPTORIUM_CONFIG") == 1
+        found["a missing settings.txt is made from the template"] = (lambda p: (bm.read_settings(p), os.path.exists(p))[1])(f"{td}/new.txt")
     return found
 
 

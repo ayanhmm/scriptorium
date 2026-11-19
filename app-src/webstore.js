@@ -51,7 +51,7 @@
       g.document.head.appendChild(sc);
     });
   }
-  function driveAvailable() { return !!(g.SCRIPTORIUM_CONFIG && g.SCRIPTORIUM_CONFIG.googleClientId); }
+  function driveAvailable() { var c = g.SCRIPTORIUM_CONFIG || {}; return !!(c.googleClientId && c.googleSignInScript && c.googleDriveApi && c.googleDriveUpload); }   // the client id and Google's addresses all come from the settings
   function prepareDrive() { return driveAvailable() ? needDrive().then(function () { return g.WSDrive.prepare(); }).catch(function () {}) : Promise.resolve(); }   // get Google's sign-in ready before the click that needs it
   function newId() { return 'f' + Date.now().toString(36) + hex(3); }
 

@@ -60,6 +60,41 @@ def embed_script():
     subprocess.run([sys.executable, f"{TL}/scriptorium.py", "--build"], check=True, stdout=subprocess.DEVNULL)
 
 
+SETTINGS = os.path.join(TL, "settings.txt")   # the host's own settings (not in git); web-settings.txt is the template it is made from
+SETTING_KEYS = ("googleClientId", "feedbackUrl", "contactEmail", "googleSignInScript", "googleDriveApi", "googleDriveUpload")
+
+
+def read_settings(path):
+    """Reads settings.txt (name = value per line, # for notes). Returns (settings, notes about anything ignored). A missing file is made from the template."""
+    if not os.path.exists(path):
+        shutil.copyfile(f"{SRC}/web-settings.txt", path)
+    cfg, notes = {k: "" for k in SETTING_KEYS}, []
+    for n, line in enumerate(open(path, encoding="utf-8").read().splitlines(), 1):
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        k, eq, v = line.partition("=")
+        k, v = k.strip(), v.strip()
+        if not eq or k not in SETTING_KEYS:
+            notes.append(f"line {n} ignored (not a known setting: {line[:40]})")
+        elif k in ("feedbackUrl", "googleSignInScript", "googleDriveApi", "googleDriveUpload") and v and not re.fullmatch(r"https://[^\s\"'<>]+", v):
+            notes.append(f"{k} ignored (it must be an https:// address)")
+        elif k == "contactEmail" and v and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", v):
+            notes.append("contactEmail ignored (not an email address)")
+        elif k == "googleClientId" and v and not re.fullmatch(r"[\w.-]+", v):
+            notes.append("googleClientId ignored (it should look like 123-abc.apps.googleusercontent.com)")
+        else:
+            cfg[k] = v
+    return cfg, notes
+
+
+def config_js(cfg):
+    """The runtime settings file the pages load: window.SCRIPTORIUM_CONFIG, written from settings.txt."""
+    import json
+    body = ",\n".join(f"  {k}: {json.dumps(cfg[k]).replace('<', chr(92) + 'u003c')}" for k in SETTING_KEYS)
+    return "/* Written by build.py from settings.txt. Edit settings.txt, not this file: a rebuild replaces it. */\nwindow.SCRIPTORIUM_CONFIG = {\n" + body + "\n};\n"
+
+
 def build_web():
     """The static web version: a folder of plain files (no server) that can be put on any free static host. Stories are kept in a folder on the author's own computer."""
     out = os.path.join(TL, "web")
@@ -96,8 +131,10 @@ def build_web():
         from PIL import Image
         for name, px in (("favicon.png", 64), ("apple-touch-icon.png", 180), ("icon-192.png", 192), ("icon-512.png", 512)):
             master.resize((px, px), Image.LANCZOS).save(f"{out}/{name}")
-    if not os.path.exists(f"{out}/config.js"):   # the Google client id is the host's own: a rebuild must not wipe it
-        shutil.copyfile(f"{SRC}/web-config.js", f"{out}/config.js")
+    cfg, notes = read_settings(SETTINGS)   # every outside address and host-specific value comes from settings.txt, never from the code
+    for n in notes:
+        step("settings.txt: " + n)
+    open(f"{out}/config.js", "w", encoding="utf-8").write(config_js(cfg))
     step("wrote web/ (the static web version: upload this folder to any static host)")
 
 

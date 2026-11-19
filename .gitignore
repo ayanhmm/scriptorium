@@ -14,3 +14,6 @@ __pycache__/
 
 # a local process note (it describes how the history was built)
 COMMIT-PLAN.md
+
+# the host's own settings: addresses and ids for the web version (the template is app-src/web-settings.txt)
+settings.txt

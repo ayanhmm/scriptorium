@@ -126,6 +126,7 @@ async function core(WS, root, ck, demo) {
   ck('slugs are plain', WS.slug('  ¡Hola, Mundo! ') === 'hola-mundo' && WS.slug('日本語') === 'story' && WS.slug('x'.repeat(100)).length <= 40);
 
   // 2. the same checks again on a fake Google Drive, plus what only Drive does
+  globalThis.SCRIPTORIUM_CONFIG = { googleClientId: 'test-client', googleSignInScript: 'https://signin.test/gsi/client', googleDriveApi: 'https://www.googleapis.com/drive/v3', googleDriveUpload: 'https://www.googleapis.com/upload/drive/v3' };   // as the build writes them from settings.txt (one without a trailing slash, to check it is added)
   const fake = require('./fake-drive.js')(); WD.testFetch = fake.fetch; WD.retryMs = 0;
   fake.files.set('APP', { id: 'APP', name: 'Scriptorium', mimeType: 'application/vnd.google-apps.folder', parents: ['ROOT'], trashed: false, content: Buffer.alloc(0), modified: 1, created: 0 });
   WD.setToken('d1', 'tok1', 1e9);   // long-lived: the test moves the clock on by hours
@@ -155,11 +156,13 @@ async function core(WS, root, ck, demo) {
   ckD('a sign-in past its time is not used', !WD.hasToken('d1') && (await WS.save(lagged, o3.text, back.stamp)).reauth === true);
   WD.setToken('d1', 'tok1', 1e9);
   // adding an account (Google's sign-in script stands in)
-  globalThis.SCRIPTORIUM_CONFIG = { googleClientId: 'test-client' };
   let lastConf = null;
   globalThis.google = { accounts: { oauth2: { initTokenClient: o => { lastConf = o; return { requestAccessToken() { o.callback({ access_token: 'tok1', expires_in: '3600' }); } }; }, hasGrantedAllScopes: () => true } } };
   fake.files.delete('APP'); await WS.init({ handles: [] });
   ckD('Drive is offered only when a client id is set up', WS.driveAvailable() === true);
+  const keep = globalThis.SCRIPTORIUM_CONFIG; globalThis.SCRIPTORIUM_CONFIG = Object.assign({}, keep, { googleDriveApi: '' });
+  ckD('Drive is not offered when any of Google\'s addresses is missing from the settings', WS.driveAvailable() === false && WD.configured() === false);
+  globalThis.SCRIPTORIUM_CONFIG = keep;
   const add1 = await WS.addDrive(), appFolders = [...fake.files.values()].filter(f => f.name === 'Scriptorium' && f.parents.includes('ROOT'));
   ckD('an account can be added: its "Scriptorium" folder is made and it appears among the folders', !add1.existed && WS.folders().length === 1 && WS.folders()[0].kind === 'drive' && WS.folders()[0].name === 'Google Drive (' + fake.email + ')' && WS.folders()[0].perm === 'granted' && appFolders.length === 1);
   ckD('Google is sent only real settings (nothing empty or undefined) and only the narrow permission', lastConf && Object.keys(lastConf).every(k => lastConf[k] !== undefined && lastConf[k] !== '' && lastConf[k] !== null) && lastConf.scope === 'https://www.googleapis.com/auth/drive.file' && lastConf.client_id === 'test-client' && !('hint' in lastConf));

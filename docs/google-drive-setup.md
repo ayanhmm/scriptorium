@@ -18,15 +18,13 @@ Only the **`drive.file`** permission: the app can see and change only the files 
    - `https://YOURNAME.pages.dev` (or your own domain, once it is hosted)
 
    You do not need any redirect address. Press **Create** and copy the **Client ID** (it ends in `.apps.googleusercontent.com`).
-5. Open **`web/config.js`** and paste it in:
+5. Open **`settings.txt`** (in the Scriptorium folder; if it is not there yet, run `python3 app-src/build.py --web` once and it is made from `app-src/web-settings.txt`). Paste the Client ID after `googleClientId =`:
 
-   ```js
-   window.SCRIPTORIUM_CONFIG = {
-     googleClientId: '1234567890-abcdefg.apps.googleusercontent.com'
-   };
+   ```
+   googleClientId = 1234567890-abcdefg.apps.googleusercontent.com
    ```
 
-   `build.py` never overwrites an existing `web/config.js`, so a rebuild keeps it.
+   Then run `python3 app-src/build.py --web`. That writes `web/config.js` from `settings.txt` (do not edit `web/config.js` itself: a rebuild replaces it). Google's own addresses are in the same file, so nothing outside is written into the code.
 6. Reload the page, press **Add/remove folder… → Add Google Drive…** and sign in. The first time, Google shows its permission screen.
 7. **Let everyone in.** While the consent screen's publishing status is **Testing**, only the test users you list (up to 100) can sign in. When you are ready, press **Publish app** to move it to **In production**. Because `drive.file` is one of Google's lower-risk ("non-sensitive") permissions, a full security review has not normally been required for it, but check Google's current rules when you publish: they decide this, not us.
 
