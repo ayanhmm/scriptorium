@@ -494,3 +494,5 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - The build copies `docs/videos/` to `web/video/`, drops pictures the pages no longer use, and the tests check the clips (silent, looping, posters, small, nothing external, a button each).
 - Web only: the Mac app is unchanged.
 - Suggested commit: `feat(web): short feature clips on the front page, recorded from the app`
+
+- **Feedback form (web version)**: `feedbackUrl` in `web/config.js` is a link to a feedback form (a Google Form). When set, the front page gets a "How is Scriptorium working for you?" section and a footer link, the stories screen gets a "Send feedback" link (opens in a new tab), and the privacy page adds a Feedback section saying what the form collects and where it goes. Left empty, none of these show; the Mac app and the local server have no `config.js`, so they show no link. Checks added.

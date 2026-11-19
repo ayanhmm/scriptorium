@@ -132,6 +132,11 @@ p { margin: 0 0 14px; }
 .cards3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 40px; }
 .cards3 .tile h3 { display: flex; gap: 10px; align-items: center; }
 
+/* feedback */
+.fb { background: var(--bg2); border-top: 1px solid var(--line); text-align: center; padding: 84px 0; }
+.fb h2 { max-width: 20ch; margin: 0 auto 14px; }
+.fb p { color: var(--muted); font-size: 18px; max-width: 34em; margin: 0 auto 26px; }
+
 /* final call */
 .final { text-align: center; padding: 110px 0; }
 .final h2 { max-width: 16ch; margin: 0 auto 16px; }
@@ -161,6 +166,7 @@ footer a { text-decoration: none; } footer a:hover { color: var(--text); text-de
 </head>
 <body class="no-js">
 <script>document.body.classList.remove('no-js');</script>
+<script src="config.js"></script>
 
 <header class="top">
   <div class="wrap">
@@ -368,6 +374,15 @@ footer a { text-decoration: none; } footer a:hover { color: var(--text); text-de
   </div>
 </section>
 
+<section class="fb" id="feedback" hidden>
+  <div class="wrap rv">
+    <span class="kicker">Tell us how it goes</span>
+    <h2>How is Scriptorium working for you?</h2>
+    <p>Rate it and say what works, what confuses you and what is missing. It takes a minute, every answer is optional except the stars, and no story text is needed.</p>
+    <a class="btn ghost" id="fbBtn" href="#" target="_blank" rel="noopener noreferrer">Give feedback</a>
+  </div>
+</section>
+
 <section class="final">
   <div class="wrap rv">
     <h2>Give your story somewhere to grow.</h2>
@@ -381,12 +396,18 @@ footer a { text-decoration: none; } footer a:hover { color: var(--text); text-de
   <div class="wrap">
     <span class="brand" style="font-size:16px"><img src="icon-192.png" alt="" width="26" height="26" style="width:26px;height:26px">Scriptorium</span>
     <span>Free story planning and writing.</span>
-    <nav aria-label="Footer"><a href="app.html">Open the app</a><a href="privacy.html">Privacy</a><a href="#features">Features</a></nav>
+    <nav aria-label="Footer"><a href="app.html">Open the app</a><a href="privacy.html">Privacy</a><a href="#features">Features</a><a href="#feedback" id="fbFoot" hidden>Feedback</a></nav>
   </div>
 </footer>
 
 <script>
 (function () {
+  // feedback: offered only when the site's owner has put a form link in config.js (feedbackUrl)
+  var fbu = window.SCRIPTORIUM_CONFIG && window.SCRIPTORIUM_CONFIG.feedbackUrl;
+  if (fbu && /^https:\/\/[^\s"'<>]+$/.test(fbu)) {
+    document.getElementById('fbBtn').href = fbu;
+    document.getElementById('feedback').hidden = false; document.getElementById('fbFoot').hidden = false;
+  }
   // fade things in as they scroll into view (everything is visible without this)
   var els = document.querySelectorAll('.rv');
   if (!('IntersectionObserver' in window)) { els.forEach(function (e) { e.classList.add('in'); }); }

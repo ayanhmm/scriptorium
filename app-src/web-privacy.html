@@ -49,12 +49,12 @@ code { background: var(--bg2); border: 1px solid var(--line); border-radius: 6px
 <main>
   <div class="bar"></div>
   <h1>Privacy</h1>
-  <p class="updated">Last updated 18 November 2026</p>
+  <p class="updated">Last updated 19 November 2026</p>
 
   <div class="short">
     <strong>The short version.</strong> Scriptorium has no server that holds your stories, and no accounts. Your writing is saved straight from your browser to a folder on your computer, or to your own Google Drive. We never receive it.
     <ul>
-      <li>We collect no personal information.</li>
+      <li>We collect no personal information<span id="fb-short" hidden>, apart from any feedback you choose to send (see Feedback below)</span>.</li>
       <li>No advertising, no analytics, no tracking, and we never sell or share anything about you.</li>
       <li>You can stop at any time and keep every file: they are yours.</li>
     </ul>
@@ -92,7 +92,7 @@ code { background: var(--bg2); border: 1px solid var(--line); border-radius: 6px
     <li>We do not have accounts, so there is no profile of you.</li>
     <li>We do not run analytics, advertising or tracking scripts.</li>
     <li>We do not keep copies of your stories, and we could not read them if we wanted to.</li>
-    <li>We do not sell, rent or share your information, because we do not have any.</li>
+    <li>We do not sell, rent or share your information, because, apart from any feedback you choose to send, we do not have any.</li>
   </ul>
 
   <h2>The website itself</h2>
@@ -105,6 +105,17 @@ code { background: var(--bg2); border: 1px solid var(--line); border-radius: 6px
     <li><strong>What the page remembers:</strong> clear this site's data in your browser's settings.</li>
   </ul>
   <p>Because we hold no copy of your stories, there is nothing on our side to delete or to hand over.</p>
+
+  <h2 id="fb-h" hidden>Feedback</h2>
+  <div id="fb-s" hidden>
+    <p>There is an optional feedback form. Using it is your choice and nothing in Scriptorium depends on it.</p>
+    <ul>
+      <li>The form is a Google Form, so what you type there goes to Google and to the person who runs this site, and Google's <a href="https://policies.google.com/privacy" rel="noopener">Privacy Policy</a> applies to it.</li>
+      <li>It asks for a star rating. Everything else is optional, including an email address if you would like a reply. It does not record who you are by itself.</li>
+      <li>Please do not paste your story into it. The form is not connected to your stories, and we never receive them.</li>
+      <li>We use the answers only to improve Scriptorium, and we do not sell or share them. To have an answer removed, write to the contact address below if there is one, or ask through the form.</li>
+    </ul>
+  </div>
 
   <h2>Changes</h2>
   <p>If this page changes, the date at the top changes with it. Any change will be to say more clearly what happens, not to start collecting your stories.</p>
@@ -123,6 +134,12 @@ code { background: var(--bg2); border: 1px solid var(--line); border-radius: 6px
   if (!e || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return;
   var a = document.getElementById('mail'); a.textContent = e; a.href = 'mailto:' + e;
   document.getElementById('contact').hidden = false; document.getElementById('contact-h').hidden = false;
+})();
+// the feedback section appears only when a feedback form is set in config.js (feedbackUrl)
+(function () {
+  var u = window.SCRIPTORIUM_CONFIG && window.SCRIPTORIUM_CONFIG.feedbackUrl;
+  if (!u || !/^https:\/\/[^\s"'<>]+$/.test(u)) return;
+  ['fb-h', 'fb-s', 'fb-short'].forEach(function (i) { document.getElementById(i).hidden = false; });
 })();
 </script>
 </body>

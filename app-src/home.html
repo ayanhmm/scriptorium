@@ -39,7 +39,8 @@ h1 { font-size: 30px; font-weight: 650; letter-spacing: -0.02em; margin: 0 0 4px
 .empty strong { display: block; font-size: 17px; color: var(--text-primary); margin-bottom: 4px; }
 footer { margin-top: 34px; color: var(--text-muted); font-size: 12.5px; display: flex; gap: 14px; flex-wrap: wrap; align-items: baseline; }
 footer button { background: none; border: 0; padding: 0; color: var(--text-secondary); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; font-size: 12.5px; }
-footer button:hover { color: var(--text-primary); }
+footer button:hover, footer a:hover { color: var(--text-primary); }
+footer a { color: var(--text-secondary); text-underline-offset: 2px; font-size: 12.5px; }
 footer code { font: 12px ui-monospace, Menlo, monospace; }
 dialog { border: 1px solid var(--card-ring); border-radius: 14px; background: var(--surface-1); color: var(--text-primary); padding: 22px 24px 20px; width: min(420px, 92vw); box-shadow: 0 20px 60px rgba(0,0,0,.4); }
 dialog::backdrop { background: rgba(0,0,0,.45); }
@@ -78,7 +79,7 @@ dialog input[type=text] { width: 100%; padding: 9px 11px; border: 1px solid var(
   <div class="permnote" id="permNote" hidden><span id="permText"></span><button type="button" class="btn" id="permBtn">Reconnect…</button></div>
   <section id="grid" aria-label="Your stories"></section>
   <div class="empty" id="empty" hidden><strong>No stories yet</strong>Start your first one with “New story”.</div>
-  <footer><span>Your stories are kept in <code id="where"></code></span><button id="reveal" type="button">Show in Finder</button><button id="choose" type="button">Change folder…</button></footer>
+  <footer><span>Your stories are kept in <code id="where"></code></span><button id="reveal" type="button">Show in Finder</button><button id="choose" type="button">Change folder…</button><a id="feedback" href="#" target="_blank" rel="noopener noreferrer" hidden>Send feedback</a></footer>
 </main>
 <dialog id="dlg">
   <form method="dialog" id="form">
@@ -177,6 +178,8 @@ dialog input[type=text] { width: 100%; padding: 9px 11px; border: 1px solid var(
     $('#tag').textContent = WEB && (LIB.folders || []).length && !granted().length ? 'Your stories are waiting: press the button above to let Scriptorium open them.' : WEB && !(LIB.folders || []).length ? 'Welcome. First, choose where your stories will be kept.' : ((LIB.stories || []).length ? 'Choose a story to open, or start a new one.' : 'Welcome. Start by creating a story.');
   }
   $('#find').addEventListener('input', render);
+  var fbu = window.SCRIPTORIUM_CONFIG && window.SCRIPTORIUM_CONFIG.feedbackUrl;   // a feedback form, if this copy's owner set one in config.js (the Mac app has no config, so no link)
+  if (fbu && /^https:\/\/[^\s"'<>]+$/.test(fbu)) { $('#feedback').href = fbu; $('#feedback').hidden = false; }
   if (SRV) { $('#reveal').hidden = true; $('#choose').hidden = !WEB; }   // a browser cannot open Finder (the web version manages its folders)
   if (APP && MULTI) $('#reveal').hidden = true;   // "Show in Finder" is per folder now, inside the folders dialog
   function foldersNow() { return WEB ? window.WS.folders() : (LIB.folders || []); }

@@ -282,7 +282,7 @@ def web_checks():
     found["the stories page has the slot the shell fills in"] = open(f"{web}/home-page.html", encoding="utf-8").read().count("<!--__BOOT__-->") == 1 if os.path.exists(f"{web}/home-page.html") else False
     def text(n):
         return open(f"{web}/{n}", encoding="utf-8").read() if os.path.exists(f"{web}/{n}") else ""
-    others = shell + text("webstore.js") + text("home-page.html") + text("story-page.html") + text("config.js")
+    others = shell + text("webstore.js") + text("home-page.html") + text("story-page.html") + re.sub(r"feedbackUrl:.*", "", text("config.js"))   # the feedback form link is an opt-in link the visitor presses, not something the page contacts
     found["the web version contacts no other site, unless Google Drive is asked for"] = bool(shell) and not re.search(r"https?://(?!www\.w3\.org)", others)
     drive = text("webdrive.js")
     found["the only outside addresses in the Drive code are Google's sign-in and Drive"] = bool(drive) and set(re.findall(r"https?://([^/'\" )]+)", drive)) <= {"accounts.google.com", "www.googleapis.com"}
@@ -300,6 +300,11 @@ def web_checks():
     hosts = set(re.findall(r'href="https?://([^/"]+)', privacy))
     found["the privacy page links only to Google's own policy and permission pages"] = hosts <= {"policies.google.com", "myaccount.google.com", "developers.google.com"} and not re.search(r'<script[^>]+src="https?://', privacy)
     found["the front page and the privacy page carry the tab icon"] = all('href="favicon.png"' in t for t in (landing, privacy))
+    home = text("home-page.html")
+    cfgt = text("config.js")
+    found["the feedback link is a setting (feedbackUrl in config.js), not written into any page"] = "feedbackUrl" in cfgt and not re.search(r"(forms\.gle|docs\.google\.com/forms)", landing + privacy + home + shell)
+    found["the front page, the stories screen and the privacy page show feedback only when it is set, and only for an https link"] = all("SCRIPTORIUM_CONFIG.feedbackUrl" in t and r"^https:" in t.replace("\\/", "") for t in (landing, privacy, home)) and 'id="feedback" hidden' in landing and 'id="feedback" href="#" target="_blank" rel="noopener noreferrer" hidden' in home and 'id="fb-s" hidden' in privacy and 'src="config.js"' in landing and 'src="config.js"' in privacy
+    found["the privacy page says what the feedback form collects and where it goes"] = all(k in privacy for k in ("Google Form", "optional", "do not paste your story"))
     return found
 
 
