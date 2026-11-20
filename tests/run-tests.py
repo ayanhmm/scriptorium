@@ -52,6 +52,7 @@ def verify_viewcopy(tmp):
         "the File menu command makes one viewable copy named after the story": len(files) == 1 and "viewable-copy-test-viewable-" in files[0],
         "the copy is the page with the changed story inside, read-only": "Viewable copy test" in html and "var SERVER = null;" in html and "</html>" in html,
         "a save left no story.html or timeline.html, and removed the old ones": not os.path.exists(f"{tmp}/story/story.html") and not os.path.exists(f"{tmp}/story/timeline.html"),
+        "the save changed the title, so it wrote the story's card (version, folder, title, chapters)": (lambda c: c == {"v": 1, "folder": "story", "title": "Viewable copy test", "chapters": 8})(json.load(open(f"{tmp}/story/card.json", encoding="utf-8")) if os.path.exists(f"{tmp}/story/card.json") else {}),
         "the save itself reached data.json": json.load(open(f"{tmp}/story/data.json", encoding="utf-8"))["meta"]["title"] == "Viewable copy test",
         "the Mac File menu has the item, and the page has no button for it": 'add(m, "Export a Viewable Application Copy…"' in swift and 'id="viewable"' not in open(f"{ROOT}/app-src/template.html", encoding="utf-8").read(),
     }
@@ -111,17 +112,11 @@ def verify_library(tmp):
     }
 
 
-def card_stamp(path):   # "ms:size", the stamp every host uses for a story file
-    st = os.stat(path)
-    return f"{st.st_mtime_ns // 1_000_000}:{st.st_size}"
-
-
-def setup_cards(tmp):   # three stories: no card yet; a card that matches (carrying a title only the card knows); a card that no longer matches
+def setup_cards(tmp):   # three stories: no card yet; a card that is right (carrying a title only the card knows); a card that names another folder (as if copied in by hand)
     for name, title in (("alpha", "Alpha"), ("bravo", "Bravo"), ("charlie", "Charlie")):
         write_json(f"{tmp}/lib/{name}/data.json", story(title))
-    good = {"v": 1, "stamp": card_stamp(f"{tmp}/lib/bravo/data.json"), "title": "Bravo from the card", "chapters": 8, "characters": 8, "scenes": 6, "words": 4242}
-    write_json(f"{tmp}/lib/bravo/card.json", good)
-    write_json(f"{tmp}/lib/charlie/card.json", dict(good, stamp="1:1", title="Charlie stale", words=7))
+    write_json(f"{tmp}/lib/bravo/card.json", {"v": 1, "folder": "bravo", "title": "Bravo from the card", "chapters": 8})
+    write_json(f"{tmp}/lib/charlie/card.json", {"v": 1, "folder": "elsewhere", "title": "Charlie stale", "chapters": 99})
 
 
 def verify_cards(tmp):
@@ -132,9 +127,9 @@ def verify_cards(tmp):
             return {}
     a, b, c = card("alpha"), card("bravo"), card("charlie")
     return {
-        "a story with no card gets one, stamped with its story file": a.get("v") == 1 and a.get("title") == "Alpha" and a.get("stamp") == card_stamp(f"{tmp}/lib/alpha/data.json") and a.get("chapters") == 8 and a.get("scenes") == 6,
-        "a card that matches is left as it was": b.get("title") == "Bravo from the card" and b.get("words") == 4242,
-        "a card that no longer matches is rewritten from the story": c.get("title") == "Charlie" and c.get("stamp") == card_stamp(f"{tmp}/lib/charlie/data.json") and c.get("words") != 7,
+        "a story with no card gets one: version, folder, title, number of chapters, nothing else": sorted(a) == ["chapters", "folder", "title", "v"] and a.get("folder") == "alpha" and a.get("title") == "Alpha" and a.get("chapters") == 8,
+        "a card that is right is left as it was": b == {"v": 1, "folder": "bravo", "title": "Bravo from the card", "chapters": 8},
+        "a card that names another folder is rewritten from the story": c == {"v": 1, "folder": "charlie", "title": "Charlie", "chapters": 8},
         "the story files themselves were not changed by listing": json.load(open(f"{tmp}/lib/bravo/data.json", encoding="utf-8"))["meta"]["title"] == "Bravo",
     }
 
@@ -273,22 +268,21 @@ def server_checks():
                 f.write(v if isinstance(v, str) else json.dumps(v))
         cardp = f"{lib}/the-salt-road/card.json"
         card = json.load(open(cardp, encoding="utf-8")) if os.path.exists(cardp) else {}
-        dstat = os.stat(f"{lib}/the-salt-road/data.json")
-        ck["listing writes a small card.json stamped with the story file's stamp (ms:size, as the other hosts do)"] = card.get("v") == 1 and card.get("stamp") == f"{dstat.st_mtime_ns // 1_000_000}:{dstat.st_size}" and card.get("title") == "The Salt Road" and card.get("chapters") == 8 and card.get("scenes") == 6
+        ck["listing writes a small card.json: version, folder, title, number of chapters, and nothing else"] = sorted(card) == ["chapters", "folder", "title", "v"] and card.get("v") == 1 and card.get("folder") == "the-salt-road" and card.get("title") == "The Salt Road" and card.get("chapters") == 8
         put_card(cardp, dict(card, title="From the card"))
-        ck["a card whose stamp matches is trusted: the story file is not read again"] = b"From the card" in req("GET", "/")[2]
-        put_card(cardp, dict(card, stamp="1:1", title="A stale card"))
+        ck["the card is trusted: the stories screen does not open the story to draw its card"] = b"From the card" in req("GET", "/")[2]
+        put_card(cardp, dict(card, folder="another-story", title="A copied card"))
         st, _, body = req("GET", "/")
-        ck["a card whose stamp no longer matches is ignored and rebuilt"] = b"A stale card" not in body and b"The Salt Road" in body and json.load(open(cardp, encoding="utf-8")).get("title") == "The Salt Road"
+        ck["a card that names another folder (a story copied by hand) is ignored and made again"] = b"A copied card" not in body and b"The Salt Road" in body and json.load(open(cardp, encoding="utf-8")).get("folder") == "the-salt-road"
         put_card(cardp, "not json {")
-        ck["a damaged card is treated as missing and rebuilt"] = b"The Salt Road" in req("GET", "/")[2] and json.load(open(cardp, encoding="utf-8")).get("v") == 1
+        ck["a damaged card is treated as missing and made again"] = b"The Salt Road" in req("GET", "/")[2] and json.load(open(cardp, encoding="utf-8")).get("v") == 1
         os.remove(cardp)
         ck["a missing card is made again"] = b"The Salt Road" in req("GET", "/")[2] and os.path.exists(cardp)
+        ck["the page's story list carries no counts of characters, scenes or words"] = b'"characters"' not in req("GET", "/")[2].split(b"__LIB")[0] and not re.search(rb'"(characters|scenes|words)":\s*\d', req("GET", "/")[2].split(b"window.__LIB")[-1].split(b"</script>")[0])
         ck["another host name is refused"] = req("GET", "/", host="evil.example")[0] == 403
         st, _, body = req("GET", "/story/the-salt-road")
         page = body.decode("utf-8", "replace")
-        stamp = re.search(r'"stamp": "(\d+)"', page)
-        ck["a story opens in the editor page"] = st == 200 and "Silver compass" in page and "var SERVER = {" in page and bool(stamp)
+        ck["a story opens in the editor page, with no stamp in its settings"] = st == 200 and "Silver compass" in page and "var SERVER = {" in page and '"stamp"' not in page
         stf, hdf, bodyf = req("GET", "/favicon.png", cookie=False)
         ck["the browser tab gets the app icon (served without the secret: it is only a picture)"] = stf == 200 and bodyf[:4] == b"\x89PNG" and "image/png" in str(hdf)
         ck["the stories screen and the editor page both point to the icon"] = b'href="/favicon.png"' in req("GET", "/")[2] and 'href="/favicon.png"' in page
@@ -297,21 +291,24 @@ def server_checks():
         text = json.dumps(d)
         ck["saving needs the page's own header"] = req("POST", "/api/save/the-salt-road", text)[0] == 403
         ck["saving needs the cookie"] = req("POST", "/api/save/the-salt-road", text, {"X-TL": "1"}, cookie=False)[0] == 403
-        st, _, body = req("POST", "/api/save/the-salt-road", text, {"X-TL": "1", "X-TL-Base": stamp.group(1) if stamp else ""})
+        st, _, body = req("POST", "/api/save/the-salt-road", text, {"X-TL": "1"})
         ans = json.loads(body or b"{}")
         on_disk = json.load(open(f"{lib}/the-salt-road/data.json", encoding="utf-8"))
-        ck["a save is written to the story's file"] = st == 200 and ans.get("ok") and on_disk["meta"]["title"] == "Edited In The Browser"
+        ck["a save is written to the story's file, and its answer carries no stamp"] = st == 200 and ans.get("ok") and "stamp" not in ans and on_disk["meta"]["title"] == "Edited In The Browser"
         ck["after a save the stories screen shows the new title (the old card no longer matches)"] = b"Edited In The Browser" in req("GET", "/")[2]
         ck["a backup of the old version is kept"] = len(os.listdir(f"{lib}/the-salt-road/backups")) == 1
         ck["a save writes no story.html, and removes an old one"] = not os.path.exists(f"{lib}/the-salt-road/story.html")
         st, _, vbody = req("POST", "/api/viewable/the-salt-road", text, {"X-TL": "1"})
         ck["a viewable copy is made from what the page sends: the story inside, no server settings, nothing written to the folder"] = st == 200 and b"Edited In The Browser" in vbody and not os.path.exists(f"{lib}/the-salt-road/story.html")
         ck["a viewable copy needs the page's own header, a real story and a real story folder"] = req("POST", "/api/viewable/the-salt-road", text)[0] == 403 and req("POST", "/api/viewable/the-salt-road", "[1]", {"X-TL": "1"})[0] == 400 and req("POST", "/api/viewable/nope", text, {"X-TL": "1"})[0] == 400
-        st, _, body = req("POST", "/api/save/the-salt-road", text, {"X-TL": "1", "X-TL-Base": stamp.group(1) if stamp else ""})
-        ck["a stale page cannot overwrite a newer file"] = st == 409
-        st, _, body = req("POST", "/api/save/the-salt-road", text, {"X-TL": "1", "X-TL-Base": ans.get("stamp", "")})
-        ck["the next save with the new stamp works"] = st == 200
-        st, _, body = req("POST", "/api/save/the-salt-road", "not json", {"X-TL": "1", "X-TL-Base": json.loads(body)["stamp"]})
+        st, _, body = req("POST", "/api/save/the-salt-road", text, {"X-TL": "1"})
+        ck["there is no check for a change made elsewhere: a second save of the same story also works (the last save wins)"] = st == 200
+        ck["a save that changes the title rewrites the card"] = json.load(open(cardp, encoding="utf-8")).get("title") == "Edited In The Browser"
+        put_card(cardp, dict(json.load(open(cardp, encoding="utf-8")), marker="untouched"))
+        st, _, body = req("POST", "/api/save/the-salt-road", text, {"X-TL": "1"})
+        ck["a following save works"] = st == 200
+        ck["a save that changes neither the title nor the number of chapters leaves the card alone"] = json.load(open(cardp, encoding="utf-8")).get("marker") == "untouched"
+        st, _, body = req("POST", "/api/save/the-salt-road", "not json", {"X-TL": "1"})
         ck["rubbish is refused"] = st == 400
         png = base64.b64encode(base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==")).decode()
         st, _, body = req("POST", "/api/image/the-salt-road", json.dumps({"ext": "png", "data": png}), {"X-TL": "1"})
@@ -363,6 +360,7 @@ def web_checks():
     found["the Drive code has no address written into it except the name of its one narrow permission: Google's addresses come from the settings"] = bool(drive) and re.findall(r"https?://[^'\" )]+", drive) == ["https://www.googleapis.com/auth/drive.file"] and "gsi/client" not in drive + text("webstore.js")
     found["the Drive code asks only for the narrow drive.file permission"] = drive.count("auth/drive") == 1 and "auth/drive.file" in drive and "auth/drive'" not in drive
     sp = text("story-page.html")
+    found["each view has its own address in the browser (?view=...), with Back and Forward following it"] = all(k in sp for k in ("history.pushState", "'popstate'", "applyViewAddress", "VIEW_KEYS", "if (!SERVER || NAV) return"))
     found["the browser versions' File menu offers the viewable application copy, and nothing writes story.html"] = "Export a Viewable Application Copy…" in sp and "exportView" in sp and "'story.html', html" not in text("webstore.js") and not re.search(r"write\([^)]*'story\.html'", text("webstore.js"))
     landing, privacy = text("index.html"), text("privacy.html")
     def routes(t):

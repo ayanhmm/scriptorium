@@ -103,8 +103,18 @@ final class Store {
               ((obj["version"] as? Int) ?? 0) >= 3, obj["places"] is [Any], obj["moments"] is [Any], obj["entities"] is [Any], obj["weapons"] is [Any] else { throw StoreError.notATimeline }
         try backupIfNeeded()
         try Data((json + "\n").utf8).write(to: dataURL, options: .atomic)
+        updateCard(obj)
         for old in ["story.html", "timeline.html"] { try? fm.removeItem(at: dir.appendingPathComponent(old)) }   // older versions kept an automatic read-only copy of the page here: it is gone, and a stale one would only mislead
         return clock()
+    }
+
+    private var cardKey: (title: String, chapters: Int)?, cardKeyFor = ""
+    /// The card is rewritten only when a save changes the title or the number of chapters (the first save of a visit reads the card once to know what it holds).
+    func updateCard(_ obj: [String: Any]) {
+        let title = Card.title(obj), chapters = (obj["moments"] as? [Any])?.count ?? 0
+        if cardKeyFor != dir.path { cardKeyFor = dir.path; cardKey = Card.read(dir) }
+        if let k = cardKey, k.title == title, k.chapters == chapters { return }
+        Card.write(dir, title: title, chapters: chapters); cardKey = (title, chapters)
     }
 
     private func backupIfNeeded() throws {
@@ -127,14 +137,24 @@ final class Store {
 }
 
 // MARK: - the library: every story is a folder of its own (data.json, backups/, images/) inside user-data/
-struct StoryInfo { var folder: String; var title: String; var chapters: Int; var characters: Int; var scenes: Int; var words: Int; var modified: Date; var ref = ""; var rootId = ""; var rootName = "" }
+struct StoryInfo { var folder: String; var title: String; var chapters: Int; var modified: Date; var ref = ""; var rootId = ""; var rootName = "" }
 
-/// The stamp of a story file: its last-modified time in milliseconds and its size, written "ms:size" (the same stamp the web version uses, so every host can trust a card another one made).
-func fileStamp(_ u: URL) -> (stamp: String, date: Date)? {
-    var st = stat()
-    guard stat(u.path, &st) == 0 else { return nil }
-    let ms = Int64(st.st_mtimespec.tv_sec) * 1000 + Int64(st.st_mtimespec.tv_nsec) / 1_000_000
-    return ("\(ms):\(st.st_size)", Date(timeIntervalSince1970: Double(st.st_mtimespec.tv_sec) + Double(st.st_mtimespec.tv_nsec) / 1e9))
+/// The small card.json in a story's folder: just what the stories screen shows (title, number of chapters) plus its own version and the folder it belongs to
+/// (so a copied folder does not carry a card that names another). The screen reads only cards; the story itself is opened only when a card is missing or unusable.
+enum Card {
+    static func title(_ o: [String: Any]) -> String {
+        let t = (((o["meta"] as? [String: Any])?["title"] as? String) ?? "").trimmingCharacters(in: .whitespaces)
+        return t.isEmpty ? "Untitled story" : t
+    }
+    static func read(_ dir: URL) -> (title: String, chapters: Int)? {
+        guard let d = try? Data(contentsOf: dir.appendingPathComponent("card.json")), let c = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any],
+              (c["v"] as? Int) == 1, (c["folder"] as? String) == dir.lastPathComponent, let t = c["title"] as? String, let n = c["chapters"] as? Int else { return nil }
+        return (t, n)
+    }
+    static func write(_ dir: URL, title: String, chapters: Int) {
+        let c: [String: Any] = ["v": 1, "folder": dir.lastPathComponent, "title": title, "chapters": chapters]
+        if let d = try? JSONSerialization.data(withJSONObject: c, options: [.sortedKeys]) { try? (d + Data("\n".utf8)).write(to: dir.appendingPathComponent("card.json"), options: .atomic) }
+    }
 }
 
 final class Library {
@@ -184,26 +204,16 @@ final class Library {
         }
         return (scenes, words)
     }
-    /// What a story's card on the stories screen shows. Read from the small card.json when its stamp still matches data.json (the big file is not opened);
-    /// otherwise the story is read in full, counted, and card.json is rewritten. The card is only a shortcut: a missing, damaged or stale one is simply rebuilt.
+    /// What a story's card on the stories screen shows: read from the small card.json (the story is not opened). A missing or unusable card (a new story, one copied in by hand,
+    /// an older version's) is made from the story once. After that the card changes only when a save changes the title or the number of chapters.
     func info(_ folder: String) -> StoryInfo {
-        let dir = url(folder), cardURL = dir.appendingPathComponent("card.json")
-        let st = fileStamp(dir.appendingPathComponent("data.json"))   // taken before reading, so a change made meanwhile leaves the card stale (and rebuilt next time), never wrong
-        let mod = st?.date ?? Date.distantPast
-        if let st = st, let d = try? Data(contentsOf: cardURL), let c = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any],
-           (c["v"] as? Int) == 1, (c["stamp"] as? String) == st.stamp, let title = c["title"] as? String,
-           let ch = c["chapters"] as? Int, let cs = c["characters"] as? Int, let sc = c["scenes"] as? Int, let w = c["words"] as? Int {
-            return StoryInfo(folder: folder, title: title, chapters: ch, characters: cs, scenes: sc, words: w, modified: mod)
-        }
+        let dir = url(folder)
+        let mod = (try? dir.appendingPathComponent("data.json").resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? Date.distantPast
+        if let c = Card.read(dir) { return StoryInfo(folder: folder, title: c.title, chapters: c.chapters, modified: mod) }
         let o = readObject(folder) ?? [:]
-        let (scenes, words) = Library.counts(o)
-        let t = (((o["meta"] as? [String: Any])?["title"] as? String) ?? "").trimmingCharacters(in: .whitespaces)
-        let i = StoryInfo(folder: folder, title: t.isEmpty ? "Untitled story" : t, chapters: (o["moments"] as? [Any])?.count ?? 0, characters: (o["entities"] as? [Any])?.count ?? 0, scenes: scenes, words: words, modified: mod)
-        if let st = st, !o.isEmpty {
-            let card: [String: Any] = ["v": 1, "stamp": st.stamp, "title": i.title, "chapters": i.chapters, "characters": i.characters, "scenes": i.scenes, "words": i.words]
-            if let d = try? JSONSerialization.data(withJSONObject: card, options: [.sortedKeys]) { try? (d + Data("\n".utf8)).write(to: cardURL, options: .atomic) }
-        }
-        return i
+        let title = Card.title(o), chapters = (o["moments"] as? [Any])?.count ?? 0
+        if !o.isEmpty { Card.write(dir, title: title, chapters: chapters) }
+        return StoryInfo(folder: folder, title: title, chapters: chapters, modified: mod)
     }
     func list() -> [StoryInfo] {
         let names = ((try? fm.contentsOfDirectory(atPath: root.path)) ?? []).filter { !$0.hasPrefix(".") && isStory($0) }
@@ -220,6 +230,7 @@ final class Library {
                 if let d = try? JSONSerialization.data(withJSONObject: o, options: [.sortedKeys]) { data = d }
             }
             try data.write(to: url(folder).appendingPathComponent("data.json"), options: .atomic)
+            if let o = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] { Card.write(url(folder), title: Card.title(o), chapters: (o["moments"] as? [Any])?.count ?? 0) }
             return folder
         } catch { return nil }
     }
@@ -230,6 +241,7 @@ final class Library {
         do {
             try fm.createDirectory(at: url(copy), withIntermediateDirectories: false)
             try JSONSerialization.data(withJSONObject: o, options: [.sortedKeys]).write(to: url(copy).appendingPathComponent("data.json"), options: .atomic)
+            Card.write(url(copy), title: Card.title(o), chapters: (o["moments"] as? [Any])?.count ?? 0)
             let imgs = url(folder).appendingPathComponent("images", isDirectory: true)
             if fm.fileExists(atPath: imgs.path) { try fm.copyItem(at: imgs, to: url(copy).appendingPathComponent("images", isDirectory: true)) }
             return copy
@@ -245,6 +257,7 @@ final class Library {
             let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyyMMdd-HHmmss"
             try? fm.copyItem(at: data, to: backups.appendingPathComponent("data-\(f.string(from: Date()))-before-rename.json"))
             try JSONSerialization.data(withJSONObject: o, options: [.sortedKeys]).write(to: data, options: .atomic)
+            Card.write(url(folder), title: Card.title(o), chapters: (o["moments"] as? [Any])?.count ?? 0)   // the title changed, so the card does
             return true
         } catch { return false }
     }
@@ -516,7 +529,7 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
            let o = (try? JSONSerialization.jsonObject(with: Data(s.utf8))) as? [String: Any], let th = o["theme"] as? String { theme = th }
         let folders: [[String: Any]] = libs.roots.map { ["id": Libraries.jsId($0.id), "name": nm[$0.id] ?? "", "path": $0.path, "perm": libs.exists($0) ? "granted" : "missing", "kind": "folder"] }
         let payload: [String: Any] = ["name": appTitle, "root": many ? (nm.values.sorted().joined(separator: ", ")) : libs.first.root.path, "theme": theme, "folders": folders, "openFolders": openFoldersNext,
-            "stories": stories.map { ["folder": $0.ref, "root": Libraries.jsId($0.rootId), "rootName": $0.rootName, "title": $0.title, "chapters": $0.chapters, "characters": $0.characters, "scenes": $0.scenes, "words": $0.words, "modified": $0.modified.timeIntervalSince1970 * 1000] as [String: Any] }]
+            "stories": stories.map { ["folder": $0.ref, "root": Libraries.jsId($0.rootId), "rootName": $0.rootName, "title": $0.title, "chapters": $0.chapters, "modified": $0.modified.timeIntervalSince1970 * 1000] as [String: Any] }]
         openFoldersNext = false
         let json = (try? JSONSerialization.data(withJSONObject: payload)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
         let uc = web.configuration.userContentController
@@ -588,7 +601,9 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
                     while fm.fileExists(atPath: keep.path) { keep = store.backupsURL.appendingPathComponent("data-\(f.string(from: Date()))-before-restore-\(n).json"); n += 1 }
                     try fm.copyItem(at: store.dataURL, to: keep)
                 }
-                try Data(contentsOf: backup).write(to: store.dataURL, options: .atomic)
+                let restored = try Data(contentsOf: backup)
+                try restored.write(to: store.dataURL, options: .atomic)
+                if let o = (try? JSONSerialization.jsonObject(with: restored)) as? [String: Any] { store.updateCard(o) }   // the restored version may have another title or number of chapters
                 self.loadPage()
             } catch {
                 if !self.opts.testMode { let a = NSAlert(); a.alertStyle = .warning; a.messageText = "That version could not be restored."; a.informativeText = friendly(error); a.runModal() }

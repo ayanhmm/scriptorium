@@ -7,7 +7,7 @@ const card = name => qa(".card:not(.new)").find(c => c.querySelector("h2").textC
 
 await wait(300);
 ck('all three stories are listed', titles().length === 3);
-ck('a story with no card shows its real title and counts', !!card('Alpha') && /8 chapters · 8 characters · 6 scenes/.test(card('Alpha').querySelector('.meta').textContent));
-ck('a card that matches is trusted: its title and word count are shown without reading the story', !!card('Bravo from the card') && !card('Bravo') && /4[,.  ]?242/.test(card('Bravo from the card').querySelector('.when').textContent));
-ck('a card that no longer matches is not trusted: the real title is shown', !!card('Charlie') && !card('Charlie stale'));
+ck('a story with no card shows its real title and number of chapters, and no other counts', !!card('Alpha') && card('Alpha').querySelector('.meta').textContent === '8 chapters');
+ck('a card that is right is trusted: its title is shown without reading the story', !!card('Bravo from the card') && !card('Bravo') && card('Bravo from the card').querySelector('.meta').textContent === '8 chapters');
+ck('a card that names another folder is not trusted: the real title and chapters are shown', !!card('Charlie') && !card('Charlie stale') && card('Charlie').querySelector('.meta').textContent === '8 chapters');
 note();

@@ -118,7 +118,6 @@
   function readBytes(dir, name) { return dir.getFileHandle(name).then(function (fh) { return fh.getFile(); }).then(function (f) { return f.arrayBuffer(); }); }
   function write(dir, name, data) { return dir.getFileHandle(name, { create: true }).then(function (fh) { return fh.createWritable(); }).then(function (w) { return Promise.resolve(w.write(data)).then(function () { return w.close(); }); }); }
   function fileInfo(dir, name) { return dir.getFileHandle(name).then(function (fh) { return fh.getFile(); }).then(function (f) { return { modified: f.lastModified, size: f.size }; }, function (e) { if (notFound(e)) return null; throw e; }); }
-  function stampOf(dir) { return fileInfo(dir, 'data.json').then(function (i) { return i ? i.modified + ':' + i.size : ''; }); }
   function names(dir, kind) { var out = []; var it = dir.entries(); function next() { return it.next().then(function (r) { if (r.done) return out; if (!kind || r.value[1].kind === kind) out.push(r.value[0]); return next(); }); } return next(); }
   function copyTree(src, dst) {
     return names(src).then(function (list) {
@@ -165,19 +164,29 @@
   function isStory(ref) { var x = resolve(ref); return x ? isStoryIn(x.root, x.folder) : Promise.resolve(false); }
   function readStory(ref) { var x = resolve(ref); if (!x) return Promise.resolve(null); return storyDir(x).then(function (d) { return readText(d, 'data.json'); }).then(function (t) { var o = JSON.parse(t); return o && typeof o === 'object' && !Array.isArray(o) ? o : null; }).catch(function (e) { if (e && (e.name === 'AuthExpired' || e.name === 'NetworkError')) throw e; return null; }); }
   function titleOf(o) { var t = String(((o || {}).meta || {}).title || '').trim(); return t || 'Untitled story'; }
-  function info(r, folder, label) {   // what a story's card shows: from the small card.json while its stamp still matches data.json (the big file is not read); otherwise read, count, and rewrite the card
+  /* the card: a small card.json in each story's folder, holding only what the stories screen shows (title, number of chapters) plus its own version and the folder it belongs to.
+     The screen reads only cards; a story is opened only when its card is missing or unusable. A save rewrites the card only when the title or the number of chapters changed. */
+  var cardKnown = {};   // story reference -> { title, chapters } the card holds (or null when it has none), so a save compares in memory
+  function readCard(d, folder) { return readText(d, 'card.json').then(function (t) { var c = JSON.parse(t); return c && c.v === 1 && c.folder === folder && typeof c.title === 'string' && Number.isInteger(c.chapters) ? { title: c.title, chapters: c.chapters } : null; }).catch(function () { return null; }); }
+  function writeCard(d, folder, title, chapters) { return write(d, 'card.json', JSON.stringify({ v: 1, folder: folder, title: title, chapters: chapters }) + '\n').catch(function () {}); }
+  function cardAfterSave(ref, dir, folder, o) {
+    var now = { title: titleOf(o), chapters: (o.moments || []).length };
+    return (cardKnown.hasOwnProperty(ref) ? Promise.resolve(cardKnown[ref]) : readCard(dir, folder)).then(function (k) {
+      if (k && k.title === now.title && k.chapters === now.chapters) { cardKnown[ref] = k; return; }
+      cardKnown[ref] = now; return writeCard(dir, folder, now.title, now.chapters);
+    });
+  }
+  function info(r, folder, label) {   // what a story's card shows: read from card.json (the story is not opened); a missing or unusable card is made from the story once
     var ref = r.id + '/' + folder;
     return r.handle.getDirectoryHandle(folder).then(function (d) {
-      return Promise.all([fileInfo(d, 'data.json'), readText(d, 'card.json').then(function (t) { return JSON.parse(t); }, function () { return null; }).catch(function () { return null; })]).then(function (x) {
-        var fi = x[0], c = x[1], stamp = fi ? fi.modified + ':' + fi.size : '';   // taken before reading, so a change made meanwhile leaves the card stale (and rebuilt next time), never wrong
-        var mk = function (v) { return { folder: ref, root: r.id, rootName: label, title: v.title, chapters: v.chapters, characters: v.characters, scenes: v.scenes, words: v.words, modified: fi ? fi.modified : 0 }; };
-        if (stamp && c && c.v === 1 && c.stamp === stamp && typeof c.title === 'string' && ['chapters', 'characters', 'scenes', 'words'].every(function (k) { return Number.isInteger(c[k]); })) return mk(c);
+      return Promise.all([fileInfo(d, 'data.json'), readCard(d, folder)]).then(function (x) {
+        var mod = x[0] ? x[0].modified : 0, c = x[1];
+        var mk = function (title, chapters) { return { folder: ref, root: r.id, rootName: label, title: title, chapters: chapters, modified: mod }; };
+        if (c) { cardKnown[ref] = c; return mk(c.title, c.chapters); }
         return readStory(ref).then(function (o0) {
-          var o = o0 || {}, scenes = 0, words = 0;
-          Object.keys(o.details || {}).forEach(function (k) { var sc = ((o.details[k] || {}).scenes) || {}; Object.keys(sc).forEach(function (t) { (sc[t] || []).forEach(function (s2) { scenes++; var tx = String((s2 || {}).text || '').replace(/⟦[^⟧]*⟧/g, '').trim(); words += tx ? tx.split(/\s+/).length : 0; }); }); });
-          var v = { v: 1, stamp: stamp, title: titleOf(o), chapters: (o.moments || []).length, characters: (o.entities || []).length, scenes: scenes, words: words };
-          if (stamp && o0) write(d, 'card.json', JSON.stringify(v) + '\n').catch(function () {});   // best effort: the card is only a shortcut
-          return mk(v);
+          var o = o0 || {}, title = titleOf(o), chapters = (o.moments || []).length;
+          if (o0) { cardKnown[ref] = { title: title, chapters: chapters }; writeCard(d, folder, title, chapters); }   // best effort: the card is only a shortcut
+          return mk(title, chapters);
         });
       });
     });
@@ -201,7 +210,7 @@
     var r = rootId ? rootFor(rootId) : granted()[0]; if (!r) return Promise.reject(nf());
     var data = demo ? JSON.parse(JSON.stringify(demo)) : { version: 4, meta: {}, groups: [], places: [], entities: [], weapons: [], moments: [], keys: [], wkeys: [], filters: [] };
     data.meta = Object.assign({}, data.meta || {}, { nextId: (data.meta || {}).nextId || 1, saved: '', id: '', rev: '', source: '', title: title });
-    return unique(r.handle, title).then(function (folder) { return sub(r.handle, folder, true).then(function (d) { return write(d, 'data.json', JSON.stringify(data)); }).then(function () { return r.id + '/' + folder; }); });
+    return unique(r.handle, title).then(function (folder) { return sub(r.handle, folder, true).then(function (d) { return write(d, 'data.json', JSON.stringify(data)).then(function () { return writeCard(d, folder, title, (data.moments || []).length); }); }).then(function () { return r.id + '/' + folder; }); });
   }
   function duplicate(ref) {   // the copy goes in the same folder
     return need(ref).then(function (x) {
@@ -211,7 +220,7 @@
         o.meta = Object.assign({}, o.meta || {}, { title: title, id: '', rev: '' });
         return unique(x.root, title).then(function (copy) {
           return storyDir(x).then(function (d) { src = d; return sub(x.root, copy, true); }).then(function (dd) {
-            return write(dd, 'data.json', JSON.stringify(o)).then(function () { return src.getDirectoryHandle('images').then(function (im) { return sub(dd, 'images', true).then(function (di) { return copyTree(im, di); }); }, function () {}); });
+            return write(dd, 'data.json', JSON.stringify(o)).then(function () { return writeCard(dd, copy, title, (o.moments || []).length); }).then(function () { return src.getDirectoryHandle('images').then(function (im) { return sub(dd, 'images', true).then(function (di) { return copyTree(im, di); }); }, function () {}); });
           }).then(function () { return x.r.id + '/' + copy; });
         });
       });
@@ -220,12 +229,12 @@
   function rename(ref, title) {
     title = String(title || '').trim().slice(0, 120);
     if (!title) return Promise.resolve(false);
-    var dir;
-    return need(ref).then(storyDir).then(function (d) { dir = d; return readText(d, 'data.json'); }).then(function (text) {
+    var dir, folderName = '';
+    return need(ref).then(function (x) { folderName = x.folder; return storyDir(x); }).then(function (d) { dir = d; return readText(d, 'data.json'); }).then(function (text) {
       var o = JSON.parse(text);
       return sub(dir, 'backups', true).then(function (b) { return write(b, 'data-' + stampName() + '-before-rename.json', text); }).then(function () {
         o.meta = Object.assign({}, o.meta || {}, { title: title });
-        return write(dir, 'data.json', JSON.stringify(o));
+        return write(dir, 'data.json', JSON.stringify(o)).then(function () { return writeCard(dir, folderName, title, (o.moments || []).length).then(function () { cardKnown[ref] = { title: title, chapters: (o.moments || []).length }; }); });   // the title changed, so the card does
       });
     }).then(function () { return true; });
   }
@@ -247,13 +256,12 @@
     return g.fetch('story-page.html').then(function (r) { return r.ok ? r.text() : null; }).then(function (t) { return t ? t.replace('__SERVER__', 'null').replace('__DATA__', function () { return JSON.stringify(o).replace(/<\//g, '<\\/'); }) : null; }).catch(function () { return null; });
   }
   var oldCopyGone = {};   // stories whose old automatic story.html has been looked for in this visit
-  function save(ref, text, base) {   // answers { ok, time, stamp } or { ok:false, error, conflict }
+  function save(ref, text) {   // answers { ok, time } or { ok:false, error }. The last save wins (no check for a change made elsewhere); the rolling backups are the safety net
     if (String(text).length > 12000000) return Promise.resolve({ ok: false, error: 'The story is larger than 12 MB, which looks wrong.' });
     var o; try { o = JSON.parse(text); } catch (e) { return Promise.resolve({ ok: false, error: 'That is not a story file.' }); }
     if (!(o && typeof o === 'object' && Number.isInteger(o.version) && o.version >= 3 && ['places', 'moments', 'entities', 'weapons'].every(function (k) { return Array.isArray(o[k]); }))) return Promise.resolve({ ok: false, error: 'That is not a story file.' });
-    var dir, newStamp, xr;
-    return need(ref).then(function (x) { xr = x; return storyDir(x); }).then(function (d) { dir = d; return stampOf(d); }).then(function (cur) {
-      if (cur !== base) return { ok: false, conflict: true, error: 'This story was changed somewhere else (another window or tab, or the Mac app). Reload this page to see the latest version; your last edit here was not saved.' };
+    var dir, xr;
+    return need(ref).then(function (x) { xr = x; return storyDir(x); }).then(function (d) { dir = d;
       return sub(dir, 'backups', true).then(function (bd) {
         return names(bd, 'file').then(function (all) {
           var ex = all.filter(function (n) { return n.indexOf('data-2') === 0 && /\.json$/.test(n); }).sort();
@@ -266,17 +274,18 @@
             });
           });
         });
-      }).then(function () { return write(dir, 'data.json', text + '\n'); }).then(function () { return stampOf(dir); }).then(function (st) {
-        newStamp = st; var d = new Date(), p = function (n) { return String(n).padStart(2, '0'); };
+      }).then(function () { return write(dir, 'data.json', text + '\n'); }).then(function () {
+        var d = new Date(), p = function (n) { return String(n).padStart(2, '0'); };
+        cardAfterSave(ref, dir, xr.folder, o).catch(function () {});   // the card changes only when the title or the number of chapters did
         if (!xr.root._drive && !oldCopyGone[ref]) { oldCopyGone[ref] = true; try { Promise.resolve(dir.removeEntry('story.html')).catch(function () {}); } catch (e) {} }   // older versions kept an automatic read-only copy here: it is gone, and a stale one would only mislead (looked for once a visit)
-        return { ok: true, time: p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()), stamp: newStamp };
+        return { ok: true, time: p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()) };
       });
     }).catch(function (e) { return { ok: false, error: plainError(e), reauth: !!(e && e.name === 'AuthExpired') }; });
   }
-  function openStory(ref) {   // what the page needs to start: the story and the stamp that save() will compare against
+  function openStory(ref) {   // what the page needs to start: the story's text
     return isStory(ref).then(function (ok) {
       if (!ok) return null;
-      return need(ref).then(storyDir).then(function (d) { return Promise.all([readText(d, 'data.json'), stampOf(d)]); }).then(function (r) { return { text: r[0], stamp: r[1] }; });
+      return need(ref).then(storyDir).then(function (d) { return readText(d, 'data.json'); }).then(function (t) { return { text: t }; });
     });
   }
 

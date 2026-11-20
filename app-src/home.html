@@ -160,9 +160,9 @@ dialog input[type=text] { width: 100%; padding: 9px 11px; border: 1px solid var(
   function card(s) {
     var c = h('article', { 'class': 'card', tabindex: '0', role: 'button', 'aria-label': 'Open ' + s.title }), bits = [];
     c.appendChild(h('h2', { text: s.title || 'Untitled story' }));
-    bits.push(plural(s.chapters, 'chapter')); bits.push(plural(s.characters, 'character')); if (s.scenes) bits.push(plural(s.scenes, 'scene'));
+    bits.push(plural(s.chapters, 'chapter'));   // the card holds only the title and the number of chapters: the story itself is not opened to draw this screen
     c.appendChild(h('div', { 'class': 'meta', text: bits.join(' · ') }));
-    var words = s.words ? s.words.toLocaleString() + ' words · ' : '', where = MULTI && (LIB.folders || []).length > 1 && s.rootName ? 'in ' + s.rootName + ' · ' : ''; c.appendChild(h('div', { 'class': 'when', text: where + words + ago(s.modified) }));
+    var where = MULTI && (LIB.folders || []).length > 1 && s.rootName ? 'in ' + s.rootName + ' · ' : ''; c.appendChild(h('div', { 'class': 'when', text: where + ago(s.modified) }));
     var acts = h('div', { 'class': 'acts' }), mk = function (label, cls, fn) { var b = h('button', { type: 'button', 'class': cls || '', text: label }); b.addEventListener('click', function (ev) { ev.stopPropagation(); fn(); }); b.addEventListener('keydown', function (ev) { ev.stopPropagation(); }); return b; };
     acts.appendChild(mk('Rename', '', function () { ask('Rename story', 'The name shown here, in the window and in exports.', s.title, 'Rename', { rename: s.folder }); }));
     acts.appendChild(mk('Duplicate', '', function () { post({ type: 'duplicate', folder: s.folder }); }));

@@ -596,7 +596,7 @@ table.ed input[type=text], table.ed select { width: 100%; }
 'use strict';
 var EMBEDDED = JSON.parse(document.getElementById('data').textContent);
 var APP_NAME = 'Scriptorium';   // the name of the product (the build takes the app's name from here); the name of the STORY is data (meta.title in data.json)
-var SERVER = __SERVER__;   // in a browser: { story, stamp, img } from `scriptorium.py --serve`, or { web: true, story, stamp } from the static web version (folder on the author's device); otherwise null
+var SERVER = __SERVER__;   // in a browser: { story, img } from `scriptorium.py --serve`, or { web: true, story } from the static web version (folder on the author's device); otherwise null
 var NATIVE = !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.tl);   // inside the Mac app
 var APP = NATIVE || !!SERVER;   // can this page edit and save? (a read-only copy opened from a file cannot)
 var PREFS = {};
@@ -620,7 +620,7 @@ function askReauth(msg) {   // Google Drive: the sign-in ran out (about an hour)
 function toApp(msg) {   // everything the page asks of its host: save, pictures, files to keep, settings, going back to the stories
   if (SERVER && SERVER.web) {   // the static web version: the story lives in a folder on the author's computer, read and written by webstore.js
     switch (msg.type) {
-      case 'save': window.WS.ready().then(function () { return window.WS.save(SERVER.story, msg.json, SERVER.stamp); }).then(function (j) { if (j.ok) { SERVER.stamp = j.stamp; hideReauth(); window.__tlSaved(true, '', j.time); } else { window.__tlSaved(false, j.error || 'the story could not be saved', ''); if (j.reauth) askReauth(msg); } }, function () { window.__tlSaved(false, 'the folder could not be used', ''); }); return true;
+      case 'save': window.WS.ready().then(function () { return window.WS.save(SERVER.story, msg.json); }).then(function (j) { if (j.ok) { hideReauth(); window.__tlSaved(true, '', j.time); } else { window.__tlSaved(false, j.error || 'the story could not be saved', ''); if (j.reauth) askReauth(msg); } }, function () { window.__tlSaved(false, 'the folder could not be used', ''); }); return true;
       case 'image': window.WS.ready().then(function () { return window.WS.addImage(SERVER.story, msg.ext, msg.data); }).then(function (j) { window.__tlImage(msg.token, !!j.ok, j.ok ? j.name : (j.error || 'failed')); }, function () { window.__tlImage(msg.token, false, 'the folder could not be used'); }); return true;
       case 'export': download(msg.name, msg.json, 'application/json'); return true;
       case 'exportText': download(msg.name, msg.text, msg.ext === 'html' ? 'text/html' : 'text/markdown'); return true;
@@ -633,7 +633,7 @@ function toApp(msg) {   // everything the page asks of its host: save, pictures,
   if (SERVER) {
     var enc = encodeURIComponent(SERVER.story);
     switch (msg.type) {
-      case 'save': serverApi('/api/save/' + enc, msg.json, { 'X-TL-Base': SERVER.stamp }).then(function (j) { if (j.ok) { SERVER.stamp = j.stamp; window.__tlSaved(true, '', j.time); } else window.__tlSaved(false, j.error || 'the story could not be saved', ''); }, function () { window.__tlSaved(false, 'the local server cannot be reached (is it still running?)', ''); }); return true;
+      case 'save': serverApi('/api/save/' + enc, msg.json).then(function (j) { if (j.ok) { window.__tlSaved(true, '', j.time); } else window.__tlSaved(false, j.error || 'the story could not be saved', ''); }, function () { window.__tlSaved(false, 'the local server cannot be reached (is it still running?)', ''); }); return true;
       case 'image': serverApi('/api/image/' + enc, JSON.stringify({ ext: msg.ext, data: msg.data })).then(function (j) { window.__tlImage(msg.token, !!j.ok, j.ok ? j.name : (j.error || 'failed')); }, function () { window.__tlImage(msg.token, false, 'the local server cannot be reached'); }); return true;
       case 'export': download(msg.name, msg.json, 'application/json'); return true;
       case 'exportText': download(msg.name, msg.text, msg.ext === 'html' ? 'text/html' : 'text/markdown'); return true;
@@ -3712,7 +3712,21 @@ function openSnapshots(anchor, sc, after) {
 var WR = null, wrTimer = 0;
 function wrUpdate() { var bar = $('#writeBar'); if (!WR || !bar) return; var sc = scenesOfChapter(WR.mid).filter(function (x) { return x.id === WR.sid; })[0]; if (!sc) return; var wel = $('#wrWords'); if (!wel) return; var n = (stripLinks(sc.text).match(/\S+/g) || []).length, txt = n + ' word' + (n === 1 ? '' : 's'); if (WR.all) { var tot = 0; flatScenes().forEach(function (f) { tot += (stripLinks(f.sc.text).match(/\S+/g) || []).length; }); txt += ' here · ' + tot + ' in the script'; } wel.textContent = txt; }
 function viewName() { return WR ? 'Writing Desk' : S.rel ? 'Connections' : S.board ? 'Scene Board' : S.table ? 'Table View' : 'Timeline Chart'; }
-function updateViewBtn() { var b = $('#viewBtn'); if (b) b.textContent = 'View: ' + viewName() + ' ▾'; var cb = $('#capBar'); if (cb) cb.hidden = !!(WR || S.rel || S.board || S.table); }   // “Legend and help” explains the chart's lines and marks, so only the timeline chart shows it
+function updateViewBtn() { var b = $('#viewBtn'); if (b) b.textContent = 'View: ' + viewName() + ' ▾'; var cb = $('#capBar'); if (cb) cb.hidden = !!(WR || S.rel || S.board || S.table); scheduleViewUrl(); }   // “Legend and help” explains the chart's lines and marks, so only the timeline chart shows it
+/* ---------- each view has its own address in a browser: ?view=chart | scenes | connections | table | writing, so Back and Forward move between views ---------- */
+var NAV = true, viewTimer = 0;   // NAV: the page is setting a view from the address (start, Back, Forward), which must not add a history entry
+var VIEW_KEYS = { chart: 'chart', scenes: 'scenes', connections: 'rel', table: 'table', writing: 'write' };   // address value -> goView() name
+function viewKey() { return WR ? 'writing' : S.rel ? 'connections' : S.board ? 'scenes' : S.table ? 'table' : 'chart'; }
+function viewHref(k) { var u = new URL(location.href); u.searchParams.set('view', k); return u.pathname + u.search + u.hash; }
+function viewOfAddress() { var v = new URLSearchParams(location.search).get('view'); return v && VIEW_KEYS.hasOwnProperty(v) ? v : 'chart'; }
+function scheduleViewUrl() { if (!SERVER || NAV) return; clearTimeout(viewTimer); viewTimer = setTimeout(syncViewUrl, 0); }   // one change of view runs several steps: only where it ends up is recorded
+function syncViewUrl() { if (!SERVER || NAV) return; var k = viewKey(); if (k !== new URLSearchParams(location.search).get('view')) { try { history.pushState({ tlView: k }, '', viewHref(k)); } catch (e) {} } }
+function applyViewAddress() {   // show the view the address names (the page just opened, or Back / Forward was pressed)
+  var want = viewOfAddress(); NAV = true;
+  try { goView(VIEW_KEYS[want]); } catch (e) {}
+  NAV = false;
+  var got = viewKey(); if (got !== want) { try { history.replaceState({ tlView: got }, '', viewHref(got)); } catch (e) {} }   // it could not be shown (no scenes to write, say): the address says what is really on screen
+}
 function goView(v) {   // one of the main views: chart, scenes board, relationships, table, writing
   if (v !== 'write' && WR) leaveWriting();
   if (v === 'chart') { if (S.board) setBoard(false); if (S.rel) setRel(false); if (S.table) setTable(false); }
@@ -5163,7 +5177,7 @@ window.__tlTest = {   // read-only helpers for the build checks
   geo: function () { return { LEFT: LEFT, TOP: TOP, colW: G.colW, slotH: G.slotH, bands: BAND.length, M: M, height: TOTAL_H }; },
   flush: function () { clearTimeout(renderTimer); clearTimeout(histTimer); pushHistory(); renderAll(); },
   history: function () { return { n: hist.length, future: future.length, sizes: hist.map(function (s) { var d = JSON.parse(s); return d.keys.length + '/' + d.wkeys.length + '/' + d.moments.length; }), fut: future.map(function (s) { var d = JSON.parse(s); return d.keys.length + '/' + d.wkeys.length + '/' + d.moments.length; }) }; },
-  ask: function (m, l) { askFlash(m, l, function () {}); }, toast: toast, snap: function (name) { return new Promise(function (res) { window.__snapDone = res; toApp({ type: 'snapshot', name: name }); }); }, detail: function () { return { kind: DT.kind, id: DT.id, tab: DT.tab }; }, save: function () { touch({ noRender: true }); }, openTab: function (kind, id, type) { openDetail(kind, id); var t = tabsFor(kind).filter(function (x) { return x.type === type; })[0]; if (t) selectTab(t.id); }, sendImage: sendImage, addFiles: addImageFiles,
+  ask: function (m, l) { askFlash(m, l, function () {}); }, toast: toast, snap: function (name) { return new Promise(function (res) { window.__snapDone = res; toApp({ type: 'snapshot', name: name }); }); }, detail: function () { return { kind: DT.kind, id: DT.id, tab: DT.tab }; }, save: function () { touch({ noRender: true }); }, viewKey: viewKey, viewHref: viewHref, openTab: function (kind, id, type) { openDetail(kind, id); var t = tabsFor(kind).filter(function (x) { return x.type === type; })[0]; if (t) selectTab(t.id); }, sendImage: sendImage, addFiles: addImageFiles,
   bible: function () { return renderBible(buildBible({ fmt: 'md', mode: 'bible', parts: BIBLE.parts, from: 0, to: NCH - 1 }), 'md', false); }, searchDocs: function () { return searchDocs(); },
   fsTip: function (el, id) { return showFsTip(el, id); }, fsGo: function (id, el) { return goFsAnchor(id, el); },
   data: function () { return D; }, state: function () { return { edit: S.edit, armed: S.armed, collapsed: UI.collapsed, focus: UI.focus }; }
@@ -5171,6 +5185,7 @@ window.__tlTest = {   // read-only helpers for the build checks
 
 /* ---------- start ---------- */
 buildEditBar(); applyCollapsed(); derive(); buildStoryBtn(); updateViewBtn(); renderAll(); renderArmed();
+if (SERVER) { window.addEventListener('popstate', applyViewAddress); if (viewOfAddress() !== 'chart') setTimeout(applyViewAddress, 0); else { try { if (new URLSearchParams(location.search).get('view') !== 'chart') history.replaceState({ tlView: 'chart' }, '', viewHref('chart')); } catch (e) {} NAV = false; } }   // in a browser: open on the view the address names, and follow Back / Forward
 if (APP && PREFS.edit) setEdit(true);
 })();
 </script>

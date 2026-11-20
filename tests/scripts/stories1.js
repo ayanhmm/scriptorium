@@ -9,7 +9,7 @@ const card = name => qa(".card:not(.new)").find(c => c.querySelector("h2").textC
 ck('the stories screen is the first screen', !!q('#grid') && !q('#projTitle'));
 ck('the old single story was moved into the list', titles().length === 2 && titles().indexOf('The Salt Road') >= 0 && titles().indexOf('Harbour Notes') >= 0);
 const c = card('The Salt Road');
-ck('a card shows counts and a date', /8 chapters · 8 characters · 6 scenes/.test(c.querySelector('.meta').textContent) && /words/.test(c.querySelector('.when').textContent));
+ck('a card shows its number of chapters and when it was edited, and nothing that needs the story opened', c.querySelector('.meta').textContent === '8 chapters' && /edited|ago|just now/.test(c.querySelector('.when').textContent) && !/words|characters|scenes/.test(c.textContent));
 ck('there is a New story card', !!q('.card.new'));
 q('.card.new').click(); await wait(200);
 ck('the example box is not ticked once there are stories', q('#dlg').open && q('#dlgDemo').checked === false);

@@ -602,6 +602,10 @@ def adopt(path):
         print("Kept the previous data.json in", keep_copy("before-adopt"))
         new["meta"]["id"] = load_data()["meta"]["id"] or new["meta"]["id"]
     write_data(new)
+    try:
+        os.remove(os.path.join(DATA_DIR, "card.json"))   # the story's title or chapters may differ now: the card is made again from it
+    except OSError:
+        pass
     print(f"data.json now holds {path}: {len(new['moments'])} chapters, {len(new['entities'])} characters, {len(new['places'])} locations.")
 
 
@@ -619,18 +623,12 @@ def slug(title):
     return s or "story"
 
 
-def stamp_of(path):
-    try:
-        return str(os.stat(path).st_mtime_ns)
-    except OSError:
-        return ""
-
-
 class Library:
     """The stories in user-data/: one folder each (the same layout the Mac app uses)."""
 
     def __init__(self, root):
         self.root = root
+        self.card_known = {}   # folder -> (title, chapters) the card holds, so a save compares in memory and rewrites the card only when one of them changed
 
     def path(self, folder):
         return os.path.join(self.root, folder)
@@ -656,39 +654,53 @@ class Library:
         t = str(((self.read(folder) or {}).get("meta") or {}).get("title") or "").strip()
         return t or "Untitled story"
 
-    def info(self, folder):
-        """What a story's card on the stories screen shows. Read from the small card.json when its stamp still matches data.json (the big file is not opened);
-        otherwise the story is read in full, counted, and card.json is rewritten. The card is only a shortcut: a missing, damaged or stale one is simply rebuilt."""
-        data_path, card_path = os.path.join(self.path(folder), "data.json"), os.path.join(self.path(folder), "card.json")
-        stat = os.stat(data_path)   # taken before reading, so a change made meanwhile leaves the card stale (and rebuilt next time), never wrong
-        stamp = f"{stat.st_mtime_ns // 1_000_000}:{stat.st_size}"   # "ms:size", the same stamp the web version and the Mac app use
+    @staticmethod
+    def card_title(o):
+        return str(((o or {}).get("meta") or {}).get("title") or "").strip() or "Untitled story"
+
+    def card_read(self, folder):
+        """(title, chapters) from the story's small card.json, or None when it is missing or unusable (damaged, another version, or copied in from another folder)."""
         try:
-            with open(card_path, encoding="utf-8") as f:
+            with open(os.path.join(self.path(folder), "card.json"), encoding="utf-8") as f:
                 c = json.load(f)
-            if c.get("v") == 1 and c.get("stamp") == stamp and isinstance(c.get("title"), str) and all(isinstance(c.get(k), int) for k in ("chapters", "characters", "scenes", "words")):
-                return {"folder": folder, "title": c["title"], "chapters": c["chapters"], "characters": c["characters"], "scenes": c["scenes"], "words": c["words"], "modified": stat.st_mtime * 1000}
+            if c.get("v") == 1 and c.get("folder") == folder and isinstance(c.get("title"), str) and isinstance(c.get("chapters"), int):
+                return c["title"], c["chapters"]
         except (OSError, ValueError, AttributeError):
             pass
+        return None
+
+    def card_write(self, folder, title, chapters):
+        """card.json: only what the stories screen shows (title, number of chapters) plus its own version and the folder it belongs to."""
+        path = os.path.join(self.path(folder), "card.json")
+        try:
+            with open(path + ".tmp", "w", encoding="utf-8") as f:
+                json.dump({"v": 1, "folder": folder, "title": title, "chapters": chapters}, f, ensure_ascii=False)
+                f.write("\n")
+            os.replace(path + ".tmp", path)
+            self.card_known[folder] = (title, chapters)
+        except OSError:
+            pass
+
+    def card_update(self, folder, o):
+        """After a save: the card changes only when the title or the number of chapters did."""
+        now = (self.card_title(o), len(o.get("moments") or []))
+        if folder not in self.card_known:
+            self.card_known[folder] = self.card_read(folder)
+        if self.card_known[folder] != now:
+            self.card_write(folder, *now)
+
+    def info(self, folder):
+        """What a story's card on the stories screen shows: read from the small card.json (the story is not opened). A missing or unusable card (a new story, one copied in by hand,
+        an older version's) is made from the story once. After that the card changes only when a save changes the title or the number of chapters."""
+        mod = os.stat(os.path.join(self.path(folder), "data.json")).st_mtime * 1000
+        c = self.card_read(folder)
+        if c:
+            return {"folder": folder, "title": c[0], "chapters": c[1], "modified": mod}
         o = self.read(folder) or {}
-        scenes = words = 0
-        for en in (o.get("details") or {}).values():
-            for lst in ((en or {}).get("scenes") or {}).values():
-                for sc in lst or []:
-                    scenes += 1
-                    words += len(re.sub("⟦[^⟧]*⟧", "", str((sc or {}).get("text") or "")).split())
-        t = str((o.get("meta") or {}).get("title") or "").strip()
-        i = {"folder": folder, "title": t or "Untitled story", "chapters": len(o.get("moments") or []), "characters": len(o.get("entities") or []),
-             "scenes": scenes, "words": words, "modified": stat.st_mtime * 1000}
+        title, chapters = self.card_title(o), len(o.get("moments") or [])
         if o:
-            try:
-                tmp = card_path + ".tmp"
-                with open(tmp, "w", encoding="utf-8") as f:
-                    json.dump({"v": 1, "stamp": stamp, "title": i["title"], "chapters": i["chapters"], "characters": i["characters"], "scenes": i["scenes"], "words": i["words"]}, f, ensure_ascii=False)
-                    f.write("\n")
-                os.replace(tmp, card_path)
-            except OSError:
-                pass
-        return i
+            self.card_write(folder, title, chapters)
+        return {"folder": folder, "title": title, "chapters": chapters, "modified": mod}
 
     def list(self):
         try:
@@ -723,6 +735,7 @@ class Library:
         os.makedirs(self.path(folder))
         with open(os.path.join(self.path(folder), "data.json"), "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False)
+        self.card_write(folder, title, len(data.get("moments") or []))
         return folder
 
     def duplicate(self, folder):
@@ -735,6 +748,7 @@ class Library:
         os.makedirs(self.path(copy))
         with open(os.path.join(self.path(copy), "data.json"), "w", encoding="utf-8") as f:
             json.dump(o, f, ensure_ascii=False)
+        self.card_write(copy, title, len(o.get("moments") or []))
         if os.path.isdir(os.path.join(self.path(folder), "images")):
             shutil.copytree(os.path.join(self.path(folder), "images"), os.path.join(self.path(copy), "images"))
         return copy
@@ -752,6 +766,7 @@ class Library:
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(o, f, ensure_ascii=False)
         os.replace(tmp, os.path.join(self.path(folder), "data.json"))
+        self.card_write(folder, title, len(o.get("moments") or []))   # the title changed, so the card does
         return True
 
     def trash(self, folder):
@@ -765,8 +780,9 @@ class Library:
         shutil.move(self.path(folder), dest)
         return True
 
-    def save(self, folder, text, base):
-        """Writes a story the page sent: checked, backed up (at most one a minute, newest 60) and written atomically. Returns (status, answer)."""
+    def save(self, folder, text):
+        """Writes a story the page sent: checked, backed up (at most one a minute, newest 60) and written atomically. The last save wins (there is no check for a change made
+        elsewhere); the rolling backups are the safety net. Returns (status, answer)."""
         if len(text) > 12_000_000:
             return 413, {"error": "The story is larger than 12 MB, which looks wrong."}
         try:
@@ -776,8 +792,6 @@ class Library:
         if not (isinstance(o, dict) and isinstance(o.get("version"), int) and o["version"] >= 3 and all(isinstance(o.get(k), list) for k in ("places", "moments", "entities", "weapons"))):
             return 400, {"error": "That is not a story file."}
         data_path = os.path.join(self.path(folder), "data.json")
-        if base != stamp_of(data_path):
-            return 409, {"error": "This story was changed somewhere else (another window, or the Mac app). Reload this page to see the latest version; your last edit here was not saved."}
         bdir = os.path.join(self.path(folder), "backups")
         os.makedirs(bdir, exist_ok=True)
         existing = sorted(n for n in os.listdir(bdir) if n.startswith("data-2") and n.endswith(".json"))
@@ -790,8 +804,9 @@ class Library:
         with open(tmp, "w", encoding="utf-8") as f:
             f.write(text + "\n")
         os.replace(tmp, data_path)
+        self.card_update(folder, o)
         drop_old_copies(self.path(folder))
-        return 200, {"ok": True, "time": time.strftime("%H:%M:%S"), "stamp": stamp_of(data_path)}
+        return 200, {"ok": True, "time": time.strftime("%H:%M:%S")}
 
     def add_image(self, folder, ext, b64):
         ext = "jpg" if str(ext).lower() == "jpeg" else str(ext).lower()
@@ -876,7 +891,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if not folder:
                 return self._send(404, "No such story.", "text/plain")
             data = lib.read(folder)
-            cfg = {"story": folder, "stamp": stamp_of(os.path.join(lib.path(folder), "data.json")), "img": "/img/" + urllib.parse.quote(folder) + "/"}
+            cfg = {"story": folder, "img": "/img/" + urllib.parse.quote(folder) + "/"}
             try:
                 data = validate(data)
             except (ValueError, KeyError, TypeError, AttributeError) as e:
@@ -906,7 +921,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             folder = self._story(u.path[len("/api/save/"):])
             if not folder:
                 return self._json(404, {"error": "No such story."})
-            code, ans = lib.save(folder, body, self.headers.get("X-TL-Base", ""))
+            code, ans = lib.save(folder, body)
             return self._json(code, ans)
         if u.path.startswith("/api/viewable/"):   # a viewable application copy of what the page holds now (nothing is written to the folder)
             folder = self._story(u.path[len("/api/viewable/"):])

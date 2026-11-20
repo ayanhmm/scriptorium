@@ -92,7 +92,7 @@ try { var sv = new URLSearchParams(location.search).get('store'); if (sv === 'te
     Promise.all([WS.openStory(folder), text('story-page.html')]).then(function (r) {
       if (!r[0]) return screen('No such story', ['There is no story called “' + folder + '” in this folder.'], [btn('All stories', function () { location.href = location.pathname; }, true)]);
       var data; try { JSON.parse(r[0].text); data = r[0].text; } catch (e) { return fail('This story file is damaged and cannot be opened: ' + e.message); }
-      var cfg = { web: true, story: folder, stamp: r[0].stamp };
+      var cfg = { web: true, story: folder };
       var page = r[1].replace('</head>', function () { return '<link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"></head>'; }).replace('__SERVER__', function () { return safe(JSON.stringify(cfg)); }).replace('__DATA__', function () { return safe(data); }).replace('<script id="data"', function () { return '<script src="config.js"><\/script><script src="webstore.js"><\/script><script id="data"'; });
       show(page);
     }).catch(function (e) { fail('The story could not be opened: ' + (e && e.message ? e.message : e)); });
