@@ -165,12 +165,21 @@
   function isStory(ref) { var x = resolve(ref); return x ? isStoryIn(x.root, x.folder) : Promise.resolve(false); }
   function readStory(ref) { var x = resolve(ref); if (!x) return Promise.resolve(null); return storyDir(x).then(function (d) { return readText(d, 'data.json'); }).then(function (t) { var o = JSON.parse(t); return o && typeof o === 'object' && !Array.isArray(o) ? o : null; }).catch(function (e) { if (e && (e.name === 'AuthExpired' || e.name === 'NetworkError')) throw e; return null; }); }
   function titleOf(o) { var t = String(((o || {}).meta || {}).title || '').trim(); return t || 'Untitled story'; }
-  function info(r, folder, label) {
+  function info(r, folder, label) {   // what a story's card shows: from the small card.json while its stamp still matches data.json (the big file is not read); otherwise read, count, and rewrite the card
     var ref = r.id + '/' + folder;
-    return Promise.all([readStory(ref), r.handle.getDirectoryHandle(folder).then(function (d) { return fileInfo(d, 'data.json'); })]).then(function (x) {
-      var o = x[0] || {}, scenes = 0, words = 0;
-      Object.keys(o.details || {}).forEach(function (k) { var sc = ((o.details[k] || {}).scenes) || {}; Object.keys(sc).forEach(function (t) { (sc[t] || []).forEach(function (s2) { scenes++; var tx = String((s2 || {}).text || '').replace(/⟦[^⟧]*⟧/g, '').trim(); words += tx ? tx.split(/\s+/).length : 0; }); }); });
-      return { folder: ref, root: r.id, rootName: label, title: titleOf(o), chapters: (o.moments || []).length, characters: (o.entities || []).length, scenes: scenes, words: words, modified: x[1] ? x[1].modified : 0 };
+    return r.handle.getDirectoryHandle(folder).then(function (d) {
+      return Promise.all([fileInfo(d, 'data.json'), readText(d, 'card.json').then(function (t) { return JSON.parse(t); }, function () { return null; }).catch(function () { return null; })]).then(function (x) {
+        var fi = x[0], c = x[1], stamp = fi ? fi.modified + ':' + fi.size : '';   // taken before reading, so a change made meanwhile leaves the card stale (and rebuilt next time), never wrong
+        var mk = function (v) { return { folder: ref, root: r.id, rootName: label, title: v.title, chapters: v.chapters, characters: v.characters, scenes: v.scenes, words: v.words, modified: fi ? fi.modified : 0 }; };
+        if (stamp && c && c.v === 1 && c.stamp === stamp && typeof c.title === 'string' && ['chapters', 'characters', 'scenes', 'words'].every(function (k) { return Number.isInteger(c[k]); })) return mk(c);
+        return readStory(ref).then(function (o0) {
+          var o = o0 || {}, scenes = 0, words = 0;
+          Object.keys(o.details || {}).forEach(function (k) { var sc = ((o.details[k] || {}).scenes) || {}; Object.keys(sc).forEach(function (t) { (sc[t] || []).forEach(function (s2) { scenes++; var tx = String((s2 || {}).text || '').replace(/⟦[^⟧]*⟧/g, '').trim(); words += tx ? tx.split(/\s+/).length : 0; }); }); });
+          var v = { v: 1, stamp: stamp, title: titleOf(o), chapters: (o.moments || []).length, characters: (o.entities || []).length, scenes: scenes, words: words };
+          if (stamp && o0) write(d, 'card.json', JSON.stringify(v) + '\n').catch(function () {});   // best effort: the card is only a shortcut
+          return mk(v);
+        });
+      });
     });
   }
   function list() {

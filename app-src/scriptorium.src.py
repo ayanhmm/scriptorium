@@ -657,6 +657,18 @@ class Library:
         return t or "Untitled story"
 
     def info(self, folder):
+        """What a story's card on the stories screen shows. Read from the small card.json when its stamp still matches data.json (the big file is not opened);
+        otherwise the story is read in full, counted, and card.json is rewritten. The card is only a shortcut: a missing, damaged or stale one is simply rebuilt."""
+        data_path, card_path = os.path.join(self.path(folder), "data.json"), os.path.join(self.path(folder), "card.json")
+        stat = os.stat(data_path)   # taken before reading, so a change made meanwhile leaves the card stale (and rebuilt next time), never wrong
+        stamp = f"{stat.st_mtime_ns // 1_000_000}:{stat.st_size}"   # "ms:size", the same stamp the web version and the Mac app use
+        try:
+            with open(card_path, encoding="utf-8") as f:
+                c = json.load(f)
+            if c.get("v") == 1 and c.get("stamp") == stamp and isinstance(c.get("title"), str) and all(isinstance(c.get(k), int) for k in ("chapters", "characters", "scenes", "words")):
+                return {"folder": folder, "title": c["title"], "chapters": c["chapters"], "characters": c["characters"], "scenes": c["scenes"], "words": c["words"], "modified": stat.st_mtime * 1000}
+        except (OSError, ValueError, AttributeError):
+            pass
         o = self.read(folder) or {}
         scenes = words = 0
         for en in (o.get("details") or {}).values():
@@ -664,9 +676,19 @@ class Library:
                 for sc in lst or []:
                     scenes += 1
                     words += len(re.sub("⟦[^⟧]*⟧", "", str((sc or {}).get("text") or "")).split())
-        mod = os.stat(os.path.join(self.path(folder), "data.json")).st_mtime
-        return {"folder": folder, "title": self.title(folder), "chapters": len(o.get("moments") or []), "characters": len(o.get("entities") or []),
-                "scenes": scenes, "words": words, "modified": mod * 1000}
+        t = str((o.get("meta") or {}).get("title") or "").strip()
+        i = {"folder": folder, "title": t or "Untitled story", "chapters": len(o.get("moments") or []), "characters": len(o.get("entities") or []),
+             "scenes": scenes, "words": words, "modified": stat.st_mtime * 1000}
+        if o:
+            try:
+                tmp = card_path + ".tmp"
+                with open(tmp, "w", encoding="utf-8") as f:
+                    json.dump({"v": 1, "stamp": stamp, "title": i["title"], "chapters": i["chapters"], "characters": i["characters"], "scenes": i["scenes"], "words": i["words"]}, f, ensure_ascii=False)
+                    f.write("\n")
+                os.replace(tmp, card_path)
+            except OSError:
+                pass
+        return i
 
     def list(self):
         try:

@@ -129,6 +129,14 @@ final class Store {
 // MARK: - the library: every story is a folder of its own (data.json, backups/, images/) inside user-data/
 struct StoryInfo { var folder: String; var title: String; var chapters: Int; var characters: Int; var scenes: Int; var words: Int; var modified: Date; var ref = ""; var rootId = ""; var rootName = "" }
 
+/// The stamp of a story file: its last-modified time in milliseconds and its size, written "ms:size" (the same stamp the web version uses, so every host can trust a card another one made).
+func fileStamp(_ u: URL) -> (stamp: String, date: Date)? {
+    var st = stat()
+    guard stat(u.path, &st) == 0 else { return nil }
+    let ms = Int64(st.st_mtimespec.tv_sec) * 1000 + Int64(st.st_mtimespec.tv_nsec) / 1_000_000
+    return ("\(ms):\(st.st_size)", Date(timeIntervalSince1970: Double(st.st_mtimespec.tv_sec) + Double(st.st_mtimespec.tv_nsec) / 1e9))
+}
+
 final class Library {
     let root: URL
     private let fm = FileManager.default
@@ -176,11 +184,26 @@ final class Library {
         }
         return (scenes, words)
     }
+    /// What a story's card on the stories screen shows. Read from the small card.json when its stamp still matches data.json (the big file is not opened);
+    /// otherwise the story is read in full, counted, and card.json is rewritten. The card is only a shortcut: a missing, damaged or stale one is simply rebuilt.
     func info(_ folder: String) -> StoryInfo {
+        let dir = url(folder), cardURL = dir.appendingPathComponent("card.json")
+        let st = fileStamp(dir.appendingPathComponent("data.json"))   // taken before reading, so a change made meanwhile leaves the card stale (and rebuilt next time), never wrong
+        let mod = st?.date ?? Date.distantPast
+        if let st = st, let d = try? Data(contentsOf: cardURL), let c = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any],
+           (c["v"] as? Int) == 1, (c["stamp"] as? String) == st.stamp, let title = c["title"] as? String,
+           let ch = c["chapters"] as? Int, let cs = c["characters"] as? Int, let sc = c["scenes"] as? Int, let w = c["words"] as? Int {
+            return StoryInfo(folder: folder, title: title, chapters: ch, characters: cs, scenes: sc, words: w, modified: mod)
+        }
         let o = readObject(folder) ?? [:]
         let (scenes, words) = Library.counts(o)
-        let mod = (try? url(folder).appendingPathComponent("data.json").resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? Date.distantPast
-        return StoryInfo(folder: folder, title: title(of: folder), chapters: (o["moments"] as? [Any])?.count ?? 0, characters: (o["entities"] as? [Any])?.count ?? 0, scenes: scenes, words: words, modified: mod)
+        let t = (((o["meta"] as? [String: Any])?["title"] as? String) ?? "").trimmingCharacters(in: .whitespaces)
+        let i = StoryInfo(folder: folder, title: t.isEmpty ? "Untitled story" : t, chapters: (o["moments"] as? [Any])?.count ?? 0, characters: (o["entities"] as? [Any])?.count ?? 0, scenes: scenes, words: words, modified: mod)
+        if let st = st, !o.isEmpty {
+            let card: [String: Any] = ["v": 1, "stamp": st.stamp, "title": i.title, "chapters": i.chapters, "characters": i.characters, "scenes": i.scenes, "words": i.words]
+            if let d = try? JSONSerialization.data(withJSONObject: card, options: [.sortedKeys]) { try? (d + Data("\n".utf8)).write(to: cardURL, options: .atomic) }
+        }
+        return i
     }
     func list() -> [StoryInfo] {
         let names = ((try? fm.contentsOfDirectory(atPath: root.path)) ?? []).filter { !$0.hasPrefix(".") && isStory($0) }

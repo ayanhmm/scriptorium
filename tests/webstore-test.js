@@ -43,6 +43,25 @@ async function core(WS, root, ck, demo) {
   ck('the stories are listed with their counts', l1.length === 3 && l1.find(s => s.folder === b).chapters === demo.moments.length && l1.find(s => s.folder === b).characters === demo.entities.length);
   ck('names starting with a dot, and the deleted-stories folder, are not stories', (await (async () => { await root.getDirectoryHandle('.hidden', { create: true }); await (await (await root.getDirectoryHandle('.hidden')).getFileHandle('data.json', { create: true })); await root.getDirectoryHandle('Notes', { create: true }); return (await WS.list()).length; })()) === 3);
 
+  // the stories screen's cards come from a small card.json while its stamp still matches data.json
+  const settle = () => new Promise(r => setTimeout(r, 40));   // the card is written in the background, after the list is already answered
+  const cardOf = async ref => { await settle(); return JSON.parse(await text(root, R(ref), 'card.json')); };
+  const putCard = async (ref, v) => { const d = await root.getDirectoryHandle(R(ref)), fh = await d.getFileHandle('card.json', { create: true }), w = await fh.createWritable(); await w.write(typeof v === 'string' ? v : JSON.stringify(v)); await w.close(); };
+  const cb = await cardOf(b), ob = await WS.openStory(b);
+  ck('listing writes a small card.json for each story, stamped with the story file\'s stamp', cb.v === 1 && cb.stamp === ob.stamp && cb.title === 'The Salt Road' && cb.chapters === demo.moments.length && cb.characters === demo.entities.length && JSON.stringify(cb).length < 400 && (await exists(root, R(a), 'card.json')) && (await exists(root, R(c), 'card.json')));
+  await putCard(b, Object.assign({}, cb, { title: 'From the card', words: 12345 }));
+  const lc = (await WS.list()).find(s => s.folder === b);
+  ck('a card whose stamp matches is trusted: the story file is not read again', lc.title === 'From the card' && lc.words === 12345 && lc.chapters === demo.moments.length);
+  await putCard(b, Object.assign({}, cb, { stamp: '1:1', title: 'A stale card' }));
+  ck('a card whose stamp no longer matches is ignored and rebuilt from the story', (await WS.list()).find(s => s.folder === b).title === 'The Salt Road' && (await cardOf(b)).stamp === ob.stamp && (await cardOf(b)).title === 'The Salt Road');
+  await putCard(b, 'not json {');
+  ck('a damaged card is treated as missing and rebuilt', (await WS.list()).find(s => s.folder === b).title === 'The Salt Road' && (await cardOf(b)).v === 1);
+  { const d = await root.getDirectoryHandle(R(b)); await d.removeEntry('card.json', { permanent: true }); }
+  ck('a missing card is made again', (await WS.list()).find(s => s.folder === b).title === 'The Salt Road' && (await settle(), await exists(root, R(b), 'card.json')));
+  const oc = await WS.openStory(c), edc = JSON.parse(oc.text); edc.meta.title = 'Café, edited at length'; skew += 61000;
+  const rsc = await WS.save(c, JSON.stringify(edc), oc.stamp);
+  ck('a story changed after its card was made shows its new title straight away, and gets a new card', rsc.ok && (await WS.list()).find(s => s.folder === c).title === 'Café, edited at length' && (await cardOf(c)).stamp === (await WS.openStory(c)).stamp);
+
   // saving
   const op = await WS.openStory(a); ck('a story opens with its text and a stamp', op && JSON.parse(op.text).meta.title === 'The Salt Road' && !!op.stamp);
   const ed = JSON.parse(op.text); ed.meta.title = 'The Salt Road (edited)'; const edText = JSON.stringify(ed);

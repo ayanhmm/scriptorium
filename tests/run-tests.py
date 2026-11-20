@@ -111,6 +111,34 @@ def verify_library(tmp):
     }
 
 
+def card_stamp(path):   # "ms:size", the stamp every host uses for a story file
+    st = os.stat(path)
+    return f"{st.st_mtime_ns // 1_000_000}:{st.st_size}"
+
+
+def setup_cards(tmp):   # three stories: no card yet; a card that matches (carrying a title only the card knows); a card that no longer matches
+    for name, title in (("alpha", "Alpha"), ("bravo", "Bravo"), ("charlie", "Charlie")):
+        write_json(f"{tmp}/lib/{name}/data.json", story(title))
+    good = {"v": 1, "stamp": card_stamp(f"{tmp}/lib/bravo/data.json"), "title": "Bravo from the card", "chapters": 8, "characters": 8, "scenes": 6, "words": 4242}
+    write_json(f"{tmp}/lib/bravo/card.json", good)
+    write_json(f"{tmp}/lib/charlie/card.json", dict(good, stamp="1:1", title="Charlie stale", words=7))
+
+
+def verify_cards(tmp):
+    def card(n):
+        try:
+            return json.load(open(f"{tmp}/lib/{n}/card.json", encoding="utf-8"))
+        except (OSError, ValueError):
+            return {}
+    a, b, c = card("alpha"), card("bravo"), card("charlie")
+    return {
+        "a story with no card gets one, stamped with its story file": a.get("v") == 1 and a.get("title") == "Alpha" and a.get("stamp") == card_stamp(f"{tmp}/lib/alpha/data.json") and a.get("chapters") == 8 and a.get("scenes") == 6,
+        "a card that matches is left as it was": b.get("title") == "Bravo from the card" and b.get("words") == 4242,
+        "a card that no longer matches is rewritten from the story": c.get("title") == "Charlie" and c.get("stamp") == card_stamp(f"{tmp}/lib/charlie/data.json") and c.get("words") != 7,
+        "the story files themselves were not changed by listing": json.load(open(f"{tmp}/lib/bravo/data.json", encoding="utf-8"))["meta"]["title"] == "Bravo",
+    }
+
+
 def verify_restore(tmp):
     kept = [n for n in os.listdir(f"{tmp}/story/backups") if "before-restore" in n]
     now = json.load(open(f"{tmp}/story/data.json", encoding="utf-8"))
@@ -149,6 +177,7 @@ TESTS = [
     ("split scene wise (chart)", "story", setup_split, ["split.js"], None),
     ("old column name is upgraded", "story", setup_old_column, ["migration.js"], None),
     ("restore a previous version", "story", setup_restore, ["restore1.js", "restore2.js"], verify_restore),
+    ("stories screen cards come from card.json", "lib", setup_cards, ["cards.js"], verify_cards),
     ("stories screen", "lib", setup_library, [f"stories{i}.js" for i in range(1, 7)], verify_library),
     ("several folders (Mac app)", "multi", setup_two_libraries, [f"multi{i}.js" for i in range(1, 9)], verify_multi),
     ("new story and examples", "lib", setup_empty_library, [f"newstory{i}.js" for i in range(1, 5)], verify_new),
@@ -239,6 +268,22 @@ def server_checks():
         ck["the link sets a cookie and goes to the stories"] = st == 303 and "tl=" in hd.get("Set-Cookie", "") and "HttpOnly" in hd.get("Set-Cookie", "")
         st, _, body = req("GET", "/")
         ck["the stories screen lists the story"] = st == 200 and b"The Salt Road" in body and b"__LIB" in body
+        def put_card(path, v):
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(v if isinstance(v, str) else json.dumps(v))
+        cardp = f"{lib}/the-salt-road/card.json"
+        card = json.load(open(cardp, encoding="utf-8")) if os.path.exists(cardp) else {}
+        dstat = os.stat(f"{lib}/the-salt-road/data.json")
+        ck["listing writes a small card.json stamped with the story file's stamp (ms:size, as the other hosts do)"] = card.get("v") == 1 and card.get("stamp") == f"{dstat.st_mtime_ns // 1_000_000}:{dstat.st_size}" and card.get("title") == "The Salt Road" and card.get("chapters") == 8 and card.get("scenes") == 6
+        put_card(cardp, dict(card, title="From the card"))
+        ck["a card whose stamp matches is trusted: the story file is not read again"] = b"From the card" in req("GET", "/")[2]
+        put_card(cardp, dict(card, stamp="1:1", title="A stale card"))
+        st, _, body = req("GET", "/")
+        ck["a card whose stamp no longer matches is ignored and rebuilt"] = b"A stale card" not in body and b"The Salt Road" in body and json.load(open(cardp, encoding="utf-8")).get("title") == "The Salt Road"
+        put_card(cardp, "not json {")
+        ck["a damaged card is treated as missing and rebuilt"] = b"The Salt Road" in req("GET", "/")[2] and json.load(open(cardp, encoding="utf-8")).get("v") == 1
+        os.remove(cardp)
+        ck["a missing card is made again"] = b"The Salt Road" in req("GET", "/")[2] and os.path.exists(cardp)
         ck["another host name is refused"] = req("GET", "/", host="evil.example")[0] == 403
         st, _, body = req("GET", "/story/the-salt-road")
         page = body.decode("utf-8", "replace")
@@ -256,6 +301,7 @@ def server_checks():
         ans = json.loads(body or b"{}")
         on_disk = json.load(open(f"{lib}/the-salt-road/data.json", encoding="utf-8"))
         ck["a save is written to the story's file"] = st == 200 and ans.get("ok") and on_disk["meta"]["title"] == "Edited In The Browser"
+        ck["after a save the stories screen shows the new title (the old card no longer matches)"] = b"Edited In The Browser" in req("GET", "/")[2]
         ck["a backup of the old version is kept"] = len(os.listdir(f"{lib}/the-salt-road/backups")) == 1
         ck["a save writes no story.html, and removes an old one"] = not os.path.exists(f"{lib}/the-salt-road/story.html")
         st, _, vbody = req("POST", "/api/viewable/the-salt-road", text, {"X-TL": "1"})
