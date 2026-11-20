@@ -166,6 +166,7 @@ TESTS = [
     ("top bar, menus and help", "story", setup_story, ["topbar.js"], None),
     ("filters and cast dropdowns", "story", setup_story, ["filters_cast.js"], None),
     ("writing desk and entire script", "story", setup_story, ["writing.js"], None),
+    ("one order for the chart, the scenes board and the writing desk", "story", setup_split, ["order.js"], None),
     ("legend and help only on the chart", "story", setup_story, ["legend.js"], None),
     ("viewable application copy (File menu), no automatic story.html", "story", setup_stale_copy, ["viewcopy.js"], verify_viewcopy),
     ("pictures: captions first, fetched on Fetch image", "story", setup_story, ["pictures.js"], None),
