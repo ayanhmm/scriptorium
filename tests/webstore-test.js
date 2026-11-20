@@ -46,8 +46,12 @@ async function core(WS, root, ck, demo) {
   // saving
   const op = await WS.openStory(a); ck('a story opens with its text and a stamp', op && JSON.parse(op.text).meta.title === 'The Salt Road' && !!op.stamp);
   const ed = JSON.parse(op.text); ed.meta.title = 'The Salt Road (edited)'; const edText = JSON.stringify(ed);
+  const onDrive = !!root._drive;
+  if (!onDrive) { const sd = await root.getDirectoryHandle(R(a)), fh = await sd.getFileHandle('story.html', { create: true }), w = await fh.createWritable(); await w.write('an old automatic copy'); await w.close(); }   // what older versions left behind in a folder on the computer (Drive never had one)
   skew += 61000; const r1 = await WS.save(a, edText, op.stamp);
   ck('a save is written to the story file', r1.ok && r1.stamp && r1.stamp !== op.stamp && (await text(root, R(a), 'data.json')) === edText + '\n');
+  ck('saving writes no story.html, and an old automatic copy is removed', !(await exists(root, R(a), 'story.html')));
+  ck('nothing else appears in the story folder besides data.json, backups and images', (await root.getDirectoryHandle(R(a))).kind === 'directory' && !(await exists(root, R(a), 'timeline.html')));
   ck('the first save keeps a backup of what was there', (await entries(root, R(a), 'backups')).length === 1);
   const r1b = await WS.save(a, edText, 'not-the-stamp');
   ck('a save from a stale copy is refused and changes nothing', !r1b.ok && r1b.conflict && /changed somewhere else/.test(r1b.error) && (await text(root, R(a), 'data.json')) === edText + '\n');
@@ -125,6 +129,15 @@ async function core(WS, root, ck, demo) {
   ck('lost permission is explained in plain words', !lost.ok && /Reconnect/.test(lost.error));
   ck('slugs are plain', WS.slug('  ¡Hola, Mundo! ') === 'hola-mundo' && WS.slug('日本語') === 'story' && WS.slug('x'.repeat(100)).length <= 40);
 
+  // the viewable application copy: made only when asked for
+  const fetch0 = globalThis.fetch; globalThis.location = { href: 'https://x.test/choose-story' };
+  globalThis.fetch = async u => u === 'story-page.html' ? { ok: true, text: async () => '<html><body>__SERVER__|__DATA__</body></html>' } : { ok: false };
+  const vc = await WS.viewableCopy(JSON.stringify({ version: 4, meta: { title: 'A </script> title' }, moments: [], places: [], entities: [], weapons: [] }));
+  ck('a viewable copy is the page with the story inside and no server settings', /^<html><body>null\|\{/.test(vc) && vc.includes('A <\\/script> title') && !vc.includes('</script>'));
+  ck('a viewable copy is not made from something that is not JSON', (await WS.viewableCopy('nope')) === null);
+  globalThis.fetch = fetch0; delete globalThis.location;
+  ck('without the page to build from there is simply no copy', (await WS.viewableCopy('{"a":1}')) === null);
+
   // 2. the same checks again on a fake Google Drive, plus what only Drive does
   globalThis.SCRIPTORIUM_CONFIG = { googleClientId: 'test-client', googleSignInScript: 'https://signin.test/gsi/client', googleDriveApi: 'https://www.googleapis.com/drive/v3', googleDriveUpload: 'https://www.googleapis.com/upload/drive/v3' };   // as the build writes them from settings.txt (one without a trailing slash, to check it is added)
   const fake = require('./fake-drive.js')(); WD.testFetch = fake.fetch; WD.retryMs = 0;
@@ -138,7 +151,7 @@ async function core(WS, root, ck, demo) {
   ckD('backups beyond the newest 60 are removed for good', [...fake.files.values()].filter(f => /^data-2.*\.json$/.test(f.name) && !/before/.test(f.name) && f.parents.some(p => fake.files.get(p) && fake.files.get(p).name === 'backups' && fake.files.get(fake.files.get(p).parents[0]).name === R(r.a))).length === 60);
   const imgFile = [...fake.files.values()].find(f => f.name === r.im.name);
   ckD('a picture arrives byte for byte', imgFile && Buffer.compare(imgFile.content, Buffer.from(png, 'base64')) === 0 && imgFile.mimeType === 'image/png');
-  ckD('the read-only story.html copy is not sent to Drive', ![...fake.files.values()].some(f => f.name === 'story.html'));
+  ckD('no automatic story.html copy is made, in Drive either', ![...fake.files.values()].some(f => f.name === 'story.html'));
   // a listing that lags behind what was just made
   fake.lagMs = 60000; const lagged = await WS.create('Lagging', null); const seen = await WS.list();
   ckD('a story made a moment ago is listed even if Google\'s listing has not caught up', seen.some(s => s.folder === lagged) && !!(await WS.openStory(lagged)));

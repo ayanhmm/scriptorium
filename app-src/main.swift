@@ -83,7 +83,6 @@ final class Store {
     init(dir: URL) { self.dir = dir }
     var dataURL: URL { dir.appendingPathComponent("data.json") }
     var backupsURL: URL { dir.appendingPathComponent("backups", isDirectory: true) }
-    var staticURL: URL { dir.appendingPathComponent("story.html") }
     static func hasData(_ dir: URL) -> Bool { FileManager.default.fileExists(atPath: dir.appendingPathComponent("data.json").path) }
     /// A story folder given on the command line (checks): the folder itself, or its user-data child.
     static func locate(_ base: URL) -> URL? {
@@ -97,15 +96,14 @@ final class Store {
         return try String(contentsOf: dataURL, encoding: .utf8)
     }
 
-    /// Writes data.json atomically, keeps a rolling backup (at most one a minute, newest 60) and refreshes the read-only page copy.
-    func save(json: String, template: String?) throws -> String {
+    /// Writes data.json atomically and keeps a rolling backup (at most one a minute, newest 60). Nothing else is written: a viewable copy is made only on request (File ▸ Export a Viewable Application Copy).
+    func save(json: String) throws -> String {
         guard json.utf8.count <= 12_000_000 else { throw StoreError.tooLarge }
         guard let obj = (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any],
               ((obj["version"] as? Int) ?? 0) >= 3, obj["places"] is [Any], obj["moments"] is [Any], obj["entities"] is [Any], obj["weapons"] is [Any] else { throw StoreError.notATimeline }
         try backupIfNeeded()
         try Data((json + "\n").utf8).write(to: dataURL, options: .atomic)
-        if let template = template { try? Data(render(template: template, json: json).utf8).write(to: staticURL, options: .atomic) }
-        try? fm.removeItem(at: dir.appendingPathComponent("timeline.html"))   // the read-only copy used to be called that
+        for old in ["story.html", "timeline.html"] { try? fm.removeItem(at: dir.appendingPathComponent(old)) }   // older versions kept an automatic read-only copy of the page here: it is gone, and a stale one would only mislead
         return clock()
     }
 
@@ -239,10 +237,11 @@ final class Library {
         let folder = uniqueFolder(title.isEmpty ? "story" : title)
         do {
             try fm.createDirectory(at: url(folder), withIntermediateDirectories: false)
-            for name in ["data.json", "backups", "images", "story.html", "timeline.html"] {
+            for name in ["data.json", "backups", "images"] {
                 let src = root.appendingPathComponent(name)
                 if fm.fileExists(atPath: src.path) { try fm.moveItem(at: src, to: url(folder).appendingPathComponent(name)) }
             }
+            for old in ["story.html", "timeline.html"] { try? fm.removeItem(at: root.appendingPathComponent(old)) }   // the old automatic read-only copy is not carried over
             return folder
         } catch { return nil }
     }
@@ -577,7 +576,7 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
     /// Menu items that only make sense inside a story are greyed out on the stories screen.
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         guard screen == .home, let a = item.action else { return true }
-        let storyOnly: [Selector] = [#selector(menuExport), #selector(menuBible), #selector(menuWriting), #selector(menuCompileRead), #selector(menuCompileChrono), #selector(menuBoard), #selector(menuSearch), #selector(menuImport), #selector(menuEdit), #selector(menuTable), #selector(menuRename), #selector(menuRestore), #selector(menuUndo), #selector(menuRedo), #selector(menuFocus), #selector(menuBlackout), #selector(menuHide), #selector(zoomIn), #selector(zoomOut), #selector(zoomReset)]
+        let storyOnly: [Selector] = [#selector(menuExport), #selector(menuExportView), #selector(menuBible), #selector(menuWriting), #selector(menuCompileRead), #selector(menuCompileChrono), #selector(menuBoard), #selector(menuSearch), #selector(menuImport), #selector(menuEdit), #selector(menuTable), #selector(menuRename), #selector(menuRestore), #selector(menuUndo), #selector(menuRedo), #selector(menuFocus), #selector(menuBlackout), #selector(menuHide), #selector(zoomIn), #selector(zoomOut), #selector(zoomReset)]
         return !storyOnly.contains(a)
     }
 
@@ -659,7 +658,7 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
         case "save":
             guard let json = body["json"] as? String, let store = store, screen == .story else { return }
             do {
-                let t = try store.save(json: json, template: template)
+                let t = try store.save(json: json)
                 ack(true, "", t)
                 if waitingToQuit { waitingToQuit = false; NSApp.reply(toApplicationShouldTerminate: true) }
                 if pendingReload { pendingReload = false; loadPage() }
@@ -709,6 +708,22 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
         case "state":
             if let f = body["focus"] as? Bool { focusItem?.state = f ? .on : .off }
             if screen == .story, let t = body["title"] as? String { window.title = t.isEmpty ? appTitle : "\(t) · \(appTitle)" }   // the name of the story is data; the window shows it
+        case "exportView":   // a viewable application copy: the page with the story inside, read-only, saved wherever you choose
+            guard let json = body["json"] as? String, let name = body["name"] as? String, json.utf8.count <= 40_000_000 else { return }
+            let html = render(template: template, json: json)
+            if opts.testMode {
+                if let store = store { try? Data(html.utf8).write(to: store.dir.appendingPathComponent("test-export-\(name)")) }
+                return
+            }
+            let p = NSSavePanel()
+            p.allowedContentTypes = [.html]; p.nameFieldStringValue = name; p.canCreateDirectories = true
+            p.directoryURL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
+            p.beginSheetModal(for: window) { r in
+                guard r == .OK, let u = p.url else { return }
+                do { try Data(html.utf8).write(to: u, options: .atomic) } catch {
+                    let a = NSAlert(); a.alertStyle = .warning; a.messageText = "The viewable copy could not be saved."; a.informativeText = friendly(error); a.runModal()
+                }
+            }
         case "exportText":   // the story bible / script: a Markdown or web-page file, saved wherever you choose
             guard let text = body["text"] as? String, let name = body["name"] as? String, let ext = body["ext"] as? String, ["md", "html"].contains(ext), text.utf8.count <= 40_000_000 else { return }
             if opts.testMode {
@@ -835,6 +850,7 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
     // ----- menu commands
     func call(_ cmd: String) { web.evaluateJavaScript("window.__tlMenu && window.__tlMenu(\(jsLit(cmd)))") }
     @objc func menuExport() { call("export") }
+    @objc func menuExportView() { call("exportview") }
     @objc func menuBible() { call("bible") }
     @objc func menuWriting() { call("writing") }
     @objc func menuCompileRead() { call("compile:read") }
@@ -907,6 +923,7 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
             add(m, "Restore a Previous Version…", #selector(menuRestore), "", [], target: self)
             m.addItem(.separator())
             add(m, "Export a Copy…", #selector(menuExport), "e", [.command, .shift], target: self)
+            add(m, "Export a Viewable Application Copy…", #selector(menuExportView), "", [], target: self)
             add(m, "Export Story Bible or Script…", #selector(menuBible), "e", [.command, .option], target: self)
             add(m, "Compile to Manuscript (Reading Order)…", #selector(menuCompileRead), "", [], target: self)
             add(m, "Compile to Manuscript (Chronological Order)…", #selector(menuCompileChrono), "", [], target: self)

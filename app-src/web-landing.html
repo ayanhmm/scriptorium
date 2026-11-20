@@ -6,8 +6,8 @@
 <title>Scriptorium: plan and write your story</title>
 <meta name="description" content="Scriptorium is a free story-planning and writing app: a timeline of who is where in every chapter, a scenes board, a writing desk and a story bible. Your stories stay on your computer or in your own Google Drive.">
 <meta name="theme-color" content="#0c0c14">
-<link rel="icon" type="image/png" href="favicon.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta property="og:title" content="Scriptorium: plan and write your story">
 <meta property="og:description" content="A free story-planning and writing app. See who is where in every chapter, lay out your scenes and write, with your stories kept private.">
 <meta property="og:type" content="website">
@@ -146,6 +146,9 @@ footer .wrap { display: flex; gap: 18px 34px; flex-wrap: wrap; align-items: cent
 footer nav { margin-left: auto; display: flex; gap: 22px; }
 footer a { text-decoration: none; } footer a:hover { color: var(--text); text-decoration: underline; }
 
+/* addresses like /homepage/features open this page at that section */
+[data-route] { scroll-margin-top: 78px; }
+
 /* reveal */
 .rv { opacity: 0; transform: translateY(26px); transition: opacity .8s ease, transform .8s ease; }
 .rv.in { opacity: 1; transform: none; }
@@ -166,15 +169,15 @@ footer a { text-decoration: none; } footer a:hover { color: var(--text); text-de
 </head>
 <body class="no-js">
 <script>document.body.classList.remove('no-js');</script>
-<script src="config.js"></script>
+<script src="/config.js"></script>
 
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="./"><img src="icon-192.png" alt="" width="34" height="34">Scriptorium</a>
+    <a class="brand" href="/"><img src="/icon-192.png" alt="" width="34" height="34">Scriptorium</a>
     <nav aria-label="Main">
-      <a class="hide-sm" href="#features">Features</a>
-      <a class="hide-sm" href="#private">Privacy</a>
-      <a class="btn open-app" href="app.html">Open Scriptorium</a>
+      <a class="hide-sm" href="/homepage/features">Features</a>
+      <a class="hide-sm" href="/homepage/private">Privacy</a>
+      <a class="btn open-app" href="/choose-story">Open Scriptorium</a>
     </nav>
   </div>
 </header>
@@ -194,14 +197,14 @@ footer a { text-decoration: none; } footer a:hover { color: var(--text); text-de
     <h1>Plan every thread of <em>your story.</em></h1>
     <p class="lead">Scriptorium shows who is where in every chapter, lays out your scenes, gives you a quiet place to write, and turns it all into a story bible. Your stories stay on your computer or in your own Google Drive.</p>
     <div class="cta">
-      <a class="btn open-app" href="app.html">Open Scriptorium</a>
-      <a class="btn ghost" href="#features">See what it does</a>
+      <a class="btn open-app" href="/choose-story">Open Scriptorium</a>
+      <a class="btn ghost" href="/homepage/features">See what it does</a>
     </div>
-    <p class="assure"><span>Free to use</span><span>No account</span><span><a href="privacy.html">100% private</a></span></p>
+    <p class="assure"><span>Free to use</span><span>No account</span><span><a href="/privacy">100% private</a></span></p>
     <div class="stage">
       <div class="window">
         <div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
-        <img src="img/chart.webp" width="1500" height="937" alt="The Scriptorium timeline chart: places down the left, chapters across the top, and a coloured line for every character showing where they are, chapter by chapter.">
+        <img src="/img/chart.webp" width="1500" height="937" alt="The Scriptorium timeline chart: places down the left, chapters across the top, and a coloured line for every character showing where they are, chapter by chapter.">
       </div>
     </div>
   </div>
@@ -214,9 +217,9 @@ footer a { text-decoration: none; } footer a:hover { color: var(--text); text-de
   <div><b>Free</b>no account, no ads</div>
 </div></div>
 
-<span id="features"></span>
+<span id="features" data-route="features"></span>
 
-<section class="feat">
+<section class="feat" id="timeline" data-route="timeline">
   <div class="wrap">
     <div class="copy rv">
       <span class="kicker">The timeline chart</span>
@@ -228,11 +231,11 @@ footer a { text-decoration: none; } footer a:hover { color: var(--text); text-de
         <li>Group chapters into arcs and sub-arcs, and focus on any one chapter</li>
       </ul>
     </div>
-    <figure class="shot rv"><div class="clip"><video muted loop playsinline preload="none" poster="video/place-poster.webp" width="1100" height="690" aria-label="A short demo: starting from an empty chart, a character is picked from the cast list and placed at a location in each chapter, and their line appears."><source src="video/place.mp4" type="video/mp4"></video><span class="badge" aria-hidden="true">Watch</span><button class="vbtn paused" type="button" aria-label="Play the demo"><svg class="pause" viewBox="0 0 16 16"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg><svg class="play" viewBox="0 0 16 16"><path d="M4 2l10 6-10 6z"/></svg></button></div><figcaption>Place people on the chart and the story's shape appears.</figcaption></figure>
+    <figure class="shot rv"><div class="clip"><video muted loop playsinline preload="none" poster="/video/place-poster.webp" width="1100" height="690" aria-label="A short demo: starting from an empty chart, a character is picked from the cast list and placed at a location in each chapter, and their line appears."><source src="/video/place.mp4" type="video/mp4"></video><span class="badge" aria-hidden="true">Watch</span><button class="vbtn paused" type="button" aria-label="Play the demo"><svg class="pause" viewBox="0 0 16 16"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg><svg class="play" viewBox="0 0 16 16"><path d="M4 2l10 6-10 6z"/></svg></button></div><figcaption>Place people on the chart and the story's shape appears.</figcaption></figure>
   </div>
 </section>
 
-<section class="feat rev alt">
+<section class="feat rev alt" id="scene-columns" data-route="scene-columns">
   <div class="wrap">
     <div class="copy rv">
       <span class="kicker">Scene by scene</span>
@@ -244,11 +247,11 @@ footer a { text-decoration: none; } footer a:hover { color: var(--text); text-de
         <li>Place a character in a single scene, for flashbacks and time jumps</li>
       </ul>
     </div>
-    <figure class="shot rv"><div class="clip"><video muted loop playsinline preload="none" poster="video/split-poster.webp" width="1100" height="690" aria-label="A short demo: ticking Split scene wise gives every scene its own column, then switching to chronological order reorders the scenes by when they happen."><source src="video/split.mp4" type="video/mp4"></video><span class="badge" aria-hidden="true">Watch</span><button class="vbtn paused" type="button" aria-label="Play the demo"><svg class="pause" viewBox="0 0 16 16"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg><svg class="play" viewBox="0 0 16 16"><path d="M4 2l10 6-10 6z"/></svg></button></div><figcaption>Split scene wise, then the order things happen.</figcaption></figure>
+    <figure class="shot rv"><div class="clip"><video muted loop playsinline preload="none" poster="/video/split-poster.webp" width="1100" height="690" aria-label="A short demo: ticking Split scene wise gives every scene its own column, then switching to chronological order reorders the scenes by when they happen."><source src="/video/split.mp4" type="video/mp4"></video><span class="badge" aria-hidden="true">Watch</span><button class="vbtn paused" type="button" aria-label="Play the demo"><svg class="pause" viewBox="0 0 16 16"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg><svg class="play" viewBox="0 0 16 16"><path d="M4 2l10 6-10 6z"/></svg></button></div><figcaption>Split scene wise, then the order things happen.</figcaption></figure>
   </div>
 </section>
 
-<section class="feat">
+<section class="feat" id="scene-board" data-route="scene-board">
   <div class="wrap">
     <div class="copy rv">
       <span class="kicker">The scenes board</span>
@@ -260,11 +263,11 @@ footer a { text-decoration: none; } footer a:hover { color: var(--text); text-de
         <li>Open any scene right where it is</li>
       </ul>
     </div>
-    <figure class="shot rv"><div class="clip"><video muted loop playsinline preload="none" poster="video/board-poster.webp" width="1100" height="690" aria-label="A short demo: on the scenes board, a scene card is dragged from one chapter to another."><source src="video/board.mp4" type="video/mp4"></video><span class="badge" aria-hidden="true">Watch</span><button class="vbtn paused" type="button" aria-label="Play the demo"><svg class="pause" viewBox="0 0 16 16"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg><svg class="play" viewBox="0 0 16 16"><path d="M4 2l10 6-10 6z"/></svg></button></div><figcaption>The scenes board: drag a scene to another chapter.</figcaption></figure>
+    <figure class="shot rv"><div class="clip"><video muted loop playsinline preload="none" poster="/video/board-poster.webp" width="1100" height="690" aria-label="A short demo: on the scenes board, a scene card is dragged from one chapter to another."><source src="/video/board.mp4" type="video/mp4"></video><span class="badge" aria-hidden="true">Watch</span><button class="vbtn paused" type="button" aria-label="Play the demo"><svg class="pause" viewBox="0 0 16 16"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg><svg class="play" viewBox="0 0 16 16"><path d="M4 2l10 6-10 6z"/></svg></button></div><figcaption>The scenes board: drag a scene to another chapter.</figcaption></figure>
   </div>
 </section>
 
-<section class="feat rev alt">
+<section class="feat rev alt" id="writing" data-route="writing">
   <div class="wrap">
     <div class="copy rv">
       <span class="kicker">The writing desk</span>
@@ -276,11 +279,11 @@ footer a { text-decoration: none; } footer a:hover { color: var(--text); text-de
         <li>Zoom the text by pinching, and use snapshots to try bold edits</li>
       </ul>
     </div>
-    <figure class="shot rv"><div class="clip"><video muted loop playsinline preload="none" poster="video/writing-poster.webp" width="1100" height="690" aria-label="A short demo of the writing desk: showing the entire script on one page, folding a chapter, and zooming the text."><source src="video/writing.mp4" type="video/mp4"></video><span class="badge" aria-hidden="true">Watch</span><button class="vbtn paused" type="button" aria-label="Play the demo"><svg class="pause" viewBox="0 0 16 16"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg><svg class="play" viewBox="0 0 16 16"><path d="M4 2l10 6-10 6z"/></svg></button></div><figcaption>The writing desk: the entire script on one page.</figcaption></figure>
+    <figure class="shot rv"><div class="clip"><video muted loop playsinline preload="none" poster="/video/writing-poster.webp" width="1100" height="690" aria-label="A short demo of the writing desk: showing the entire script on one page, folding a chapter, and zooming the text."><source src="/video/writing.mp4" type="video/mp4"></video><span class="badge" aria-hidden="true">Watch</span><button class="vbtn paused" type="button" aria-label="Play the demo"><svg class="pause" viewBox="0 0 16 16"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg><svg class="play" viewBox="0 0 16 16"><path d="M4 2l10 6-10 6z"/></svg></button></div><figcaption>The writing desk: the entire script on one page.</figcaption></figure>
   </div>
 </section>
 
-<section class="feat">
+<section class="feat" id="connections" data-route="connections">
   <div class="wrap">
     <div class="copy rv">
       <span class="kicker">Connections</span>
@@ -292,11 +295,11 @@ footer a { text-decoration: none; } footer a:hover { color: var(--text); text-de
         <li>Ages, aliases and backstories live with each character</li>
       </ul>
     </div>
-    <figure class="shot rv"><img src="img/connections.webp" width="1500" height="937" alt="The connections page: character and belonging cards joined by labelled links such as Owes and Student of." loading="lazy"><figcaption>Connections between people and the things they carry.</figcaption></figure>
+    <figure class="shot rv"><img src="/img/connections.webp" width="1500" height="937" alt="The connections page: character and belonging cards joined by labelled links such as Owes and Student of." loading="lazy"><figcaption>Connections between people and the things they carry.</figcaption></figure>
   </div>
 </section>
 
-<section class="feat rev alt">
+<section class="feat rev alt" id="callbacks" data-route="callbacks">
   <div class="wrap">
     <div class="copy rv">
       <span class="kicker">Callbacks</span>
@@ -308,11 +311,11 @@ footer a { text-decoration: none; } footer a:hover { color: var(--text); text-de
         <li>Callbacks appear in your exports too</li>
       </ul>
     </div>
-    <figure class="shot rv"><img src="img/callbacks.webp" width="1500" height="937" alt="A chapter's Callbacks tab, listing the setups it plants and the payoffs it delivers." loading="lazy"><figcaption>Setups and payoffs, linked across the story.</figcaption></figure>
+    <figure class="shot rv"><img src="/img/callbacks.webp" width="1500" height="937" alt="A chapter's Callbacks tab, listing the setups it plants and the payoffs it delivers." loading="lazy"><figcaption>Setups and payoffs, linked across the story.</figcaption></figure>
   </div>
 </section>
 
-<section>
+<section id="search-export" data-route="search-export">
   <div class="wrap">
     <div class="center rv">
       <span class="kicker">And everything around the writing</span>
@@ -320,13 +323,13 @@ footer a { text-decoration: none; } footer a:hover { color: var(--text); text-de
       <p>Search every name, premise, scene, line of dialogue and note. Turn the whole story into a story bible or a manuscript you can print.</p>
     </div>
     <div class="duo">
-      <figure class="shot rv"><div class="clip"><video muted loop playsinline preload="none" poster="video/search-poster.webp" width="1100" height="690" aria-label="A short demo: typing the word compass into search shows matching characters, belongings, chapters and scenes as you type."><source src="video/search.mp4" type="video/mp4"></video><span class="badge" aria-hidden="true">Watch</span><button class="vbtn paused" type="button" aria-label="Play the demo"><svg class="pause" viewBox="0 0 16 16"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg><svg class="play" viewBox="0 0 16 16"><path d="M4 2l10 6-10 6z"/></svg></button></div><figcaption><b>Search everything:</b> names, scenes, dialogue, notes and comments.</figcaption></figure>
-      <figure class="shot rv"><img src="img/export.webp" width="1500" height="937" alt="The export window for a story bible or a script, with choices of what to include." loading="lazy"><figcaption><b>Export:</b> a story bible or manuscript, as Markdown or a page to print.</figcaption></figure>
+      <figure class="shot rv"><div class="clip"><video muted loop playsinline preload="none" poster="/video/search-poster.webp" width="1100" height="690" aria-label="A short demo: typing the word compass into search shows matching characters, belongings, chapters and scenes as you type."><source src="/video/search.mp4" type="video/mp4"></video><span class="badge" aria-hidden="true">Watch</span><button class="vbtn paused" type="button" aria-label="Play the demo"><svg class="pause" viewBox="0 0 16 16"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg><svg class="play" viewBox="0 0 16 16"><path d="M4 2l10 6-10 6z"/></svg></button></div><figcaption><b>Search everything:</b> names, scenes, dialogue, notes and comments.</figcaption></figure>
+      <figure class="shot rv"><img src="/img/export.webp" width="1500" height="937" alt="The export window for a story bible or a script, with choices of what to include." loading="lazy"><figcaption><b>Export:</b> a story bible or manuscript, as Markdown or a page to print.</figcaption></figure>
     </div>
   </div>
 </section>
 
-<section class="alt">
+<section class="alt" id="small-things" data-route="small-things">
   <div class="wrap">
     <div class="center rv">
       <span class="kicker">All in the box</span>
@@ -340,11 +343,11 @@ footer a { text-decoration: none; } footer a:hover { color: var(--text); text-de
       <div class="tile rv"><div class="ic" style="background:var(--c5)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg></div><h3>Light and dark</h3><p>A calm dark theme or a bright light one, and it follows your computer by default.</p></div>
       <div class="tile rv"><div class="ic" style="background:var(--c6)"><svg viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5zM15 4v4h4M8 13h8M8 17h6"/></svg></div><h3>Side notes</h3><p>Pin notes and comments to any scene or character, and keep ideas next to where they belong.</p></div>
     </div>
-    <figure class="shot rv" style="margin-top:40px"><img src="img/light.webp" width="1500" height="937" alt="The timeline chart in the light theme." loading="lazy"><figcaption>The same chart in the light theme.</figcaption></figure>
+    <figure class="shot rv" style="margin-top:40px"><img src="/img/light.webp" width="1500" height="937" alt="The timeline chart in the light theme." loading="lazy"><figcaption>The same chart in the light theme.</figcaption></figure>
   </div>
 </section>
 
-<section>
+<section id="getting-started" data-route="getting-started">
   <div class="wrap">
     <div class="center rv">
       <span class="kicker">Getting started</span>
@@ -358,7 +361,7 @@ footer a { text-decoration: none; } footer a:hover { color: var(--text); text-de
   </div>
 </section>
 
-<section class="private" id="private">
+<section class="private" id="private" data-route="private">
   <div class="wrap">
     <div class="center rv" style="margin-bottom:0">
       <span class="kicker">Your stories stay yours</span>
@@ -370,11 +373,11 @@ footer a { text-decoration: none; } footer a:hover { color: var(--text); text-de
       <div class="tile rv"><div class="ic" style="background:var(--c3)"><svg viewBox="0 0 24 24"><path d="M7 18a4 4 0 0 1-.6-7.9A6 6 0 0 1 18 9.5 4.3 4.3 0 0 1 17.5 18z"/></svg></div><h3>Or your own Google Drive</h3><p>Stories live in a Scriptorium folder in your Drive and work in any browser. Scriptorium can only see the files it creates there, never the rest of your Drive.</p></div>
       <div class="tile rv"><div class="ic" style="background:var(--c5)"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div><h3>No account, no tracking</h3><p>Nothing to sign up for, no ads, no analytics. We never receive your stories, your files or your Google sign-in.</p></div>
     </div>
-    <p class="center rv" style="margin:34px auto 0"><a class="btn ghost" href="privacy.html">Read the privacy page</a></p>
+    <p class="center rv" style="margin:34px auto 0"><a class="btn ghost" href="/privacy">Read the privacy page</a></p>
   </div>
 </section>
 
-<section class="fb" id="feedback" hidden>
+<section class="fb" id="feedback" data-route="feedback" hidden>
   <div class="wrap rv">
     <span class="kicker">Tell us how it goes</span>
     <h2>How is Scriptorium working for you?</h2>
@@ -387,16 +390,16 @@ footer a { text-decoration: none; } footer a:hover { color: var(--text); text-de
   <div class="wrap rv">
     <h2>Give your story somewhere to grow.</h2>
     <p>Free, private and ready when you are. Choose a folder or your Google Drive, and start planning.</p>
-    <a class="btn open-app" href="app.html">Open Scriptorium</a>
+    <a class="btn open-app" href="/choose-story">Open Scriptorium</a>
   </div>
 </section>
 </main>
 
 <footer>
   <div class="wrap">
-    <span class="brand" style="font-size:16px"><img src="icon-192.png" alt="" width="26" height="26" style="width:26px;height:26px">Scriptorium</span>
+    <span class="brand" style="font-size:16px"><img src="/icon-192.png" alt="" width="26" height="26" style="width:26px;height:26px">Scriptorium</span>
     <span>Free story planning and writing.</span>
-    <nav aria-label="Footer"><a href="app.html">Open the app</a><a href="privacy.html">Privacy</a><a href="#features">Features</a><a href="#feedback" id="fbFoot" hidden>Feedback</a></nav>
+    <nav aria-label="Footer"><a href="/choose-story">Open the app</a><a href="/privacy">Privacy</a><a href="/homepage/features">Features</a><a href="/homepage/feedback" id="fbFoot" hidden>Feedback</a></nav>
   </div>
 </footer>
 
@@ -444,6 +447,23 @@ footer a { text-decoration: none; } footer a:hover { color: var(--text); text-de
       };
     }).catch(function () {});
   } catch (e) {}
+})();
+</script>
+<script>
+// named addresses: /homepage/<section> is this same page opened at that section; links to them scroll smoothly without reloading
+(function () {
+  var PAGE = 'homepage', calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function target(path) { var m = /^\/([a-z]+)\/([\w-]+)\/?$/.exec(path); return m && m[1] === PAGE ? document.getElementById(m[2]) : null; }
+  function go(el, smooth) { if (el && !el.hidden) el.scrollIntoView({ behavior: smooth && !calm ? 'smooth' : 'instant', block: 'start' }); }
+  var t0 = target(location.pathname);
+  if (t0) window.addEventListener('load', function () { go(t0); setTimeout(function () { go(t0); }, 600); });
+  document.addEventListener('click', function (ev) {
+    var a = ev.target.closest && ev.target.closest('a[href]'); if (!a || ev.defaultPrevented || ev.metaKey || ev.ctrlKey || ev.shiftKey || a.target) return;
+    var u = new URL(a.href, location.href); if (u.origin !== location.origin) return;
+    var el = target(u.pathname); if (!el) return;
+    ev.preventDefault(); history.pushState({}, '', u.pathname); go(el, true);
+  });
+  window.addEventListener('popstate', function () { var el = target(location.pathname); if (el) go(el, true); else window.scrollTo(0, 0); });
 })();
 </script>
 </body>

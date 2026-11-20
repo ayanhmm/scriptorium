@@ -17,6 +17,8 @@ button, input { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
 [hidden] { display: none !important; }
 main { max-width: 980px; margin: 0 auto; padding: 56px 28px 40px; }
+.backhome { display: inline-block; margin: -30px 0 18px; color: var(--text-secondary); font-size: 13.5px; text-decoration: none; }
+.backhome:hover { color: var(--text-primary); text-decoration: underline; text-underline-offset: 2px; }
 header { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 26px; }
 h1 { font-size: 30px; font-weight: 650; letter-spacing: -0.02em; margin: 0 0 4px; }
 .tag { margin: 0; color: var(--text-secondary); }
@@ -72,6 +74,7 @@ dialog input[type=text] { width: 100%; padding: 9px 11px; border: 1px solid var(
 </head>
 <body>
 <main>
+  <a class="backhome" id="backHome" href="/" hidden>← Back to the homepage</a>
   <header>
     <div><h1 id="appName">Scriptorium</h1><p class="tag" id="tag">Choose a story to open, or start a new one.</p></div>
     <input id="find" type="search" placeholder="Find a story…" aria-label="Find a story" hidden>
@@ -178,6 +181,7 @@ dialog input[type=text] { width: 100%; padding: 9px 11px; border: 1px solid var(
     $('#tag').textContent = WEB && (LIB.folders || []).length && !granted().length ? 'Your stories are waiting: press the button above to let Scriptorium open them.' : WEB && !(LIB.folders || []).length ? 'Welcome. First, choose where your stories will be kept.' : ((LIB.stories || []).length ? 'Choose a story to open, or start a new one.' : 'Welcome. Start by creating a story.');
   }
   $('#find').addEventListener('input', render);
+  if (WEB) $('#backHome').hidden = false;   // the website's way back to its front page (the Mac app has no front page)
   var fbu = window.SCRIPTORIUM_CONFIG && window.SCRIPTORIUM_CONFIG.feedbackUrl;   // a feedback form, if this copy's owner set one in config.js (the Mac app has no config, so no link)
   if (fbu && /^https:\/\/[^\s"'<>]+$/.test(fbu)) { $('#feedback').href = fbu; $('#feedback').hidden = false; }
   if (SRV) { $('#reveal').hidden = true; $('#choose').hidden = !WEB; }   // a browser cannot open Finder (the web version manages its folders)

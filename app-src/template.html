@@ -369,6 +369,9 @@ input.ntitle:focus { border-color: var(--s1); background: var(--surface-1); outl
 .thumb img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; cursor: zoom-in; display: block; background: var(--grid); }
 .thumb input { width: 100%; margin-top: 3px; background: var(--surface-1); border: 1px solid var(--ring); border-radius: 6px; padding: 2px 6px; font-size: 12px; }
 .thumb .x { position: absolute; top: 4px; right: 4px; background: rgba(0,0,0,.6); color: #fff; border: 0; border-radius: 999px; width: 20px; height: 20px; cursor: pointer; line-height: 1; }
+.thumb .pget { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border-radius: 8px; background: var(--grid); padding: 8px; text-align: center; }
+.thumb .plab { font-size: 12.5px; color: var(--text-secondary); overflow-wrap: anywhere; max-height: 4.6em; overflow: hidden; }
+.thumb .pget .btn { padding: 3px 12px; font-size: 12.5px; white-space: nowrap; }
 .dropzone { border: 1.5px dashed var(--baseline); border-radius: 10px; padding: 14px; text-align: center; color: var(--text-muted); margin-top: 10px; }
 .dropzone.over { border-color: var(--s1); background: var(--grid); }
 #lightbox { position: fixed; inset: 0; background: rgba(0,0,0,.82); z-index: 90; display: flex; align-items: center; justify-content: center; cursor: zoom-out; }
@@ -621,6 +624,7 @@ function toApp(msg) {   // everything the page asks of its host: save, pictures,
       case 'image': window.WS.ready().then(function () { return window.WS.addImage(SERVER.story, msg.ext, msg.data); }).then(function (j) { window.__tlImage(msg.token, !!j.ok, j.ok ? j.name : (j.error || 'failed')); }, function () { window.__tlImage(msg.token, false, 'the folder could not be used'); }); return true;
       case 'export': download(msg.name, msg.json, 'application/json'); return true;
       case 'exportText': download(msg.name, msg.text, msg.ext === 'html' ? 'text/html' : 'text/markdown'); return true;
+      case 'exportView': window.WS.viewableCopy(msg.json).then(function (html) { if (html) download(msg.name, html, 'text/html'); else toast('The viewable copy could not be made.'); }); return true;
       case 'prefs': try { localStorage.setItem('scriptorium:prefs:' + SERVER.story, msg.json); } catch (e) {} return true;
       case 'home': location.href = location.pathname; return true;
       default: return true;
@@ -633,6 +637,7 @@ function toApp(msg) {   // everything the page asks of its host: save, pictures,
       case 'image': serverApi('/api/image/' + enc, JSON.stringify({ ext: msg.ext, data: msg.data })).then(function (j) { window.__tlImage(msg.token, !!j.ok, j.ok ? j.name : (j.error || 'failed')); }, function () { window.__tlImage(msg.token, false, 'the local server cannot be reached'); }); return true;
       case 'export': download(msg.name, msg.json, 'application/json'); return true;
       case 'exportText': download(msg.name, msg.text, msg.ext === 'html' ? 'text/html' : 'text/markdown'); return true;
+      case 'exportView': fetch('/api/viewable/' + enc, { method: 'POST', credentials: 'same-origin', headers: { 'X-TL': '1', 'Content-Type': 'text/plain;charset=utf-8' }, body: msg.json }).then(function (r) { if (!r.ok) throw new Error('no'); return r.text(); }).then(function (html) { download(msg.name, html, 'text/html'); }, function () { toast('The viewable copy could not be made.'); }); return true;
       case 'prefs': try { localStorage.setItem('scriptorium:prefs:' + SERVER.story, msg.json); } catch (e) {} return true;
       case 'home': location.href = '/'; return true;
       default: return true;
@@ -2601,7 +2606,7 @@ function buildTable() {
       if (!stripLinks(val).trim() && !pics.length && !S.tableEmpty) return;
       n++;
       var tr = h('tr', { 'class': 'clickable', title: 'Open the details panel on this column' }), cell = h('td', { 'class': 'val' });
-      if (col.type === 'images') { if (pics.length) { pics.slice(0, 6).forEach(function (im) { cell.appendChild(h('img', { src: imgUrl(im.f), 'data-f': im.f, alt: im.cap || 'picture', style: 'width:44px;height:44px;object-fit:cover;border-radius:6px;margin-right:4px' })); }); if (pics.length > 6) cell.appendChild(document.createTextNode('+' + (pics.length - 6))); } else cell.appendChild(h('span', { 'class': 'muted', text: '—' })); }
+      if (col.type === 'images') { if (pics.length) { cell.appendChild(h('span', { text: pics.slice(0, 3).map(function (im, i) { return im.cap || 'Picture ' + (i + 1); }).join(', ') + (pics.length > 3 ? ' +' + (pics.length - 3) + ' more' : '') })); } else cell.appendChild(h('span', { 'class': 'muted', text: '—' })); }   // captions only: no picture is read until the person presses Fetch image in the details panel
       else if (stripLinks(val).trim()) markupInto(cell, val, { plain: true }); else cell.appendChild(h('span', { 'class': 'muted', text: '—' }));
       tr.appendChild(h('td', { 'class': 'muted', text: kindWord[k] })); tr.appendChild(h('td', {}, [h('strong', { text: it.name })])); tr.appendChild(h('td', { 'class': 'muted', text: it.sub })); tr.appendChild(cell);
       tr.addEventListener('click', function () { jumpTo(k, it.id, col.id); });
@@ -3707,7 +3712,7 @@ function openSnapshots(anchor, sc, after) {
 var WR = null, wrTimer = 0;
 function wrUpdate() { var bar = $('#writeBar'); if (!WR || !bar) return; var sc = scenesOfChapter(WR.mid).filter(function (x) { return x.id === WR.sid; })[0]; if (!sc) return; var wel = $('#wrWords'); if (!wel) return; var n = (stripLinks(sc.text).match(/\S+/g) || []).length, txt = n + ' word' + (n === 1 ? '' : 's'); if (WR.all) { var tot = 0; flatScenes().forEach(function (f) { tot += (stripLinks(f.sc.text).match(/\S+/g) || []).length; }); txt += ' here · ' + tot + ' in the script'; } wel.textContent = txt; }
 function viewName() { return WR ? 'Writing Desk' : S.rel ? 'Connections' : S.board ? 'Scene Board' : S.table ? 'Table View' : 'Timeline Chart'; }
-function updateViewBtn() { var b = $('#viewBtn'); if (b) b.textContent = 'View: ' + viewName() + ' ▾'; }
+function updateViewBtn() { var b = $('#viewBtn'); if (b) b.textContent = 'View: ' + viewName() + ' ▾'; var cb = $('#capBar'); if (cb) cb.hidden = !!(WR || S.rel || S.board || S.table); }   // “Legend and help” explains the chart's lines and marks, so only the timeline chart shows it
 function goView(v) {   // one of the main views: chart, scenes board, relationships, table, writing
   if (v !== 'write' && WR) leaveWriting();
   if (v === 'chart') { if (S.board) setBoard(false); if (S.rel) setRel(false); if (S.table) setTable(false); }
@@ -3718,7 +3723,7 @@ function goView(v) {   // one of the main views: chart, scenes board, relationsh
   updateViewBtn();
 }
 function openFileMenu(anchor) {   // in a browser there is no menu bar: the File menu lives here
-  var items = [['Export a Copy…', exportCopy], ['Import a Copy…', function () { $('#fileIn').click(); }], ['Export Story Bible or Script…', openBible], ['Compile to Manuscript (Reading Order)…', function () { compileManuscript('read'); }], ['Compile to Manuscript (Chronological Order)…', function () { compileManuscript('chrono'); }], ['Rename Story…', renameStory], ['All Stories', function () { toApp({ type: 'home' }); }]];
+  var items = [['Export a Copy…', exportCopy], ['Export a Viewable Application Copy…', exportViewable], ['Import a Copy…', function () { $('#fileIn').click(); }], ['Export Story Bible or Script…', openBible], ['Compile to Manuscript (Reading Order)…', function () { compileManuscript('read'); }], ['Compile to Manuscript (Chronological Order)…', function () { compileManuscript('chrono'); }], ['Rename Story…', renameStory], ['All Stories', function () { toApp({ type: 'home' }); }]];
   openPop(anchor, 'File', function (pop) { items.forEach(function (it) { pop.appendChild(menuItem(it[0], function () { closePop(); it[1](); })); }); }, false, true);
 }
 function openToolsMenu(anchor) {   // the same tools as the editing bar, always at hand
@@ -4402,12 +4407,14 @@ function addImageFiles(files) {
     });
   });
 }
+var PICS_GOT = {}, PICS_FOR = '';   // which pictures of the open item the person has fetched (nothing is read from the folder until Fetch image is pressed)
 function lightbox(src) {
   var lb = h('div', { id: 'lightbox', role: 'dialog', 'aria-label': 'Picture' }, [h('img', { src: src })]); lb.addEventListener('click', function () { lb.remove(); }); document.body.appendChild(lb);
 }
 document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { var lb = $('#lightbox'); if (lb) { lb.remove(); ev.stopPropagation(); } } }, true);
 function bodyImages(body, tb, info) {
   var kind = DT.kind, id = DT.id, en = dEntry(kind, id, false), imgs = en ? en.images : [];
+  if (PICS_FOR !== kind + ':' + id) { PICS_FOR = kind + ':' + id; PICS_GOT = {}; }   // pictures fetched for another item are forgotten: each starts as captions with a Fetch image button
   if (!APP) body.appendChild(h('div', { 'class': 'muted', text: imgs.length ? 'Pictures are shown in the ' + APP_NAME + ' app.' : 'No pictures yet.' }));
   if (APP) {
     var fi = h('input', { type: 'file', accept: 'image/*', multiple: 'multiple', hidden: 'hidden' }), add = h('button', { 'class': 'btn', type: 'button', text: '＋ Add a picture…' });
@@ -4416,14 +4423,23 @@ function bodyImages(body, tb, info) {
   }
   var grid = h('div', { 'class': 'thumbs' });
   imgs.forEach(function (im, i) {
-    var th = h('div', { 'class': 'thumb' }), img = h('img', { src: imgUrl(im.f), 'data-f': im.f, alt: im.cap || 'Picture ' + (i + 1), title: 'Click to enlarge' }); img.addEventListener('click', function () { lightbox(imgUrl(im.f)); });
-    th.appendChild(img);
+    var th = h('div', { 'class': 'thumb' }), slot = h('div', { 'class': 'pslot' }), name = im.cap || 'Picture ' + (i + 1), lab = h('div', { 'class': 'plab', text: name });
+    function showPicture() {   // only now is the picture read from the folder (or Drive)
+      var img = h('img', { src: imgUrl(im.f), 'data-f': im.f, alt: im.cap || 'Picture ' + (i + 1), title: 'Click to enlarge' }); img.addEventListener('click', function () { lightbox(imgUrl(im.f)); });
+      slot.replaceChildren(img); if (capDiv) capDiv.hidden = false;
+    }
+    var capDiv = null;
+    var get = h('button', { 'class': 'btn', type: 'button', text: 'Fetch image', title: 'Fetch this picture from the folder', 'aria-label': 'Fetch the picture: ' + name });
+    get.addEventListener('click', function () { PICS_GOT[im.f] = true; showPicture(); });
+    slot.appendChild(h('div', { 'class': 'pget' }, [lab, get]));
+    th.appendChild(slot);
     if (APP) {
       var x = h('button', { 'class': 'x', type: 'button', 'aria-label': 'Remove this picture', title: 'Remove this picture (the file stays in user-data/images)', text: '✕' });
       x.addEventListener('click', function () { var e2 = dEntry(kind, id, true); e2.images = e2.images.filter(function (z) { return z !== im; }); touch({ noRender: true }); buildDetailBody(); });
-      var cap = h('input', { type: 'text', value: im.cap || '', maxlength: 200, placeholder: 'Caption', 'aria-label': 'Caption' }); cap.addEventListener('input', function () { im.cap = cap.value; touch({ noRender: true }); });
+      var cap = h('input', { type: 'text', value: im.cap || '', maxlength: 200, placeholder: 'Caption', 'aria-label': 'Caption' }); cap.addEventListener('input', function () { im.cap = cap.value; lab.textContent = im.cap || 'Picture ' + (i + 1); touch({ noRender: true }); });
       th.appendChild(x); th.appendChild(cap);
-    } else if (im.cap) th.appendChild(h('div', { 'class': 'muted', style: 'font-size:12px', text: im.cap }));
+    } else if (im.cap) { capDiv = h('div', { 'class': 'muted', style: 'font-size:12px', text: im.cap, hidden: 'hidden' }); th.appendChild(capDiv); }
+    if (PICS_GOT[im.f]) showPicture();   // already fetched for this item: keep it shown when the panel redraws
     grid.appendChild(th);
   });
   body.appendChild(grid);
@@ -4717,6 +4733,7 @@ $('#searchIn').addEventListener('keydown', function (ev) {
 $('#search').addEventListener('mousedown', function (ev) { if (ev.target === this) closeSearch(); });
 $('#searchBtn').addEventListener('click', openSearch);
 document.addEventListener('keydown', function (ev) { if ((ev.metaKey || ev.ctrlKey) && !ev.altKey && !ev.shiftKey && ev.key.toLowerCase() === 'f') { ev.preventDefault(); openSearch(); } });
+function exportViewable() { toApp({ type: 'exportView', name: fileBase() + '-viewable-' + stampName() + '.html', json: JSON.stringify(D) }); }   // a read-only copy of the whole page with the story inside: opens by double-clicking, no app or server needed
 function exportCopy() { toApp({ type: 'export', name: fileBase() + '-copy-' + stampName() + '.json', json: JSON.stringify(D, null, 2) }); }
 $('#fileIn').addEventListener('change', function (ev) {
   var file = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (!file) return;
@@ -5136,7 +5153,7 @@ if (SERVER) {   // the browser version: the File menu button, shortcuts that do 
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden' && dirty) { clearTimeout(saveTimer); saveToApp(); } });
 }
 window.__tlMenu = function (cmd) {
-  if (cmd.indexOf('theme:') === 0) setTheme(cmd.slice(6)); else if (cmd === 'blackout') { if (RTE_ACTIVE) RTE_ACTIVE.exec('bold'); else toggleBlackSelected(); } else if (cmd === 'hide') toggleHideSelected(); else if (cmd === 'edit') { if (S.board || S.rel || S.table || WR) toast('Edit works on the timeline chart: switch to it with View ▸ Timeline Chart.'); else setEdit(!S.edit); } else if (cmd === 'search') openSearch(); else if (cmd === 'rename') renameStory(); else if (cmd === 'board') setBoard(!S.board); else if (cmd === 'writing') { if (WR) leaveWriting(); else enterWriting(); } else if (cmd === 'bible') openBible(); else if (cmd.indexOf('compile:') === 0) compileManuscript(cmd.slice(8)); else if (cmd === 'export') exportCopy(); else if (cmd === 'import') $('#fileIn').click();
+  if (cmd.indexOf('theme:') === 0) setTheme(cmd.slice(6)); else if (cmd === 'blackout') { if (RTE_ACTIVE) RTE_ACTIVE.exec('bold'); else toggleBlackSelected(); } else if (cmd === 'hide') toggleHideSelected(); else if (cmd === 'edit') { if (S.board || S.rel || S.table || WR) toast('Edit works on the timeline chart: switch to it with View ▸ Timeline Chart.'); else setEdit(!S.edit); } else if (cmd === 'search') openSearch(); else if (cmd === 'rename') renameStory(); else if (cmd === 'board') setBoard(!S.board); else if (cmd === 'writing') { if (WR) leaveWriting(); else enterWriting(); } else if (cmd === 'bible') openBible(); else if (cmd.indexOf('compile:') === 0) compileManuscript(cmd.slice(8)); else if (cmd === 'export') exportCopy(); else if (cmd === 'exportview') exportViewable(); else if (cmd === 'import') $('#fileIn').click();
   else if (cmd === 'undo' || cmd === 'redo') { var ae = document.activeElement; if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable)) { document.execCommand(cmd); if (RTE_ACTIVE) RTE_ACTIVE.commit(); } else if (APP) { if (cmd === 'undo') undo(); else redo(); } } else if (cmd === 'table') setTable(!S.table);
   else if (cmd === 'focus') setFocus(!UI.focus); else if (cmd === 'zoomin') { if (WR) wrZoomBy(1.1); else if (S.rel) relZoomBy(1.15); else if (S.board) boardZoomBy(1.15); else zoomBy(1.15); } else if (cmd === 'zoomout') { if (WR) wrZoomBy(1 / 1.1); else if (S.rel) relZoomBy(1 / 1.15); else if (S.board) boardZoomBy(1 / 1.15); else zoomBy(1 / 1.15); } else if (cmd === 'zoomfit') { if (WR) { S.wrZoom = 1; applyWrZoom(); persistPrefs(); } else if (S.rel) relFit(); else if (S.board) boardFit(); else zoomFit(); }
 };
@@ -5146,7 +5163,7 @@ window.__tlTest = {   // read-only helpers for the build checks
   geo: function () { return { LEFT: LEFT, TOP: TOP, colW: G.colW, slotH: G.slotH, bands: BAND.length, M: M, height: TOTAL_H }; },
   flush: function () { clearTimeout(renderTimer); clearTimeout(histTimer); pushHistory(); renderAll(); },
   history: function () { return { n: hist.length, future: future.length, sizes: hist.map(function (s) { var d = JSON.parse(s); return d.keys.length + '/' + d.wkeys.length + '/' + d.moments.length; }), fut: future.map(function (s) { var d = JSON.parse(s); return d.keys.length + '/' + d.wkeys.length + '/' + d.moments.length; }) }; },
-  ask: function (m, l) { askFlash(m, l, function () {}); }, toast: toast, snap: function (name) { return new Promise(function (res) { window.__snapDone = res; toApp({ type: 'snapshot', name: name }); }); }, detail: function () { return { kind: DT.kind, id: DT.id, tab: DT.tab }; }, sendImage: sendImage, addFiles: addImageFiles,
+  ask: function (m, l) { askFlash(m, l, function () {}); }, toast: toast, snap: function (name) { return new Promise(function (res) { window.__snapDone = res; toApp({ type: 'snapshot', name: name }); }); }, detail: function () { return { kind: DT.kind, id: DT.id, tab: DT.tab }; }, save: function () { touch({ noRender: true }); }, openTab: function (kind, id, type) { openDetail(kind, id); var t = tabsFor(kind).filter(function (x) { return x.type === type; })[0]; if (t) selectTab(t.id); }, sendImage: sendImage, addFiles: addImageFiles,
   bible: function () { return renderBible(buildBible({ fmt: 'md', mode: 'bible', parts: BIBLE.parts, from: 0, to: NCH - 1 }), 'md', false); }, searchDocs: function () { return searchDocs(); },
   fsTip: function (el, id) { return showFsTip(el, id); }, fsGo: function (id, el) { return goFsAnchor(id, el); },
   data: function () { return D; }, state: function () { return { edit: S.edit, armed: S.armed, collapsed: UI.collapsed, focus: UI.focus }; }

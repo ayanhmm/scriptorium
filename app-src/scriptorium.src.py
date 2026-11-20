@@ -9,15 +9,15 @@ This script is the command-line side:
 
     python3 scriptorium.py --serve       run Scriptorium in your browser (a local server for this Mac only; opens the stories screen)
     python3 scriptorium.py --list           the stories in user-data/
-    python3 scriptorium.py --build          rewrite each story's story.html (a read-only copy of the page) from its data.json;
-                                         a new, empty story is started if there are no stories yet
+    python3 scriptorium.py --viewable DIR   write a viewable application copy of each story into DIR (a single .html file: the page with the
+                                         story inside, read-only, opens by double-clicking, no app or server needed)
     python3 scriptorium.py --story NAME ... work on one story only (NAME is its folder in user-data/)
     python3 scriptorium.py --story NAME --adopt FILE
                                          make a copy exported from the app (File > Export a Copy) that story's data.json;
                                          with no FILE it takes the newest *-copy-*.json from Downloads
 
 Everything stays on your machine; nothing is sent anywhere.
-data.json is the story data. story.html is a copy that is rewritten whenever data.json changes.
+data.json is the story data. Nothing else is written automatically: a viewable copy is made only when you ask (--viewable, or File > Export a Viewable Application Copy).
 
 Data shape (version 4; version 3 files are upgraded when read): the chart is a set of time points ("moments", the columns) and locations (the rows). A key says where
 a character was at a moment; until their next key they stay there. A belonging key says where a belonging was, or who held it.
@@ -30,14 +30,13 @@ LIBRARY = os.environ.get("TIMELINE_DATA_DIR") or f"{HERE}/user-data"   # everyth
 DATA_DIR = LIBRARY      # the story being worked on (set by use_story)
 DATA = f"{DATA_DIR}/data.json"
 BACKUPS = f"{DATA_DIR}/backups"
-STATIC = f"{DATA_DIR}/story.html"
 
 
 def use_story(folder):
     """Point the rest of this script at one story's folder."""
-    global DATA_DIR, DATA, BACKUPS, STATIC
+    global DATA_DIR, DATA, BACKUPS
     DATA_DIR = folder
-    DATA, BACKUPS, STATIC = f"{folder}/data.json", f"{folder}/backups", f"{folder}/story.html"
+    DATA, BACKUPS = f"{folder}/data.json", f"{folder}/backups"
 
 
 def list_stories():
@@ -558,11 +557,21 @@ def write_data(data):
     os.replace(tmp, DATA)
 
 
-def write_static(data):
-    tmp = STATIC + ".tmp"
+def write_viewable(data, path):
+    """A viewable application copy: the page with the story inside, read-only (no server settings), written only when asked for."""
+    tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         f.write(render_page(data))
-    os.replace(tmp, STATIC)
+    os.replace(tmp, path)
+
+
+def drop_old_copies(folder):
+    """Older versions kept an automatic read-only copy of the page in each story folder; it is gone, and a stale one would only mislead."""
+    for old in ("story.html", "timeline.html"):
+        try:
+            os.remove(os.path.join(folder, old))
+        except OSError:
+            pass
 
 
 def keep_copy(label):
@@ -593,7 +602,6 @@ def adopt(path):
         print("Kept the previous data.json in", keep_copy("before-adopt"))
         new["meta"]["id"] = load_data()["meta"]["id"] or new["meta"]["id"]
     write_data(new)
-    write_static(new)
     print(f"data.json now holds {path}: {len(new['moments'])} chapters, {len(new['entities'])} characters, {len(new['places'])} locations.")
 
 
@@ -678,10 +686,11 @@ class Library:
             title = ""
         folder = self.unique(title or "story")
         os.makedirs(self.path(folder))
-        for name in ("data.json", "backups", "images", "story.html", "timeline.html"):
+        for name in ("data.json", "backups", "images"):
             src = os.path.join(self.root, name)
             if os.path.exists(src):
                 shutil.move(src, os.path.join(self.path(folder), name))
+        drop_old_copies(self.root)
         return folder
 
     def create(self, title, demo=False):
@@ -759,12 +768,7 @@ class Library:
         with open(tmp, "w", encoding="utf-8") as f:
             f.write(text + "\n")
         os.replace(tmp, data_path)
-        try:
-            with open(os.path.join(self.path(folder), "story.html"), "w", encoding="utf-8") as f:
-                f.write(render_page(o))
-            os.remove(os.path.join(self.path(folder), "timeline.html"))
-        except OSError:
-            pass
+        drop_old_copies(self.path(folder))
         return 200, {"ok": True, "time": time.strftime("%H:%M:%S"), "stamp": stamp_of(data_path)}
 
     def add_image(self, folder, ext, b64):
@@ -882,6 +886,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self._json(404, {"error": "No such story."})
             code, ans = lib.save(folder, body, self.headers.get("X-TL-Base", ""))
             return self._json(code, ans)
+        if u.path.startswith("/api/viewable/"):   # a viewable application copy of what the page holds now (nothing is written to the folder)
+            folder = self._story(u.path[len("/api/viewable/"):])
+            try:
+                o = json.loads(body) if folder else None
+                html = render_page(o) if isinstance(o, dict) and isinstance(o.get("moments"), list) else None
+            except (ValueError, TypeError, AttributeError):
+                html = None
+            if html is None:
+                return self._json(400, {"error": "That could not be made into a viewable copy."})
+            return self._send(200, html, "text/html; charset=utf-8")
         if u.path.startswith("/api/image/"):
             folder = self._story(u.path[len("/api/image/"):])
             try:
@@ -947,7 +961,7 @@ def main():
     ap.add_argument("--no-open", action="store_true", help="with --serve: do not open the browser")
     ap.add_argument("--list", action="store_true", help="list the stories in user-data/")
     ap.add_argument("--story", metavar="NAME", help="work on one story (its folder name in user-data/)")
-    ap.add_argument("--build", action="store_true", help="rewrite story.html from data.json (a new, empty story is started if there are no stories yet)")
+    ap.add_argument("--viewable", nargs="?", const=".", metavar="DIR", help="write a viewable application copy of each story (or of --story NAME) into DIR (default: here)")
     ap.add_argument("--adopt", nargs="?", const="", metavar="FILE", help="make a copy exported from the app that story's data.json")
     a = ap.parse_args()
     if a.serve:
@@ -974,33 +988,18 @@ def main():
         use_story(stories[0])
         adopt(a.adopt)
         return 0
-    if not stories:   # nothing yet: start an empty story
-        folder = f"{LIBRARY}/story"
-        os.makedirs(folder, exist_ok=True)
-        use_story(folder)
-        fresh = validate(new_data())
-        write_data(fresh)
-        print("Started a new, empty story in", DATA)
-        stories = [folder]
-    for folder in stories:
-        use_story(folder)
-        os.makedirs(DATA_DIR, exist_ok=True)
-        old_id = ""
-        if os.path.exists(DATA):
-            try:
-                old_id = str((json.load(open(DATA, encoding="utf-8")).get("meta") or {}).get("id") or "")
-            except (OSError, ValueError):
-                pass
-        if not os.path.exists(DATA):
-            fresh = validate(new_data())
-            fresh["meta"]["id"] = old_id or fresh["meta"]["id"]
-            write_data(fresh)
-            print("Started a new, empty story in", DATA)
-        data = load_data()
-        if not data["meta"]["id"] or not data["meta"]["rev"]:
-            write_data(data)
-        write_static(data)
-        print(f"Wrote {STATIC}")
+    if a.viewable is not None:
+        if not stories:
+            print("There are no stories yet.")
+            return 1
+        os.makedirs(a.viewable, exist_ok=True)
+        for folder in stories:
+            use_story(folder)
+            path = os.path.join(a.viewable, os.path.basename(folder.rstrip("/")) + "-viewable.html")
+            write_viewable(load_data(), path)
+            print(f"Wrote {path}")
+        return 0
+    ap.print_help()
     return 0
 
 

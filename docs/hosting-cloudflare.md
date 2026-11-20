@@ -31,7 +31,7 @@ Go to <https://dash.cloudflare.com/sign-up>, sign up with an email and password 
 
 1. Open <https://console.cloud.google.com/auth/clients>, click your client, and under **Authorised JavaScript origins** press **Add URI**: `https://<name>.pages.dev` (no slash, no path). Keep `http://localhost:8792`. Save, and give it a few minutes.
 2. On the live site, press **Add/remove folder... then Add Google Drive...** and sign in once to check.
-3. On the consent screen (**Branding**), put the home page `https://<name>.pages.dev/` and the privacy policy `https://<name>.pages.dev/privacy.html`. Then, when you are ready for everyone to use Drive, press **Publish app** on the **Audience** page.
+3. On the consent screen (**Branding**), put the home page `https://<name>.pages.dev/` and the privacy policy `https://<name>.pages.dev/privacy`. Then, when you are ready for everyone to use Drive, press **Publish app** on the **Audience** page.
 4. A `pages.dev` address belongs to Cloudflare, not to you, so Google may not accept it for its brand checks. If it complains, a custom domain you own fixes it (about $10 to $15 a year; optional).
 
 ## 6. After it works

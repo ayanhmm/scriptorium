@@ -46,6 +46,7 @@ try { var sv = new URLSearchParams(location.search).get('store'); if (sv === 'te
     paras.forEach(function (t) { c.appendChild(el('p', { text: t })); });
     if (buttons && buttons.length) c.appendChild(el('div', { 'class': 'row' }, buttons));
     if (note) c.appendChild(el('p', { 'class': 'note', text: note, style: 'margin-top:14px' }));
+    c.appendChild(el('p', { 'class': 'note', style: 'margin-top:14px' }, [el('a', { href: '/', text: '← Back to the homepage' })]));
     M.replaceChildren(c); document.title = 'Scriptorium';
   }
   function fail(text) { screen('Something went wrong', [text], [btn('Back to the start', function () { location.href = location.pathname; }, true)]); }
@@ -66,7 +67,7 @@ try { var sv = new URLSearchParams(location.search).get('store'); if (sv === 'te
       rows.appendChild(btn((f.kind === 'drive' ? 'Sign in to “' : 'Reconnect “') + f.name + '”', function () { WS.grantFolder(f.id).then(function () { location.reload(); }, function () { fail('The folder “' + f.name + '” could not be opened.'); }); }, true));
     });
     rows.appendChild(btn('All stories', function () { location.href = location.pathname; }));
-    c.appendChild(rows); M.replaceChildren(c);
+    c.appendChild(rows); c.appendChild(el('p', { 'class': 'note', style: 'margin-top:14px' }, [el('a', { href: '/', text: '← Back to the homepage' })])); M.replaceChildren(c);
   }
   function unsupportedScreen() {
     screen('This browser cannot save to a folder', ['Scriptorium needs to read and write a folder on your computer, which Chrome, Edge, Brave and Opera can do on a desktop or laptop. Safari and Firefox cannot yet, and phones and tablets cannot either.',

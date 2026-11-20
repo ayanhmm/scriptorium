@@ -232,10 +232,12 @@
   }
 
   /* ---------- saving a story ---------- */
-  function pageCopy(o) {   // the read-only story.html copy, if the page that built it can be fetched (best effort, never blocks a save)
-    if (typeof g.fetch !== 'function' || !g.location) return Promise.resolve(null);
+  function viewableCopy(text) {   // a viewable application copy: the page with the story inside, read-only, as one HTML text (made only when asked for, never on a save). Answers null if it cannot be made.
+    var o; try { o = JSON.parse(text); } catch (e) { return Promise.resolve(null); }
+    if (typeof g.fetch !== 'function' || !g.location || !o || typeof o !== 'object') return Promise.resolve(null);
     return g.fetch('story-page.html').then(function (r) { return r.ok ? r.text() : null; }).then(function (t) { return t ? t.replace('__SERVER__', 'null').replace('__DATA__', function () { return JSON.stringify(o).replace(/<\//g, '<\\/'); }) : null; }).catch(function () { return null; });
   }
+  var oldCopyGone = {};   // stories whose old automatic story.html has been looked for in this visit
   function save(ref, text, base) {   // answers { ok, time, stamp } or { ok:false, error, conflict }
     if (String(text).length > 12000000) return Promise.resolve({ ok: false, error: 'The story is larger than 12 MB, which looks wrong.' });
     var o; try { o = JSON.parse(text); } catch (e) { return Promise.resolve({ ok: false, error: 'That is not a story file.' }); }
@@ -257,7 +259,7 @@
         });
       }).then(function () { return write(dir, 'data.json', text + '\n'); }).then(function () { return stampOf(dir); }).then(function (st) {
         newStamp = st; var d = new Date(), p = function (n) { return String(n).padStart(2, '0'); };
-        if (!xr.root._drive) pageCopy(o).then(function (html) { if (html) return write(dir, 'story.html', html); }).catch(function () {});   // the read-only copy is not kept in Google Drive: it would be re-sent on every save
+        if (!xr.root._drive && !oldCopyGone[ref]) { oldCopyGone[ref] = true; try { Promise.resolve(dir.removeEntry('story.html')).catch(function () {}); } catch (e) {} }   // older versions kept an automatic read-only copy here: it is gone, and a stale one would only mislead (looked for once a visit)
         return { ok: true, time: p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()), stamp: newStamp };
       });
     }).catch(function (e) { return { ok: false, error: plainError(e), reauth: !!(e && e.name === 'AuthExpired') }; });
@@ -307,6 +309,6 @@
     }).catch(function (e) { return { error: plainError(e) }; });
   }
 
-  g.WS = { supported: supported, init: init, ready: whenReady, state: state, folders: folders, addFolder: addFolder, addDrive: addDrive, prepareDrive: prepareDrive, driveAvailable: driveAvailable, reauth: grantFolder, removeFolder: removeFolder, grantFolder: grantFolder, list: list, create: create, duplicate: duplicate, rename: rename, trash: trash, save: save, openStory: openStory, addImage: addImage, imgUrl: imgUrl, act: act, looksLikeStory: looksLikeStory, readStory: readStory, TRASH: TRASH, slug: slug };
+  g.WS = { supported: supported, init: init, ready: whenReady, state: state, folders: folders, addFolder: addFolder, addDrive: addDrive, prepareDrive: prepareDrive, driveAvailable: driveAvailable, reauth: grantFolder, removeFolder: removeFolder, grantFolder: grantFolder, list: list, create: create, duplicate: duplicate, rename: rename, trash: trash, save: save, openStory: openStory, addImage: addImage, viewableCopy: viewableCopy, imgUrl: imgUrl, act: act, looksLikeStory: looksLikeStory, readStory: readStory, TRASH: TRASH, slug: slug };
   whenReady();   // find the folders as soon as the page loads
 })(typeof window !== 'undefined' ? window : globalThis);

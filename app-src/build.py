@@ -6,8 +6,7 @@
     <Product name>.app                   the app (a window around the page, saving straight into user-data/data.json)
 
 The product name is APP_NAME in template.html; the name of the story is data (meta.title in user-data/data.json).
-Your own files (data.json, backups/, the read-only story.html copy) live in user-data/; this script never touches them
-except to refresh the read-only copy.
+Your own files (data.json, backups/, images/) live in user-data/; this script never touches them.
 
 Run:  python3 app-src/build.py        (needs the Xcode command line tools: swiftc, codesign, iconutil)
 Sources: template.html (the page), main.swift (the app), scriptorium.src.py (the command-line tool).
@@ -57,7 +56,6 @@ def embed_script():
         pass
     s = s.replace("ICON = None  # __ICON__ (the app icon as base64 PNG, filled in when this script is packaged)", f'ICON = "{icon_b64}"')
     open(f"{TL}/scriptorium.py", "w", encoding="utf-8").write(s)
-    subprocess.run([sys.executable, f"{TL}/scriptorium.py", "--build"], check=True, stdout=subprocess.DEVNULL)
 
 
 SETTINGS = os.path.join(TL, "settings.txt")   # the host's own settings (not in git); web-settings.txt is the template it is made from
@@ -95,12 +93,32 @@ def config_js(cfg):
     return "/* Written by build.py from settings.txt. Edit settings.txt, not this file: a rebuild replaces it. */\nwindow.SCRIPTORIUM_CONFIG = {\n" + body + "\n};\n"
 
 
+def make_section_pages(out):
+    """Named addresses: /homepage/features, /privacy/google-drive and so on. Each is a real file (so any static host serves it, no rewrite rules) that is the same page,
+    which the page itself scrolls to that section when it opens. They are marked noindex so search engines list the page once."""
+    for gone in ("app.html",):   # names an earlier build used
+        if os.path.exists(f"{out}/{gone}"):
+            os.remove(f"{out}/{gone}")
+    for d in ("homepage", "privacy"):   # forget the pages of an earlier build
+        shutil.rmtree(f"{out}/{d}", ignore_errors=True)
+    for base, page in (("homepage", "index.html"), ("privacy", "privacy.html")):
+        html = open(f"{out}/{page}", encoding="utf-8").read()
+        copy = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex">', 1)
+        routes = re.findall(r'data-route="([\w-]+)"', html)
+        if base == "homepage":
+            open(f"{out}/homepage.html", "w", encoding="utf-8").write(copy)   # /homepage is the front page too
+        os.makedirs(f"{out}/{base}", exist_ok=True)
+        for r in routes:
+            open(f"{out}/{base}/{r}.html", "w", encoding="utf-8").write(copy)
+
+
 def build_web():
     """The static web version: a folder of plain files (no server) that can be put on any free static host. Stories are kept in a folder on the author's own computer."""
     out = os.path.join(TL, "web")
     os.makedirs(out, exist_ok=True)
-    for src, dst in (("web-landing.html", "index.html"), ("web-shell.html", "app.html"), ("web-privacy.html", "privacy.html"), ("web-headers.txt", "_headers"), ("web-404.html", "404.html"), ("webstore.js", "webstore.js"), ("webdrive.js", "webdrive.js"), ("template.html", "story-page.html"), ("home.html", "home-page.html"), ("demo-story.json", "demo-story.json")):
+    for src, dst in (("web-landing.html", "index.html"), ("web-shell.html", "choose-story.html"), ("web-privacy.html", "privacy.html"), ("web-headers.txt", "_headers"), ("web-404.html", "404.html"), ("webstore.js", "webstore.js"), ("webdrive.js", "webdrive.js"), ("template.html", "story-page.html"), ("home.html", "home-page.html"), ("demo-story.json", "demo-story.json")):
         shutil.copyfile(f"{SRC}/{src}", f"{out}/{dst}")
+    make_section_pages(out)
     shots = {"chart": "22-chart", "connections": "18-relationships", "callbacks": "16-callbacks", "export": "13-export", "light": "15-light-theme"}
     try:   # the front page's pictures: the guide's screenshots, as light WebP files
         from PIL import Image
@@ -198,7 +216,7 @@ if __name__ == "__main__":
         check_css()
         build_web()
         raise SystemExit(0)
-    step("writing scriptorium.py and user-data/story.html from the page source")
+    step("writing scriptorium.py from the page source")
     check_css()
     embed_script()
     build_web()

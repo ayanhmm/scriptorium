@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Privacy: Scriptorium</title>
 <meta name="description" content="How Scriptorium treats your stories and your data: it has no server that holds them, and collects nothing.">
-<link rel="icon" type="image/png" href="favicon.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <style>
 :root { color-scheme: dark light; --bg: #0c0c14; --bg2: #12121d; --card: #181826; --text: #f3f2ef; --muted: #aeadbf; --line: rgba(255,255,255,.12); --link: #8db4ff; --c1: #3987e5; --c2: #e0642e; --c3: #1fae7e; --c4: #d99a00; --c5: #dd5b8c; --c6: #9a8ff2; --gradient: linear-gradient(90deg, var(--c1), var(--c6), var(--c5), var(--c2), var(--c4), var(--c3)); }
 @media (prefers-color-scheme: light) { :root { --bg: #faf9f6; --bg2: #f1efe9; --card: #ffffff; --text: #14141b; --muted: #5b5a6a; --line: rgba(0,0,0,.12); --link: #1f55b8; } }
@@ -37,13 +37,16 @@ th { color: var(--muted); font-weight: 650; font-size: 14px; letter-spacing: .02
 .tbl tr:last-child td { border-bottom: 0; }
 footer { border-top: 1px solid var(--line); padding: 26px 0 44px; color: var(--muted); font-size: 14.5px; }
 footer div { width: min(820px, 100% - 40px); margin: 0 auto; display: flex; gap: 20px; flex-wrap: wrap; }
+[data-route] { scroll-margin-top: 20px; }
+.perma { margin-left: 8px; color: var(--muted); text-decoration: none; font-weight: 400; opacity: 0; }
+h2:hover .perma, .perma:focus-visible { opacity: 1; }
 code { background: var(--bg2); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; font-size: .92em; }
 </style>
 </head>
 <body>
 <header><div class="in">
-  <a class="brand" href="./"><img src="icon-192.png" alt="" width="32" height="32">Scriptorium</a>
-  <nav aria-label="Main"><a href="./">Home</a><a href="app.html">Open the app</a></nav>
+  <a class="brand" href="/"><img src="/icon-192.png" alt="" width="32" height="32">Scriptorium</a>
+  <nav aria-label="Main"><a href="/">Home</a><a href="/choose-story">Open the app</a></nav>
 </div></header>
 
 <main>
@@ -60,14 +63,14 @@ code { background: var(--bg2); border: 1px solid var(--line); border-radius: 6px
     </ul>
   </div>
 
-  <h2>Where your stories live</h2>
+  <h2 id="where-stories-live" data-route="where-stories-live">Where your stories live<a class="perma" href="/privacy/where-stories-live" aria-label="Link to this section">#</a></h2>
   <p>When you use Scriptorium, you choose where your stories are kept. There are two choices, and you can use both.</p>
   <ul>
     <li><strong>A folder on your computer.</strong> Your browser asks your permission to read and write that one folder. The stories are ordinary files (<code>data.json</code>, backups and pictures) that stay on your computer. Nothing is uploaded.</li>
     <li><strong>Your own Google Drive.</strong> Stories are kept in a folder called <em>Scriptorium</em> in your Drive. Your browser talks to Google directly; the information does not pass through any server of ours.</li>
   </ul>
 
-  <h2>What the page remembers in your browser</h2>
+  <h2 id="what-the-page-remembers" data-route="what-the-page-remembers">What the page remembers in your browser<a class="perma" href="/privacy/what-the-page-remembers" aria-label="Link to this section">#</a></h2>
   <p>To work, the page keeps a few small things in your own browser. They stay on your device, and we cannot see them.</p>
   <div class="tbl"><table>
     <tr><th>What</th><th>Why</th><th>Where, and for how long</th></tr>
@@ -77,7 +80,7 @@ code { background: var(--bg2); border: 1px solid var(--line); border-radius: 6px
   </table></div>
   <p>Scriptorium does not set cookies of its own.</p>
 
-  <h2>Google Drive</h2>
+  <h2 id="google-drive" data-route="google-drive">Google Drive<a class="perma" href="/privacy/google-drive" aria-label="Link to this section">#</a></h2>
   <p>If you choose Drive, a Google sign-in window opens and Google asks you to allow Scriptorium to <em>see, edit, create and delete only the specific Drive files you use with this app</em> (the <code>drive.file</code> permission). In plain words:</p>
   <ul>
     <li>Scriptorium can only see the files and folders it creates itself, in its <em>Scriptorium</em> folder. It cannot see anything else in your Drive.</li>
@@ -87,7 +90,7 @@ code { background: var(--bg2); border: 1px solid var(--line); border-radius: 6px
   </ul>
   <p>Scriptorium's use of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener">Google API Services User Data Policy</a>, including the Limited Use requirements. The information is used only to open, save and list your stories inside the app, and is never used for advertising or shared with anyone.</p>
 
-  <h2>What we do not do</h2>
+  <h2 id="what-we-do-not-do" data-route="what-we-do-not-do">What we do not do<a class="perma" href="/privacy/what-we-do-not-do" aria-label="Link to this section">#</a></h2>
   <ul>
     <li>We do not have accounts, so there is no profile of you.</li>
     <li>We do not run analytics, advertising or tracking scripts.</li>
@@ -95,10 +98,10 @@ code { background: var(--bg2); border: 1px solid var(--line); border-radius: 6px
     <li>We do not sell, rent or share your information, because, apart from any feedback you choose to send, we do not have any.</li>
   </ul>
 
-  <h2>The website itself</h2>
+  <h2 id="the-website" data-route="the-website">The website itself<a class="perma" href="/privacy/the-website" aria-label="Link to this section">#</a></h2>
   <p>These pages are static files. Like any website, the company that hosts them may keep ordinary technical logs of visits to the pages (for example, your IP address and the time) for security and operation. That is separate from your stories, which never reach the host.</p>
 
-  <h2>Your choices and removing your data</h2>
+  <h2 id="your-choices" data-route="your-choices">Your choices and removing your data<a class="perma" href="/privacy/your-choices" aria-label="Link to this section">#</a></h2>
   <ul>
     <li><strong>Folder on your computer:</strong> delete the story folders, or the whole folder. In the app, <em>Add/remove folder…</em> makes Scriptorium forget a folder without touching its files.</li>
     <li><strong>Google Drive:</strong> delete the <em>Scriptorium</em> folder in your Drive, and remove access at <a href="https://myaccount.google.com/permissions" rel="noopener">myaccount.google.com/permissions</a>.</li>
@@ -106,7 +109,7 @@ code { background: var(--bg2); border: 1px solid var(--line); border-radius: 6px
   </ul>
   <p>Because we hold no copy of your stories, there is nothing on our side to delete or to hand over.</p>
 
-  <h2 id="fb-h" hidden>Feedback</h2>
+  <h2 id="feedback" data-route="feedback" hidden>Feedback<a class="perma" href="/privacy/feedback" aria-label="Link to this section">#</a></h2>
   <div id="fb-s" hidden>
     <p>There is an optional feedback form. Using it is your choice and nothing in Scriptorium depends on it.</p>
     <ul>
@@ -117,29 +120,46 @@ code { background: var(--bg2); border: 1px solid var(--line); border-radius: 6px
     </ul>
   </div>
 
-  <h2>Changes</h2>
+  <h2 id="changes" data-route="changes">Changes<a class="perma" href="/privacy/changes" aria-label="Link to this section">#</a></h2>
   <p>If this page changes, the date at the top changes with it. Any change will be to say more clearly what happens, not to start collecting your stories.</p>
 
-  <h2 id="contact-h" hidden>Contact</h2>
-  <p id="contact" hidden>Questions about this page? Write to <a id="mail" href="#"></a>.</p>
+  <h2 id="contact" data-route="contact" hidden>Contact<a class="perma" href="/privacy/contact" aria-label="Link to this section">#</a></h2>
+  <p id="contact-p" hidden>Questions about this page? Write to <a id="mail" href="#"></a>.</p>
 </main>
 
-<footer><div><a href="./">Home</a><a href="app.html">Open the app</a><span>Scriptorium is free to use.</span></div></footer>
+<footer><div><a href="/">Home</a><a href="/choose-story">Open the app</a><span>Scriptorium is free to use.</span></div></footer>
 
-<script src="config.js"></script>
+<script src="/config.js"></script>
 <script>
 // a contact address, if the site's owner has put one in config.js (contactEmail); otherwise this section stays hidden
 (function () {
   var e = window.SCRIPTORIUM_CONFIG && window.SCRIPTORIUM_CONFIG.contactEmail;
   if (!e || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return;
   var a = document.getElementById('mail'); a.textContent = e; a.href = 'mailto:' + e;
-  document.getElementById('contact').hidden = false; document.getElementById('contact-h').hidden = false;
+  document.getElementById('contact-p').hidden = false; document.getElementById('contact').hidden = false;
 })();
 // the feedback section appears only when a feedback form is set in config.js (feedbackUrl)
 (function () {
   var u = window.SCRIPTORIUM_CONFIG && window.SCRIPTORIUM_CONFIG.feedbackUrl;
   if (!u || !/^https:\/\/[^\s"'<>]+$/.test(u)) return;
-  ['fb-h', 'fb-s', 'fb-short'].forEach(function (i) { document.getElementById(i).hidden = false; });
+  ['feedback', 'fb-s', 'fb-short'].forEach(function (i) { document.getElementById(i).hidden = false; });
+})();
+</script>
+<script>
+// named addresses: /privacy/<section> is this same page opened at that section; links to them scroll smoothly without reloading
+(function () {
+  var PAGE = 'privacy', calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function target(path) { var m = /^\/([a-z]+)\/([\w-]+)\/?$/.exec(path); return m && m[1] === PAGE ? document.getElementById(m[2]) : null; }
+  function go(el, smooth) { if (el && !el.hidden) el.scrollIntoView({ behavior: smooth && !calm ? 'smooth' : 'instant', block: 'start' }); }
+  var t0 = target(location.pathname);
+  if (t0) window.addEventListener('load', function () { go(t0); });
+  document.addEventListener('click', function (ev) {
+    var a = ev.target.closest && ev.target.closest('a[href]'); if (!a || ev.defaultPrevented || ev.metaKey || ev.ctrlKey || ev.shiftKey || a.target) return;
+    var u = new URL(a.href, location.href); if (u.origin !== location.origin) return;
+    var el = target(u.pathname); if (!el) return;
+    ev.preventDefault(); history.pushState({}, '', u.pathname); go(el, true);
+  });
+  window.addEventListener('popstate', function () { var el = target(location.pathname); if (el) go(el, true); else window.scrollTo(0, 0); });
 })();
 </script>
 </body>

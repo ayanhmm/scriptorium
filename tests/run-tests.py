@@ -37,6 +37,26 @@ def setup_story(tmp):
     write_json(f"{tmp}/story/data.json", story())
 
 
+def setup_stale_copy(tmp):   # what older versions left in a story folder: an automatic read-only copy
+    write_json(f"{tmp}/story/data.json", story())
+    open(f"{tmp}/story/story.html", "w", encoding="utf-8").write("<html>an old automatic copy</html>")
+    open(f"{tmp}/story/timeline.html", "w", encoding="utf-8").write("<html>an older one</html>")
+
+
+def verify_viewcopy(tmp):
+    import glob as g
+    files = g.glob(f"{tmp}/story/test-export-*-viewable-*.html")
+    html = open(files[0], encoding="utf-8").read() if files else ""
+    swift = open(f"{ROOT}/app-src/main.swift", encoding="utf-8").read()
+    return {
+        "the File menu command makes one viewable copy named after the story": len(files) == 1 and "viewable-copy-test-viewable-" in files[0],
+        "the copy is the page with the changed story inside, read-only": "Viewable copy test" in html and "var SERVER = null;" in html and "</html>" in html,
+        "a save left no story.html or timeline.html, and removed the old ones": not os.path.exists(f"{tmp}/story/story.html") and not os.path.exists(f"{tmp}/story/timeline.html"),
+        "the save itself reached data.json": json.load(open(f"{tmp}/story/data.json", encoding="utf-8"))["meta"]["title"] == "Viewable copy test",
+        "the Mac File menu has the item, and the page has no button for it": 'add(m, "Export a Viewable Application Copy…"' in swift and 'id="viewable"' not in open(f"{ROOT}/app-src/template.html", encoding="utf-8").read(),
+    }
+
+
 def setup_split(tmp):   # chapter 1's second scene happens long after the others, so time order and reading order differ
     def late(d):
         for sc in d["details"]["episode:m1"]["scenes"].values():
@@ -123,6 +143,9 @@ TESTS = [
     ("top bar, menus and help", "story", setup_story, ["topbar.js"], None),
     ("filters and cast dropdowns", "story", setup_story, ["filters_cast.js"], None),
     ("writing desk and entire script", "story", setup_story, ["writing.js"], None),
+    ("legend and help only on the chart", "story", setup_story, ["legend.js"], None),
+    ("viewable application copy (File menu), no automatic story.html", "story", setup_stale_copy, ["viewcopy.js"], verify_viewcopy),
+    ("pictures: captions first, fetched on Fetch image", "story", setup_story, ["pictures.js"], None),
     ("split scene wise (chart)", "story", setup_split, ["split.js"], None),
     ("old column name is upgraded", "story", setup_old_column, ["migration.js"], None),
     ("restore a previous version", "story", setup_restore, ["restore1.js", "restore2.js"], verify_restore),
@@ -169,11 +192,14 @@ def python_tool_checks():
         tool = f"{ROOT}/scriptorium.py"
         env = dict(os.environ, TIMELINE_DATA_DIR=lib)
         lst = subprocess.run([sys.executable, tool, "--list"], capture_output=True, text=True, env=env).stdout.splitlines()
-        subprocess.run([sys.executable, tool, "--build"], capture_output=True, text=True, env=env)
+        out = f"{tmp}/viewable"
+        run = subprocess.run([sys.executable, tool, "--viewable", out], capture_output=True, text=True, env=env)
+        plain = subprocess.run([sys.executable, tool], capture_output=True, text=True, env=env)
         return {
             "--list shows each story": [l.split("\t")[0] for l in lst] == ["harbour-notes", "the-salt-road"] and "Harbour Notes" in "\n".join(lst),
-            "--build writes story.html in every story": all(os.path.isfile(f"{lib}/{s}/story.html") for s in ("harbour-notes", "the-salt-road")),
-            "the read-only copy has the story in it": "Silver compass" in open(f"{lib}/the-salt-road/story.html", encoding="utf-8").read(),
+            "--viewable writes one viewable copy per story, into the folder asked for": run.returncode == 0 and sorted(os.listdir(out)) == ["harbour-notes-viewable.html", "the-salt-road-viewable.html"],
+            "a viewable copy has the story in it and is read-only (no server settings)": (lambda t: "Silver compass" in t and "var SERVER = null;" in t)(open(f"{out}/the-salt-road-viewable.html", encoding="utf-8").read()),
+            "nothing is written into the story folders by the tool unless asked": plain.returncode == 0 and not any(os.path.exists(f"{lib}/{s}/story.html") for s in ("harbour-notes", "the-salt-road")),
         }
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -231,7 +257,10 @@ def server_checks():
         on_disk = json.load(open(f"{lib}/the-salt-road/data.json", encoding="utf-8"))
         ck["a save is written to the story's file"] = st == 200 and ans.get("ok") and on_disk["meta"]["title"] == "Edited In The Browser"
         ck["a backup of the old version is kept"] = len(os.listdir(f"{lib}/the-salt-road/backups")) == 1
-        ck["the read-only copy is refreshed"] = "Edited In The Browser" in open(f"{lib}/the-salt-road/story.html", encoding="utf-8").read()
+        ck["a save writes no story.html, and removes an old one"] = not os.path.exists(f"{lib}/the-salt-road/story.html")
+        st, _, vbody = req("POST", "/api/viewable/the-salt-road", text, {"X-TL": "1"})
+        ck["a viewable copy is made from what the page sends: the story inside, no server settings, nothing written to the folder"] = st == 200 and b"Edited In The Browser" in vbody and not os.path.exists(f"{lib}/the-salt-road/story.html")
+        ck["a viewable copy needs the page's own header, a real story and a real story folder"] = req("POST", "/api/viewable/the-salt-road", text)[0] == 403 and req("POST", "/api/viewable/the-salt-road", "[1]", {"X-TL": "1"})[0] == 400 and req("POST", "/api/viewable/nope", text, {"X-TL": "1"})[0] == 400
         st, _, body = req("POST", "/api/save/the-salt-road", text, {"X-TL": "1", "X-TL-Base": stamp.group(1) if stamp else ""})
         ck["a stale page cannot overwrite a newer file"] = st == 409
         st, _, body = req("POST", "/api/save/the-salt-road", text, {"X-TL": "1", "X-TL-Base": ans.get("stamp", "")})
@@ -272,12 +301,12 @@ def web_checks():
         found["the folder store ran (" + str(e)[:60] + ")"] = False
     web = f"{ROOT}/web"
     page = open(f"{web}/story-page.html", encoding="utf-8").read() if os.path.exists(f"{web}/story-page.html") else ""
-    shell = open(f"{web}/app.html", encoding="utf-8").read() if os.path.exists(f"{web}/app.html") else ""
-    found["the web folder has the shell, stores, config, pages and example story"] = all(os.path.isfile(f"{web}/{n}") for n in ("index.html", "app.html", "privacy.html", "webstore.js", "webdrive.js", "config.js", "story-page.html", "home-page.html", "demo-story.json"))
+    shell = open(f"{web}/choose-story.html", encoding="utf-8").read() if os.path.exists(f"{web}/choose-story.html") else ""
+    found["the web folder has the shell, stores, config, pages and example story"] = all(os.path.isfile(f"{web}/{n}") for n in ("index.html", "choose-story.html", "privacy.html", "homepage.html", "webstore.js", "webdrive.js", "config.js", "story-page.html", "home-page.html", "demo-story.json"))
     found["the story page has each placeholder the shell fills in exactly once"] = page.count("__SERVER__") == 1 and page.count("__DATA__") == 1 and page.count('<script id="data"') == 1
     hdr = open(f"{web}/_headers", encoding="utf-8").read() if os.path.exists(f"{web}/_headers") else ""
     found["the hosting headers are there, safe for Google sign-in (no opener policy that would block its window)"] = "X-Content-Type-Options: nosniff" in hdr and "Strict-Transport-Security" in hdr and not re.search(r"^\s*Cross-Origin-Opener-Policy", hdr, re.M)
-    found["a 404 page is there and leads back to the app"] = os.path.isfile(f"{web}/404.html") and 'href="/app.html"' in open(f"{web}/404.html", encoding="utf-8").read()
+    found["a 404 page is there and leads back to the app"] = os.path.isfile(f"{web}/404.html") and 'href="/choose-story"' in open(f"{web}/404.html", encoding="utf-8").read()
     found["the web pages carry the icon: tab icon and home-screen icon, on the shell, the stories screen and the story page"] = shell.count('href="favicon.png"') == 3 and shell.count('apple-touch-icon.png') == 3 and all(os.path.isfile(f"{web}/{n}") and os.path.getsize(f"{web}/{n}") > 1000 for n in ("favicon.png", "apple-touch-icon.png", "icon-192.png", "icon-512.png"))
     found["the stories page has the slot the shell fills in"] = open(f"{web}/home-page.html", encoding="utf-8").read().count("<!--__BOOT__-->") == 1 if os.path.exists(f"{web}/home-page.html") else False
     def text(n):
@@ -287,23 +316,35 @@ def web_checks():
     drive = text("webdrive.js")
     found["the Drive code has no address written into it except the name of its one narrow permission: Google's addresses come from the settings"] = bool(drive) and re.findall(r"https?://[^'\" )]+", drive) == ["https://www.googleapis.com/auth/drive.file"] and "gsi/client" not in drive + text("webstore.js")
     found["the Drive code asks only for the narrow drive.file permission"] = drive.count("auth/drive") == 1 and "auth/drive.file" in drive and "auth/drive'" not in drive
+    sp = text("story-page.html")
+    found["the browser versions' File menu offers the viewable application copy, and nothing writes story.html"] = "Export a Viewable Application Copy…" in sp and "exportView" in sp and "'story.html', html" not in text("webstore.js") and not re.search(r"write\([^)]*'story\.html'", text("webstore.js"))
+    landing, privacy = text("index.html"), text("privacy.html")
+    def routes(t):
+        return re.findall(r'data-route="([\w-]+)"', t)
+    hp, pp = routes(landing), routes(privacy)
+    found["every section of the front page and the privacy page has its own address, a real file: /homepage/<section>, /privacy/<section>"] = len(hp) >= 10 and len(pp) >= 8 and all(os.path.isfile(f"{web}/homepage/{r}.html") for r in hp) and all(os.path.isfile(f"{web}/privacy/{r}.html") for r in pp) and os.path.isfile(f"{web}/homepage.html") and sorted(os.listdir(f"{web}/homepage")) == sorted(r + ".html" for r in hp) and sorted(os.listdir(f"{web}/privacy")) == sorted(r + ".html" for r in pp)
+    found["each section address is the same page, kept out of search so the page is listed once, and it finds its section by its own address"] = all(text(f"homepage/{r}.html").replace('<meta name="robots" content="noindex">\n', "") == landing for r in hp[:3]) and all('name="robots" content="noindex"' in text(f"privacy/{r}.html") for r in pp[:3]) and "PAGE = 'homepage'" in landing and "PAGE = 'privacy'" in privacy
+    found["the pages use addresses that work at any depth: no relative file path in the front page, the privacy page or the 404 page"] = not any(re.search(r'(?:src|href|poster)="(?!/|https?:|#|mailto:|data:)[^"]+', t) for t in (landing, privacy, text("404.html")))
+    found["the old addresses are gone from the pages (no app.html, privacy.html or #features links)"] = not any(re.search(r'app\.html|privacy\.html|href="#(features|private)"', t) for t in (landing, privacy, text("404.html"), shell, text("home-page.html")))
+    found["the stories screen and the shell's screens link back to the homepage"] = 'id="backHome"' in text("home-page.html") and 'Back to the homepage' in shell and "WEB) $('#backHome').hidden = false" in text("home-page.html")
+    found["the Mac app has no homepage link (the link is only for the website)"] = 'id="backHome" href="/" hidden' in open(f"{ROOT}/app-src/home.html", encoding="utf-8").read()
     found["config.js is written from settings.txt by the build, and says so"] = "settings.txt" in text("config.js") and all(k in text("config.js") for k in ("googleClientId", "feedbackUrl", "contactEmail", "googleSignInScript", "googleDriveApi", "googleDriveUpload"))
     landing, privacy = text("index.html"), text("privacy.html")
-    imgs = re.findall(r'src="(img/[^"]+)"', landing)
-    found["the front page has its pictures: each exists, is light, and has alt text and a size"] = len(imgs) >= 5 and all(os.path.isfile(f"{web}/{i}") and os.path.getsize(f"{web}/{i}") < 250_000 for i in imgs) and all(re.search(r'alt="[^"]{10,}"', t) and 'width="1500"' in t and 'height="937"' in t for t in re.findall(r'<img src="img/[^>]*>', landing))
+    imgs = re.findall(r'src="/(img/[^"]+)"', landing)
+    found["the front page has its pictures: each exists, is light, and has alt text and a size"] = len(imgs) >= 5 and all(os.path.isfile(f"{web}/{i}") and os.path.getsize(f"{web}/{i}") < 250_000 for i in imgs) and all(re.search(r'alt="[^"]{10,}"', t) and 'width="1500"' in t and 'height="937"' in t for t in re.findall(r'<img src="/img/[^>]*>', landing))
     vids = re.findall(r"<video[^>]*>.*?</video>", landing, re.S)
-    found["the front page's clips are silent, loop, stay in the page, have a poster and a small file, and load nothing from outside"] = len(vids) == 5 and all(all(k in v for k in (" muted", " loop", " playsinline", 'preload="none"', "aria-label=")) and "autoplay" not in v and not re.search(r'(src|poster)="https?://', v) and all(os.path.isfile(f"{web}/{f}") for f in re.findall(r'(?:src|poster)="(video/[^"]+)"', v)) for v in vids) and all(os.path.getsize(f"{web}/{f}") < 600_000 for f in re.findall(r'src="(video/[^"]+\.mp4)"', landing))
+    found["the front page's clips are silent, loop, stay in the page, have a poster and a small file, and load nothing from outside"] = len(vids) == 5 and all(all(k in v for k in (" muted", " loop", " playsinline", 'preload="none"', "aria-label=")) and "autoplay" not in v and not re.search(r'(src|poster)="https?://', v) and all(os.path.isfile(f"{web}/{f}") for f in re.findall(r'(?:src|poster)="/(video/[^"]+)"', v)) for v in vids) and all(os.path.getsize(f"{web}/{f}") < 600_000 for f in re.findall(r'src="/(video/[^"]+\.mp4)"', landing))
     found["each clip has a button to pause or play it"] = landing.count('class="vbtn') == len(vids) and "prefers-reduced-motion" in landing
-    found["the front page opens the app and the privacy page, and says what it is"] = 'href="app.html"' in landing and 'href="privacy.html"' in landing and "<title>Scriptorium" in landing and "Private by design" in landing
+    found["the front page opens the app and the privacy page, and says what it is"] = 'href="/choose-story"' in landing and 'href="/privacy"' in landing and "<title>Scriptorium" in landing and "Private by design" in landing
     found["the front page loads no outside script, picture or font"] = not re.search(r'(src|href)="https?://', landing) and "webstore.js" not in landing and not re.search(r"@import|fonts\.googleapis", landing)
     found["the privacy page says what is stored, what Google can see, and how to remove it"] = all(k in privacy for k in ("drive.file", "Limited Use", "myaccount.google.com/permissions", "session storage", "no accounts", "Last updated"))
     hosts = set(re.findall(r'href="https?://([^/"]+)', privacy))
     found["the privacy page links only to Google's own policy and permission pages"] = hosts <= {"policies.google.com", "myaccount.google.com", "developers.google.com"} and not re.search(r'<script[^>]+src="https?://', privacy)
-    found["the front page and the privacy page carry the tab icon"] = all('href="favicon.png"' in t for t in (landing, privacy))
+    found["the front page and the privacy page carry the tab icon"] = all('href="/favicon.png"' in t for t in (landing, privacy))
     home = text("home-page.html")
     cfgt = text("config.js")
     found["outside addresses are settings (settings.txt), not written into any page or script"] = "feedbackUrl" in cfgt and not re.search(r"(forms\.gle|docs\.google\.com/forms|googleapis\.com/(drive|upload)|accounts\.google\.com/gsi)", landing + privacy + home + shell + text("webstore.js") + text("webdrive.js"))
-    found["the front page, the stories screen and the privacy page show feedback only when it is set, and only for an https link"] = all("SCRIPTORIUM_CONFIG.feedbackUrl" in t and r"^https:" in t.replace("\\/", "") for t in (landing, privacy, home)) and 'id="feedback" hidden' in landing and 'id="feedback" href="#" target="_blank" rel="noopener noreferrer" hidden' in home and 'id="fb-s" hidden' in privacy and 'src="config.js"' in landing and 'src="config.js"' in privacy
+    found["the front page, the stories screen and the privacy page show feedback only when it is set, and only for an https link"] = all("SCRIPTORIUM_CONFIG.feedbackUrl" in t and r"^https:" in t.replace("\\/", "") for t in (landing, privacy, home)) and 'id="feedback" data-route="feedback" hidden' in landing and 'id="feedback" href="#" target="_blank" rel="noopener noreferrer" hidden' in home and 'id="fb-s" hidden' in privacy and 'src="/config.js"' in landing and 'src="/config.js"' in privacy
     found["the privacy page says what the feedback form collects and where it goes"] = all(k in privacy for k in ("Google Form", "optional", "do not paste your story"))
     import importlib.util
     spec = importlib.util.spec_from_file_location("scriptorium_build", f"{ROOT}/app-src/build.py"); bm = importlib.util.module_from_spec(spec); spec.loader.exec_module(bm)
