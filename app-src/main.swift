@@ -380,8 +380,6 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
     enum Screen { case home, story }
     var screen: Screen = .home
     var waitingToQuit = false
-    var pendingReload = false
-    var pendingHome = false
     var afterSave: (() -> Void)?     // something to do once the open story's last change is written (restoring a version)
     var scriptIndex = 0
     var navigated = false        // checks: the page was replaced (a story was opened, or the library shown)
@@ -522,7 +520,7 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
 
     /// The first screen: every story as a card, to open or to start a new one.
     func loadHome() {
-        navigated = true; screen = .home; store = nil; currentRef = nil; pendingHome = false
+        navigated = true; screen = .home; store = nil; currentRef = nil
         let stories = libs.list(), nm = libs.names(), many = libs.roots.count > 1
         var theme = ""
         if let last = UserDefaults.standard.string(forKey: "lastStory"), let s = UserDefaults.standard.string(forKey: "prefs:\(last)"),
@@ -546,8 +544,8 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
         loadPage()
     }
 
-    /// Runs `then` once the open story's last change is on disk (at once when there is nothing unsaved).
-    func withFlush(_ then: @escaping () -> Void) {
+    /// Writes the open story's unsaved changes (the person chose Save) and runs `then` once they are on disk (at once when there is nothing unsaved).
+    func saveThen(_ then: @escaping () -> Void) {
         guard screen == .story, web != nil else { then(); return }
         web.evaluateJavaScript("window.__tlFlush ? window.__tlFlush() : 'clean'") { [weak self] result, _ in
             guard let self = self else { return }
@@ -556,6 +554,30 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
                 DispatchQueue.main.asyncAfter(deadline: .now() + 3) { if let cb = self.afterSave { self.afterSave = nil; cb() } }
             } else { then() }
         }
+    }
+
+    /// Nothing is saved on its own: before the open story is left (back to the stories, reload, restoring a version) a person with unsaved changes is asked
+    /// whether to save them, throw them away, or stay. `go` runs when they may leave; `cancel` when they chose to stay.
+    func whenSettled(_ go: @escaping () -> Void, cancel: @escaping () -> Void = {}) {
+        guard screen == .story, web != nil else { go(); return }
+        web.evaluateJavaScript("window.__tlDirty ? window.__tlDirty() : false") { [weak self] result, _ in
+            guard let self = self else { return }
+            if (result as? Bool) != true { go(); return }
+            if self.opts.testMode { self.saveThen(go); return }   // checks run with no one to ask: leaving saves
+            switch self.askToSave() {
+            case .alertFirstButtonReturn: self.saveThen(go)
+            case .alertSecondButtonReturn: go()
+            default: cancel()
+            }
+        }
+    }
+    func askToSave() -> NSApplication.ModalResponse {
+        let t = window.title.components(separatedBy: " · ").first ?? ""
+        let a = NSAlert(); a.alertStyle = .warning
+        a.messageText = t.isEmpty ? "Save the changes to this story?" : "Save the changes to “\(t)”?"
+        a.informativeText = "Your story has changes that have not been saved. If you don't save them, they are lost."
+        a.addButton(withTitle: "Save"); a.addButton(withTitle: "Don't Save"); a.addButton(withTitle: "Cancel")
+        return a.runModal()
     }
 
     // ----- restoring an earlier version of the open story (File menu only)
@@ -590,7 +612,7 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
     }
     /// Puts a backup in place of data.json (the current version is kept first as ...-before-restore.json) and reloads the story.
     func restore(_ backup: URL) {
-        withFlush { [weak self] in
+        whenSettled { [weak self] in
             guard let self = self, let store = self.store, backup.deletingLastPathComponent().standardizedFileURL == store.backupsURL.standardizedFileURL else { return }
             let fm = FileManager.default
             do {
@@ -614,20 +636,14 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
     /// Menu items that only make sense inside a story are greyed out on the stories screen.
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         guard screen == .home, let a = item.action else { return true }
-        let storyOnly: [Selector] = [#selector(menuExport), #selector(menuExportView), #selector(menuBible), #selector(menuWriting), #selector(menuCompileRead), #selector(menuCompileChrono), #selector(menuBoard), #selector(menuSearch), #selector(menuImport), #selector(menuEdit), #selector(menuTable), #selector(menuRename), #selector(menuRestore), #selector(menuUndo), #selector(menuRedo), #selector(menuFocus), #selector(menuBlackout), #selector(menuHide), #selector(zoomIn), #selector(zoomOut), #selector(zoomReset)]
+        let storyOnly: [Selector] = [#selector(menuSave), #selector(menuExport), #selector(menuExportView), #selector(menuBible), #selector(menuWriting), #selector(menuCompileRead), #selector(menuCompileChrono), #selector(menuBoard), #selector(menuSearch), #selector(menuImport), #selector(menuEdit), #selector(menuTable), #selector(menuRename), #selector(menuRestore), #selector(menuUndo), #selector(menuRedo), #selector(menuFocus), #selector(menuBlackout), #selector(menuHide), #selector(zoomIn), #selector(zoomOut), #selector(zoomReset)]
         return !storyOnly.contains(a)
     }
 
-    /// Back to the stories: the open story is written first.
+    /// Back to the stories (asking first when the open story has unsaved changes).
     func goHome() {
         guard screen == .story, web != nil else { return }
-        web.evaluateJavaScript("window.__tlFlush ? window.__tlFlush() : 'clean'") { [weak self] result, _ in
-            guard let self = self else { return }
-            if (result as? String) == "flushed" {
-                self.pendingHome = true
-                DispatchQueue.main.asyncAfter(deadline: .now() + 3) { if self.pendingHome { self.pendingHome = false; self.loadHome() } }
-            } else { self.loadHome() }
-        }
+        whenSettled { [weak self] in self?.loadHome() }
     }
 
     func homeMessage(_ type: String, _ body: [String: Any]) {
@@ -699,8 +715,6 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
                 let t = try store.save(json: json)
                 ack(true, "", t)
                 if waitingToQuit { waitingToQuit = false; NSApp.reply(toApplicationShouldTerminate: true) }
-                if pendingReload { pendingReload = false; loadPage() }
-                if pendingHome { pendingHome = false; loadHome() }
                 if let cb = afterSave { afterSave = nil; cb() }
             } catch {
                 let msg = friendly(error)
@@ -711,7 +725,7 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
                     a.addButton(withTitle: "Cancel"); a.addButton(withTitle: "Quit Anyway")
                     NSApp.reply(toApplicationShouldTerminate: a.runModal() == .alertSecondButtonReturn)
                 }
-                pendingReload = false; pendingHome = false; afterSave = nil
+                afterSave = nil
             }
         case "restoreTest":   // checks only
             guard opts.testMode, let store = store, let f = body["file"] as? String, f.range(of: "^data-[A-Za-z0-9._-]+\\.json$", options: .regularExpression) != nil else { return }
@@ -872,21 +886,27 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
         p.begin { r in completionHandler(r == .OK ? p.urls : nil) }
     }
 
-    // ----- quitting: let the page write its last change first
+    // ----- quitting: with unsaved changes, ask first (nothing is saved on its own)
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         if opts.testMode || web == nil || screen == .home { return .terminateNow }
-        web.evaluateJavaScript("window.__tlFlush ? window.__tlFlush() : 'clean'") { [weak self] result, _ in
+        web.evaluateJavaScript("window.__tlDirty ? window.__tlDirty() : false") { [weak self] result, _ in
             guard let self = self else { return }
-            if (result as? String) == "flushed" {
+            if (result as? Bool) != true { NSApp.reply(toApplicationShouldTerminate: true); return }
+            switch self.askToSave() {
+            case .alertFirstButtonReturn:
                 self.waitingToQuit = true
+                self.web.evaluateJavaScript("window.__tlFlush ? window.__tlFlush() : 'clean'", completionHandler: nil)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { if self.waitingToQuit { self.waitingToQuit = false; NSApp.reply(toApplicationShouldTerminate: true) } }
-            } else { NSApp.reply(toApplicationShouldTerminate: true) }
+            case .alertSecondButtonReturn: NSApp.reply(toApplicationShouldTerminate: true)
+            default: NSApp.reply(toApplicationShouldTerminate: false)
+            }
         }
         return .terminateLater
     }
 
     // ----- menu commands
     func call(_ cmd: String) { web.evaluateJavaScript("window.__tlMenu && window.__tlMenu(\(jsLit(cmd)))") }
+    @objc func menuSave() { call("save") }
     @objc func menuExport() { call("export") }
     @objc func menuExportView() { call("exportview") }
     @objc func menuBible() { call("bible") }
@@ -907,10 +927,7 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
     }
     @objc func menuReload() {
         if screen == .home { loadHome(); return }
-        web.evaluateJavaScript("window.__tlFlush ? window.__tlFlush() : 'clean'") { [weak self] result, _ in
-            guard let self = self else { return }
-            if (result as? String) == "flushed" { self.pendingReload = true } else { self.loadPage() }
-        }
+        whenSettled { [weak self] in self?.loadPage() }
     }
     @objc func menuUndo() { call("undo") }
     @objc func menuRedo() { call("redo") }
@@ -957,6 +974,7 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
         }
         submenu("File") { m in
             add(m, "All Stories…", #selector(menuHome), "o", [.command, .shift], target: self)
+            add(m, "Save", #selector(menuSave), "s", [.command], target: self)
             add(m, "Rename Story…", #selector(menuRename), "r", [.command, .option], target: self)
             add(m, "Restore a Previous Version…", #selector(menuRestore), "", [], target: self)
             m.addItem(.separator())

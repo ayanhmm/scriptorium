@@ -73,7 +73,7 @@ try { var sv = new URLSearchParams(location.search).get('store'); if (sv === 'te
     screen('This browser cannot save to a folder', ['Scriptorium needs to read and write a folder on your computer, which Chrome, Edge, Brave and Opera can do on a desktop or laptop. Safari and Firefox cannot yet, and phones and tablets cannot either.',
       'Open this page in one of those browsers. Other ways of keeping stories are planned.']);
   }
-  function text(url) { return fetch(url).then(function (r) { if (!r.ok) throw new Error('Could not load ' + url); return r.text(); }); }
+  function text(url) { return fetch(url, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('Could not load ' + url); return r.text(); }); }
   function safe(json) { return json.replace(/</g, '\\u003c').replace(new RegExp('[\\u2028\\u2029]', 'g'), function (c) { return c === '\\u2028' ? '\\u2028' : '\\u2029'; }); }
   function show(html) { document.open(); document.write(html); document.close(); }
 

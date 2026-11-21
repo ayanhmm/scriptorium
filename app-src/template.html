@@ -61,6 +61,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .status { font-size: 12.5px; color: var(--text-muted); }
 .status.ok { color: var(--good); }
 .status.err { color: var(--critical); font-weight: 600; }
+.status.warn { color: var(--text-primary); font-weight: 600; }
+#saveBtn { min-width: 64px; }
+#saveBtn:disabled { opacity: .55; cursor: default; }
+#saveBtn.dirty { background: var(--s1); border-color: var(--s1); color: #fff; font-weight: 650; }
 .chip { display: inline-flex; align-items: center; gap: 7px; background: var(--surface-1); border: 1px solid var(--ring); border-radius: 999px; padding: 3px 10px 3px 8px; cursor: pointer; }
 .chip[aria-pressed="false"] { opacity: .45; }
 .chip .n { color: var(--text-muted); font-variant-numeric: tabular-nums; }
@@ -260,7 +264,7 @@ body.board #side, body.board #sideResize, body.board #chartArea { display: none;
 .bcard { padding: 7px 10px; }
 .bcard .bct { font-weight: 600; font-size: 13px; }
 .bcard .bcar { display: inline-block; width: 14px; color: var(--text-muted); font-size: 11px; }
-.bcard .bcs.open { display: block; -webkit-line-clamp: unset; margin-top: 5px; white-space: pre-wrap; }
+.bcard .bcs.open { display: -webkit-box; -webkit-line-clamp: 5; margin-top: 5px; }   /* a card opened on the board shows only the first few lines of the scene, ending with … when there is more (Open in the panel shows all of it) */
 .bcard .bcs { font-size: 12px; color: var(--text-secondary); margin-top: 3px; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .bcard .bcf { font-size: 11px; color: var(--text-muted); margin-top: 5px; }
 .bghost { position: fixed; z-index: 95; pointer-events: none; opacity: .92; box-shadow: 0 12px 34px rgba(0,0,0,.5); transform: rotate(1.5deg); }
@@ -544,6 +548,7 @@ table.ed input[type=text], table.ed select { width: 100%; }
 <div id="app">
   <header id="bar">
     <button class="btn" id="homeBtn" type="button" title="Back to all stories (⇧⌘O)" aria-label="Back to all stories"><span class="chev" aria-hidden="true">‹</span><span id="projTitle">Untitled story</span></button>
+    <button class="btn" id="saveBtn" type="button" title="Save your changes (⌘S). Nothing is saved until you press this." disabled hidden>Save</button>
     <span id="saveState" class="status" aria-live="polite"></span>
     <span class="spacer"></span>
     <span id="armedChip" class="chip" hidden></span>
@@ -1975,22 +1980,25 @@ function updateTitle() {   // the name of the story (a piece of your data) is th
 }
 function renameStory() { if (!APP) return; var v = prompt('The name of your story:', projectTitle()); if (v === null) return; D.meta.title = v.trim().slice(0, 120); touch({ now: true }); }
 function renderAll() { updateTitle(); render(); buildCast(); buildFilters(); buildTable(); if (S.board) buildBoard(); updateHint(); if (DT.kind) { if (!dInfo()) closeDetail(); else buildDetailHead(); } }
-function scheduleSave() {
+function scheduleSave() {   // a change was made: it waits for the person to press Save (nothing is written on its own)
   if (!APP) return;
-  dirty = true; editSeq++; setStatus('Unsaved changes…');
-  clearTimeout(saveTimer); saveTimer = setTimeout(saveToApp, 450);
+  dirty = true; editSeq++; setStatus('Unsaved changes', 'warn'); updateSaveBtn();
 }
+function updateSaveBtn() { var b = $('#saveBtn'); if (!b) return; b.disabled = !dirty; b.classList.toggle('dirty', !!dirty); }
 function saveToApp() {
   var clean; try { clean = validateData(D); } catch (e) { setStatus('NOT SAVED: ' + e.message, 'err'); return; }
   clean.meta.id = clean.meta.id || EMBEDDED.meta.id || rand(16); clean.meta.rev = rand(8); clean.meta.saved = localISO();
-  sentSeq = editSeq; setStatus('Saving…');
-  if (!toApp({ type: 'save', json: JSON.stringify(clean, null, 1) })) setStatus('NOT SAVED: the app could not be reached.', 'err');
+  sentSeq = editSeq; setStatus('Saving…'); var b = $('#saveBtn'); if (b) b.disabled = true;
+  if (!toApp({ type: 'save', json: JSON.stringify(clean, null, 1) })) { setStatus('NOT SAVED: the app could not be reached.', 'err'); updateSaveBtn(); }
 }
+function saveNow() { if (APP && dirty) saveToApp(); }   // the Save button, ⌘S and File ▸ Save
 window.__tlSaved = function (ok, msg, time) {
-  if (!ok) { setStatus('NOT SAVED: ' + msg, 'err'); return; }
-  if (sentSeq === editSeq) { dirty = false; setStatus('Saved ' + time, 'ok'); } else scheduleSave();
+  if (!ok) { setStatus('NOT SAVED: ' + msg, 'err'); updateSaveBtn(); return; }
+  if (sentSeq === editSeq) { dirty = false; setStatus('Saved ' + time, 'ok'); } else setStatus('Unsaved changes', 'warn');   // changed again while it was being saved: still waiting for Save
+  updateSaveBtn();
 };
-window.__tlFlush = function () { if (!APP || !dirty) return 'clean'; clearTimeout(saveTimer); saveToApp(); return 'flushed'; };
+window.__tlFlush = function () { if (!APP || !dirty) return 'clean'; saveToApp(); return 'flushed'; };   // the Mac app, after the person chose Save while leaving
+window.__tlDirty = function () { return !!(APP && dirty); };   // the Mac app asks before leaving the story, quitting or restoring a version
 function restore(json) {
   D = JSON.parse(json); derive();
   if (S.armed && !entOf(S.armed)) S.armed = null;
@@ -4799,7 +4807,7 @@ function planTab() { return tabsFor('episode').filter(function (x) { return x.ty
 function sceneSnippet(sc) { return stripLinks(sc.text || '').replace(/\s*\n\s*/g, '  ·  ').trim(); }
 function boardCardOpen(card, sc, mid) {   // a card clicked open: the scene's words, and a way to open it in the details panel
   var snip = sceneSnippet(sc), dl = (String(sc.text || '').match(/(^|\n)\u27e6dn?[:\u27e7]/g) || []).length, wd = (stripLinks(sc.text).match(/\S+/g) || []).length;
-  card.appendChild(h('div', { 'class': 'bcs open', text: snip ? (snip.length > 700 ? snip.slice(0, 700) + '…' : snip) : '(nothing written yet)' }));
+  card.appendChild(h('div', { 'class': 'bcs open', text: snip ? (snip.length > 320 ? snip.slice(0, 320) + '…' : snip) : '(nothing written yet)' }));
   card.appendChild(h('div', { 'class': 'bcf', text: [dl ? dl + ' line' + (dl === 1 ? '' : 's') + ' of dialogue' : '', wd + ' words'].filter(Boolean).join(' · ') }));
   var ob = h('button', { 'class': 'btn small', type: 'button', style: 'margin-top:6px', text: 'Open in the panel ↗' }); ob.addEventListener('pointerdown', function (ev) { ev.stopPropagation(); }); ob.addEventListener('click', function (ev) { ev.stopPropagation(); openChapterScene(mid, sc.id); }); card.appendChild(ob);
 }
@@ -5224,15 +5232,16 @@ function setTheme(mode) { if (mode === 'light' || mode === 'dark') document.docu
 try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { renderAll(); }); } catch (e) {}
 if (APP && PREFS.theme) document.documentElement.setAttribute('data-theme', PREFS.theme);
 if (!APP) { $('#editBtn2').hidden = true; }
+$('#saveBtn').hidden = !APP; $('#saveBtn').addEventListener('click', saveNow); updateSaveBtn();
 if (SERVER) {   // the browser version: the File menu button, shortcuts that do not clash with the browser's own, and a warning before leaving unsaved work
   $('#fileBtn').hidden = false; $('#fileBtn').addEventListener('click', function () { openFileMenu($('#fileBtn')); });
   var ALT = { KeyE: 'edit', KeyJ: 'board', KeyT: 'table', KeyW: 'writing', KeyB: 'blackout', KeyH: 'hide', KeyF: 'focus' };   // Alt (Option) + letter
   document.addEventListener('keydown', function (ev) { if (!ev.altKey || ev.metaKey || ev.ctrlKey || ev.shiftKey || !ALT[ev.code]) return; ev.preventDefault(); window.__tlMenu(ALT[ev.code]); });
-  window.addEventListener('beforeunload', function (ev) { if (dirty) { clearTimeout(saveTimer); saveToApp(); ev.preventDefault(); ev.returnValue = ''; } });
-  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden' && dirty) { clearTimeout(saveTimer); saveToApp(); } });
+  window.addEventListener('beforeunload', function (ev) { if (dirty) { ev.preventDefault(); ev.returnValue = ''; } });   // the browser asks before leaving with unsaved changes; nothing is written on its own
+  document.addEventListener('keydown', function (ev) { if ((ev.metaKey || ev.ctrlKey) && !ev.altKey && !ev.shiftKey && String(ev.key).toLowerCase() === 's') { ev.preventDefault(); saveNow(); } });   // ⌘S / Ctrl+S saves (instead of the browser's Save Page)
 }
 window.__tlMenu = function (cmd) {
-  if (cmd.indexOf('theme:') === 0) setTheme(cmd.slice(6)); else if (cmd === 'blackout') { if (RTE_ACTIVE) RTE_ACTIVE.exec('bold'); else toggleBlackSelected(); } else if (cmd === 'hide') toggleHideSelected(); else if (cmd === 'edit') { if (S.board || S.rel || S.table || WR) toast('Edit works on the timeline chart: switch to it with View ▸ Timeline Chart.'); else setEdit(!S.edit); } else if (cmd === 'search') openSearch(); else if (cmd === 'rename') renameStory(); else if (cmd === 'board') setBoard(!S.board); else if (cmd === 'writing') { if (WR) leaveWriting(); else enterWriting(); } else if (cmd === 'bible') openBible(); else if (cmd.indexOf('compile:') === 0) compileManuscript(cmd.slice(8)); else if (cmd === 'export') exportCopy(); else if (cmd === 'exportview') exportViewable(); else if (cmd === 'import') $('#fileIn').click();
+  if (cmd.indexOf('theme:') === 0) setTheme(cmd.slice(6)); else if (cmd === 'blackout') { if (RTE_ACTIVE) RTE_ACTIVE.exec('bold'); else toggleBlackSelected(); } else if (cmd === 'hide') toggleHideSelected(); else if (cmd === 'edit') { if (S.board || S.rel || S.table || WR) toast('Edit works on the timeline chart: switch to it with View ▸ Timeline Chart.'); else setEdit(!S.edit); } else if (cmd === 'search') openSearch(); else if (cmd === 'rename') renameStory(); else if (cmd === 'board') setBoard(!S.board); else if (cmd === 'writing') { if (WR) leaveWriting(); else enterWriting(); } else if (cmd === 'bible') openBible(); else if (cmd.indexOf('compile:') === 0) compileManuscript(cmd.slice(8)); else if (cmd === 'save') saveNow(); else if (cmd === 'export') exportCopy(); else if (cmd === 'exportview') exportViewable(); else if (cmd === 'import') $('#fileIn').click();
   else if (cmd === 'undo' || cmd === 'redo') { var ae = document.activeElement; if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable)) { document.execCommand(cmd); if (RTE_ACTIVE) RTE_ACTIVE.commit(); } else if (APP) { if (cmd === 'undo') undo(); else redo(); } } else if (cmd === 'table') setTable(!S.table);
   else if (cmd === 'focus') setFocus(!UI.focus); else if (cmd === 'zoomin') { if (WR) wrZoomBy(1.1); else if (S.rel) relZoomBy(1.15); else if (S.board) boardZoomBy(1.15); else zoomBy(1.15); } else if (cmd === 'zoomout') { if (WR) wrZoomBy(1 / 1.1); else if (S.rel) relZoomBy(1 / 1.15); else if (S.board) boardZoomBy(1 / 1.15); else zoomBy(1 / 1.15); } else if (cmd === 'zoomfit') { if (WR) { S.wrZoom = 1; applyWrZoom(); persistPrefs(); } else if (S.rel) relFit(); else if (S.board) boardFit(); else zoomFit(); }
 };
@@ -5242,7 +5251,7 @@ window.__tlTest = {   // read-only helpers for the build checks
   geo: function () { return { LEFT: LEFT, TOP: TOP, colW: G.colW, slotH: G.slotH, bands: BAND.length, M: M, height: TOTAL_H }; },
   flush: function () { clearTimeout(renderTimer); clearTimeout(histTimer); pushHistory(); renderAll(); },
   history: function () { return { n: hist.length, future: future.length, sizes: hist.map(function (s) { var d = JSON.parse(s); return d.keys.length + '/' + d.wkeys.length + '/' + d.moments.length; }), fut: future.map(function (s) { var d = JSON.parse(s); return d.keys.length + '/' + d.wkeys.length + '/' + d.moments.length; }) }; },
-  ask: function (m, l) { askFlash(m, l, function () {}); }, toast: toast, snap: function (name) { return new Promise(function (res) { window.__snapDone = res; toApp({ type: 'snapshot', name: name }); }); }, detail: function () { return { kind: DT.kind, id: DT.id, tab: DT.tab }; }, save: function () { touch({ noRender: true }); }, order: function () { return orderedScenes().map(function (f) { return f.mid + ':' + f.sc.id; }); }, reading: function () { return flatScenes().map(function (f) { return f.mid + ':' + f.sc.id; }); }, cols: function () { return COLS.map(function (c) { return c.id + ':' + (c.sid || ''); }); }, story: function () { return !!S.story; }, viewKey: viewKey, viewHref: viewHref, openTab: function (kind, id, type) { openDetail(kind, id); var t = tabsFor(kind).filter(function (x) { return x.type === type; })[0]; if (t) selectTab(t.id); }, sendImage: sendImage, addFiles: addImageFiles,
+  ask: function (m, l) { askFlash(m, l, function () {}); }, toast: toast, snap: function (name) { return new Promise(function (res) { window.__snapDone = res; toApp({ type: 'snapshot', name: name }); }); }, detail: function () { return { kind: DT.kind, id: DT.id, tab: DT.tab }; }, save: function () { touch({ noRender: true }); saveToApp(); }, edit: function () { touch({ noRender: true }); }, dirty: function () { return !!dirty; }, order: function () { return orderedScenes().map(function (f) { return f.mid + ':' + f.sc.id; }); }, reading: function () { return flatScenes().map(function (f) { return f.mid + ':' + f.sc.id; }); }, cols: function () { return COLS.map(function (c) { return c.id + ':' + (c.sid || ''); }); }, story: function () { return !!S.story; }, viewKey: viewKey, viewHref: viewHref, openTab: function (kind, id, type) { openDetail(kind, id); var t = tabsFor(kind).filter(function (x) { return x.type === type; })[0]; if (t) selectTab(t.id); }, sendImage: sendImage, addFiles: addImageFiles,
   bible: function () { return renderBible(buildBible({ fmt: 'md', mode: 'bible', parts: BIBLE.parts, from: 0, to: NCH - 1 }), 'md', false); }, searchDocs: function () { return searchDocs(); },
   fsTip: function (el, id) { return showFsTip(el, id); }, fsGo: function (id, el) { return goFsAnchor(id, el); },
   data: function () { return D; }, state: function () { return { edit: S.edit, armed: S.armed, collapsed: UI.collapsed, focus: UI.focus }; }

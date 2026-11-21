@@ -253,7 +253,7 @@
   function viewableCopy(text) {   // a viewable application copy: the page with the story inside, read-only, as one HTML text (made only when asked for, never on a save). Answers null if it cannot be made.
     var o; try { o = JSON.parse(text); } catch (e) { return Promise.resolve(null); }
     if (typeof g.fetch !== 'function' || !g.location || !o || typeof o !== 'object') return Promise.resolve(null);
-    return g.fetch('story-page.html').then(function (r) { return r.ok ? r.text() : null; }).then(function (t) { return t ? t.replace('__SERVER__', 'null').replace('__DATA__', function () { return JSON.stringify(o).replace(/<\//g, '<\\/'); }) : null; }).catch(function () { return null; });
+    return g.fetch('story-page.html', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.text() : null; }).then(function (t) { return t ? t.replace('__SERVER__', 'null').replace('__DATA__', function () { return JSON.stringify(o).replace(/<\//g, '<\\/'); }) : null; }).catch(function () { return null; });
   }
   var oldCopyGone = {};   // stories whose old automatic story.html has been looked for in this visit
   function save(ref, text) {   // answers { ok, time } or { ok:false, error }. The last save wins (no check for a change made elsewhere); the rolling backups are the safety net

@@ -20,7 +20,7 @@ Double-click **`Scriptorium.app`** in this folder (drag it to the Dock if you li
 
 The first screen lists your **stories**, one card each (its name, how many chapters, characters and scenes it has, and when you last edited it). **Click a card to open that story**, or press **New story** (**⌘N**) and give it a name. The dialog has a **Start with example elements** box: tick it and the story starts with a few made-up **names only** (groups, characters, belongings, locations, chapters and storylines): nothing is plotted on the chart and nothing is written, so they are just something to rename, move around or delete. Leave it unticked for a completely empty story. It is ticked for you only the first time, when you have no stories yet. Each card also has **Rename**, **Duplicate** and **Delete…** (point at the card to see them; Delete moves the story to the Mac's Trash after asking). With more than six stories a **Find a story** box appears.
 
-To switch stories, press **‹ Stories** at the top left of a story (or **File ▸ All Stories…**, **⇧⌘O**): the story is saved first, then the list comes back.
+To switch stories, press **‹ Stories** at the top left of a story (or **File ▸ All Stories…**, **⇧⌘O**): if it has unsaved changes you are asked whether to **Save**, **Don't Save** or **Cancel**, then the list comes back.
 
 **Several folders (Mac app).** The line at the bottom of the stories screen says where your stories are kept, with an **Add/remove folder…** button (also **File ▸ Add or Remove Stories Folder…**). The dialog lists each folder with its path, a **Show in Finder** button and **Remove**; **Add a folder…** picks another one (an empty folder is fine, or one in iCloud Drive, Dropbox, or a Google Drive for desktop folder to keep stories in Google Drive). Stories from every folder show together, each card saying which folder it is in once there is more than one; **New story** asks which folder to keep the new story in; a copy stays beside its original. **Remove** only stops Scriptorium using a folder: nothing inside it is deleted, and there is always at least one folder. The choice is remembered for this copy of the app. (The web version has the same dialog; see section 1, *On the web*.)
 
@@ -233,7 +233,7 @@ Show/hide choices are remembered between sessions, separately for each story, bu
 - a **chapter's name** at the top of the chart,
 - a **location's name** on the left of the chart.
 
-The panel has **tabs** ("columns"); only one is visible at a time, and the tabs wrap onto a second row rather than scrolling. Click a tab, or use the **← →** keys while a tab is focused, to move between them. The app remembers which tab you were on for each kind of thing. **✕** closes the panel. Everything you type is saved as you type (no Edit mode needed).
+The panel has **tabs** ("columns"); only one is visible at a time, and the tabs wrap onto a second row rather than scrolling. Click a tab, or use the **← →** keys while a tab is focused, to move between them. The app remembers which tab you were on for each kind of thing. **✕** closes the panel. Everything you type is kept on the page straight away (no Edit mode needed) and is written to your story when you press **Save** (see *Saving happens only when you press Save* below).
 
 **Default columns**
 | For | Columns |
@@ -345,7 +345,7 @@ Choose **View ▸ Scene Board** in the top bar (or press **⌘J**) to swap the c
 ![The scenes board: one column per chapter, one card per scene, one card opened to read](docs/screenshots/11-scenes-board.png)
 
 - **Reading order or Chronological order** (a button in the board's top bar; it is the same setting as the chart's top bar and the writing desk's order box, so changing it in one place changes it in all three). In *Reading order* the board is the chapter columns described here. In *Chronological order* it becomes **one flow of cards in the order things happen**: each card shows its chapter and its time, and you **drag a card to another place in the flow** to change when it happens (its time becomes the mean of its new neighbours' times, exactly as on the chart).
-- **Click a card** to open it in place and read the scene (its words, how many lines of dialogue and words it has). Click it again to close it. **Open in the panel ↗** inside an open card shows the scene in the details panel on the right (which stays beside the board).
+- **Click a card** to open it in place: you see only the **first few lines** of the scene, ending with … when there is more, plus how many lines of dialogue and words the whole scene has. **Open in the panel ↗** shows all of it. Click it again to close it. **Open in the panel ↗** inside an open card shows the scene in the details panel on the right (which stays beside the board).
 - **Drag a card** up or down to reorder it, or **onto another chapter's column** to move it there (a blue line shows where it will land; drag to the left or right edge to scroll sideways). If the moved scene's words were linked to side notes, those notes are copied into the new chapter along with it so the links keep working (the original note stays where it was). **⌘Z** undoes a move.
 - **Drag a column's heading** left or right to move the whole chapter to a new place in the order (a blue line shows where). The chart's columns follow at once, and the other way round.
 - **＋ Scene** under a column adds a scene to that chapter; clicking a column's title opens the chapter.
@@ -394,7 +394,7 @@ Press **⌘F** (or **Search** in the top bar, or Edit ▸ Find in Story…).
 
 ## 18. Saving, backups and copies
 
-- **There is no Save button.** Every change is saved to the story's `data.json` (in its folder inside `user-data/`) within a second; the top bar says *Saved 16:07:12*. If it says **NOT SAVED**, the message tells you why.
+- **Saving happens only when you press Save.** Nothing is written on its own. A change you make shows *Unsaved changes* in the top bar and lights up the blue **Save** button beside it; press it (or **⌘S**, or **File ▸ Save**) and the story is written to its `data.json` (in its folder inside `user-data/`), and the bar says *Saved 16:07:12* with the button greyed out again. If it says **NOT SAVED**, the message tells you why. Leaving a story with unsaved changes (**‹ Stories**, reloading, restoring a version, ⌘W / ⌘Q) asks whether to **Save**, **Don't Save** or **Cancel**; in a browser, closing or reloading the tab with unsaved changes shows the browser's own "Leave site?" warning. Pictures you add are copied into the story's folder at once, but they are only part of the story once you save it.
 - The last 60 versions (at most one a minute) are kept in the story's `backups/` folder. To go back, choose **File ▸ Restore a Previous Version…** in the Mac menu bar (there is no button for it on the screen, so it cannot be pressed by accident): pick a dated version from the list (each shows its chapters, characters and word count). The version you have now is kept as a `…-before-restore.json` backup first, so you can undo a restore the same way. (You can also copy a backup over `data.json` with the app closed, or use **Import a Copy…**.)
 - **Compile to Manuscript** (File menu only, nowhere on the screen): **Compile to Manuscript (Reading Order)…** or **(Chronological Order)…** saves the story itself as one Markdown file: a heading per chapter, the scenes' text one after another with a scene break (`* * *`) between them, dialogue as **Name:** “line”, no scene titles, side notes or marks. In chronological order the chapter heading repeats whenever the story moves to another chapter.
 - All of these are in the **File menu**, not on the screen: **Export a Copy…** (**⇧⌘E**) saves the whole timeline as a file anywhere you like; **Import a Copy…** (**⇧⌘I**) replaces everything with such a file (it asks first, and **⌘Z** brings your current version back; files that are not a timeline are refused); **Show data.json in Finder** (**⇧⌘O**); **Reload from Disk** (**⌘R**) rereads `data.json` if you changed it outside the app; **Choose Data Folder…** points the app at a different folder that holds a `data.json`.
@@ -437,7 +437,8 @@ Press **⌘F** (or **Search** in the top bar, or Edit ▸ Find in Story…).
 | **⌃⌘F** | Full screen |
 | **← / →** (on a tab) | Previous / next tab in the details panel |
 | View → Appearance | Match System / Light / Dark |
-| **⌘W / ⌘Q** | Close window / quit (the last change is saved first) |
+| **⌘S** | Save the story (the same as the Save button) |
+| **⌘W / ⌘Q** | Close window / quit (with unsaved changes you are asked first) |
 
 ## 21. If something looks wrong
 

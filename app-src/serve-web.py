@@ -14,6 +14,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *a, **k):
         super().__init__(*a, directory=ROOT, **k)
 
+    def end_headers(self):
+        self.send_header("Cache-Control", "no-cache")   # always ask again, as Cloudflare Pages does for pages: a rebuilt page shows up at once instead of an old copy from the browser's cache
+        super().end_headers()
+
     def _redirect(self, to):
         self.send_response(308)
         self.send_header("Location", to)

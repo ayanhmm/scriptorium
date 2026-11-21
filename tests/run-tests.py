@@ -134,6 +134,16 @@ def verify_cards(tmp):
     }
 
 
+def verify_savebtn(tmp):
+    d = json.load(open(f"{tmp}/story/data.json", encoding="utf-8"))
+    swift = open(f"{ROOT}/app-src/main.swift", encoding="utf-8").read()
+    return {
+        "what was saved with the Save button is on disk": d["meta"]["title"] == "First change",
+        "a change that was not saved is not on disk, however long the page waited": d["meta"]["title"] != "Second change, never saved",
+        "the Mac File menu has Save (cmd-S), and leaving or quitting with unsaved changes asks first": 'add(m, "Save", #selector(menuSave), "s"' in swift and "func askToSave" in swift and "func whenSettled" in swift and "Don't Save" in swift,
+    }
+
+
 def verify_restore(tmp):
     kept = [n for n in os.listdir(f"{tmp}/story/backups") if "before-restore" in n]
     now = json.load(open(f"{tmp}/story/data.json", encoding="utf-8"))
@@ -167,6 +177,7 @@ TESTS = [
     ("filters and cast dropdowns", "story", setup_story, ["filters_cast.js"], None),
     ("writing desk and entire script", "story", setup_story, ["writing.js"], None),
     ("one order for the chart, the scenes board and the writing desk", "story", setup_split, ["order.js"], None),
+    ("saving only when the Save button is pressed", "story", setup_story, ["savebtn.js"], verify_savebtn),
     ("legend and help only on the chart", "story", setup_story, ["legend.js"], None),
     ("viewable application copy (File menu), no automatic story.html", "story", setup_stale_copy, ["viewcopy.js"], verify_viewcopy),
     ("pictures: captions first, fetched on Fetch image", "story", setup_story, ["pictures.js"], None),
@@ -362,6 +373,8 @@ def web_checks():
     found["the Drive code asks only for the narrow drive.file permission"] = drive.count("auth/drive") == 1 and "auth/drive.file" in drive and "auth/drive'" not in drive
     sp = text("story-page.html")
     found["each view has its own address in the browser (?view=...), with Back and Forward following it"] = all(k in sp for k in ("history.pushState", "'popstate'", "applyViewAddress", "VIEW_KEYS", "if (!SERVER || NAV) return"))
+    found["the browser versions save only on request: a Save button and cmd-S, a warning before leaving, no timer, no save when the tab is hidden"] = 'id="saveBtn"' in sp and "saveTimer = setTimeout" not in sp and "visibilitychange" not in sp and "setTimeout(saveToApp" not in sp and "'beforeunload', function (ev) { if (dirty) { ev.preventDefault()" in sp and "saveNow(); } });" in sp
+    found["the shell and the viewable copy ask the server again for the pages they load, so a rebuilt page is never an old copy from the browser's cache"] = "{ cache: 'no-cache' }" in shell and "{ cache: 'no-cache' }" in text("webstore.js") and 'send_header("Cache-Control", "no-cache")' in open(f"{ROOT}/app-src/serve-web.py", encoding="utf-8").read()
     found["the browser versions' File menu offers the viewable application copy, and nothing writes story.html"] = "Export a Viewable Application Copy…" in sp and "exportView" in sp and "'story.html', html" not in text("webstore.js") and not re.search(r"write\([^)]*'story\.html'", text("webstore.js"))
     landing, privacy = text("index.html"), text("privacy.html")
     def routes(t):

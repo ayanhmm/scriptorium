@@ -41,6 +41,18 @@ a.dispatchEvent(pe('pointerdown', r0.left + 10, r0.top + 10)); a.dispatchEvent(p
 const after = boardOrder(), id0 = before[0];
 ck('dragging the first card to the end of the flow moves that scene to the end of the story', after[after.length - 1] === id0 && same(after.slice(0, -1), before.slice(1)));
 ck('the order everywhere follows that change', same(T.order(), after) && same(T.cols(), after));
+// opening a card on the board shows only the first few lines of the scene, ending with …
+{
+  const long = 'The harbour woke slowly under a grey sky and the gulls argued over the nets. '.repeat(30);
+  const sid = boardOrder()[0].split(':')[1], mid = boardOrder()[0].split(':')[0];
+  Object.values(T.data().details['episode:' + mid].scenes).forEach(l => l.forEach(sc => { if (sc.id === sid) sc.text = long; }));
+  T.flush(); await wait(400);
+  const c = qa('#boardView .bflow .bcard')[0], r = c.getBoundingClientRect(), pe2 = (t, x, y) => new PointerEvent(t, { bubbles: true, clientX: x, clientY: y, button: 0, pointerId: 2 });
+  c.dispatchEvent(pe2('pointerdown', r.left + 10, r.top + 10)); c.dispatchEvent(pe2('pointerup', r.left + 10, r.top + 10)); await wait(500);
+  const t = q('#boardView .bflow .bcard.open .bcs.open'), lh = t ? parseFloat(getComputedStyle(t).lineHeight) || 16 : 16;
+  ck('an opened card shows only the first few lines of the scene, cut off with …, not the whole scene', !!t && /…$/.test(t.textContent) && t.textContent.length < long.length / 4 && t.clientHeight <= lh * 5 + 6 && getComputedStyle(t).webkitLineClamp === '5');
+  ck('an opened card still says how many words the whole scene has, and offers to open it in the panel', /\d{2,} words/.test(q('#boardView .bflow .bcard.open .bcf').textContent) && !!Array.from(qa('#boardView .bflow .bcard.open button')).find(b => /Open in the panel/.test(b.textContent)));
+}
 q('#bOrder').click(); await wait(400);
 ck('switching back to reading order brings the chapter columns back', qa('#boardView .bcol').length === 8 && !T.story());
 note();
