@@ -185,6 +185,7 @@
         if (c) { cardKnown[ref] = c; return mk(c.title, c.chapters); }
         return readStory(ref).then(function (o0) {
           var o = o0 || {}, title = titleOf(o), chapters = (o.moments || []).length;
+          if (o.meta && o.meta.layout === 4) return d.getDirectoryHandle('index').then(function (ix) { return readText(ix, 'chapters.json'); }).then(function (t) { var n = (JSON.parse(t).moments || []).length; cardKnown[ref] = { title: title, chapters: n }; writeCard(d, folder, title, n); return mk(title, n); }, function () { return mk(title, chapters); });
           if (o0) { cardKnown[ref] = { title: title, chapters: chapters }; writeCard(d, folder, title, chapters); }   // best effort: the card is only a shortcut
           return mk(title, chapters);
         });
@@ -220,7 +221,7 @@
         o.meta = Object.assign({}, o.meta || {}, { title: title, id: '', rev: '' });
         return unique(x.root, title).then(function (copy) {
           return storyDir(x).then(function (d) { src = d; return sub(x.root, copy, true); }).then(function (dd) {
-            return write(dd, 'data.json', JSON.stringify(o)).then(function () { return writeCard(dd, copy, title, (o.moments || []).length); }).then(function () { return src.getDirectoryHandle('images').then(function (im) { return sub(dd, 'images', true).then(function (di) { return copyTree(im, di); }); }, function () {}); });
+            return write(dd, 'data.json', JSON.stringify(o)).then(function () { return writeCard(dd, copy, title, (o.moments || []).length); }).then(function () { return OLD_PIECE_DIRS.reduce(function (p, f) { return p.then(function () { return src.getDirectoryHandle(f).then(function (det) { return sub(dd, f, true).then(function (dt) { return copyTree(det, dt); }); }, function () {}); }); }, Promise.resolve()); }).then(function () { return src.getDirectoryHandle('images').then(function (im) { return sub(dd, 'images', true).then(function (di) { return copyTree(im, di); }); }, function () {}); });
           }).then(function () { return x.r.id + '/' + copy; });
         });
       });
@@ -232,9 +233,9 @@
     var dir, folderName = '';
     return need(ref).then(function (x) { folderName = x.folder; return storyDir(x); }).then(function (d) { dir = d; return readText(d, 'data.json'); }).then(function (text) {
       var o = JSON.parse(text);
-      return sub(dir, 'backups', true).then(function (b) { return write(b, 'data-' + stampName() + '-before-rename.json', text); }).then(function () {
+      return sub(dir, 'backups', true).then(function (b) { return wholeStoryText(dir).then(function (whole) { return whole ? write(b, 'data-' + stampName() + '-before-rename.json', whole) : null; }); }).then(function () { return keepVersion(dir, 'data.json'); }).then(function () {
         o.meta = Object.assign({}, o.meta || {}, { title: title });
-        return write(dir, 'data.json', JSON.stringify(o)).then(function () { return writeCard(dir, folderName, title, (o.moments || []).length).then(function () { cardKnown[ref] = { title: title, chapters: (o.moments || []).length }; }); });   // the title changed, so the card does
+        return write(dir, 'data.json', JSON.stringify(o)).then(function () { return readCard(dir, folderName); }).then(function (c0) { var nch = c0 ? c0.chapters : (o.moments || []).length; return writeCard(dir, folderName, title, nch).then(function () { cardKnown[ref] = { title: title, chapters: nch }; }); });   // the title changed, so the card does
       });
     }).then(function () { return true; });
   }
@@ -256,36 +257,111 @@
     return g.fetch('story-page.html', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.text() : null; }).then(function (t) { return t ? t.replace('__SERVER__', 'null').replace('__DATA__', function () { return JSON.stringify(o).replace(/<\//g, '<\\/'); }) : null; }).catch(function () { return null; });
   }
   var oldCopyGone = {};   // stories whose old automatic story.html has been looked for in this visit
-  function save(ref, text) {   // answers { ok, time } or { ok:false, error }. The last save wins (no check for a change made elsewhere); the rolling backups are the safety net
-    if (String(text).length > 12000000) return Promise.resolve({ ok: false, error: 'The story is larger than 12 MB, which looks wrong.' });
-    var o; try { o = JSON.parse(text); } catch (e) { return Promise.resolve({ ok: false, error: 'That is not a story file.' }); }
-    if (!(o && typeof o === 'object' && Number.isInteger(o.version) && o.version >= 3 && ['places', 'moments', 'entities', 'weapons'].every(function (k) { return Array.isArray(o[k]); }))) return Promise.resolve({ ok: false, error: 'That is not a story file.' });
-    var dir, xr;
+  function detailEntries(d, sub) {   // the files in one of a story's piece folders (details/, bodies/, snaps/), as { name: text } (none when it has no such folder)
+    return d.getDirectoryHandle(sub || 'details').then(function (dd) {
+      return names(dd, 'file').then(function (list) {
+        var out = {}; return list.filter(function (f) { return /\.json$/.test(f) && f.charAt(0) !== '.'; }).reduce(function (p, f) { return p.then(function () { return readText(dd, f).then(function (t) { out[f] = t; }, function () {}); }); }, Promise.resolve()).then(function () { return out; });
+      });
+    }, function (e) { if (notFound(e)) return {}; throw e; });
+  }
+  function parsedPieces(map) { var out = []; Object.keys(map).forEach(function (f) { try { var j = JSON.parse(map[f]); if (j && typeof j.key === 'string') out.push(j); } catch (e) {} }); return out; }
+  function readWholeText(d) {   // the whole story as one JSON text: data.json as it is (the old layout); layout 3 (an index of descriptions + bodies/ + snaps/) and layout 2 (details/) put back together
+    return readText(d, 'data.json').then(function (t) {
+      var o; try { o = JSON.parse(t); } catch (e) { return t; }
+      var layout = o && typeof o === 'object' && o.meta ? o.meta.layout : null;
+      if (layout === 4) return allPieces(d).then(function (files) { var stamps = {}; return Object.keys(files).reduce(function (p, n) { return p.then(function () { return pieceStamp(d, n).then(function (st) { stamps[n] = st; }); }); }, Promise.resolve()).then(function () { return JSON.stringify({ __pieces: 4, files: files, stamps: stamps }); }); });   // the page puts it together
+      if (layout === 2) return detailEntries(d, 'details').then(function (fs) { var det = {}; parsedPieces(fs).forEach(function (j) { if ('entry' in j) det[j.key] = j.entry; }); o.details = det; return JSON.stringify(o); });
+      if (layout !== 3) return t;
+      return Promise.all([detailEntries(d, 'bodies'), detailEntries(d, 'snaps')]).then(function (r) {
+        var det = o.details || {};
+        parsedPieces(r[0]).forEach(function (b) {
+          var e = det[b.key] || (det[b.key] = {});
+          if (b.text && Object.keys(b.text).length) e.text = b.text;
+          (e.notes || []).forEach(function (n) { var nb = b.notes && b.notes[n.id]; if (nb) { n.text = nb.text; if (nb.comments) n.comments = nb.comments; } });
+          Object.keys(b.scenes || {}).forEach(function (tid) { ((e.scenes || {})[tid] || []).forEach(function (sc) { if (b.scenes[tid][sc.id] !== undefined) sc.text = b.scenes[tid][sc.id]; }); });
+        });
+        parsedPieces(r[1]).forEach(function (sn) { var e = det[sn.key] || {}; Object.keys(sn.scenes || {}).forEach(function (tid) { ((e.scenes || {})[tid] || []).forEach(function (sc) { if (sn.scenes[tid][sc.id]) sc.snaps = sn.scenes[tid][sc.id]; }); }); });
+        Object.keys(det).forEach(function (k) { var e = det[k]; if (!e.text) e.text = {}; (e.notes || []).forEach(function (n) { if (typeof n.text !== 'string') n.text = ''; }); Object.keys(e.scenes || {}).forEach(function (tid) { e.scenes[tid].forEach(function (sc) { delete sc.words; delete sc.preview; if (typeof sc.text !== 'string') sc.text = ''; }); }); });
+        o.details = det; return JSON.stringify(o);
+      });
+    });
+  }
+  function wholeStoryText(d) {   // the single-file text a backup is kept in (no layout mark, so a restored backup is read as a whole story, never as an index); none for layout 4, which only the page puts together
+    return readWholeText(d).then(function (t) { if (/^\{"__pieces":4/.test(t)) return null; try { var o = JSON.parse(t); if (o && o.meta) delete o.meta.layout; return JSON.stringify(o); } catch (e) { return t; } });
+  }
+  function putBackup(bd, text, tag) { var base = 'data-' + stampName() + tag, n = 2, name = base + '.json'; function pick() { return has(bd, name).then(function (y) { if (!y) return name; name = base + '-' + n++ + '.json'; return pick(); }); } return pick().then(function (nm) { return write(bd, nm, text); }); }
+  var PIECE_OK = /^(data\.json|index\/(chapters|cast|places|belongings|storylines|links)\.json|chart\/[A-Za-z0-9_-]{1,20}\.json|(entries|bodies|snaps)\/[A-Za-z0-9][A-Za-z0-9%._-]{0,200}\.json)$/, VERSION_OK = /^[0-9]{8}-[0-9]{6}(-[0-9]+)?\.json$/;
+  var PIECE_DIRS = ['index', 'chart', 'entries', 'bodies', 'snaps'], OLD_PIECE_DIRS = ['details', 'bodies', 'snaps', 'entries', 'index', 'chart'];
+  function at(d, rel, create) { var p = rel.split('/'); return p.length === 1 ? Promise.resolve([d, p[0]]) : (create ? sub(d, p[0], true) : d.getDirectoryHandle(p[0])).then(function (dd) { return [dd, p[1]]; }); }   // the folder a piece's file is in, and its name
+  function pieceStamp(d, rel) { return at(d, rel, false).then(function (x) { return fileInfo(x[0], x[1]); }).then(function (i) { return i ? i.modified + ':' + i.size : null; }, function (e) { if (notFound(e)) return null; throw e; }); }
+  function pieceText(d, rel) { return at(d, rel, false).then(function (x) { return readText(x[0], x[1]); }).catch(function (e) { if (notFound(e)) return null; throw e; }); }
+  function allPieces(d) {   // every file of a story kept in pieces (layout 4), as { path: text }
+    var out = {};
+    return readText(d, 'data.json').then(function (t) { out['data.json'] = t; return PIECE_DIRS.reduce(function (p, sub) { return p.then(function () { return detailEntries(d, sub).then(function (fs) { Object.keys(fs).forEach(function (n) { out[sub + '/' + n] = fs[n]; }); }); }); }, Promise.resolve()); }).then(function () { return out; });
+  }
+  function keepVersion(d, rel) {   // the file at rel is kept as an earlier version (versions/<path>/<time>.json, newest 30) before it is replaced or removed
+    return pieceText(d, rel).then(function (t) {
+      if (t == null) return;
+      return rel.slice(0, -5).split('/').reduce(function (p, part) { return p.then(function (dd) { return sub(dd, part, true); }); }, sub(d, 'versions', true)).then(function (vd) {
+        var base = stampName(), n = 2, name = base + '.json';
+        function pick() { return has(vd, name).then(function (y) { if (!y) return name; name = base + '-' + n++ + '.json'; return pick(); }); }
+        return pick().then(function (nm) { return write(vd, nm, t); }).then(function () { return names(vd, 'file'); }).then(function (all) {
+          return all.filter(function (x) { return /\.json$/.test(x); }).sort().slice(0, -30).reduce(function (p, old) { return p.then(function () { return vd.removeEntry(old, { permanent: true }).catch(function () {}); }); }, Promise.resolve());
+        });
+      });
+    });
+  }
+  function versionsDir(d, rel) { return rel.slice(0, -5).split('/').reduce(function (p, part) { return p.then(function (dd) { return dd.getDirectoryHandle(part); }); }, d.getDirectoryHandle('versions')); }
+  function versions(ref, paths) {   // the earlier versions of some pieces, newest first: [{ path, name, by, at }]
+    var out = [];
+    return need(ref).then(storyDir).then(function (d) {
+      return (paths || []).filter(function (p) { return typeof p === 'string' && PIECE_OK.test(p); }).reduce(function (pr, p) { return pr.then(function () {
+        return versionsDir(d, p).then(function (vd) { return names(vd, 'file').then(function (all) {
+          return all.filter(function (n) { return VERSION_OK.test(n); }).reduce(function (q, n) { return q.then(function () { return readText(vd, n).then(function (t) { var o = {}; try { o = JSON.parse(t); } catch (e) {} out.push({ path: p, name: n, by: String(o._by || ''), at: String(o._at || '') }); }); }); }, Promise.resolve());
+        }); }, function () {});
+      }); }, Promise.resolve());
+    }).then(function () { return out.sort(function (a, b) { return (b.at + b.name) < (a.at + a.name) ? -1 : (b.at + b.name) > (a.at + a.name) ? 1 : 0; }); });
+  }
+  function readVersion(ref, p, name) { if (!(PIECE_OK.test(p || '') && VERSION_OK.test(name || ''))) return Promise.resolve(null); return need(ref).then(storyDir).then(function (d) { return versionsDir(d, p); }).then(function (vd) { return readText(vd, name); }).catch(function () { return null; }); }
+  function save(ref, msg) {   // msg: { files, removed, bases, backup, fresh, migrate, card } as the page sends it (layout 4). Answers { ok, time, stamps }, { ok:false, conflicts } or { ok:false, error }
+    var bad = Promise.resolve({ ok: false, error: 'That is not a story file.' });
+    if (!msg || typeof msg.files !== 'object' || !msg.files) return bad;
+    var files = msg.files, removed = msg.removed || [], bases = msg.bases || {}, fnames = Object.keys(files);
+    if (!Array.isArray(removed) || !fnames.concat(removed).every(function (n) { return typeof n === 'string' && PIECE_OK.test(n); }) || (msg.backup != null && typeof msg.backup !== 'string')) return bad;
+    for (var i = 0; i < fnames.length; i++) { var t = files[fnames[i]], j; if (typeof t !== 'string' || t.length > 12000000) return bad; try { j = JSON.parse(t); } catch (e) { return bad; } if (!j || typeof j !== 'object' || Array.isArray(j) || (fnames[i] === 'data.json' && !(Number.isInteger(j.version) && j.version >= 3))) return bad; }
+    var dir, xr, bd, order = fnames.filter(function (n) { return n !== 'data.json'; }).concat(fnames.indexOf('data.json') >= 0 ? ['data.json'] : []);
     return need(ref).then(function (x) { xr = x; return storyDir(x); }).then(function (d) { dir = d;
-      return sub(dir, 'backups', true).then(function (bd) {
-        return names(bd, 'file').then(function (all) {
-          var ex = all.filter(function (n) { return n.indexOf('data-2') === 0 && /\.json$/.test(n); }).sort();
-          return (ex.length ? fileInfo(bd, ex[ex.length - 1]) : Promise.resolve(null)).then(function (last) {
-            if (last && Date.now() - last.modified < 60000) return;
-            var bname = 'data-' + stampName() + '.json';
-            return readText(dir, 'data.json').then(function (cur2) { return write(bd, bname, cur2); }).then(function () {
-              var all2 = ex.concat([bname]);
-              return all2.slice(0, -60).reduce(function (p, old) { return p.then(function () { return bd.removeEntry(old, { permanent: true }).catch(function () {}); }); }, Promise.resolve());
-            });
+      var check = msg.fresh ? Promise.resolve({}) : fnames.concat(removed).reduce(function (p, n) { return p.then(function (c) { return pieceStamp(dir, n).then(function (now) {
+        if (now === (bases[n] == null ? null : bases[n])) return c;
+        return pieceText(dir, n).then(function (cur) { c[n] = { text: cur, stamp: now }; return c; });
+      }); }); }, Promise.resolve({}));
+      return check.then(function (conflicts) {
+        if (Object.keys(conflicts).length) return { ok: false, error: 'Someone else changed this story.', conflicts: conflicts };   // nothing is written: the page merges and saves again
+        return sub(dir, 'backups', true).then(function (b) { bd = b;
+          return msg.migrate ? wholeStoryText(dir).then(function (old) { return old ? putBackup(bd, old, '-before-split') : null; }, function () {}) : null;   // the story as it was, whole, whatever older layout it was in
+        }).then(function () { return msg.backup ? putBackup(bd, msg.backup, '') : null; }).then(function () {
+          return names(bd, 'file').then(function (all) { return all.filter(function (n) { return n.indexOf('data-2') === 0 && /\.json$/.test(n); }).sort().slice(0, -60).reduce(function (p, old) { return p.then(function () { return bd.removeEntry(old, { permanent: true }).catch(function () {}); }); }, Promise.resolve()); });
+        }).then(function () {
+          var chain = Promise.resolve();
+          if (msg.fresh) OLD_PIECE_DIRS.forEach(function (f) { chain = chain.then(function () { return dir.removeEntry(f, { recursive: true, permanent: true }).catch(function () {}); }); });   // an older layout: nothing of it may stay
+          order.forEach(function (n) { chain = chain.then(function () { return msg.fresh ? null : keepVersion(dir, n); }).then(function () { return at(dir, n, true); }).then(function (x) { return write(x[0], x[1], files[n]); }); });
+          removed.forEach(function (n) { chain = chain.then(function () { return keepVersion(dir, n); }).then(function () { return at(dir, n, false); }).then(function (x) { return x[0].removeEntry(x[1], { permanent: true }); }).catch(function () {}); });
+          return chain;
+        }).then(function () {
+          var c = msg.card || {}; if (typeof c.title === 'string' && Number.isInteger(c.chapters)) { var now = { title: c.title.trim() || 'Untitled story', chapters: c.chapters }, k = cardKnown[ref]; if (!k || k.title !== now.title || k.chapters !== now.chapters) { cardKnown[ref] = now; writeCard(dir, xr.folder, now.title, now.chapters); } }
+          if (!xr.root._drive && !oldCopyGone[ref]) { oldCopyGone[ref] = true; try { Promise.resolve(dir.removeEntry('story.html')).catch(function () {}); } catch (e) {} }
+          var stamps = {}; return fnames.concat(removed).reduce(function (p, n) { return p.then(function () { return pieceStamp(dir, n).then(function (s) { stamps[n] = s; }); }); }, Promise.resolve()).then(function () {
+            var d = new Date(), p = function (v) { return String(v).padStart(2, '0'); };
+            return { ok: true, time: p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()), stamps: stamps };
           });
         });
-      }).then(function () { return write(dir, 'data.json', text + '\n'); }).then(function () {
-        var d = new Date(), p = function (n) { return String(n).padStart(2, '0'); };
-        cardAfterSave(ref, dir, xr.folder, o).catch(function () {});   // the card changes only when the title or the number of chapters did
-        if (!xr.root._drive && !oldCopyGone[ref]) { oldCopyGone[ref] = true; try { Promise.resolve(dir.removeEntry('story.html')).catch(function () {}); } catch (e) {} }   // older versions kept an automatic read-only copy here: it is gone, and a stale one would only mislead (looked for once a visit)
-        return { ok: true, time: p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()) };
       });
     }).catch(function (e) { return { ok: false, error: plainError(e), reauth: !!(e && e.name === 'AuthExpired') }; });
   }
   function openStory(ref) {   // what the page needs to start: the story's text
     return isStory(ref).then(function (ok) {
       if (!ok) return null;
-      return need(ref).then(storyDir).then(function (d) { return readText(d, 'data.json'); }).then(function (t) { return { text: t }; });
+      return need(ref).then(storyDir).then(function (d) { return readWholeText(d); }).then(function (t) { return { text: t }; });
     });
   }
 
@@ -327,6 +403,6 @@
     }).catch(function (e) { return { error: plainError(e) }; });
   }
 
-  g.WS = { supported: supported, init: init, ready: whenReady, state: state, folders: folders, addFolder: addFolder, addDrive: addDrive, prepareDrive: prepareDrive, driveAvailable: driveAvailable, reauth: grantFolder, removeFolder: removeFolder, grantFolder: grantFolder, list: list, create: create, duplicate: duplicate, rename: rename, trash: trash, save: save, openStory: openStory, addImage: addImage, viewableCopy: viewableCopy, imgUrl: imgUrl, act: act, looksLikeStory: looksLikeStory, readStory: readStory, TRASH: TRASH, slug: slug };
+  g.WS = { supported: supported, init: init, ready: whenReady, state: state, folders: folders, addFolder: addFolder, addDrive: addDrive, prepareDrive: prepareDrive, driveAvailable: driveAvailable, reauth: grantFolder, removeFolder: removeFolder, grantFolder: grantFolder, list: list, create: create, duplicate: duplicate, rename: rename, trash: trash, save: save, openStory: openStory, addImage: addImage, viewableCopy: viewableCopy, versions: versions, readVersion: readVersion, pieceStampOf: function (ref, rel) { return need(ref).then(storyDir).then(function (d) { return pieceStamp(d, rel); }); }, imgUrl: imgUrl, act: act, looksLikeStory: looksLikeStory, readStory: readStory, TRASH: TRASH, slug: slug };
   whenReady();   // find the folders as soon as the page loads
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1,0 +1,11 @@
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const q = s => document.querySelector(s);
+const checks = {}, ck = (n, c) => { checks[n] = !!c; };
+const note = () => window.webkit.messageHandlers.tl.postMessage({ type: "testNote", text: JSON.stringify(checks) });
+const T = window.__tlTest;
+await wait(300);
+const D = T.data();
+ck('a story in the older pieces layout (details/) opens whole', D.entities.length === 8 && !!D.details['episode:m1'] && !!D.details['char:Mira'] && !T.dirty());
+D.meta.title = 'Converted'; T.edit(); await wait(200); q('#saveBtn').click(); await wait(1500);
+ck('it saved', /^Saved /.test(q('#saveState').textContent));
+note();

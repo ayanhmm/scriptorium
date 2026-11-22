@@ -22,6 +22,51 @@ function dirH(name) {
   return d;
 }
 const R = ref => ref.slice(ref.indexOf('/') + 1);
+const detailFile = key => { const i = key.indexOf(':'), id = key.slice(i + 1); return key.slice(0, i) + '--' + (/^[A-Za-z0-9_-]{1,20}$/.test(id) ? id : encodeURIComponent(id).replace(/[!'()*~.]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase())) + '.json'; };
+const split3 = (text) => {   // a whole story in layout 3, as the page splits it: the index (entries as descriptions, no text) and { 'bodies/…json' | 'snaps/…json': text }
+  const d = JSON.parse(text), det = d.details || {}, files = {}, meta = {}; d.meta = Object.assign({}, d.meta, { layout: 3 });
+  Object.keys(det).forEach(k => {
+    const e = det[k], m = {}, body = { key: k, text: e.text || {}, notes: {}, scenes: {} }, sn = { key: k, scenes: {} }; let hasB = Object.keys(body.text).length > 0, hasS = false;
+    Object.keys(e).forEach(f => { if (!['text', 'notes', 'scenes'].includes(f)) m[f] = e[f]; });
+    m.notes = (e.notes || []).map(n => { const o = {}; Object.keys(n).forEach(f => { if (f !== 'text' && f !== 'comments') o[f] = n[f]; }); body.notes[n.id] = { text: n.text || '' }; hasB = true; return o; });
+    m.scenes = {}; Object.keys(e.scenes || {}).forEach(t => { m.scenes[t] = e.scenes[t].map(sc => { const o = {}; Object.keys(sc).forEach(f => { if (f !== 'text' && f !== 'snaps') o[f] = sc[f]; }); o.words = (sc.text || '').split(/\s+/).filter(Boolean).length; o.preview = (sc.text || '').slice(0, 300); (body.scenes[t] = body.scenes[t] || {})[sc.id] = sc.text || ''; hasB = true; if (sc.snaps && sc.snaps.length) { (sn.scenes[t] = sn.scenes[t] || {})[sc.id] = sc.snaps; hasS = true; } return o; }); });
+    meta[k] = m; if (hasB) files['bodies/' + detailFile(k)] = JSON.stringify(body); if (hasS) files['snaps/' + detailFile(k)] = JSON.stringify(sn);
+  });
+  d.details = meta; return { index: d, files };
+};
+const P = (text, o = {}) => {   // a save message the way the page sends it: the index, the piece files (all, or only the paths in o.only), what to remove, a backup, and the fresh / migrate flags
+  const sp = split3(text), files = {}; Object.keys(sp.files).forEach(f => { if (!o.only || o.only.includes(f)) files[f] = sp.files[f]; });
+  return { index: JSON.stringify(sp.index), files, removed: o.removed || [], backup: o.backup || null, fresh: !!o.fresh, migrate: !!o.migrate };
+};
+const AREAS4 = [['index/chapters.json', ['moments', 'arcs', 'subarcs']], ['index/cast.json', ['groups', 'entities']], ['index/places.json', ['places']], ['index/belongings.json', ['weapons']], ['index/storylines.json', ['plotlines']], ['index/links.json', ['links', 'relations', 'relpos']]];
+const split4 = (text) => {   // a whole story in layout 4, as the page splits it: { path: object }
+  const sp = split3(text), d = sp.index, out = {}, used = new Set(['details', 'keys', 'wkeys', 'meta', 'version']), data = { version: d.version, meta: { layout: 4 } };
+  ['id', 'title', 'source'].forEach(f => { if (d.meta[f] !== undefined && d.meta[f] !== '') data.meta[f] = d.meta[f]; });
+  AREAS4.forEach(([p, fs]) => { const o = {}; fs.forEach(f => { used.add(f); if (d[f] !== undefined) o[f] = d[f]; }); out[p] = o; });
+  Object.keys(d).forEach(f => { if (!used.has(f)) data[f] = d[f]; }); out['data.json'] = data;
+  (d.keys || []).forEach(k => { (out['chart/' + k.m + '.json'] = out['chart/' + k.m + '.json'] || { keys: [], wkeys: [] }).keys.push(k); });
+  (d.wkeys || []).forEach(k => { (out['chart/' + k.m + '.json'] = out['chart/' + k.m + '.json'] || { keys: [], wkeys: [] }).wkeys.push(k); });
+  Object.keys(d.details || {}).forEach(k => { out['entries/' + detailFile(k)] = Object.assign({ key: k }, d.details[k]); });
+  Object.keys(sp.files).forEach(f => { out[f] = JSON.parse(sp.files[f]); });
+  return out;
+};
+const S4 = async (ref, text, o = {}) => {   // a save message the way the page sends it (layout 4): the changed files (all, or the paths in o.only), the removed ones, and the stamps they were read with (by default: what is on disk now)
+  const pcs = split4(text), files = {}, removed = o.removed || [], bases = o.bases || {};
+  Object.keys(pcs).forEach(p => { if (!o.only || o.only.includes(p)) files[p] = JSON.stringify(Object.assign({}, pcs[p], { _by: o.by || 'Tester', _at: '2026-11-22T10:00:00' })); });
+  if (!o.bases) for (const p of Object.keys(files).concat(removed)) bases[p] = await globalThis.WS.pieceStampOf(ref, p).catch(() => null);
+  const d = JSON.parse(text); return { files, removed, bases, backup: o.backup || null, fresh: !!o.fresh, migrate: !!o.migrate, card: { title: (d.meta || {}).title || '', chapters: (d.moments || []).length } };
+};
+const whole = (text) => {   // what the page makes of a story's text: a whole story as it is, or (layout 4) its files put together
+  const o = JSON.parse(text); if (!o.__pieces) return o;
+  const pcs = {}; Object.keys(o.files).forEach(p => { pcs[p] = JSON.parse(o.files[p]); });
+  const data = pcs['data.json'] || {}, doc = Object.assign({}, data); delete doc._by; delete doc._at; doc.meta = Object.assign({}, data.meta); doc.meta.layout = 4;
+  AREAS4.forEach(([p, fs]) => { fs.forEach(f => { if (pcs[p] && pcs[p][f] !== undefined) doc[f] = pcs[p][f]; }); });
+  doc.keys = []; doc.wkeys = []; Object.keys(pcs).filter(p => p.startsWith('chart/')).forEach(p => { doc.keys.push(...(pcs[p].keys || [])); doc.wkeys.push(...(pcs[p].wkeys || [])); });
+  const det = {}; Object.keys(pcs).filter(p => p.startsWith('entries/')).forEach(p => { const e = Object.assign({}, pcs[p]); delete e.key; delete e._by; delete e._at; det[pcs[p].key] = e; });
+  Object.keys(pcs).filter(p => p.startsWith('bodies/')).forEach(p => { const b = pcs[p], e = det[b.key] || (det[b.key] = {}); if (b.text && Object.keys(b.text).length) e.text = b.text; (e.notes || []).forEach(n => { if (b.notes[n.id]) n.text = b.notes[n.id].text; }); Object.keys(b.scenes || {}).forEach(t => { ((e.scenes || {})[t] || []).forEach(sc => { if (b.scenes[t][sc.id] !== undefined) sc.text = b.scenes[t][sc.id]; }); }); });
+  Object.keys(pcs).filter(p => p.startsWith('snaps/')).forEach(p => { const b = pcs[p], e = det[b.key] || {}; Object.keys(b.scenes || {}).forEach(t => { ((e.scenes || {})[t] || []).forEach(sc => { if (b.scenes[t][sc.id]) sc.snaps = b.scenes[t][sc.id]; }); }); });
+  doc.details = det; return doc;
+};
 const text = async (dir, ...p) => { let d = dir; for (const x of p.slice(0, -1)) d = await d.getDirectoryHandle(x); return (await (await d.getFileHandle(p[p.length - 1])).getFile()).text(); };
 const entries = async (dir, ...p) => { let d = dir; for (const x of p) d = await d.getDirectoryHandle(x); const out = []; const it = d.entries(); for (let r = await it.next(); !r.done; r = await it.next()) out.push(r.value[0]); return out; };
 const exists = async (dir, ...p) => { try { await text(dir, ...p); return true; } catch (e) { return false; } };
@@ -60,41 +105,93 @@ async function core(WS, root, ck, demo) {
   { const d = await root.getDirectoryHandle(R(b)); await d.removeEntry('card.json', { permanent: true }); }
   ck('a missing card is made again', (await WS.list()).find(s => s.folder === b).title === 'The Salt Road' && (await settle(), await exists(root, R(b), 'card.json')));
   // a save changes the card only when the title or the number of chapters changed
-  const oc = await WS.openStory(c), edc = JSON.parse(oc.text), cc0 = await cardOf(c);
+  const oc = await WS.openStory(c), edc = whole(oc.text), cc0 = await cardOf(c);
   await putCard(c, Object.assign({}, cc0, { marker: 'untouched' }));
-  edc.meta.note = 'something else changed'; skew += 61000; let rs = await WS.save(c, JSON.stringify(edc)); await settle();
+  edc.meta.note = 'something else changed'; skew += 61000; let rs = await WS.save(c, await S4(c, JSON.stringify(edc))); await settle();
   ck('a save that changes neither the title nor the number of chapters leaves the card alone', rs.ok && (await cardOf(c)).marker === 'untouched');
-  edc.meta.title = 'Café, edited at length'; skew += 61000; rs = await WS.save(c, JSON.stringify(edc)); await settle();
+  edc.meta.title = 'Café, edited at length'; skew += 61000; rs = await WS.save(c, await S4(c, JSON.stringify(edc))); await settle();
   ck('a save that changes the title rewrites the card', rs.ok && (await cardOf(c)).title === 'Café, edited at length' && (await cardOf(c)).marker === undefined && (await WS.list()).find(s => s.folder === c).title === 'Café, edited at length');
   await putCard(c, Object.assign({}, await cardOf(c), { marker: 'again' })); const known0 = (await WS.list()).length;
-  edc.moments.push({ id: 'mx', title: 'A new chapter' }); skew += 61000; rs = await WS.save(c, JSON.stringify(edc)); await settle();
+  edc.moments.push({ id: 'mx', title: 'A new chapter' }); skew += 61000; rs = await WS.save(c, await S4(c, JSON.stringify(edc))); await settle();
   ck('a save that changes the number of chapters rewrites the card', rs.ok && (await cardOf(c)).chapters === 1 && (await cardOf(c)).marker === undefined && known0 === 3);
   const rn = await WS.act({ type: 'rename', folder: c, title: 'Renamed in the app' }, demo); await settle();
   ck('renaming a story updates its card', (await cardOf(c)).title === 'Renamed in the app' && (await cardOf(c)).chapters === 1);
 
   // saving
-  const op = await WS.openStory(a); ck('a story opens with its text', op && JSON.parse(op.text).meta.title === 'The Salt Road' && !('stamp' in op));
-  const ed = JSON.parse(op.text); ed.meta.title = 'The Salt Road (edited)'; const edText = JSON.stringify(ed);
+  const op = await WS.openStory(a); ck('a story opens with its text', op && whole(op.text).meta.title === 'The Salt Road' && !('stamp' in op));
+  const ed = whole(op.text); ed.meta.title = 'The Salt Road (edited)'; const edText = JSON.stringify(ed);
   const onDrive = !!root._drive;
   if (!onDrive) { const sd = await root.getDirectoryHandle(R(a)), fh = await sd.getFileHandle('story.html', { create: true }), w = await fh.createWritable(); await w.write('an old automatic copy'); await w.close(); }   // what older versions left behind in a folder on the computer (Drive never had one)
-  skew += 61000; const r1 = await WS.save(a, edText);
-  ck('a save is written to the story file, and answers only that it worked and when', r1.ok && !('stamp' in r1) && /^\d\d:\d\d:\d\d$/.test(r1.time) && (await text(root, R(a), 'data.json')) === edText + '\n');
+  skew += 61000; const r1 = await WS.save(a, await S4(a, edText, { fresh: true, migrate: true }));
+  ck('a save is written to the story file, and answers only that it worked and when', r1.ok && !('stamp' in r1) && /^\d\d:\d\d:\d\d$/.test(r1.time) && JSON.parse(await text(root, R(a), 'data.json')).meta.title === 'The Salt Road (edited)');
   ck('saving writes no story.html, and an old automatic copy is removed', !(await exists(root, R(a), 'story.html')));
   ck('nothing else appears in the story folder besides data.json, backups and images', (await root.getDirectoryHandle(R(a))).kind === 'directory' && !(await exists(root, R(a), 'timeline.html')));
-  ck('the first save keeps a backup of what was there', (await entries(root, R(a), 'backups')).length === 1);
+  ck('the first save into pieces keeps the old single file as a backup (before-split)', (await entries(root, R(a), 'backups')).length === 1 && (await entries(root, R(a), 'backups')).every(n => /before-split/.test(n)));
   { const other = JSON.parse(edText); other.meta.title = 'Changed somewhere else'; const dd = await root.getDirectoryHandle(R(a)), fh = await dd.getFileHandle('data.json'), w = await fh.createWritable(); await w.write(JSON.stringify(other) + '\n'); await w.close(); }   // another window or the Mac app saved meanwhile
-  const r1b = await WS.save(a, edText);
-  ck('there is no check for a change made elsewhere: the last save wins, and the earlier version is in the backups', r1b.ok && (await text(root, R(a), 'data.json')) === edText + '\n');
-  const r2 = await WS.save(a, edText);
-  ck('a second save within a minute adds no new backup', r2.ok && (await entries(root, R(a), 'backups')).length === 1);
-  skew += 61000; let r3 = await WS.save(a, edText);
-  ck('a save a minute later adds one', r3.ok && (await entries(root, R(a), 'backups')).length === 2);
-  for (let i = 0; i < 70; i++) { skew += 61000; await WS.save(a, edText); }
+  const r1b = await WS.save(a, await S4(a, edText));
+  ck('there is no check for a change made elsewhere: the last save wins, and the earlier version is in the backups', r1b.ok && JSON.parse(await text(root, R(a), 'data.json')).meta.title === 'The Salt Road (edited)');
+  const r2 = await WS.save(a, await S4(a, edText));
+  ck('a backup is written only when the page sends one: a save without one adds none', r2.ok && (await entries(root, R(a), 'backups')).length === 1);
+  skew += 61000; let r3 = await WS.save(a, await S4(a, edText, { backup: edText }));
+  ck('a save that carries a backup adds one, whole and named by the time', r3.ok && (await entries(root, R(a), 'backups')).length === 2 && (await entries(root, R(a), 'backups')).some(n => /^data-2\d{7}-\d{6}\.json$/.test(n)));
+  for (let i = 0; i < 70; i++) { skew += 61000; await WS.save(a, await S4(a, edText, { backup: edText })); }
   ck('only the newest 60 backups are kept', (await entries(root, R(a), 'backups')).length === 60);
-  ck('a text that is not JSON is refused', !(await WS.save(a, 'nope')).ok);
-  ck('JSON that is not a story is refused', !(await WS.save(a, '{"version":4}')).ok && !(await WS.save(a, '[1]')).ok);
-  ck('a huge text is refused', !(await WS.save(a, ' '.repeat(12000001))).ok);
-  ck('nothing was damaged by the refused saves', (await text(root, R(a), 'data.json')) === edText + '\n');
+  ck('something that is not a save message is refused', !(await WS.save(a, 'nope')).ok && !(await WS.save(a, { index: 'nope' })).ok);
+  ck('an index that is not a story is refused', !(await WS.save(a, { index: '{"version":4}' })).ok && !(await WS.save(a, { index: '[1]' })).ok);
+  ck('a huge index is refused', !(await WS.save(a, { index: ' '.repeat(12000001) })).ok);
+  ck('nothing was damaged by the refused saves', JSON.parse(await text(root, R(a), 'data.json')).meta.title === 'The Salt Road (edited)');
+
+  // a story kept in pieces (layout 4): each area, chapter chart, description, text and snapshots in a file of its own
+  const pb = await WS.openStory(c), pd = whole(pb.text); delete pd.meta.layout;
+  pd.details = { 'char:Mira': { text: { premise: 'First premise' }, notes: [], images: [], scenes: {}, appears: [] }, 'episode:m1': { text: {}, notes: [], images: [], scenes: { plot: [{ id: 's1', title: 'One', text: 'Words of the scene', snaps: [{ id: 'q1', name: 'Draft', at: '', title: 'One', text: 'An earlier draft' }] }] }, appears: [] } };
+  const pr1 = await WS.save(c, await S4(c, JSON.stringify(pd), { fresh: true, migrate: true })), fMira = detailFile('char:Mira'), fM1 = detailFile('episode:m1');
+  const dj = JSON.parse(await text(root, R(c), 'data.json')), ent1 = JSON.parse(await text(root, R(c), 'entries', fM1)).scenes.plot[0];
+  ck('a story is kept in pieces (layout 4): data.json holds the title and settings; areas in index/, descriptions in entries/ (word count and preview, no text), text in bodies/, snapshots in snaps/', pr1.ok && dj.meta.layout === 4 && !('moments' in dj) && !('details' in dj) && dj._by === 'Tester' && (await exists(root, R(c), 'index', 'chapters.json')) && ent1.words === 4 && !('text' in ent1) && !('snaps' in ent1) && (await entries(root, R(c), 'bodies')).sort().join() === [fM1, fMira].sort().join() && (await entries(root, R(c), 'snaps')).join() === fM1);
+  ck('a save answers with each written file\'s new stamp', pr1.stamps && pr1.stamps['data.json'] === await WS.pieceStampOf(c, 'data.json') && pr1.stamps['bodies/' + fMira] === await WS.pieceStampOf(c, 'bodies/' + fMira));
+  const pk = JSON.parse((await WS.openStory(c)).text), w1 = whole((await WS.openStory(c)).text), wsc = w1.details['episode:m1'].scenes.plot[0];
+  ck('it opens as its files with their stamps, for the page to put together, text and snapshots included', pk.__pieces === 4 && pk.stamps['bodies/' + fMira] === pr1.stamps['bodies/' + fMira] && w1.details['char:Mira'].text.premise === 'First premise' && wsc.text === 'Words of the scene' && wsc.snaps[0].text === 'An earlier draft');
+  { const dd = await (await root.getDirectoryHandle(R(c))).getDirectoryHandle('bodies'), fh = await dd.getFileHandle(fM1), w = await fh.createWritable(); await w.write(JSON.stringify(Object.assign(JSON.parse(await text(root, R(c), 'bodies', fM1)), { marker: 'untouched' }))); await w.close(); }
+  pd.details['char:Mira'].text.premise = 'Second premise';
+  const pr2 = await WS.save(c, await S4(c, JSON.stringify(pd), { only: ['bodies/' + fMira] }));
+  const vl = await WS.versions(c, ['bodies/' + fMira, '../x.json']), vt = vl.length ? await WS.readVersion(c, vl[0].path, vl[0].name) : null;
+  ck('a save writes only the files that changed; another is left exactly as it was', pr2.ok && JSON.parse(await text(root, R(c), 'bodies', fMira)).text.premise === 'Second premise' && JSON.parse(await text(root, R(c), 'bodies', fM1)).marker === 'untouched');
+  ck('the file it replaced is kept as an earlier version that can be listed (who, when) and read', vl.length === 1 && vl[0].by === 'Tester' && !!vt && JSON.parse(vt).text.premise === 'First premise' && (await WS.readVersion(c, '../x.json', vl[0].name)) === null);
+  // a file someone else changed since it was read is never overwritten unseen
+  const staleM = await WS.pieceStampOf(c, 'bodies/' + fMira); skew += 5;
+  { const dd = await (await root.getDirectoryHandle(R(c))).getDirectoryHandle('bodies'), fh = await dd.getFileHandle(fMira), w = await fh.createWritable(); const o = JSON.parse(await text(root, R(c), 'bodies', fMira)); o.text.premise = 'Their premise'; o._by = 'Priya'; await w.write(JSON.stringify(o)); await w.close(); }
+  pd.details['char:Mira'].text.premise = 'My premise';
+  const pr5 = await WS.save(c, await S4(c, JSON.stringify(pd), { only: ['bodies/' + fMira], bases: { ['bodies/' + fMira]: staleM } }));
+  ck('a file someone else changed since it was read is refused, nothing is written, and their file and stamp come back to be merged', !pr5.ok && pr5.conflicts && /Their premise/.test(pr5.conflicts['bodies/' + fMira].text) && pr5.conflicts['bodies/' + fMira].stamp === await WS.pieceStampOf(c, 'bodies/' + fMira) && JSON.parse(await text(root, R(c), 'bodies', fMira)).text.premise === 'Their premise');
+  const pr6 = await WS.save(c, await S4(c, JSON.stringify(pd), { only: ['bodies/' + fMira], bases: { ['bodies/' + fMira]: pr5.conflicts['bodies/' + fMira].stamp } }));
+  ck('with their stamp (after merging) the save goes through', pr6.ok && JSON.parse(await text(root, R(c), 'bodies', fMira)).text.premise === 'My premise');
+  delete pd.details['episode:m1'];
+  const pr3 = await WS.save(c, await S4(c, JSON.stringify(pd), { only: [], removed: ['bodies/' + fM1, 'snaps/' + fM1, 'entries/' + fM1] }));
+  ck('files the page says are gone are deleted (and kept as earlier versions)', pr3.ok && !(await exists(root, R(c), 'bodies', fM1)) && !(await exists(root, R(c), 'snaps', fM1)) && (await exists(root, R(c), 'bodies', fMira)) && (await WS.versions(c, ['bodies/' + fM1])).length === 1);
+  { const cd = await root.getDirectoryHandle(R(c)), dd = await cd.getDirectoryHandle('details', { create: true }), fh = await dd.getFileHandle('stray.json', { create: true }), w = await fh.createWritable(); await w.write('{}'); await w.close(); }
+  const pr4 = await WS.save(c, await S4(c, JSON.stringify(pd), { fresh: true }));
+  ck('a first save into pieces (fresh) clears the older layout\'s folders, then writes every file', pr4.ok && !(await exists(root, R(c), 'details', 'stray.json')) && (await entries(root, R(c), 'bodies')).join() === fMira);
+  const badNames = [];
+  for (const nm of ['../x.json', 'bodies/a.txt', 'sub/x.json', 'bodies/.hidden.json', fMira, 'bodies/../x.json', 'index/other.json', 'chart/../x.json']) badNames.push((await WS.save(c, { files: { [nm]: JSON.stringify({ key: 'a:b' }) }, bases: {} })).ok);
+  ck('files with unsafe or unknown names are refused', badNames.every(x => !x));
+  ck('a file that is not a JSON object is refused, and data.json must be a story', !(await WS.save(c, { files: { ['bodies/' + fMira]: '[1]' }, bases: {} })).ok && !(await WS.save(c, { files: { 'data.json': '{}' }, bases: {} })).ok);
+  const rn0 = await WS.rename(c, 'Pieces renamed'), dv = await WS.versions(c, ['data.json']);
+  ck('renaming a story kept in pieces keeps the title\'s earlier version, and keeps the layout', rn0 && dv.length >= 1 && JSON.parse(await text(root, R(c), 'data.json')).meta.layout === 4 && JSON.parse(await text(root, R(c), 'data.json')).meta.title === 'Pieces renamed');
+  const dupc = await WS.duplicate(c);
+  ck('a copy of a story kept in pieces has every piece folder too', !!dupc && (await entries(root, R(dupc), 'bodies')).join() === fMira && (await exists(root, R(dupc), 'index', 'cast.json')) && whole((await WS.openStory(dupc)).text).details['char:Mira'].text.premise === 'My premise');
+  await WS.act({ type: 'delete', folder: dupc }, demo);
+  // a story in the layout before this one (details/) still opens whole, and its first save converts it, keeping it whole as it was
+  {
+    const put = async (dir, name, v) => { const fh = await dir.getFileHandle(name, { create: true }), w = await fh.createWritable(); await w.write(typeof v === 'string' ? v : JSON.stringify(v)); await w.close(); };
+    const od = await root.getDirectoryHandle('older-layout', { create: true }), odd = await od.getDirectoryHandle('details', { create: true });
+    const ix2 = { version: 4, meta: { title: 'Older layout', layout: 2 }, groups: [], places: [], entities: [], weapons: [], moments: [{ id: 'm1', title: 'One' }], keys: [], wkeys: [], filters: [] };
+    await put(od, 'data.json', ix2); await put(odd, 'episode--m1.json', { key: 'episode:m1', entry: { text: {}, notes: [], images: [], scenes: { plot: [{ id: 's1', title: 'Old', text: 'Old words' }] }, appears: [] } });
+    const ref2 = R(c) === c ? 'older-layout' : c.split('/')[0] + '/older-layout', op2 = await WS.openStory(ref2), w2 = op2 && whole(op2.text);
+    ck('a story in the layout before this one (details/) opens whole, and the page knows it must be converted', !!w2 && w2.meta.layout === 2 && w2.details['episode:m1'].scenes.plot[0].text === 'Old words');
+    delete w2.meta.layout; const cv = await WS.save(ref2, await S4(ref2, JSON.stringify(w2), { fresh: true, migrate: true }));
+    const bko = (await entries(root, 'older-layout', 'backups')).find(n => /before-split/.test(n));
+    ck('its first save converts it: details/ is gone, bodies/ is written, and the story as it was is kept whole (before-split)', cv.ok && !(await exists(root, 'older-layout', 'details', 'episode--m1.json')) && (await exists(root, 'older-layout', 'bodies', 'episode--m1.json')) && JSON.parse(await text(root, 'older-layout', 'data.json')).meta.layout === 4 && !!bko && JSON.parse(await text(root, 'older-layout', 'backups', bko)).details['episode:m1'].scenes.plot[0].text === 'Old words');
+    await WS.act({ type: 'delete', folder: ref2 }, demo);
+  }
 
   // pictures
   const im = await WS.addImage(a, 'png', png);
@@ -102,7 +199,7 @@ async function core(WS, root, ck, demo) {
   ck('a picture of another kind is refused', !(await WS.addImage(a, 'exe', png)).ok && !(await WS.addImage(a, 'png', '***not base64***')).ok);
 
   // rename, duplicate, delete
-  ck('renaming changes the title and keeps a backup', (await WS.rename(a, '  Salt  ')) && JSON.parse(await text(root, R(a), 'data.json')).meta.title === 'Salt' && (await entries(root, R(a), 'backups')).some(n => /before-rename/.test(n)));
+  ck('renaming changes the title and keeps the earlier one (a whole backup in an older layout, the title\'s earlier version in pieces)', (await WS.rename(a, '  Salt  ')) && JSON.parse(await text(root, R(a), 'data.json')).meta.title === 'Salt' && ((await entries(root, R(a), 'backups')).some(n => /before-rename/.test(n)) || (await WS.versions(a, ['data.json'])).length > 0));
   ck('an empty name is refused', (await WS.rename(a, '   ')) === false);
   const dup = await WS.duplicate(a), dd = JSON.parse(await text(root, R(dup), 'data.json'));
   ck('a copy has its own folder, a "copy" title, no identity, and the pictures', dup === 'r1/salt-copy' && dd.meta.title === 'Salt copy' && dd.meta.id === '' && await exists(root, R(dup), 'images', im.name));
@@ -134,7 +231,7 @@ async function core(WS, root, ck, demo) {
   ck('the same story name can live in two folders', x1 === 'r1/tale' && x2 === 'r2/tale' && await exists(f1, 'tale', 'data.json') && await exists(f2, 'tale', 'data.json'));
   const both = await WS.list();
   ck('the stories screen lists every folder together, each story knowing its folder', both.length === 2 && both.every(s => s.rootName.indexOf('Stories') === 0) && new Set(both.map(s => s.folder)).size === 2 && new Set(both.map(s => s.rootName)).size === 2);
-  const o2 = await WS.openStory(x2); const e2 = JSON.parse(o2.text); e2.meta.title = 'Second'; const sv = await WS.save(x2, JSON.stringify(e2));
+  const o2 = await WS.openStory(x2); const e2 = whole(o2.text); e2.meta.title = 'Second'; const sv = await WS.save(x2, await S4(x2, JSON.stringify(e2)));
   ck('saving goes to the right folder', sv.ok && JSON.parse(await text(f2, 'tale', 'data.json')).meta.title === 'Second' && JSON.parse(await text(f1, 'tale', 'data.json')).meta.title === 'Tale');
   const d2 = await WS.duplicate(x2); await WS.act({ type: 'delete', folder: d2 });
   ck('a copy stays in its own folder, and Deleted stories is per folder', d2 === 'r2/second-copy' && await exists(f2, WS.TRASH, 'second-copy', 'data.json') && !(await exists(f1, WS.TRASH, 'second-copy', 'data.json')) && !(await exists(f2, 'second-copy', 'data.json')));
@@ -148,14 +245,14 @@ async function core(WS, root, ck, demo) {
   await WS.removeFolder('r1');
   const left = await WS.list();
   ck('removing a folder only forgets it: its stories are no longer listed, and nothing inside it changed', WS.folders().length === 2 && left.every(s => s.root !== 'r1') && JSON.stringify(await entries(f1)) === before && await exists(f1, 'tale', 'data.json'));
-  ck('a story of a removed folder cannot be opened or saved', (await WS.openStory(x1)) === null && !(await WS.save(x1, o2.text, '')).ok);
+  ck('a story of a removed folder cannot be opened or saved', (await WS.openStory(x1)) === null && !(await WS.save(x1, await S4(x1, o2.text))).ok);
   delete globalThis.showDirectoryPicker;
 
   // the folder itself
   const one = dirH('One story'); await (await one.getFileHandle('data.json', { create: true }));
   await WS.init({ handle: one }); ck('a folder that is itself a story is noticed', await WS.looksLikeStory());
   const bad = dirH('Lost'); bad.getDirectoryHandle = async () => { throw err('NotAllowedError'); };
-  await WS.init({ handle: bad }); const lost = await WS.save('r1/x', JSON.stringify({ version: 4, places: [], moments: [], entities: [], weapons: [] }), '');
+  await WS.init({ handle: bad }); const lost = await WS.save('r1/x', await S4('r1/x', JSON.stringify({ version: 4, meta: {}, places: [], moments: [], entities: [], weapons: [] })));
   ck('lost permission is explained in plain words', !lost.ok && /Reconnect/.test(lost.error));
   ck('slugs are plain', WS.slug('  ¡Hola, Mundo! ') === 'hola-mundo' && WS.slug('日本語') === 'story' && WS.slug('x'.repeat(100)).length <= 40);
 
@@ -191,12 +288,12 @@ async function core(WS, root, ck, demo) {
   ckD('"slow down" and server hiccups are retried quietly', slow.length > 0 && fake.fail.length === 0);
   // the sign-in running out
   const o3 = await WS.openStory(lagged); fake.token = 'expired';
-  const ex = await WS.save(lagged, o3.text);
+  const ex = await WS.save(lagged, await S4(lagged, o3.text));
   ckD('an expired sign-in is reported so the page can ask again', !ex.ok && ex.reauth === true && /Sign in again/.test(ex.error));
-  fake.token = 'tok1'; const back = await WS.save(lagged, o3.text);
+  fake.token = 'tok1'; const back = await WS.save(lagged, await S4(lagged, o3.text));
   ckD('saving works again once the sign-in is back', back.ok);
   WD.setToken('d1', 'tok1', -10);
-  ckD('a sign-in past its time is not used', !WD.hasToken('d1') && (await WS.save(lagged, o3.text)).reauth === true);
+  ckD('a sign-in past its time is not used', !WD.hasToken('d1') && (await WS.save(lagged, await S4(lagged, o3.text))).reauth === true);
   WD.setToken('d1', 'tok1', 1e9);
   // adding an account (Google's sign-in script stands in)
   let lastConf = null;

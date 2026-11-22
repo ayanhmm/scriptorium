@@ -537,6 +537,22 @@ DEMO = None  # __DEMO__ (the names-only example story, filled in when this scrip
 ICON = None  # __ICON__ (the app icon as base64 PNG, filled in when this script is packaged)
 
 
+def _writer():
+    try:
+        import pwd
+        full = (pwd.getpwuid(os.getuid()).pw_gecos or "").split(",")[0].strip()
+        return full or pwd.getpwuid(os.getuid()).pw_name
+    except (ImportError, KeyError, OSError):
+        return os.environ.get("USER", "")
+
+
+WRITER = _writer()   # saved with each change, so people sharing a story see who changed what
+
+
+def cfg0(folder):
+    return {"story": folder, "img": "/img/" + urllib.parse.quote(folder) + "/"}
+
+
 def render_page(data, server=None):
     """The story page with the story embedded. `server` (the browser version) is the small settings object the page needs to talk to the local server."""
     page = PAGE or open(os.environ["TIMELINE_TEMPLATE"], encoding="utf-8").read()
@@ -581,10 +597,141 @@ def keep_copy(label):
     return keep
 
 
+def _piece_files(folder_path, sub):
+    d = os.path.join(folder_path, sub)
+    try:
+        names = sorted(os.listdir(d))
+    except OSError:
+        return []
+    out = []
+    for n in names:
+        if not n.endswith(".json") or n.startswith("."):
+            continue
+        try:
+            with open(os.path.join(d, n), encoding="utf-8") as f:
+                j = json.load(f)
+        except (OSError, ValueError):
+            continue
+        if isinstance(j, dict) and isinstance(j.get("key"), str):
+            out.append(j)
+    return out
+
+
+def read_whole(folder_path):
+    """The whole story as a dict. A story in the old single data.json is returned as it is. Layout 3 (data.json is an index holding each entry's description; the text is in
+    bodies/, scenes' snapshots in snaps/) and layout 2 (one file per entry in details/) have their pieces put back in."""
+    with open(os.path.join(folder_path, "data.json"), encoding="utf-8") as f:
+        o = json.load(f)
+    layout = (o.get("meta") or {}).get("layout") if isinstance(o, dict) else None
+    if layout == 2:
+        o["details"] = {j["key"]: j["entry"] for j in _piece_files(folder_path, "details") if "entry" in j}
+        return o
+    if layout != 3:
+        return o
+    det = o.get("details") or {}
+    for b in _piece_files(folder_path, "bodies"):
+        e = det.setdefault(b["key"], {})
+        if b.get("text"):
+            e["text"] = b["text"]
+        for n in e.get("notes") or []:
+            nb = (b.get("notes") or {}).get(n.get("id"))
+            if isinstance(nb, dict):
+                n["text"] = nb.get("text", "")
+                if "comments" in nb:
+                    n["comments"] = nb["comments"]
+        for tid, m in (b.get("scenes") or {}).items():
+            for sc in (e.get("scenes") or {}).get(tid) or []:
+                if sc.get("id") in m:
+                    sc["text"] = m[sc["id"]]
+    for sn in _piece_files(folder_path, "snaps"):
+        e = det.get(sn["key"]) or {}
+        for tid, m in (sn.get("scenes") or {}).items():
+            for sc in (e.get("scenes") or {}).get(tid) or []:
+                if sc.get("id") in m:
+                    sc["snaps"] = m[sc["id"]]
+    for e in det.values():
+        e.setdefault("text", {})
+        for n in e.get("notes") or []:
+            n.setdefault("text", "")
+        for lst in (e.get("scenes") or {}).values():
+            for sc in lst or []:
+                sc.pop("words", None)
+                sc.pop("preview", None)
+                sc.setdefault("text", "")
+    o["details"] = det
+    return o
+
+
+PIECE_DIRS = ("index", "chart", "entries", "bodies", "snaps")
+OLD_PIECE_DIRS = ("details", "bodies", "snaps", "entries", "index", "chart")
+PIECE_OK = re.compile(r"^(data\.json|index/(chapters|cast|places|belongings|storylines|links)\.json|chart/[A-Za-z0-9_-]{1,20}\.json|(entries|bodies|snaps)/[A-Za-z0-9][A-Za-z0-9%._-]{0,200}\.json)$")
+VERSION_OK = re.compile(r"^[0-9]{8}-[0-9]{6}(-[0-9]+)?\.json$")
+
+
+def layout_of(folder_path):
+    try:
+        with open(os.path.join(folder_path, "data.json"), encoding="utf-8") as f:
+            return (json.load(f).get("meta") or {}).get("layout")
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def piece_stamp(folder_path, rel):
+    """A file's stamp: last-modified time in milliseconds and size ("ms:size"), compared before it is written."""
+    try:
+        st = os.stat(os.path.join(folder_path, rel))
+    except OSError:
+        return None
+    return f"{st.st_mtime_ns // 1_000_000}:{st.st_size}"
+
+
+def all_pieces(folder_path):
+    """Every file of a story kept in pieces (layout 4): data.json and the JSON files in its piece folders, as { path: text }."""
+    out = {}
+    for rel in ["data.json"] + [f"{d}/{n}" for d in PIECE_DIRS for n in (sorted(os.listdir(os.path.join(folder_path, d))) if os.path.isdir(os.path.join(folder_path, d)) else []) if n.endswith(".json") and not n.startswith(".")]:
+        try:
+            with open(os.path.join(folder_path, rel), encoding="utf-8") as f:
+                out[rel] = f.read()
+        except OSError:
+            pass
+    return out
+
+
+def pieces_for_page(folder_path):
+    """A story in layout 4 goes to the page as its files and their stamps; the page puts it together."""
+    files = all_pieces(folder_path)
+    return {"__pieces": 4, "files": files, "stamps": {p: piece_stamp(folder_path, p) for p in files}}
+
+
+def keep_version(folder_path, rel):
+    """Keeps the file at rel as an earlier version (versions/<path>/<time>.json, newest 30) before it is replaced or removed."""
+    src = os.path.join(folder_path, rel)
+    if not os.path.isfile(src):
+        return
+    vdir = os.path.join(folder_path, "versions", rel[:-5])
+    os.makedirs(vdir, exist_ok=True)
+    base, n = time.strftime("%Y%m%d-%H%M%S"), 2
+    name = base + ".json"
+    while os.path.exists(os.path.join(vdir, name)):
+        name, n = f"{base}-{n}.json", n + 1
+    shutil.copy2(src, os.path.join(vdir, name))
+    for old in sorted(x for x in os.listdir(vdir) if x.endswith(".json"))[:-30]:
+        os.remove(os.path.join(vdir, old))
+
+
+def whole_text(folder_path):
+    """The whole story as the single-file text a backup is kept in (no layout mark, so a restored backup is read as a whole story, never as an index)."""
+    if layout_of(folder_path) == 4:
+        return None   # only the page puts a story in layout 4 together
+    o = read_whole(folder_path)
+    o["meta"] = {k: v for k, v in (o.get("meta") or {}).items() if k != "layout"}
+    return json.dumps(o, ensure_ascii=False)
+
+
 def load_data():
-    with open(DATA, encoding="utf-8") as f:
-        raw = json.load(f)
-    return validate(raw)
+    if layout_of(DATA_DIR) == 4:
+        return pieces_for_page(DATA_DIR)   # the page puts it together
+    return validate(read_whole(DATA_DIR))
 
 
 def adopt(path):
@@ -606,6 +753,8 @@ def adopt(path):
         os.remove(os.path.join(DATA_DIR, "card.json"))   # the story's title or chapters may differ now: the card is made again from it
     except OSError:
         pass
+    for sub in OLD_PIECE_DIRS:
+        shutil.rmtree(os.path.join(DATA_DIR, sub), ignore_errors=True)   # data.json is a whole story again (the old layout): the pieces of the story it replaces must not come back
     print(f"data.json now holds {path}: {len(new['moments'])} chapters, {len(new['entities'])} characters, {len(new['places'])} locations.")
 
 
@@ -641,6 +790,13 @@ class Library:
         while os.path.exists(self.path(name)):
             name, n = f"{base}-{n}", n + 1
         return name
+
+    def read_whole(self, folder):
+        try:
+            o = read_whole(self.path(folder))
+            return o if isinstance(o, dict) else None
+        except (OSError, ValueError):
+            return None
 
     def read(self, folder):
         try:
@@ -698,6 +854,12 @@ class Library:
             return {"folder": folder, "title": c[0], "chapters": c[1], "modified": mod}
         o = self.read(folder) or {}
         title, chapters = self.card_title(o), len(o.get("moments") or [])
+        if (o.get("meta") or {}).get("layout") == 4:
+            try:
+                with open(os.path.join(self.path(folder), "index", "chapters.json"), encoding="utf-8") as f:
+                    chapters = len(json.load(f).get("moments") or [])
+            except (OSError, ValueError, AttributeError):
+                pass
         if o:
             self.card_write(folder, title, chapters)
         return {"folder": folder, "title": title, "chapters": chapters, "modified": mod}
@@ -751,6 +913,9 @@ class Library:
         self.card_write(copy, title, len(o.get("moments") or []))
         if os.path.isdir(os.path.join(self.path(folder), "images")):
             shutil.copytree(os.path.join(self.path(folder), "images"), os.path.join(self.path(copy), "images"))
+        for sub in OLD_PIECE_DIRS:   # the pieces of a story kept in pieces
+            if os.path.isdir(os.path.join(self.path(folder), sub)):
+                shutil.copytree(os.path.join(self.path(folder), sub), os.path.join(self.path(copy), sub))
         return copy
 
     def rename(self, folder, title):
@@ -760,13 +925,17 @@ class Library:
             return False
         bdir = os.path.join(self.path(folder), "backups")
         os.makedirs(bdir, exist_ok=True)
-        shutil.copy2(os.path.join(self.path(folder), "data.json"), os.path.join(bdir, f"data-{time.strftime('%Y%m%d-%H%M%S')}-before-rename.json"))
+        whole = whole_text(self.path(folder))
+        if whole is not None:   # an older layout: the whole story, in one file
+            with open(os.path.join(bdir, f"data-{time.strftime('%Y%m%d-%H%M%S')}-before-rename.json"), "w", encoding="utf-8") as bf:
+                bf.write(whole)
+        keep_version(self.path(folder), "data.json")   # the title's earlier version
         o["meta"] = dict(o.get("meta") or {}, title=title)
         tmp = os.path.join(self.path(folder), "data.json.tmp")
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(o, f, ensure_ascii=False)
         os.replace(tmp, os.path.join(self.path(folder), "data.json"))
-        self.card_write(folder, title, len(o.get("moments") or []))   # the title changed, so the card does
+        self.card_write(folder, title, (self.card_read(folder) or (None, len(o.get("moments") or [])))[1])   # the title changed, so the card does
         return True
 
     def trash(self, folder):
@@ -781,32 +950,110 @@ class Library:
         return True
 
     def save(self, folder, text):
-        """Writes a story the page sent: checked, backed up (at most one a minute, newest 60) and written atomically. The last save wins (there is no check for a change made
-        elsewhere); the rolling backups are the safety net. Returns (status, answer)."""
-        if len(text) > 12_000_000:
-            return 413, {"error": "The story is larger than 12 MB, which looks wrong."}
+        """Writes the pieces the page sends (layout 4). Each file is first checked against the stamp the page read it with: if someone else changed or removed it since, nothing
+        is written and the current files go back to be merged (409). Otherwise each file replaced or removed is kept as an earlier version, the new files are written (data.json
+        last), and the new stamps go back. fresh: an older layout, so its piece folders are cleared first; migrate: the story as it was is kept whole as a backup first;
+        backup: a whole-story copy from the page (once a visit), kept in backups/ (newest 60). Returns (status, answer)."""
+        if len(text) > 60_000_000:
+            return 413, {"error": "The story is larger than 60 MB, which looks wrong."}
+        bad = (400, {"error": "That is not a story file."})
         try:
-            o = json.loads(text)
-        except ValueError:
-            return 400, {"error": "That is not a story file."}
-        if not (isinstance(o, dict) and isinstance(o.get("version"), int) and o["version"] >= 3 and all(isinstance(o.get(k), list) for k in ("places", "moments", "entities", "weapons"))):
-            return 400, {"error": "That is not a story file."}
-        data_path = os.path.join(self.path(folder), "data.json")
-        bdir = os.path.join(self.path(folder), "backups")
-        os.makedirs(bdir, exist_ok=True)
-        existing = sorted(n for n in os.listdir(bdir) if n.startswith("data-2") and n.endswith(".json"))
-        if not existing or time.time() - os.stat(os.path.join(bdir, existing[-1])).st_mtime >= 60:
-            shutil.copy2(data_path, os.path.join(bdir, f"data-{time.strftime('%Y%m%d-%H%M%S')}.json"))
-            existing = sorted(n for n in os.listdir(bdir) if n.startswith("data-2") and n.endswith(".json"))
-            for old in existing[:-60]:
+            m = json.loads(text)
+            files, removed, bases, backup = m["files"], m.get("removed") or [], m.get("bases") or {}, m.get("backup")
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return bad
+        if not (isinstance(files, dict) and isinstance(removed, list) and isinstance(bases, dict) and (backup is None or isinstance(backup, str)) and all(isinstance(p, str) and PIECE_OK.match(p) for p in list(files) + removed)):
+            return bad
+        for p, t in files.items():
+            try:
+                j = json.loads(t)
+            except (ValueError, TypeError):
+                return bad
+            if not (isinstance(t, str) and len(t) <= 12_000_000 and isinstance(j, dict)) or (p == "data.json" and not (isinstance(j.get("version"), int) and j["version"] >= 3)):
+                return bad
+        path = self.path(folder)
+        if not m.get("fresh"):
+            conflicts = {}
+            for p in list(files) + removed:
+                now = piece_stamp(path, p)
+                if now != bases.get(p):
+                    try:
+                        with open(os.path.join(path, p), encoding="utf-8") as f:
+                            cur = f.read()
+                    except OSError:
+                        cur = None
+                    conflicts[p] = {"text": cur, "stamp": now}
+            if conflicts:
+                return 409, {"ok": False, "error": "Someone else changed this story.", "conflicts": conflicts}
+        bdir = os.path.join(path, "backups")
+
+        def put_backup(txt, tag):
+            os.makedirs(bdir, exist_ok=True)
+            base, n = f"data-{time.strftime('%Y%m%d-%H%M%S')}{tag}", 2
+            name = base + ".json"
+            while os.path.exists(os.path.join(bdir, name)):
+                name, n = f"{base}-{n}.json", n + 1
+            with open(os.path.join(bdir, name), "w", encoding="utf-8") as f:
+                f.write(txt)
+
+        if m.get("migrate"):
+            whole = whole_text(path)
+            if whole is not None:
+                put_backup(whole, "-before-split")   # the story as it was, whole, whatever older layout it was in
+        if backup:
+            put_backup(backup, "")
+        if os.path.isdir(bdir):
+            for old in sorted(n for n in os.listdir(bdir) if n.startswith("data-2") and n.endswith(".json"))[:-60]:
                 os.remove(os.path.join(bdir, old))
-        tmp = data_path + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            f.write(text + "\n")
-        os.replace(tmp, data_path)
-        self.card_update(folder, o)
-        drop_old_copies(self.path(folder))
-        return 200, {"ok": True, "time": time.strftime("%H:%M:%S")}
+        if m.get("fresh"):   # an older layout: nothing of it may stay
+            for sub in OLD_PIECE_DIRS:
+                shutil.rmtree(os.path.join(path, sub), ignore_errors=True)
+        for p in [x for x in files if x != "data.json"] + (["data.json"] if "data.json" in files else []):   # data.json last
+            os.makedirs(os.path.dirname(os.path.join(path, p)), exist_ok=True)
+            if not m.get("fresh"):
+                keep_version(path, p)
+            with open(os.path.join(path, p) + ".tmp", "w", encoding="utf-8") as f:
+                f.write(files[p])
+            os.replace(os.path.join(path, p) + ".tmp", os.path.join(path, p))
+        for p in removed:
+            keep_version(path, p)
+            try:
+                os.remove(os.path.join(path, p))
+            except OSError:
+                pass
+        card = m.get("card") or {}
+        if isinstance(card.get("title"), str) and isinstance(card.get("chapters"), int):
+            now_card = (card["title"].strip() or "Untitled story", card["chapters"])
+            if self.card_known.get(folder) != now_card and self.card_read(folder) != now_card:
+                self.card_write(folder, *now_card)
+        drop_old_copies(path)
+        return 200, {"ok": True, "time": time.strftime("%H:%M:%S"), "stamps": {p: piece_stamp(path, p) for p in list(files) + removed}}
+
+    def versions(self, folder, paths):
+        out = []
+        for p in paths or []:
+            if not (isinstance(p, str) and PIECE_OK.match(p)):
+                continue
+            vdir = os.path.join(self.path(folder), "versions", p[:-5])
+            for n in (os.listdir(vdir) if os.path.isdir(vdir) else []):
+                if not VERSION_OK.match(n):
+                    continue
+                try:
+                    with open(os.path.join(vdir, n), encoding="utf-8") as f:
+                        o = json.load(f)
+                except (OSError, ValueError):
+                    o = {}
+                out.append({"path": p, "name": n, "by": str(o.get("_by") or ""), "at": str(o.get("_at") or "")})
+        return sorted(out, key=lambda v: (v["at"], v["name"]), reverse=True)
+
+    def version(self, folder, p, name):
+        if not (isinstance(p, str) and PIECE_OK.match(p) and isinstance(name, str) and VERSION_OK.match(name)):
+            return None
+        try:
+            with open(os.path.join(self.path(folder), "versions", p[:-5], name), encoding="utf-8") as f:
+                return f.read()
+        except OSError:
+            return None
 
     def add_image(self, folder, ext, b64):
         ext = "jpg" if str(ext).lower() == "jpeg" else str(ext).lower()
@@ -890,10 +1137,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
             folder = self._story(u.path[len("/story/"):])
             if not folder:
                 return self._send(404, "No such story.", "text/plain")
-            data = lib.read(folder)
-            cfg = {"story": folder, "img": "/img/" + urllib.parse.quote(folder) + "/"}
+            if layout_of(lib.path(folder)) == 4:
+                return self._send(200, render_page(pieces_for_page(lib.path(folder)), dict(cfg0(folder), writer=WRITER)))
+            data = lib.read_whole(folder)
+            split = ((data or {}).get("meta") or {}).get("layout")
+            cfg = dict(cfg0(folder), writer=WRITER)
             try:
                 data = validate(data)
+                if split in (2, 3):
+                    data["meta"]["layout"] = split   # the page keeps track of which pieces are on disk (and converts layout 2)
             except (ValueError, KeyError, TypeError, AttributeError) as e:
                 return self._send(500, f"This story could not be opened: {e}", "text/plain")
             return self._send(200, render_page(data, cfg))
@@ -933,6 +1185,18 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if html is None:
                 return self._json(400, {"error": "That could not be made into a viewable copy."})
             return self._send(200, html, "text/html; charset=utf-8")
+        if u.path.startswith("/api/versions/") or u.path.startswith("/api/version/"):   # earlier versions of a story's pieces, for the History dialog
+            one = u.path.startswith("/api/version/")
+            folder = self._story(u.path[len("/api/version/" if one else "/api/versions/"):])
+            try:
+                m = json.loads(body)
+            except ValueError:
+                m = {}
+            if not folder or not isinstance(m, dict):
+                return self._json(404, {"error": "No such story."})
+            if one:
+                return self._json(200, {"text": lib.version(folder, m.get("path"), m.get("name"))})
+            return self._json(200, {"versions": lib.versions(folder, m.get("paths"))})
         if u.path.startswith("/api/image/"):
             folder = self._story(u.path[len("/api/image/"):])
             try:

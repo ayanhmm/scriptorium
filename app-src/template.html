@@ -61,6 +61,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .status { font-size: 12.5px; color: var(--text-muted); }
 .status.ok { color: var(--good); }
 .status.err { color: var(--critical); font-weight: 600; }
+.who { font-size: 11.5px; color: var(--text-muted); display: flex; gap: 8px; align-items: center; margin: 2px 0 6px; }
+.who .linkish { background: none; border: 0; padding: 0; color: var(--text-secondary); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; font-size: 11.5px; }
 .status.warn { color: var(--text-primary); font-weight: 600; }
 #saveBtn { min-width: 64px; }
 #saveBtn:disabled { opacity: .55; cursor: default; }
@@ -609,7 +611,11 @@ table.ed input[type=text], table.ed select { width: 100%; }
 <script>
 (function () {
 'use strict';
-var EMBEDDED = JSON.parse(document.getElementById('data').textContent);
+var EMBEDDED = JSON.parse(document.getElementById('data').textContent), PIECES_IN = null;
+if (EMBEDDED && EMBEDDED.__pieces === 4) {   // a story kept in layout 4 arrives as its files: put it together (the files' text is kept below as what is on disk)
+  PIECES_IN = EMBEDDED; var pcs0 = {}; Object.keys(PIECES_IN.files || {}).forEach(function (p) { try { pcs0[p] = JSON.parse(PIECES_IN.files[p]); } catch (e) {} });
+  EMBEDDED = fromPieces(pcs0); EMBEDDED.meta.layout = 4;
+}
 var APP_NAME = 'Scriptorium';   // the name of the product (the build takes the app's name from here); the name of the STORY is data (meta.title in data.json)
 var SERVER = __SERVER__;   // in a browser: { story, img } from `scriptorium.py --serve`, or { web: true, story } from the static web version (folder on the author's device); otherwise null
 var NATIVE = !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.tl);   // inside the Mac app
@@ -635,10 +641,12 @@ function askReauth(msg) {   // Google Drive: the sign-in ran out (about an hour)
 function toApp(msg) {   // everything the page asks of its host: save, pictures, files to keep, settings, going back to the stories
   if (SERVER && SERVER.web) {   // the static web version: the story lives in a folder on the author's computer, read and written by webstore.js
     switch (msg.type) {
-      case 'save': window.WS.ready().then(function () { return window.WS.save(SERVER.story, msg.json); }).then(function (j) { if (j.ok) { hideReauth(); window.__tlSaved(true, '', j.time); } else { window.__tlSaved(false, j.error || 'the story could not be saved', ''); if (j.reauth) askReauth(msg); } }, function () { window.__tlSaved(false, 'the folder could not be used', ''); }); return true;
+      case 'save': window.WS.ready().then(function () { return window.WS.save(SERVER.story, msg); }).then(function (j) { if (j.ok) { hideReauth(); window.__tlSaved(true, '', j.time, j); } else { window.__tlSaved(false, j.error || 'the story could not be saved', '', j); if (j.reauth) askReauth(msg); } }, function () { window.__tlSaved(false, 'the folder could not be used', ''); }); return true;
       case 'image': window.WS.ready().then(function () { return window.WS.addImage(SERVER.story, msg.ext, msg.data); }).then(function (j) { window.__tlImage(msg.token, !!j.ok, j.ok ? j.name : (j.error || 'failed')); }, function () { window.__tlImage(msg.token, false, 'the folder could not be used'); }); return true;
       case 'export': download(msg.name, msg.json, 'application/json'); return true;
       case 'exportText': download(msg.name, msg.text, msg.ext === 'html' ? 'text/html' : 'text/markdown'); return true;
+      case 'versions': window.WS.versions(SERVER.story, msg.paths).then(function (l) { window.__tlVersions(msg.token, l); }, function () { window.__tlVersions(msg.token, []); }); return true;
+      case 'version': window.WS.readVersion(SERVER.story, msg.path, msg.name).then(function (t) { window.__tlVersion(msg.token, t); }, function () { window.__tlVersion(msg.token, null); }); return true;
       case 'exportView': window.WS.viewableCopy(msg.json).then(function (html) { if (html) download(msg.name, html, 'text/html'); else toast('The viewable copy could not be made.'); }); return true;
       case 'prefs': try { localStorage.setItem('scriptorium:prefs:' + SERVER.story, msg.json); } catch (e) {} return true;
       case 'home': location.href = location.pathname; return true;
@@ -648,10 +656,12 @@ function toApp(msg) {   // everything the page asks of its host: save, pictures,
   if (SERVER) {
     var enc = encodeURIComponent(SERVER.story);
     switch (msg.type) {
-      case 'save': serverApi('/api/save/' + enc, msg.json).then(function (j) { if (j.ok) { window.__tlSaved(true, '', j.time); } else window.__tlSaved(false, j.error || 'the story could not be saved', ''); }, function () { window.__tlSaved(false, 'the local server cannot be reached (is it still running?)', ''); }); return true;
+      case 'save': serverApi('/api/save/' + enc, JSON.stringify(msg)).then(function (j) { if (j.ok) { window.__tlSaved(true, '', j.time, j); } else window.__tlSaved(false, j.error || 'the story could not be saved', '', j); }, function () { window.__tlSaved(false, 'the local server cannot be reached (is it still running?)', ''); }); return true;
       case 'image': serverApi('/api/image/' + enc, JSON.stringify({ ext: msg.ext, data: msg.data })).then(function (j) { window.__tlImage(msg.token, !!j.ok, j.ok ? j.name : (j.error || 'failed')); }, function () { window.__tlImage(msg.token, false, 'the local server cannot be reached'); }); return true;
       case 'export': download(msg.name, msg.json, 'application/json'); return true;
       case 'exportText': download(msg.name, msg.text, msg.ext === 'html' ? 'text/html' : 'text/markdown'); return true;
+      case 'versions': serverApi('/api/versions/' + enc, JSON.stringify({ paths: msg.paths })).then(function (j) { window.__tlVersions(msg.token, j.versions || []); }, function () { window.__tlVersions(msg.token, []); }); return true;
+      case 'version': serverApi('/api/version/' + enc, JSON.stringify({ path: msg.path, name: msg.name })).then(function (j) { window.__tlVersion(msg.token, typeof j.text === 'string' ? j.text : null); }, function () { window.__tlVersion(msg.token, null); }); return true;
       case 'exportView': fetch('/api/viewable/' + enc, { method: 'POST', credentials: 'same-origin', headers: { 'X-TL': '1', 'Content-Type': 'text/plain;charset=utf-8' }, body: msg.json }).then(function (r) { if (!r.ok) throw new Error('no'); return r.text(); }).then(function (html) { download(msg.name, html, 'text/html'); }, function () { toast('The viewable copy could not be made.'); }); return true;
       case 'prefs': try { localStorage.setItem('scriptorium:prefs:' + SERVER.story, msg.json); } catch (e) {} return true;
       case 'home': location.href = '/'; return true;
@@ -1955,9 +1965,80 @@ function applyFocus() {
 }
 
 /* ---------- editing: history, saving ---------- */
-var hist = [JSON.stringify(D)], future = [], histTimer = null, renderTimer = null, saveTimer = null, dirty = false, editSeq = 0, sentSeq = -1;
+/* ---------- how a story is kept on disk (layout 4) ----------
+   A story is a set of small JSON files, each about one thing, so that several people sharing a story folder rarely touch the same file, and a save writes only what changed:
+   data.json (the title and settings); index/chapters.json, index/cast.json, index/places.json, index/belongings.json, index/storylines.json, index/links.json;
+   chart/<chapter>.json (the positions in one chapter); entries/<kind>--<id>.json (one chapter, character, belonging or location: its scenes' titles, status, place, storylines,
+   time, a word count and a preview; its notes' titles; pictures; appearances); bodies/<kind>--<id>.json (its text); snaps/<kind>--<id>.json (its scenes' snapshots).
+   Each file saved says who saved it and when (_by, _at). Before a file is written it is checked: if someone else changed it since it was read, the two changes are merged item by
+   item, and only a field you both changed is a conflict, which you settle. Undo history keeps the same pieces (sharing the text of every piece a step did not touch), and is
+   rebased when someone else's change is merged in, so undo takes back only your own changes. */
+function areas() { return [['index/chapters.json', ['moments', 'arcs', 'subarcs']], ['index/cast.json', ['groups', 'entities']], ['index/places.json', ['places']], ['index/belongings.json', ['weapons']], ['index/storylines.json', ['plotlines']], ['index/links.json', ['links', 'relations', 'relpos']]]; }
+function pieceName(key) { var i = key.indexOf(':'), id = key.slice(i + 1); return key.slice(0, i) + '--' + (/^[A-Za-z0-9_-]{1,20}$/.test(id) ? id : encodeURIComponent(id).replace(/[!'()*~.]/g, function (c) { return '%' + c.charCodeAt(0).toString(16).toUpperCase(); })) + '.json'; }
+function toPieces(doc, cache) {   // a whole story -> { path: object }. cache: put each scene's word count and preview in its entries/ file (what is written to disk)
+  var out = {}, used = { details: 1, keys: 1, wkeys: 1, meta: 1, version: 1 }, m0 = doc.meta || {}, data = { version: doc.version, meta: { layout: 4 } };
+  ['id', 'title', 'source'].forEach(function (f) { if (m0[f] !== undefined && m0[f] !== '') data.meta[f] = m0[f]; });
+  areas().forEach(function (a) { var o = {}; a[1].forEach(function (f) { used[f] = 1; if (doc[f] !== undefined) o[f] = doc[f]; }); out[a[0]] = o; });
+  Object.keys(doc).forEach(function (f) { if (!used[f]) data[f] = doc[f]; });
+  out['data.json'] = data;
+  var ch = {}, chart = function (m) { var p = 'chart/' + (typeof m === 'string' && /^[A-Za-z0-9_-]{1,20}$/.test(m) ? m : '_') + '.json'; return ch[p] || (ch[p] = { keys: [], wkeys: [] }); };
+  (doc.keys || []).forEach(function (k) { chart(k.m).keys.push(k); }); (doc.wkeys || []).forEach(function (k) { chart(k.m).wkeys.push(k); });
+  Object.keys(ch).forEach(function (p) { out[p] = ch[p]; });
+  var det = doc.details || {};
+  Object.keys(det).forEach(function (k) {
+    var e = det[k] || {}, m = { key: k }, body = { key: k, text: e.text || {}, notes: {}, scenes: {} }, sn = { key: k, scenes: {} }, hasBody = Object.keys(body.text).length > 0, hasSnaps = false, nm = pieceName(k);
+    Object.keys(e).forEach(function (f) { if (f !== 'text' && f !== 'notes' && f !== 'scenes') m[f] = e[f]; });
+    m.notes = (e.notes || []).map(function (n) { var o = {}; Object.keys(n).forEach(function (f) { if (f !== 'text' && f !== 'comments') o[f] = n[f]; }); var nb = { text: n.text || '' }; if (n.comments) nb.comments = n.comments; body.notes[n.id] = nb; hasBody = true; return o; });
+    m.scenes = {};
+    Object.keys(e.scenes || {}).forEach(function (tid) {
+      m.scenes[tid] = (e.scenes[tid] || []).map(function (sc) {
+        var o = {}; Object.keys(sc).forEach(function (f) { if (f !== 'text' && f !== 'snaps' && f !== 'words' && f !== 'preview') o[f] = sc[f]; });
+        if (cache) { o.words = (stripLinks(sc.text || '').match(/\S+/g) || []).length; o.preview = sceneSnippet(sc).slice(0, 300); }
+        (body.scenes[tid] = body.scenes[tid] || {})[sc.id] = sc.text || ''; hasBody = true;
+        if (sc.snaps && sc.snaps.length) { (sn.scenes[tid] = sn.scenes[tid] || {})[sc.id] = sc.snaps; hasSnaps = true; }
+        return o;
+      });
+    });
+    out['entries/' + nm] = m;
+    if (hasBody) out['bodies/' + nm] = body;
+    if (hasSnaps) out['snaps/' + nm] = sn;
+  });
+  return out;
+}
+function fromPieces(pcs) {   // { path: object } -> the whole story (the shape the page works on, and a backup is written in). The objects are used, not copied.
+  var data = pcs['data.json'] || {}, doc = {}, det = {};
+  Object.keys(data).forEach(function (f) { if (f !== '_by' && f !== '_at') doc[f] = data[f]; });
+  doc.meta = Object.assign({}, data.meta || {}); delete doc.meta.layout;
+  areas().forEach(function (a) { var o = pcs[a[0]] || {}; a[1].forEach(function (f) { if (o[f] !== undefined) doc[f] = o[f]; }); });
+  ['moments', 'groups', 'entities', 'places', 'weapons', 'plotlines'].forEach(function (f) { if (!Array.isArray(doc[f])) doc[f] = []; });
+  var order = {}; doc.moments.forEach(function (m, i) { order['chart/' + m.id + '.json'] = i; });
+  doc.keys = []; doc.wkeys = [];
+  Object.keys(pcs).filter(function (p) { return p.indexOf('chart/') === 0; }).sort(function (a, b) { var x = order[a] === undefined ? 1e9 : order[a], y = order[b] === undefined ? 1e9 : order[b]; return x - y || (a < b ? -1 : a > b ? 1 : 0); })
+    .forEach(function (p) { doc.keys = doc.keys.concat(pcs[p].keys || []); doc.wkeys = doc.wkeys.concat(pcs[p].wkeys || []); });
+  Object.keys(pcs).forEach(function (p) { if (p.indexOf('entries/') === 0 && typeof pcs[p].key === 'string') { var e = {}; Object.keys(pcs[p]).forEach(function (f) { if (f !== 'key' && f !== '_by' && f !== '_at') e[f] = pcs[p][f]; }); det[pcs[p].key] = e; } });
+  Object.keys(pcs).forEach(function (p) {
+    var o = pcs[p]; if (typeof o.key !== 'string') return; var e = det[o.key] || (det[o.key] = {});
+    if (p.indexOf('bodies/') === 0) {
+      if (o.text && Object.keys(o.text).length) e.text = o.text;
+      (e.notes || []).forEach(function (n) { var nb = o.notes && o.notes[n.id]; if (nb) { n.text = nb.text; if (nb.comments) n.comments = nb.comments; } });
+      Object.keys(o.scenes || {}).forEach(function (tid) { ((e.scenes || {})[tid] || []).forEach(function (sc) { if (o.scenes[tid][sc.id] !== undefined) sc.text = o.scenes[tid][sc.id]; }); });
+    } else if (p.indexOf('snaps/') === 0) Object.keys(o.scenes || {}).forEach(function (tid) { ((e.scenes || {})[tid] || []).forEach(function (sc) { if (o.scenes[tid][sc.id]) sc.snaps = o.scenes[tid][sc.id]; }); });
+  });
+  Object.keys(det).forEach(function (k) { var e = det[k]; if (!e.text) e.text = {}; (e.notes || []).forEach(function (n) { if (typeof n.text !== 'string') n.text = ''; }); Object.keys(e.scenes || {}).forEach(function (tid) { e.scenes[tid].forEach(function (sc) { delete sc.words; delete sc.preview; if (typeof sc.text !== 'string') sc.text = ''; }); }); });
+  doc.details = det; return doc;
+}
+function parsePieces(texts) { var o = {}; Object.keys(texts).forEach(function (p) { o[p] = JSON.parse(texts[p]); }); return o; }
+var snapN = 0;
+function snap(prev) {   // the story now as pieces (text); a piece that did not change shares the previous snapshot's text, so history costs only what changed
+  var pcs = toPieces(D, false), sn = { files: {}, n: ++snapN };
+  Object.keys(pcs).forEach(function (p) { var t = JSON.stringify(pcs[p], null, 1); sn.files[p] = prev && prev.files[p] === t ? prev.files[p] : t; });
+  return sn;
+}
+function snapDoc(sn) { return fromPieces(parsePieces(sn.files)); }
+function sameSnap(a, b) { var ka = Object.keys(a.files), kb = Object.keys(b.files); return ka.length === kb.length && ka.every(function (f) { return a.files[f] === b.files[f]; }); }
+var hist = [snap(null)], future = [], histTimer = null, renderTimer = null, saveTimer = null, dirty = false, editSeq = 0, sentSeq = -1;
 function setStatus(text, cls) { var s = $('#saveState'); s.textContent = text; s.className = 'status' + (cls ? ' ' + cls : ''); }
-function pushHistory() { var s = JSON.stringify(D); if (hist[hist.length - 1] !== s) { hist.push(s); if (hist.length > 100) hist.shift(); future.length = 0; } updateUndo(); }
+function pushHistory() { var sn = snap(hist[hist.length - 1]); if (!sameSnap(hist[hist.length - 1], sn)) { hist.push(sn); if (hist.length > 100) hist.shift(); future.length = 0; } updateUndo(); }
 function updateUndo() { var u = $('#undoBtn'), r = $('#redoBtn'); if (u) u.disabled = hist.length < 2; if (r) r.disabled = !future.length; }
 function touch(o) {
   o = o || {};
@@ -1985,22 +2066,194 @@ function scheduleSave() {   // a change was made: it waits for the person to pre
   dirty = true; editSeq++; setStatus('Unsaved changes', 'warn'); updateSaveBtn();
 }
 function updateSaveBtn() { var b = $('#saveBtn'); if (!b) return; b.disabled = !dirty; b.classList.toggle('dirty', !!dirty); }
+/* What is on disk, as pieces: SAVED (text, without the _by/_at stamp), STAMPS (the host's stamp of each file, compared before writing) and WHO (who saved it, when).
+   A story opened from an older layout has none: its first save writes every piece (and the host keeps it whole as a backup first). */
+var LOADED_SPLIT = !!PIECES_IN, LEGACY_DETAILS = !LOADED_SPLIT && !!(EMBEDDED.meta && (EMBEDDED.meta.layout === 2 || EMBEDDED.meta.layout === 3) || (EMBEDDED.details && Object.keys(EMBEDDED.details).length > 0));
+var SAVED = {}, STAMPS = {}, WHO = {}, FRESH = !LOADED_SPLIT, sessionBackedUp = false, forceBackup = false, pendingSave = null, WRITER = '';
+if (PIECES_IN) { Object.keys(PIECES_IN.files).forEach(function (p) { try { var o = JSON.parse(PIECES_IN.files[p]); WHO[p] = { by: o._by || '', at: o._at || '' }; delete o._by; delete o._at; SAVED[p] = JSON.stringify(o, null, 1); STAMPS[p] = (PIECES_IN.stamps || {})[p] || null; } catch (e) {} }); PIECES_IN.files = null;
+  try { var norm = toPieces(validateData(D), true); Object.keys(norm).forEach(function (p) { if (p in SAVED) SAVED[p] = JSON.stringify(norm[p], null, 1); }); } catch (e) {}   // compared as the page would write them, so a file written by an older version is not rewritten just to tidy it
+}
+function writerName() {   // who is saving: the Mac's or the computer's user name, or (website) a name asked once and remembered in this browser
+  if (WRITER) return WRITER;
+  WRITER = String((SERVER && SERVER.writer) || window.__TL_WRITER || '').trim().slice(0, 60);
+  if (!WRITER) { try { WRITER = (localStorage.getItem('scriptorium:writer') || '').trim(); } catch (e) {} }
+  if (!WRITER && SERVER && SERVER.web) { var v = prompt('Your name, saved with your changes so that others who share this story can see who changed what:', ''); WRITER = String(v || '').trim().slice(0, 60); }
+  WRITER = WRITER || 'Someone'; try { localStorage.setItem('scriptorium:writer', WRITER); } catch (e) {}
+  return WRITER;
+}
+function wholeOfSaved() { return fromPieces(parsePieces(SAVED)); }
 function saveToApp() {
   var clean; try { clean = validateData(D); } catch (e) { setStatus('NOT SAVED: ' + e.message, 'err'); return; }
-  clean.meta.id = clean.meta.id || EMBEDDED.meta.id || rand(16); clean.meta.rev = rand(8); clean.meta.saved = localISO();
-  sentSeq = editSeq; setStatus('Saving…'); var b = $('#saveBtn'); if (b) b.disabled = true;
-  if (!toApp({ type: 'save', json: JSON.stringify(clean, null, 1) })) { setStatus('NOT SAVED: the app could not be reached.', 'err'); updateSaveBtn(); }
+  clean.meta.id = clean.meta.id || EMBEDDED.meta.id || rand(16); D.meta.id = clean.meta.id;   // the story's identity is made once, not again on every save
+  var pcs = toPieces(clean, true), texts = {}, files = {}, removed = [], bases = {}, by = writerName(), at = localISO(), fresh = FRESH;
+  Object.keys(pcs).forEach(function (p) { texts[p] = JSON.stringify(pcs[p], null, 1); if (fresh || texts[p] !== SAVED[p]) { files[p] = JSON.stringify(Object.assign({}, pcs[p], { _by: by, _at: at }), null, 1); bases[p] = STAMPS[p] || null; } });
+  if (!fresh) Object.keys(SAVED).forEach(function (p) { if (!(p in texts)) { removed.push(p); bases[p] = STAMPS[p] || null; } });
+  var backup = null; if (!fresh && (!sessionBackedUp || forceBackup)) backup = JSON.stringify(wholeOfSaved(), null, 1);   // the story as it was on disk, once a visit (and after an import): every piece also keeps its own earlier versions
+  sentSeq = editSeq; pendingSave = { texts: texts, files: Object.keys(files), removed: removed, by: by, at: at, backed: !!backup }; setStatus('Saving…'); var b = $('#saveBtn'); if (b) b.disabled = true;
+  if (!toApp({ type: 'save', files: files, removed: removed, bases: bases, backup: backup, fresh: fresh, migrate: fresh && LEGACY_DETAILS, writer: by, card: { title: clean.meta.title || '', chapters: clean.moments.length } })) { pendingSave = null; setStatus('NOT SAVED: the app could not be reached.', 'err'); updateSaveBtn(); }
 }
 function saveNow() { if (APP && dirty) saveToApp(); }   // the Save button, ⌘S and File ▸ Save
-window.__tlSaved = function (ok, msg, time) {
-  if (!ok) { setStatus('NOT SAVED: ' + msg, 'err'); updateSaveBtn(); return; }
+window.__tlSaved = function (ok, msg, time, info) {
+  info = info || {};
+  if (!ok && info.conflicts) { pendingSave = null; mergeConflicts(info.conflicts); return; }   // someone else changed some of these files since they were read
+  if (!ok) { pendingSave = null; setStatus('NOT SAVED: ' + msg, 'err'); updateSaveBtn(); return; }
+  var ps = pendingSave; pendingSave = null;
+  if (ps) {   // the pieces that were sent are what is on disk now
+    ps.files.forEach(function (p) { SAVED[p] = ps.texts[p]; WHO[p] = { by: ps.by, at: ps.at }; }); ps.removed.forEach(function (p) { delete SAVED[p]; delete STAMPS[p]; delete WHO[p]; });
+    Object.keys(info.stamps || {}).forEach(function (p) { if (info.stamps[p]) STAMPS[p] = info.stamps[p]; else delete STAMPS[p]; });
+    if (ps.backed) { sessionBackedUp = true; forceBackup = false; } FRESH = false;
+  }
   if (sentSeq === editSeq) { dirty = false; setStatus('Saved ' + time, 'ok'); } else setStatus('Unsaved changes', 'warn');   // changed again while it was being saved: still waiting for Save
-  updateSaveBtn();
+  updateSaveBtn(); if (DT.kind) buildWhoLine();
 };
 window.__tlFlush = function () { if (!APP || !dirty) return 'clean'; saveToApp(); return 'flushed'; };   // the Mac app, after the person chose Save while leaving
 window.__tlDirty = function () { return !!(APP && dirty); };   // the Mac app asks before leaving the story, quitting or restoring a version
-function restore(json) {
-  D = JSON.parse(json); derive();
+window.__tlWhole = function () { if (FRESH) return ''; try { return JSON.stringify(wholeOfSaved()); } catch (e) { return ''; } };   // '' when the story is not in pieces yet: the host keeps its own whole file then   // the Mac app keeps this as a backup before restoring a version
+/* ---------- who changed what: the last save of the open item, and its earlier versions ---------- */
+function entryPieces(kind, id) { var nm = pieceName(kind + ':' + id); return ['entries/' + nm, 'bodies/' + nm, 'snaps/' + nm]; }
+function whoOf(kind, id) { var best = null; entryPieces(kind, id).forEach(function (p) { var w = WHO[p]; if (w && w.at && (!best || w.at > best.at)) best = w; }); return best; }
+function fmtWhen(iso) { return String(iso || '').replace('T', ' ').slice(0, 16); }
+function buildWhoLine() { var el = $('#dWho'); if (!el || !DT.kind) return; var w = whoOf(DT.kind, DT.id); el.querySelector('.wt').textContent = w ? 'Last saved by ' + (w.by || 'someone') + ', ' + fmtWhen(w.at) : 'Not saved in pieces yet'; }
+var pendingVer = {};
+window.__tlVersions = function (token, list) { var cb = pendingVer[token]; delete pendingVer[token]; if (cb) cb(Array.isArray(list) ? list : []); };
+window.__tlVersion = function (token, text) { var cb = pendingVer[token]; delete pendingVer[token]; if (cb) cb(typeof text === 'string' ? text : null); };
+function askVersions(paths, cb) { var t = rand(10); pendingVer[t] = cb; if (!toApp({ type: 'versions', token: t, paths: paths })) { delete pendingVer[t]; cb([]); } }
+function askVersion(path, name, cb) { var t = rand(10); pendingVer[t] = cb; if (!toApp({ type: 'version', token: t, path: path, name: name })) { delete pendingVer[t]; cb(null); } }
+function openHistory(kind, id) {   // the earlier versions of this item's files (each save keeps the one it replaced): who saved each, and when; one can be brought back as an unsaved change
+  var info = dInfo(); askVersions(entryPieces(kind, id), function (list) {
+    var d = document.createElement('dialog'); d.id = 'dlgHistory'; d.setAttribute('aria-label', 'History');
+    d.appendChild(h('h3', { text: 'History of ' + (info ? info.name : id) }));
+    var w = whoOf(kind, id); d.appendChild(h('p', { 'class': 'muted', text: (w ? 'Last saved by ' + (w.by || 'someone') + ', ' + fmtWhen(w.at) + '. ' : '') + 'Each save keeps the version it replaced. Bringing one back changes only this item, as an unsaved change: press Save to keep it.' }));
+    var box = h('div', { style: 'max-height:50vh;overflow:auto' });
+    if (!list.length) box.appendChild(h('p', { 'class': 'muted', text: 'No earlier versions yet.' }));
+    list.forEach(function (v) {
+      var what = /^bodies\//.test(v.path) ? 'text' : /^snaps\//.test(v.path) ? 'snapshots' : 'details';
+      var use = h('button', { 'class': 'btn small', type: 'button', text: 'Bring back' });
+      use.addEventListener('click', function () { askVersion(v.path, v.name, function (txt) {
+        if (txt == null) { toast('That version could not be read.'); return; }
+        var o; try { o = JSON.parse(txt); } catch (e) { toast('That version could not be read.'); return; } delete o._by; delete o._at;
+        var clean; try { clean = validateData(D); } catch (e) { return; }
+        clearTimeout(histTimer); pushHistory();
+        var pcs = toPieces(clean, false); pcs[v.path] = o; D = fromPieces(JSON.parse(JSON.stringify(pcs))); derive(); renderAll(); if (DT.kind) showDetail(); scheduleSave(); pushHistory();
+        d.close(); d.remove(); toast('The ' + what + ' saved by ' + (v.by || 'someone') + ' at ' + fmtWhen(v.at) + ' is back. Press Save to keep it, or ⌘Z to undo.');
+      }); });
+      box.appendChild(h('div', { 'class': 'hrow', style: 'display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--ring)' }, [h('span', { style: 'flex:1', text: fmtWhen(v.at) + ' · ' + (v.by || 'someone') + ' · ' + what }), use]));
+    });
+    d.appendChild(box);
+    var cl = h('button', { 'class': 'btn', type: 'button', text: 'Close' }); cl.addEventListener('click', function () { d.close(); d.remove(); });
+    d.appendChild(h('div', { 'class': 'row', style: 'margin-top:10px' }, [cl])); document.body.appendChild(d); d.showModal();
+  });
+}
+/* ---------- merging someone else's change ---------- */
+function isObj(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
+function itemId(x) { if (isObj(x)) { if (typeof x.id === 'string') return 'id:' + x.id; if (x.e !== undefined || x.w !== undefined) return 'k:' + (x.e || '') + '|' + (x.w || '') + '|' + (x.m || '') + '|' + (x.s || ''); } return 'v:' + JSON.stringify(x); }
+function merge3(b, t, o, path, ctx) {   // base, theirs, ours: what only one side changed is kept; a field both changed differently is a conflict (yours is kept until you choose)
+  var J = JSON.stringify; if (J(o) === J(t)) return o; if (J(b) === J(o)) return t; if (J(b) === J(t)) return o;
+  if (isObj(o) && isObj(t)) { var r = {}, bb = isObj(b) ? b : {}, ks = {}; [o, t, bb].forEach(function (x) { Object.keys(x).forEach(function (k) { ks[k] = 1; }); }); Object.keys(ks).forEach(function (k) { var v = merge3(bb[k], t[k], o[k], path.concat([k]), ctx); if (v !== undefined) r[k] = v; }); return r; }
+  if (Array.isArray(o) && Array.isArray(t)) return mergeList(Array.isArray(b) ? b : [], t, o, path, ctx);
+  ctx.issues.push({ piece: ctx.piece, path: path, mine: o, theirs: t, by: ctx.by, choice: 'mine' }); return o;
+}
+function mergeList(b, t, o, path, ctx) {   // lists of things with an id (or a position's character, chapter and scene) merge item by item; their new items go after the one before them in their list
+  var J = JSON.stringify, mb = {}, mt = {}, mo = {}, out = [];
+  b.forEach(function (x) { mb[itemId(x)] = x; }); t.forEach(function (x) { mt[itemId(x)] = x; }); o.forEach(function (x) { mo[itemId(x)] = x; });
+  o.forEach(function (x) {
+    var id = itemId(x);
+    if (!(id in mt) && (id in mb)) { if (J(mb[id]) === J(x)) return; ctx.issues.push({ piece: ctx.piece, path: path.concat(['#' + id]), mine: x, theirs: undefined, by: ctx.by, choice: 'mine' }); out.push(x); return; }   // they removed it, you changed it
+    out.push(id in mt ? merge3(mb[id], mt[id], x, path.concat(['#' + id]), ctx) : x);
+  });
+  t.forEach(function (x, i) {
+    var id = itemId(x);
+    if (id in mo) return;
+    if (id in mb) { if (J(mb[id]) !== J(x)) ctx.issues.push({ piece: ctx.piece, path: path.concat(['#' + id]), mine: undefined, theirs: x, by: ctx.by, choice: 'mine' }); return; }   // you removed it, they changed it
+    var at = 0; for (var j = i - 1; j >= 0; j--) { var pid = itemId(t[j]), k = out.findIndex(function (y) { return itemId(y) === pid; }); if (k >= 0) { at = k + 1; break; } }
+    out.splice(at, 0, x);
+  });
+  return out;
+}
+function mergePiece(p, base, theirs, ours, issues, by) {   // one file: base (what you read), theirs (on disk now), ours (yours now); null = no such file
+  var ctx = { issues: issues, piece: p, by: by };
+  if (theirs === null && ours === null) return null;
+  if (base === null) return theirs === null ? ours : ours === null ? theirs : merge3({}, theirs, ours, [], ctx);
+  if (theirs === null) { if (JSON.stringify(base) === JSON.stringify(ours)) return null; issues.push({ piece: p, path: [], mine: ours, theirs: null, by: by, choice: 'mine' }); return ours; }
+  if (ours === null) { if (JSON.stringify(base) === JSON.stringify(theirs)) return null; issues.push({ piece: p, path: [], mine: null, theirs: theirs, by: by, choice: 'mine' }); return null; }
+  return merge3(base, theirs, ours, [], ctx);
+}
+function setAt(obj, path, val) {   // put val at path ('#id' picks an item of a list); undefined removes it
+  var cur = obj; for (var i = 0; i < path.length - 1; i++) { var s = path[i]; cur = s.charAt(0) === '#' ? (cur || []).filter(function (y) { return itemId(y) === s.slice(1); })[0] : cur[s]; if (!cur) return; }
+  var last = path[path.length - 1];
+  if (last.charAt(0) === '#') { var k = cur.findIndex(function (y) { return itemId(y) === last.slice(1); }); if (val === undefined) { if (k >= 0) cur.splice(k, 1); } else if (k >= 0) cur[k] = val; else cur.push(val); }
+  else if (val === undefined) delete cur[last]; else cur[last] = val;
+}
+function pieceLabel(p) {
+  var fixed = { 'data.json': 'Story title and settings', 'index/chapters.json': 'Chapters and arcs', 'index/cast.json': 'Characters and groups', 'index/places.json': 'Locations', 'index/belongings.json': 'Belongings', 'index/storylines.json': 'Storylines', 'index/links.json': 'Links and relationships' };
+  if (fixed[p]) return fixed[p];
+  var m = /^chart\/(.+)\.json$/.exec(p); if (m) { var ci = CIDX[m[1]]; return 'Chart, chapter ' + (ci === undefined ? m[1] : (ci + 1) + ' ' + (CH[ci].title || '')); }
+  m = /^(entries|bodies|snaps)\/([a-z]+)--(.+)\.json$/.exec(p); if (!m) return p;
+  var id = decodeURIComponent(m[3]), nm = m[2] === 'episode' ? (CIDX[id] !== undefined ? 'Chapter ' + (CIDX[id] + 1) + ' ' + (CH[CIDX[id]].title || '') : id) : ((ENT.get(id) || WEP.get(id) || {}).name || id);
+  return nm + (m[1] === 'bodies' ? ' (text)' : m[1] === 'snaps' ? ' (snapshots)' : '');
+}
+function issueText(v) { if (v === undefined || v === null) return '(removed)'; var s = typeof v === 'string' ? stripLinks(v) : JSON.stringify(v); s = s.replace(/\s+/g, ' ').trim(); return s.length > 140 ? s.slice(0, 140) + '…' : (s || '(empty)'); }
+function rebaseHistory(p, base, theirs) {   // so undo takes back only your own changes: their change is merged into every step of the history too
+  [hist, future].forEach(function (list) { list.forEach(function (sn) {
+    var mine = sn.files[p] === undefined ? null : JSON.parse(sn.files[p]), r = mergePiece(p, base, theirs, mine, [], '');
+    if (r === null) delete sn.files[p]; else sn.files[p] = JSON.stringify(r, null, 1);
+  }); });
+}
+function mergeConflicts(conf) {   // the host refused some files because someone else changed them: merge, settle what both changed, and save again
+  var clean; try { clean = validateData(D); } catch (e) { setStatus('NOT SAVED: ' + e.message, 'err'); updateSaveBtn(); return; }
+  var now = toPieces(clean, true), merged = {}, issues = [], names = [];
+  Object.keys(conf).forEach(function (p) {
+    var c = conf[p] || {}, theirs = c.text == null ? null : JSON.parse(c.text), who = { by: theirs && theirs._by || '', at: theirs && theirs._at || '' };
+    if (theirs) { delete theirs._by; delete theirs._at; }
+    var base = SAVED[p] ? JSON.parse(SAVED[p]) : null, ours = now[p] === undefined ? null : now[p];
+    merged[p] = mergePiece(p, base, theirs, ours, issues, who.by || 'someone else');
+    if (theirs) { SAVED[p] = JSON.stringify(theirs, null, 1); STAMPS[p] = c.stamp || null; WHO[p] = who; } else { delete SAVED[p]; delete STAMPS[p]; delete WHO[p]; }
+    if (who.by && names.indexOf(who.by) < 0) names.push(who.by);
+    rebaseHistory(p, base, theirs);
+  });
+  var finish = function (both) {
+    var pcs = {}; Object.keys(now).forEach(function (p) { pcs[p] = now[p]; }); Object.keys(merged).forEach(function (p) { if (merged[p] === null) delete pcs[p]; else pcs[p] = merged[p]; });
+    D = fromPieces(JSON.parse(JSON.stringify(pcs)));
+    (both || []).forEach(function (iss) {   // "keep both": their text is kept as a snapshot of the scene
+      var key = merged[iss.piece] && merged[iss.piece].key, tid = iss.path[1], sid = (iss.path[2] || '').replace(/^#id:/, ''), en = key && D.details[key], sc = en && ((en.scenes || {})[tid] || []).filter(function (x) { return x.id === sid; })[0];
+      if (sc) { var l = sc.snaps || (sc.snaps = []); if (l.length >= 30) l.shift(); l.push({ id: nextId(l, 'q'), name: 'From ' + iss.by, at: snapNow(), title: sc.title || '', text: String(iss.theirs || '') }); }
+    });
+    derive(); renderAll(); renderArmed(); if (DT.kind) showDetail(); if (S.rel) buildRel(); dirty = true; editSeq++;
+    toast((names.length ? 'Merged changes saved by ' + names.join(', ') : 'Merged changes saved elsewhere') + (issues.length ? '; ' + issues.length + ' settled by you.' : '.') + ' Saving again.');
+    saveToApp();
+  };
+  if (!issues.length) { finish([]); return; }
+  openConflicts(issues, merged, finish);
+}
+function openConflicts(issues, merged, finish) {   // what both of you changed: choose yours, theirs, or (for a scene's text) both
+  var d = document.createElement('dialog'); d.id = 'dlgConflicts'; d.setAttribute('aria-label', 'Changes made by someone else');
+  d.appendChild(h('h3', { text: 'Someone else changed the same things' }));
+  d.appendChild(h('p', { 'class': 'muted', text: 'While you were working, these were also changed and saved by someone else. Choose which to keep. Everything else from both of you has been merged.' }));
+  var list = h('div', { style: 'max-height:55vh;overflow:auto' });
+  issues.forEach(function (iss, i) {
+    var row = h('fieldset', { 'class': 'conf', style: 'margin:0 0 10px;border:1px solid var(--card-ring);border-radius:10px;padding:8px 10px' });
+    row.appendChild(h('legend', { text: pieceLabel(iss.piece) + (iss.path.length ? ' › ' + iss.path.map(function (s) { return s.replace(/^#(id|k|v):/, ''); }).join(' › ') : '') }));
+    var opts = [['mine', 'Yours: ' + issueText(iss.mine)], ['theirs', (iss.by || 'Theirs') + ': ' + issueText(iss.theirs)]];
+    if (/^bodies\//.test(iss.piece) && iss.path[0] === 'scenes' && typeof iss.mine === 'string' && typeof iss.theirs === 'string') opts.push(['both', 'Both: keep yours, and theirs as a snapshot of the scene']);
+    opts.forEach(function (o) { var r = h('input', { type: 'radio', name: 'cf' + i, value: o[0] }); if (o[0] === iss.choice) r.checked = true; r.addEventListener('change', function () { iss.choice = o[0]; }); row.appendChild(h('label', { style: 'display:block;margin:3px 0' }, [r, document.createTextNode(' ' + o[1])])); });
+    list.appendChild(row);
+  });
+  d.appendChild(list);
+  var done = h('button', { 'class': 'btn primary', type: 'button', id: 'confDone', text: 'Keep these and save' });
+  var close = function () {
+    var both = [];
+    issues.forEach(function (iss) {
+      if (iss.choice === 'theirs') { if (!iss.path.length) merged[iss.piece] = iss.theirs === null ? null : iss.theirs; else if (merged[iss.piece]) setAt(merged[iss.piece], iss.path, iss.theirs); }
+      else if (iss.choice === 'both') both.push(iss);
+    });
+    d.close(); d.remove(); finish(both);
+  };
+  done.addEventListener('click', close); d.addEventListener('cancel', function (ev) { ev.preventDefault(); close(); });
+  d.appendChild(h('div', { 'class': 'row', style: 'margin-top:10px' }, [done]));
+  document.body.appendChild(d); d.showModal();
+}
+function restore(sn) {
+  D = snapDoc(sn); derive();
   if (S.armed && !entOf(S.armed)) S.armed = null;
   renderAll(); renderArmed(); updateUndo(); scheduleSave(); if (DT.kind) showDetail(); if (S.rel) buildRel();
 }
@@ -2089,8 +2342,8 @@ function areaReveal(ar) {   // take the person to where the change is
 }
 function stepHistory(dir) {   // dir: 'undo' or 'redo'
   if (dir === 'undo') { if (hist.length < 2) { undoNote('Nothing to undo.'); return; } clearTimeout(histTimer); pushHistory(); if (hist.length < 2) { undoNote('Nothing to undo.'); return; } } else if (!future.length) { undoNote('Nothing to redo.'); return; }
-  var from = JSON.parse(dir === 'undo' ? hist[hist.length - 2] : hist[hist.length - 1]), to = JSON.parse(dir === 'undo' ? hist[hist.length - 1] : future[future.length - 1]);
-  var ch = histDescribe(from, to), desc = ch.length ? ch[0].desc + (ch.length > 1 ? ' (and ' + (ch.length - 1) + ' more change' + (ch.length > 2 ? 's' : '') + ')' : '') : 'a small change', sig = dir + hist.length + '/' + future.length + '/' + hist[hist.length - 1].length;
+  var from = snapDoc(dir === 'undo' ? hist[hist.length - 2] : hist[hist.length - 1]), to = snapDoc(dir === 'undo' ? hist[hist.length - 1] : future[future.length - 1]);
+  var ch = histDescribe(from, to), desc = ch.length ? ch[0].desc + (ch.length > 1 ? ' (and ' + (ch.length - 1) + ' more change' + (ch.length > 2 ? 's' : '') + ')' : '') : 'a small change', sig = dir + hist.length + '/' + future.length + '/' + hist[hist.length - 1].n;
   var hidden = ch.filter(function (c) { return !areaVisible(c.area); })[0];
   if (hidden && !(undoPend === sig)) {   // not on screen: show it first, apply on the next press
     undoPend = sig; areaReveal(hidden.area);
@@ -2111,7 +2364,8 @@ document.addEventListener('keydown', function (ev) {
 });
 
 /* ---------- editing: placing people, weapons, chapters, places ---------- */
-function newId(prefix) { var n = D.meta.nextId || (D.places.length + D.moments.length + 1); D.meta.nextId = n + 1; return prefix + n; }
+function rid() { var s = ''; while (s.length < 6) s += Math.floor(Math.random() * 36).toString(36); return s; }   // ids are random, so two people adding things to a shared story at the same time never hand out the same one
+function newId(prefix) { var whole = JSON.stringify(D), id; do { id = prefix + rid(); } while (whole.indexOf('"' + id + '"') >= 0); return id; }
 function arm(id) {
   if (id) S.sel = id;
   S.armed = id && S.armed !== id ? id : (id === S.armed ? S.armed : null);
@@ -2903,6 +3157,7 @@ function buildDetailHead() {
   var x = h('button', { 'class': 'btn small', type: 'button', 'aria-label': 'Close details', title: 'Close', text: '✕' }); x.addEventListener('click', closeDetail);
   if (cn) top.appendChild(cn); top.appendChild(x); head.appendChild(top); head.appendChild(h('div', { 'class': 'sub', text: info.sub }));
   if (!APP) return;
+  { var who = h('div', { id: 'dWho', 'class': 'who' }, [h('span', { 'class': 'wt' })]), hb = h('button', { 'class': 'linkish', type: 'button', id: 'histBtn', text: 'History…', title: 'Earlier versions of this item: who saved each, and when' }); hb.addEventListener('click', function () { openHistory(DT.kind, DT.id); }); who.appendChild(hb); head.appendChild(who); buildWhoLine(); }
   var rec = info.rec, field = null;
   if (DT.kind === 'episode') { field = h('input', { type: 'text', 'class': 'q', value: rec.title || '', maxlength: 120, placeholder: 'Chapter name', 'aria-label': 'Chapter name' }); field.addEventListener('input', function () { rec.title = field.value; touch(); }); }
   else if (DT.kind === 'char') { field = h('input', { type: 'text', 'class': 'q', value: rec.role || '', maxlength: 120, placeholder: 'Role, in a line', 'aria-label': 'Role' }); field.addEventListener('input', function () { rec.role = field.value; touch({ noRender: true }); }); }
@@ -3522,7 +3777,7 @@ function bodyText(body, tb, info) {
   var rd = h('button', { 'class': 'btn small', type: 'button', text: 'Read' }); rd.addEventListener('click', function () { DT.editTab = null; buildDetailBody(); }); ed2.ed.parentNode.insertBefore(h('div', { 'class': 'bar' }, [rd]), ed2.ed);
   if (DT.focusText) { DT.focusText = false; caretEnd(ed2.ed); }
 }
-function nextId(list, prefix) { var mx = 0, re = new RegExp('^' + prefix + '(\\d+)$'); list.forEach(function (n) { var m = re.exec(n.id); if (m) mx = Math.max(mx, +m[1]); }); return prefix + (mx + 1); }
+function nextId(list, prefix) { var id, taken = function (x) { return (list || []).some(function (n) { return n.id === x; }); }; do { id = prefix + rid(); } while (taken(id)); return id; }   // random, like newId
 function nextNoteId(en) { return nextId(en.notes, 'n'); }
 function scenesOf(en, tb, writable) {   // the scenes of a plot column; a plot written before scenes existed becomes Scene 1
   if (!en.scenes) en.scenes = {};
@@ -4779,7 +5034,7 @@ $('#fileIn').addEventListener('change', function (ev) {
     try { clean = validateData(JSON.parse(rd.result)); } catch (e) { alert('That file cannot be used: ' + e.message); return; }
     if (!confirm('Replace everything with “' + file.name + '”? Undo brings your current version back.')) return;
     clearTimeout(histTimer); pushHistory();
-    clean.meta.id = EMBEDDED.meta.id || clean.meta.id; D = clean; derive(); S.armed = null;
+    clean.meta.id = EMBEDDED.meta.id || clean.meta.id; D = clean; derive(); S.armed = null; forceBackup = true;
     pushHistory(); renderAll(); renderArmed(); scheduleSave();
   };
   rd.readAsText(file);
@@ -5250,8 +5505,8 @@ window.__tlTest = {   // read-only helpers for the build checks
   point: function (t, ri, slot) { var r = svg.getBoundingClientRect(); return { x: r.left + X(t), y: r.top + BAND[ri].y0 + G.padY + (slot || 0) * G.slotH + G.slotH / 2 }; },
   geo: function () { return { LEFT: LEFT, TOP: TOP, colW: G.colW, slotH: G.slotH, bands: BAND.length, M: M, height: TOTAL_H }; },
   flush: function () { clearTimeout(renderTimer); clearTimeout(histTimer); pushHistory(); renderAll(); },
-  history: function () { return { n: hist.length, future: future.length, sizes: hist.map(function (s) { var d = JSON.parse(s); return d.keys.length + '/' + d.wkeys.length + '/' + d.moments.length; }), fut: future.map(function (s) { var d = JSON.parse(s); return d.keys.length + '/' + d.wkeys.length + '/' + d.moments.length; }) }; },
-  ask: function (m, l) { askFlash(m, l, function () {}); }, toast: toast, snap: function (name) { return new Promise(function (res) { window.__snapDone = res; toApp({ type: 'snapshot', name: name }); }); }, detail: function () { return { kind: DT.kind, id: DT.id, tab: DT.tab }; }, save: function () { touch({ noRender: true }); saveToApp(); }, edit: function () { touch({ noRender: true }); }, dirty: function () { return !!dirty; }, order: function () { return orderedScenes().map(function (f) { return f.mid + ':' + f.sc.id; }); }, reading: function () { return flatScenes().map(function (f) { return f.mid + ':' + f.sc.id; }); }, cols: function () { return COLS.map(function (c) { return c.id + ':' + (c.sid || ''); }); }, story: function () { return !!S.story; }, viewKey: viewKey, viewHref: viewHref, openTab: function (kind, id, type) { openDetail(kind, id); var t = tabsFor(kind).filter(function (x) { return x.type === type; })[0]; if (t) selectTab(t.id); }, sendImage: sendImage, addFiles: addImageFiles,
+  history: function () { return { n: hist.length, future: future.length, sizes: hist.map(function (s) { var d = snapDoc(s); return d.keys.length + '/' + d.wkeys.length + '/' + d.moments.length; }), fut: future.map(function (s) { var d = snapDoc(s); return d.keys.length + '/' + d.wkeys.length + '/' + d.moments.length; }) }; },
+  ask: function (m, l) { askFlash(m, l, function () {}); }, toast: toast, snap: function (name) { return new Promise(function (res) { window.__snapDone = res; toApp({ type: 'snapshot', name: name }); }); }, detail: function () { return { kind: DT.kind, id: DT.id, tab: DT.tab }; }, save: function () { touch({ noRender: true }); saveToApp(); }, savedText: function (p) { return SAVED[p]; }, stampOf: function (p) { return STAMPS[p]; }, whoOf: function (p) { return WHO[p]; }, newId: function (x) { return newId(x); }, histDiff: function () { var a = hist[hist.length - 2], b = hist[hist.length - 1]; if (!a || !b) return null; return { index: false, files: Object.keys(b.files).filter(function (f) { return a.files[f] !== b.files[f]; }).concat(Object.keys(a.files).filter(function (f) { return !(f in b.files); })) }; }, histN: function () { return hist.length; }, edit: function () { touch({ noRender: true }); }, dirty: function () { return !!dirty; }, order: function () { return orderedScenes().map(function (f) { return f.mid + ':' + f.sc.id; }); }, reading: function () { return flatScenes().map(function (f) { return f.mid + ':' + f.sc.id; }); }, cols: function () { return COLS.map(function (c) { return c.id + ':' + (c.sid || ''); }); }, story: function () { return !!S.story; }, viewKey: viewKey, viewHref: viewHref, openTab: function (kind, id, type) { openDetail(kind, id); var t = tabsFor(kind).filter(function (x) { return x.type === type; })[0]; if (t) selectTab(t.id); }, sendImage: sendImage, addFiles: addImageFiles,
   bible: function () { return renderBible(buildBible({ fmt: 'md', mode: 'bible', parts: BIBLE.parts, from: 0, to: NCH - 1 }), 'md', false); }, searchDocs: function () { return searchDocs(); },
   fsTip: function (el, id) { return showFsTip(el, id); }, fsGo: function (id, el) { return goFsAnchor(id, el); },
   data: function () { return D; }, state: function () { return { edit: S.edit, armed: S.armed, collapsed: UI.collapsed, focus: UI.focus }; }

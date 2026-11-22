@@ -17,6 +17,106 @@ APPS = sorted(glob.glob(f"{ROOT}/*.app"))
 APP = (glob.glob(f"{APPS[0]}/Contents/MacOS/*") or [None])[0] if APPS else None
 
 
+def detail_file(key):   # the file a detail entry is kept in (the same name the page makes)
+    import urllib.parse
+    kind, _, i = key.partition(":")
+    enc = i if re.fullmatch(r"[A-Za-z0-9_-]{1,20}", i) else re.sub(r"[!'()*~.]", lambda m: "%%%02X" % ord(m.group(0)), urllib.parse.quote(i, safe=""))
+    return f"{kind}--{enc}.json"
+
+
+def split3(d, cache=True):
+    """A whole story in layout 3, as the page splits it: the index (each detail entry as a description, no text) and { 'bodies/…json' | 'snaps/…json': text }."""
+    d = copy.deepcopy(d)
+    det = d.pop("details", {})
+    d["meta"] = dict(d["meta"], layout=3)
+    meta, files = {}, {}
+    for k, e in det.items():
+        m = {f: v for f, v in e.items() if f not in ("text", "notes", "scenes")}
+        body, sn = {"key": k, "text": e.get("text") or {}, "notes": {}, "scenes": {}}, {"key": k, "scenes": {}}
+        has_body, has_sn = bool(body["text"]), False
+        m["notes"] = []
+        for n in e.get("notes") or []:
+            m["notes"].append({f: v for f, v in n.items() if f not in ("text", "comments")})
+            body["notes"][n["id"]] = dict({"text": n.get("text", "")}, **({"comments": n["comments"]} if "comments" in n else {}))
+            has_body = True
+        m["scenes"] = {}
+        for tid, lst in (e.get("scenes") or {}).items():
+            m["scenes"][tid] = []
+            for sc in lst:
+                o = {f: v for f, v in sc.items() if f not in ("text", "snaps")}
+                if cache:
+                    o["words"], o["preview"] = len(sc.get("text", "").split()), sc.get("text", "")[:300]
+                m["scenes"][tid].append(o)
+                body["scenes"].setdefault(tid, {})[sc["id"]] = sc.get("text", "")
+                has_body = True
+                if sc.get("snaps"):
+                    sn["scenes"].setdefault(tid, {})[sc["id"]] = sc["snaps"]
+                    has_sn = True
+        meta[k] = m
+        if has_body:
+            files["bodies/" + detail_file(k)] = json.dumps(body)
+        if has_sn:
+            files["snaps/" + detail_file(k)] = json.dumps(sn)
+    d["details"] = meta
+    return d, files
+
+
+AREAS = [("index/chapters.json", ("moments", "arcs", "subarcs")), ("index/cast.json", ("groups", "entities")), ("index/places.json", ("places",)), ("index/belongings.json", ("weapons",)), ("index/storylines.json", ("plotlines",)), ("index/links.json", ("links", "relations", "relpos"))]
+
+
+def split4(d):
+    """A whole story in layout 4, as the page splits it: { path: object }."""
+    d = copy.deepcopy(d)
+    index, files = split3(d)
+    out = {}
+    used = {"details", "keys", "wkeys", "meta", "version"}
+    data = {"version": d["version"], "meta": dict({k: v for k, v in d["meta"].items() if k in ("id", "title", "source") and v != ""}, layout=4)}
+    for path, fields in AREAS:
+        out[path] = {f: d[f] for f in fields if f in d}
+        used.update(fields)
+    for f, v in d.items():
+        if f not in used:
+            data[f] = v
+    out["data.json"] = data
+    for k in d.get("keys") or []:
+        out.setdefault(f"chart/{k['m']}.json", {"keys": [], "wkeys": []})["keys"].append(k)
+    for k in d.get("wkeys") or []:
+        out.setdefault(f"chart/{k['m']}.json", {"keys": [], "wkeys": []})["wkeys"].append(k)
+    for k, m in index["details"].items():
+        out[f"entries/{detail_file(k)}"] = dict({"key": k}, **m)
+    for n, t in files.items():
+        out[n] = json.loads(t)
+    return out
+
+
+def disk_stamp(folder, rel):   # "ms:size", the stamp every host gives a file
+    try:
+        st = os.stat(os.path.join(folder, rel))
+    except OSError:
+        return None
+    return f"{st.st_mtime_ns // 1_000_000}:{st.st_size}"
+
+
+def write_layout4(path, d, by="Someone", at="2026-11-01T10:00:00"):   # a story kept in pieces (layout 4)
+    for rel, o in split4(d).items():
+        write_json(f"{path}/{rel}", dict(o, _by=by, _at=at))
+
+
+def save4(folder, d, fresh=False, migrate=False, only=None, removed=(), backup=None, bases=None, by="Tester"):
+    """A save message the way the page sends it (layout 4): the changed files (all, or the paths in `only`), the removed ones, and the stamps they were read with
+    (by default, what is on disk now: as if the page had just read them)."""
+    files = {rel: json.dumps(dict(o, _by=by, _at="2026-11-22T10:00:00")) for rel, o in split4(d).items() if only is None or rel in only}
+    b = bases if bases is not None else {rel: disk_stamp(folder, rel) for rel in list(files) + list(removed)}
+    return json.dumps({"files": files, "removed": list(removed), "bases": b, "backup": backup, "fresh": fresh, "migrate": migrate, "writer": by, "card": {"title": d["meta"].get("title", ""), "chapters": len(d.get("moments") or [])}})
+
+
+def pieces(d, fresh=False, migrate=False, backup=None, only=None, removed=()):
+    """A save message the way the page sends it: the index, and the piece files (all, or just the paths in `only`), as JSON text."""
+    index, files = split3(d)
+    files = {n: t for n, t in files.items() if only is None or n in only}
+    return json.dumps({"index": json.dumps(index), "files": files, "removed": list(removed), "backup": backup, "fresh": fresh, "migrate": migrate})
+
+
 def story(title=None, mutate=None):
     d = copy.deepcopy(FIXTURE)
     if title:
@@ -55,6 +155,116 @@ def verify_viewcopy(tmp):
         "the save changed the title, so it wrote the story's card (version, folder, title, chapters)": (lambda c: c == {"v": 1, "folder": "story", "title": "Viewable copy test", "chapters": 8})(json.load(open(f"{tmp}/story/card.json", encoding="utf-8")) if os.path.exists(f"{tmp}/story/card.json") else {}),
         "the save itself reached data.json": json.load(open(f"{tmp}/story/data.json", encoding="utf-8"))["meta"]["title"] == "Viewable copy test",
         "the Mac File menu has the item, and the page has no button for it": 'add(m, "Export a Viewable Application Copy…"' in swift and 'id="viewable"' not in open(f"{ROOT}/app-src/template.html", encoding="utf-8").read(),
+    }
+
+
+def write_layout3(path, d):   # a story kept in pieces (layout 3): data.json is the index, the text in bodies/, snapshots in snaps/
+    index, files = split3(d)
+    write_json(f"{path}/data.json", index)
+    for n, t in files.items():
+        write_json(f"{path}/{n}", json.loads(t))
+
+
+def write_layout2(path, d):   # the layout before this one: data.json is the index, one file per entry in details/
+    d = copy.deepcopy(d)
+    det = d.pop("details", {})
+    d["meta"] = dict(d["meta"], layout=2)
+    write_json(f"{path}/data.json", d)
+    for k, v in det.items():
+        write_json(f"{path}/details/{detail_file(k)}", {"key": k, "entry": v})
+
+
+def setup_pieces(tmp):   # a story already kept in pieces; one piece carries a mark that only a rewrite would remove
+    write_layout4(f"{tmp}/story", story())
+    f = f"{tmp}/story/bodies/{detail_file('episode:m2')}"
+    write_json(f, dict(json.load(open(f, encoding="utf-8")), marker="untouched"))
+
+
+def verify_pieces(tmp):
+    st = f"{tmp}/story"
+    def piece(rel):
+        try:
+            return json.load(open(f"{st}/{rel}", encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+    body = lambda k: piece(f"bodies/{detail_file(k)}") or {}
+    data = piece("data.json") or {}
+    bks = os.listdir(f"{st}/backups") if os.path.isdir(f"{st}/backups") else []
+    whole = json.load(open(f"{st}/backups/{bks[0]}", encoding="utf-8")) if len(bks) == 1 else {}
+    mira_versions = sorted(os.listdir(f"{st}/versions/bodies/char--Mira")) if os.path.isdir(f"{st}/versions/bodies/char--Mira") else []
+    old_mira = json.load(open(f"{st}/versions/bodies/char--Mira/{mira_versions[0]}", encoding="utf-8")) if mira_versions else {}
+    return {
+        "a changed piece was rewritten, saying who saved it and when": body("char:Mira").get("text", {}).get("premise") == "Pieces premise" and body("char:Mira").get("_by") == "Tester" and bool(body("char:Mira").get("_at")),
+        "a new piece was written (its description in entries/ and its text in bodies/)": body("char:Tomas").get("text", {}).get("premise") == "A new entry" and (piece(f"entries/{detail_file('char:Tomas')}") or {}).get("key") == "char:Tomas",
+        "a piece that was deleted in the page is gone from disk, both its description and its text": piece(f"bodies/{detail_file('episode:m3')}") is None and piece(f"entries/{detail_file('episode:m3')}") is None,
+        "pieces that did not change were left exactly as they were (a mark in one is still there; the others still say who saved them before)": (piece(f"bodies/{detail_file('episode:m2')}") or {}).get("marker") == "untouched" and (piece("index/places.json") or {}).get("_by") == "Someone" and (piece("chart/m1.json") or {}).get("_by") == "Someone",
+        "data.json holds only the title and settings (layout 4), and says the title changed": data.get("meta", {}).get("layout") == 4 and data["meta"].get("title") == "Pieces edited" and not any(k in data for k in ("moments", "entities", "places", "keys", "details")) and "saved" not in data["meta"] and "rev" not in data["meta"],
+        "each replaced piece was kept as an earlier version, with who saved it then": len(mira_versions) == 1 and old_mira.get("_by") == "Someone" and old_mira.get("text", {}).get("premise") != "Pieces premise",
+        "the first save of a visit kept one whole copy of the story as it was on disk (no layout mark, details inside), and no before-split copy": len(bks) == 1 and "before-split" not in bks[0] and not whole.get("meta", {}).get("layout") and "episode:m3" in whole.get("details", {}) and whole["meta"]["title"] == "The Salt Road",
+    }
+
+
+def setup_pieces4(tmp):   # a story kept in pieces (layout 4), last saved by someone called Someone
+    write_layout4(f"{tmp}/story", story())
+
+
+def verify_merge4(tmp):
+    st = f"{tmp}/story"
+    mira = json.load(open(f"{st}/bodies/{detail_file('char:Mira')}", encoding="utf-8"))
+    m1 = json.load(open(f"{st}/bodies/{detail_file('episode:m1')}", encoding="utf-8"))
+    tid = list(m1["scenes"])[0]
+    snaps = json.load(open(f"{st}/snaps/{detail_file('episode:m1')}", encoding="utf-8")) if os.path.exists(f"{st}/snaps/{detail_file('episode:m1')}") else {}
+    sn = ((snaps.get("scenes") or {}).get(tid) or {}).get("s1") or []
+    return {
+        "on disk: their change to one field and yours to another in the same file are both kept": mira["text"].get("backstory") == "Their backstory",
+        "on disk: choosing both keeps your scene text, and theirs as a snapshot of the scene saying whose it was": m1["scenes"][tid]["s1"] == "My lantern scene" and any(x.get("text") == "Their lantern scene" and "Priya" in x.get("name", "") for x in sn),
+    }
+
+
+def setup_layout2(tmp):   # a story in the layout before this one: data.json an index, one file per entry in details/
+    write_layout2(f"{tmp}/story", story())
+
+
+def verify_layout2(tmp):
+    st = f"{tmp}/story"
+    data = json.load(open(f"{st}/data.json", encoding="utf-8"))
+    bks = [n for n in os.listdir(f"{st}/backups") if "before-split" in n] if os.path.isdir(f"{st}/backups") else []
+    whole = json.load(open(f"{st}/backups/{bks[0]}", encoding="utf-8")) if len(bks) == 1 else {}
+    return {
+        "its first save converted it to layout 4: details/ gone, every area and chapter in its own file, every entry's text in bodies/": data["meta"].get("layout") == 4 and data["meta"]["title"] == "Converted" and not os.path.exists(f"{st}/details") and sorted(os.listdir(f"{st}/bodies")) == sorted(detail_file(k) for k in story()["details"]) and sorted(os.listdir(f"{st}/index")) == sorted(p.split("/")[1] for p, _ in AREAS) and len(os.listdir(f"{st}/chart")) > 0 and len(os.listdir(f"{st}/entries")) == len(story()["details"]),
+        "the story as it was is kept once, whole (details inside, no layout mark)": len(bks) == 1 and whole.get("meta", {}).get("title") == "The Salt Road" and len(whole.get("details", {})) == len(story()["details"]) and "layout" not in whole.get("meta", {}),
+    }
+
+
+def setup_split_restore(tmp):   # a story kept in pieces, and an older whole-story backup of it
+    write_layout4(f"{tmp}/story", story())
+    write_json(f"{tmp}/story/backups/data-20260101-120000.json", story("Old Version", lambda d: d["entities"].pop()))
+
+
+def verify_split_restore(tmp):
+    ix = json.load(open(f"{tmp}/story/data.json", encoding="utf-8"))
+    kept = [n for n in os.listdir(f"{tmp}/story/backups") if "before-restore" in n]
+    before = json.load(open(f"{tmp}/story/backups/{kept[0]}", encoding="utf-8")) if len(kept) == 1 else {}
+    return {
+        "restoring puts the whole backup back as data.json (the old layout, no layout mark) and clears the pieces": ix["meta"]["title"] == "Old Version" and "layout" not in ix["meta"] and "details" in ix and not any(os.path.exists(f"{tmp}/story/{d}") for d in ("details", "bodies", "snaps", "entries", "index", "chart")),
+        "what was there is kept first as one whole-story file, details inside, no layout mark": len(kept) == 1 and before.get("meta", {}).get("title") == "The Salt Road" and bool(before.get("details")) and "layout" not in before["meta"],
+    }
+
+
+def setup_split_library(tmp):   # a library with one story kept in pieces
+    write_layout4(f"{tmp}/lib/split", story("Split Story"))
+
+
+def verify_split_library(tmp):
+    copies = [d for d in os.listdir(f"{tmp}/lib") if d == "split-story-copy"]
+    cp = copies[0] if copies else ""
+    vers = os.listdir(f"{tmp}/lib/split/versions/data") if os.path.isdir(f"{tmp}/lib/split/versions/data") else []
+    old = json.load(open(f"{tmp}/lib/split/versions/data/{vers[0]}", encoding="utf-8")) if vers else {}
+    data = json.load(open(f"{tmp}/lib/split/data.json", encoding="utf-8"))
+    return {
+        "copying a story kept in pieces copies every piece folder": bool(cp) and all(sorted(os.listdir(f"{tmp}/lib/{cp}/{d}")) == sorted(os.listdir(f"{tmp}/lib/split/{d}")) for d in ("bodies", "entries", "index", "chart")),
+        "renaming it keeps the pieces layout and changes only data.json": data["meta"].get("layout") == 4 and data["meta"]["title"] == "Renamed Pieces" and os.path.isdir(f"{tmp}/lib/split/bodies"),
+        "renaming keeps the title's earlier version (who saved it then) instead of a whole copy": len(vers) == 1 and old.get("meta", {}).get("title") == "Split Story" and old.get("_by") == "Someone",
     }
 
 
@@ -139,6 +349,7 @@ def verify_savebtn(tmp):
     swift = open(f"{ROOT}/app-src/main.swift", encoding="utf-8").read()
     return {
         "what was saved with the Save button is on disk": d["meta"]["title"] == "First change",
+        "an old single-file story was saved into pieces (layout 4): areas, chapters' charts, descriptions and text each in their own files, and the old file was kept (before-split)": d["meta"].get("layout") == 4 and "details" not in d and sorted(os.listdir(f"{tmp}/story/bodies")) == sorted(detail_file(k) for k in story()["details"]) and json.load(open(f"{tmp}/story/index/chapters.json", encoding="utf-8")).get("_by") == "Tester" and any("before-split" in n for n in os.listdir(f"{tmp}/story/backups")),
         "a change that was not saved is not on disk, however long the page waited": d["meta"]["title"] != "Second change, never saved",
         "the Mac File menu has Save (cmd-S), and leaving or quitting with unsaved changes asks first": 'add(m, "Save", #selector(menuSave), "s"' in swift and "func askToSave" in swift and "func whenSettled" in swift and "Don't Save" in swift,
     }
@@ -177,6 +388,11 @@ TESTS = [
     ("filters and cast dropdowns", "story", setup_story, ["filters_cast.js"], None),
     ("writing desk and entire script", "story", setup_story, ["writing.js"], None),
     ("one order for the chart, the scenes board and the writing desk", "story", setup_split, ["order.js"], None),
+    ("a story kept in pieces opens whole and saves only what changed", "story", setup_pieces, ["pieces1.js"], verify_pieces),
+    ("several people: merging, conflicts, undo of your own changes, ids, history", "story", setup_pieces4, ["merge4.js"], verify_merge4),
+    ("a story in the older pieces layout is converted by its first save", "story", setup_layout2, ["layout2.js"], verify_layout2),
+    ("restoring a version of a story kept in pieces", "story", setup_split_restore, ["restore_split1.js", "restore_split2.js"], verify_split_restore),
+    ("copying and renaming a story kept in pieces", "lib", setup_split_library, ["splitlib1.js", "splitlib2.js", "splitlib3.js"], verify_split_library),
     ("saving only when the Save button is pressed", "story", setup_story, ["savebtn.js"], verify_savebtn),
     ("legend and help only on the chart", "story", setup_story, ["legend.js"], None),
     ("viewable application copy (File menu), no automatic story.html", "story", setup_stale_copy, ["viewcopy.js"], verify_viewcopy),
@@ -303,21 +519,58 @@ def server_checks():
         text = json.dumps(d)
         ck["saving needs the page's own header"] = req("POST", "/api/save/the-salt-road", text)[0] == 403
         ck["saving needs the cookie"] = req("POST", "/api/save/the-salt-road", text, {"X-TL": "1"}, cookie=False)[0] == 403
-        st, _, body = req("POST", "/api/save/the-salt-road", text, {"X-TL": "1"})
+        SR = f"{lib}/the-salt-road"
+        st, _, body = req("POST", "/api/save/the-salt-road", save4(SR, d, fresh=True, migrate=True), {"X-TL": "1"})
         ans = json.loads(body or b"{}")
-        on_disk = json.load(open(f"{lib}/the-salt-road/data.json", encoding="utf-8"))
-        ck["a save is written to the story's file, and its answer carries no stamp"] = st == 200 and ans.get("ok") and "stamp" not in ans and on_disk["meta"]["title"] == "Edited In The Browser"
-        ck["after a save the stories screen shows the new title (the old card no longer matches)"] = b"Edited In The Browser" in req("GET", "/")[2]
-        ck["a backup of the old version is kept"] = len(os.listdir(f"{lib}/the-salt-road/backups")) == 1
-        ck["a save writes no story.html, and removes an old one"] = not os.path.exists(f"{lib}/the-salt-road/story.html")
+        on_disk = json.load(open(f"{SR}/data.json", encoding="utf-8"))
+        ck["a save is written, says who saved each file and when, and answers with each file's new stamp"] = st == 200 and ans.get("ok") and on_disk["meta"]["title"] == "Edited In The Browser" and on_disk.get("_by") == "Tester" and ans.get("stamps", {}).get("data.json") == disk_stamp(SR, "data.json")
+        ck["after a save the stories screen shows the new title"] = b"Edited In The Browser" in req("GET", "/")[2]
+        bks = os.listdir(f"{SR}/backups")
+        old_copy = json.load(open(f"{SR}/backups/{bks[0]}", encoding="utf-8")) if len(bks) == 1 else {}
+        ck["the first save of an old single-file story keeps that file as a backup (before-split), whole, with its details inside"] = len(bks) == 1 and "before-split" in bks[0] and old_copy.get("meta", {}).get("title") == "The Salt Road" and bool(old_copy.get("details"))
+        ck["the story is now kept in pieces (layout 4): data.json holds only the title and settings; every area, chapter chart, description and text is its own file"] = on_disk["meta"].get("layout") == 4 and not any(k in on_disk for k in ("moments", "entities", "keys", "details")) and sorted(os.listdir(f"{SR}/index")) == sorted(p.split("/")[1] for p, _ in AREAS) and sorted(os.listdir(f"{SR}/bodies")) == sorted(detail_file(k) for k in d["details"]) and len(os.listdir(f"{SR}/chart")) > 0
+        st, _, again = req("GET", "/story/the-salt-road")
+        ck["the story opens as its files with their stamps, for the page to put together, and with who is saving"] = st == 200 and b'"__pieces": 4' in again and b"Silver compass" in again and b'"stamps"' in again and b'"writer"' in again
+        ck["a save writes no story.html, and removes an old one"] = not os.path.exists(f"{SR}/story.html")
         st, _, vbody = req("POST", "/api/viewable/the-salt-road", text, {"X-TL": "1"})
-        ck["a viewable copy is made from what the page sends: the story inside, no server settings, nothing written to the folder"] = st == 200 and b"Edited In The Browser" in vbody and not os.path.exists(f"{lib}/the-salt-road/story.html")
+        ck["a viewable copy is made from what the page sends: the story inside, no server settings, nothing written to the folder"] = st == 200 and b"Edited In The Browser" in vbody and not os.path.exists(f"{SR}/story.html")
         ck["a viewable copy needs the page's own header, a real story and a real story folder"] = req("POST", "/api/viewable/the-salt-road", text)[0] == 403 and req("POST", "/api/viewable/the-salt-road", "[1]", {"X-TL": "1"})[0] == 400 and req("POST", "/api/viewable/nope", text, {"X-TL": "1"})[0] == 400
-        st, _, body = req("POST", "/api/save/the-salt-road", text, {"X-TL": "1"})
-        ck["there is no check for a change made elsewhere: a second save of the same story also works (the last save wins)"] = st == 200
+        # only what changed is written, and each replaced file is kept as an earlier version
+        mira, m2 = f"bodies/{detail_file('char:Mira')}", f"bodies/{detail_file('episode:m2')}"
+        m2_doc = json.load(open(f"{SR}/{m2}", encoding="utf-8"))
+        write_json(f"{SR}/{m2}", dict(m2_doc, marker="untouched"))
+        d2 = copy.deepcopy(d); d2["details"]["char:Mira"]["text"]["premise"] = "Changed premise"
+        st, _, body = req("POST", "/api/save/the-salt-road", save4(SR, d2, only={mira}), {"X-TL": "1"})
+        vers = os.listdir(f"{SR}/versions/bodies/char--Mira") if os.path.isdir(f"{SR}/versions/bodies/char--Mira") else []
+        ck["a save writes only the files that changed; another is left exactly as it was"] = st == 200 and json.load(open(f"{SR}/{mira}", encoding="utf-8"))["text"]["premise"] == "Changed premise" and json.load(open(f"{SR}/{m2}", encoding="utf-8")).get("marker") == "untouched"
+        ck["the file it replaced is kept as an earlier version, saying who saved that one"] = len(vers) == 1 and json.load(open(f"{SR}/versions/bodies/char--Mira/{vers[0]}", encoding="utf-8")).get("_by") == "Tester" and json.load(open(f"{SR}/versions/bodies/char--Mira/{vers[0]}", encoding="utf-8"))["text"]["premise"] != "Changed premise"
+        st, _, vb = req("POST", "/api/versions/the-salt-road", json.dumps({"paths": [mira, "../x.json"]}), {"X-TL": "1"})
+        vl = json.loads(vb or b"{}").get("versions", [])
+        st2, _, vt = req("POST", "/api/version/the-salt-road", json.dumps({"path": mira, "name": vl[0]["name"] if vl else ""}), {"X-TL": "1"})
+        ck["the earlier versions can be listed (who, when) and read, and nothing outside the story can be asked for"] = st == 200 and len(vl) == 1 and vl[0]["by"] == "Tester" and st2 == 200 and "Changed premise" not in (json.loads(vt or b"{}").get("text") or "Changed premise") and req("POST", "/api/version/the-salt-road", json.dumps({"path": "../../etc.json", "name": "x.json"}), {"X-TL": "1"})[2].find(b'"text": null') >= 0
+        # a file someone else changed since it was read is never overwritten unseen
+        stale = disk_stamp(SR, mira)
+        theirs_doc = json.load(open(f"{SR}/{mira}", encoding="utf-8")); theirs_doc["text"]["premise"] = "Their premise"; theirs_doc["_by"] = "Priya"
+        time.sleep(0.01); write_json(f"{SR}/{mira}", theirs_doc)
+        d3 = copy.deepcopy(d2); d3["details"]["char:Mira"]["text"]["premise"] = "My premise"
+        st, _, body = req("POST", "/api/save/the-salt-road", save4(SR, d3, only={mira}, bases={mira: stale}), {"X-TL": "1"})
+        cf = json.loads(body or b"{}").get("conflicts", {})
+        ck["a file someone else changed since it was read is refused, nothing is written, and their file and stamp come back to be merged"] = st == 409 and mira in cf and "Their premise" in (cf[mira].get("text") or "") and cf[mira].get("stamp") == disk_stamp(SR, mira) and json.load(open(f"{SR}/{mira}", encoding="utf-8"))["text"]["premise"] == "Their premise"
+        st, _, body = req("POST", "/api/save/the-salt-road", save4(SR, d3, only={mira}, bases={mira: cf.get(mira, {}).get("stamp")}), {"X-TL": "1"})
+        ck["with their stamp (after merging) the save goes through"] = st == 200 and json.load(open(f"{SR}/{mira}", encoding="utf-8"))["text"]["premise"] == "My premise"
+        st, _, body = req("POST", "/api/save/the-salt-road", save4(SR, d3, only=set(), removed=[m2], bases={m2: "1:1"}), {"X-TL": "1"})
+        ck["removing a file someone else changed is refused too"] = st == 409 and os.path.exists(f"{SR}/{m2}")
+        st, _, body = req("POST", "/api/save/the-salt-road", save4(SR, d3, only=set(), removed=[m2]), {"X-TL": "1"})
+        ck["a file the page says is gone is deleted (and kept as an earlier version)"] = st == 200 and not os.path.exists(f"{SR}/{m2}") and os.path.isdir(f"{SR}/versions/bodies/episode--m2")
+        os.makedirs(f"{SR}/details", exist_ok=True); open(f"{SR}/details/stray.json", "w").write("{}")
+        st, _, body = req("POST", "/api/save/the-salt-road", save4(SR, d, fresh=True), {"X-TL": "1"})
+        ck["a first save into pieces (fresh) clears the older layout's folders, then writes every file"] = st == 200 and not os.path.exists(f"{SR}/details") and sorted(os.listdir(f"{SR}/bodies")) == sorted(detail_file(k) for k in d["details"])
+        bad_names = [req("POST", "/api/save/the-salt-road", json.dumps({"files": {nm: json.dumps({"key": "a:b"})}, "bases": {}}), {"X-TL": "1"})[0] for nm in ("../x.json", "bodies/a.txt", "sub/x.json", "bodies/.hidden.json", "char--Mira.json", "bodies/../x.json", "index/other.json", "chart/../x.json")]
+        ck["files with unsafe or unknown names are refused"] = bad_names == [400] * 8 and not os.path.exists(f"{lib}/the-salt-road/x.json")
+        ck["a file that is not a JSON object is refused, and data.json must be a story"] = req("POST", "/api/save/the-salt-road", json.dumps({"files": {mira: "[1]"}, "bases": {}}), {"X-TL": "1"})[0] == 400 and req("POST", "/api/save/the-salt-road", json.dumps({"files": {"data.json": "{}"}, "bases": {}}), {"X-TL": "1"})[0] == 400
         ck["a save that changes the title rewrites the card"] = json.load(open(cardp, encoding="utf-8")).get("title") == "Edited In The Browser"
         put_card(cardp, dict(json.load(open(cardp, encoding="utf-8")), marker="untouched"))
-        st, _, body = req("POST", "/api/save/the-salt-road", text, {"X-TL": "1"})
+        st, _, body = req("POST", "/api/save/the-salt-road", save4(SR, d, only={"data.json"}), {"X-TL": "1"})
         ck["a following save works"] = st == 200
         ck["a save that changes neither the title nor the number of chapters leaves the card alone"] = json.load(open(cardp, encoding="utf-8")).get("marker") == "untouched"
         st, _, body = req("POST", "/api/save/the-salt-road", "not json", {"X-TL": "1"})
@@ -328,6 +581,23 @@ def server_checks():
         st2, hd2, _ = req("GET", f"/img/the-salt-road/{name}")
         ck["a picture can be added and fetched"] = st == 200 and name.endswith(".png") and st2 == 200 and hd2.get("Content-Type") == "image/png"
         ck["pictures cannot reach other files"] = req("GET", "/img/the-salt-road/..%2Fdata.json")[0] == 404 and req("GET", "/img/the-salt-road/data.json")[0] == 404
+
+        # converting the layouts before this one, and snapshots kept apart in snaps/
+        d4 = story("Older Layout")
+        sc0 = d4["details"]["episode:m1"]["scenes"]; tid0 = list(sc0)[0]; sc0[tid0][0]["snaps"] = [{"id": "q1", "name": "First go", "at": "2026-11-01T10:00", "title": sc0[tid0][0]["title"], "text": "An earlier draft of the lantern scene."}]
+        for lay, writer in ((2, write_layout2), (3, write_layout3)):
+            OL = f"{lib}/older{lay}"
+            writer(OL, d4)
+            st, _, pg = req("GET", f"/story/older{lay}")
+            ck[f"a story in layout {lay} opens whole, and the page knows it must be converted"] = st == 200 and b"Silver compass" in pg and f'"layout": {lay}'.encode() in pg and b"An earlier draft" in pg
+            st, _, body = req("POST", f"/api/save/older{lay}", save4(OL, d4, fresh=True, migrate=True), {"X-TL": "1"})
+            bk_old = [n for n in os.listdir(f"{OL}/backups") if "before-split" in n] if os.path.isdir(f"{OL}/backups") else []
+            whole_old = json.load(open(f"{OL}/backups/{bk_old[0]}", encoding="utf-8")) if bk_old else {}
+            ck[f"its first save converts layout {lay}: the older folders go, layout 4's are written, and the story as it was is kept whole (before-split)"] = st == 200 and not os.path.exists(f"{OL}/details") and json.load(open(f"{OL}/data.json", encoding="utf-8"))["meta"]["layout"] == 4 and os.listdir(f"{OL}/snaps") == [detail_file("episode:m1")] and whole_old.get("meta", {}).get("title") == "Older Layout" and bool(whole_old.get("details", {}).get("episode:m1")) and "layout" not in whole_old.get("meta", {})
+        ent = json.load(open(f"{lib}/older3/entries/{detail_file('episode:m1')}", encoding="utf-8"))["scenes"][tid0][0]
+        ck["snapshots live only in snaps/; a scene's description has its word count and preview, not its text"] = "snaps" not in ent and "text" not in ent and isinstance(ent.get("words"), int) and "snaps" not in open(f"{lib}/older3/bodies/{detail_file('episode:m1')}", encoding="utf-8").read()
+        st, _, pg = req("GET", "/story/older3")
+        ck["it opens again as its files, snapshots included"] = st == 200 and b"An earlier draft" in pg and b"Silver compass" in pg and b'"__pieces": 4' in pg
         api = lambda m: json.loads(req("POST", "/api/library", json.dumps(m), {"X-TL": "1"})[2] or b"{}")
         new = api({"type": "new", "title": "Browser Tale", "demo": True})
         made = json.load(open(f"{lib}/{new['open']}/data.json", encoding="utf-8"))
