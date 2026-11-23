@@ -2104,7 +2104,9 @@ function snapDoc(sn) { return fromPieces(parsePieces(sn.files)); }
 function sameSnap(a, b) { var ka = Object.keys(a.files), kb = Object.keys(b.files); return ka.length === kb.length && ka.every(function (f) { return a.files[f] === b.files[f]; }); }
 var hist = [snap(null)], future = [], histTimer = null, renderTimer = null, saveTimer = null, dirty = false, editSeq = 0, sentSeq = -1;
 function setStatus(text, cls) { var s = $('#saveState'); s.textContent = text; s.className = 'status' + (cls ? ' ' + cls : ''); }
-function pushHistory() { var sn = snap(hist[hist.length - 1]); if (!sameSnap(hist[hist.length - 1], sn)) { hist.push(sn); if (hist.length > 100) hist.shift(); future.length = 0; } updateUndo(); }
+var HIST_BUDGET = 24000000;   // characters the undo history may hold (unchanged files are shared between steps, so this counts each step's own changes)
+function histSize() { var n = 0; hist.forEach(function (sn, i) { var prev = hist[i - 1]; Object.keys(sn.files).forEach(function (f) { if (!prev || prev.files[f] !== sn.files[f]) n += sn.files[f].length; }); }); return n; }
+function pushHistory() { var sn = snap(hist[hist.length - 1]); if (!sameSnap(hist[hist.length - 1], sn)) { hist.push(sn); if (hist.length > 100) hist.shift(); while (hist.length > 2 && histSize() > HIST_BUDGET) hist.shift(); future.length = 0; } updateUndo(); }
 function updateUndo() { var u = $('#undoBtn'), r = $('#redoBtn'); if (u) u.disabled = hist.length < 2; if (r) r.disabled = !future.length; }
 function touch(o) {
   o = o || {};
@@ -2230,7 +2232,7 @@ function saveToApp() {
 }
 function savedDone(time) {
   if (sentSeq === editSeq) { dirty = false; setStatus('Saved ' + time, 'ok'); } else setStatus('Unsaved changes', 'warn');   // changed again while it was being saved: still waiting for Save
-  updateSaveBtn(); if (DT.kind) buildWhoLine();
+  updateSaveBtn(); if (DT.kind) buildWhoLine(); setTimeout(trimTexts, 0);
   if (!dirty) { var l = afterSaved; afterSaved = []; l.forEach(function (cb) { cb(); }); }
 }
 function saveNow() { if (APP && dirty) saveToApp(); }   // the Save button, ⌘S and File ▸ Save
@@ -2367,11 +2369,45 @@ function loadOne(path, key) {
     if (isBody) BODY_LOADED[key] = true; else SNAPS_LOADED[key] = true;   // nothing on disk after all
   }));
 }
+/* Step 4: texts not used lately are let go. At most KEEP_TEXTS entries keep their text and snapshots in memory; past that, the ones used least recently go back to
+   "not read yet", as long as they have no unsaved change and are not on screen (the open panel, the chapter on the writing desk). Their word counts and previews are
+   kept for the board, and undo steps that only held the saved text forget it too (they read it again if needed). */
+var KEEP_TEXTS = 12, LAST_USE = {};
+function touchUse(keys) { var t = Date.now(); (keys || []).forEach(function (k, i) { LAST_USE[k] = t + i; }); }
+function inUse(k) {
+  if (DT.kind && dKey(DT.kind, DT.id) === k) return true;
+  if (WR && (WR.all ? k.indexOf('episode:') === 0 : 'episode:' + WR.mid === k)) return true;
+  return false;
+}
+function entryClean(k) {   // the entry's text and snapshots in memory are exactly what is saved
+  var e = D.details && D.details[k]; if (!e) return false;
+  var mini = {}, nm = pieceName(k); mini[k] = e;
+  var pcs = toPieces({ version: 4, meta: {}, details: mini }, true);
+  return ['bodies/', 'snaps/'].every(function (d) { var p = d + nm, t = pcs[p] === undefined ? undefined : JSON.stringify(pcs[p], null, 1); return t === SAVED[p] && !MERGED[p] && !FORCE[p]; });
+}
+function letGoOf(k) {
+  var e = D.details[k], nm = pieceName(k), bp = 'bodies/' + nm, sp = 'snaps/' + nm, cc = {};
+  var mini = {}; mini[k] = e; var ent = toPieces({ version: 4, meta: {}, details: mini }, true)['entries/' + nm] || {};
+  Object.keys(ent.scenes || {}).forEach(function (tid) { (ent.scenes[tid] || []).forEach(function (sc) { (cc[tid] = cc[tid] || {})[sc.id] = { words: sc.words || 0, preview: sc.preview || '' }; }); });   // what the board shows, kept
+  [hist, future].forEach(function (list) { list.forEach(function (sn) { [bp, sp].forEach(function (p) { if (sn.files[p] !== undefined && sn.files[p] === SAVED[p]) delete sn.files[p]; }); }); });   // undo steps holding only the saved text forget it
+  var hasB = STAMPS[bp] !== undefined, hasS = STAMPS[sp] !== undefined;
+  if (hasB) { SCACHE[k] = cc; e.text = { __unloaded: 'x' }; (e.notes || []).forEach(function (n) { n.text = ''; }); Object.keys(e.scenes || {}).forEach(function (tid) { e.scenes[tid].forEach(function (sc) { sc.text = ''; }); }); BODY_LOADED[k] = false; delete SAVED[bp]; }
+  if (hasS) { Object.keys(e.scenes || {}).forEach(function (tid) { e.scenes[tid].forEach(function (sc) { delete sc.snaps; }); }); SNAPS_LOADED[k] = false; delete SAVED[sp]; }
+  Object.keys(PARAS).forEach(function (x) { if (x.indexOf(k + '|') === 0) delete PARAS[x]; });
+}
+function trimTexts() {
+  if (saving || WHOLE_ON || !LOADED_SPLIT) return 0;
+  var held = Object.keys(D.details || {}).filter(function (k) { return BODY_LOADED[k] === true || SNAPS_LOADED[k] === true; });
+  if (held.length <= KEEP_TEXTS) return 0;
+  var can = held.filter(function (k) { return !inUse(k) && entryClean(k) && (STAMPS['bodies/' + pieceName(k)] !== undefined || STAMPS['snaps/' + pieceName(k)] !== undefined); }).sort(function (a, b) { return (LAST_USE[a] || 0) - (LAST_USE[b] || 0); });
+  var n = 0; while (held.length - n > KEEP_TEXTS && can.length) { letGoOf(can.shift()); n++; }
+  return n;
+}
 function loadPieces(keys, snapsToo) {   // read the text (and, with snapsToo, the snapshots) of these entries, if not read yet; resolves when they are in memory
-  var todo = [];
+  touchUse(keys); var todo = [];
   (keys || []).forEach(function (k) { if (!D.details || !D.details[k]) return; var nm = pieceName(k); if (BODY_LOADED[k] === false) todo.push(['bodies/' + nm, k]); if (snapsToo && SNAPS_LOADED[k] === false) todo.push(['snaps/' + nm, k]); });
   if (!todo.length) return Promise.resolve(false);
-  return todo.reduce(function (p, x) { return p.then(function () { return loadOne(x[0], x[1]); }); }, Promise.resolve()).then(function () { return true; });
+  return todo.reduce(function (p, x) { return p.then(function () { return loadOne(x[0], x[1]); }); }, Promise.resolve()).then(function () { setTimeout(trimTexts, 0); return true; });
 }
 /* Step 3: features that only read the whole story (search, Story Bible, Compile, the exports, the table) work on a copy. Texts not read yet are read one at a time
    into the copy only, so the story being edited keeps just what was opened; the copy is let go 30 seconds later, or at the next change. Features that change every
@@ -2811,6 +2847,7 @@ function openReview() {
   document.body.appendChild(d); d.showModal(); save.focus();
 }
 function restore(sn) {
+  Object.keys(sn.files).forEach(function (p) { var k = PATHKEY[p]; if (!k) return; if (p.indexOf('bodies/') === 0 && BODY_LOADED[k] === false) BODY_LOADED[k] = true; if (p.indexOf('snaps/') === 0 && SNAPS_LOADED[k] === false) SNAPS_LOADED[k] = true; });
   D = snapDoc(sn); derive();
   if (S.armed && !entOf(S.armed)) S.armed = null;
   renderAll(); renderArmed(); updateUndo(); scheduleSave(); if (DT.kind) showDetail(); if (S.rel) buildRel();
@@ -4290,7 +4327,7 @@ function jumpToRef(r) {
   }
   selectTab(r.tab); if (r.scene) { DT.closed.delete(r.scene); DT.flashScene = r.scene; buildDetailBody(); } }
 function buildDetailBody() {
-  var lk = DT.kind && dKey(DT.kind, DT.id);
+  var lk = DT.kind && dKey(DT.kind, DT.id); if (lk) touchUse([lk]);
   if (lk && unread(lk)) { var bd0 = $('#dBody'); if (bd0) bd0.replaceChildren(h('div', { 'class': 'muted', style: 'padding:14px', text: 'Loading…' })); loadPieces([lk], true).then(function () { if (DT.kind && dKey(DT.kind, DT.id) === lk) buildDetailBody(); }); return; }
   var body = $('#dBody'); dropEditors(); body.replaceChildren(); body.classList.toggle('scriptAll', !!(WR && WR.all)); if (RBAR) RBAR.refresh();
   var tb = tabsFor(DT.kind).filter(function (x) { return x.id === DT.tab; })[0]; if (!tb) return;
@@ -5270,7 +5307,7 @@ function lightbox(src) {
 document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { var lb = $('#lightbox'); if (lb) { lb.remove(); ev.stopPropagation(); } } }, true);
 function bodyImages(body, tb, info) {
   var kind = DT.kind, id = DT.id, en = dEntry(kind, id, false), imgs = en ? en.images : [];
-  if (PICS_FOR !== kind + ':' + id) { PICS_FOR = kind + ':' + id; PICS_GOT = {}; }   // pictures fetched for another item are forgotten: each starts as captions with a Fetch image button
+  if (PICS_FOR !== kind + ':' + id) { PICS_FOR = kind + ':' + id; PICS_GOT = {}; if (SERVER && SERVER.web && window.WS && window.WS.releasePictures) window.WS.releasePictures(SERVER.story); }   // pictures fetched for another item are forgotten: each starts as captions with a Fetch image button
   if (!APP) body.appendChild(h('div', { 'class': 'muted', text: imgs.length ? 'Pictures are shown in the ' + APP_NAME + ' app.' : 'No pictures yet.' }));
   if (APP) {
     var fi = h('input', { type: 'file', accept: 'image/*', multiple: 'multiple', hidden: 'hidden' }), add = h('button', { 'class': 'btn', type: 'button', text: '＋ Add a picture…' });
@@ -6096,7 +6133,7 @@ window.__tlTest = {   // read-only helpers for the build checks
   geo: function () { return { LEFT: LEFT, TOP: TOP, colW: G.colW, slotH: G.slotH, bands: BAND.length, M: M, height: TOTAL_H }; },
   flush: function () { clearTimeout(renderTimer); clearTimeout(histTimer); pushHistory(); renderAll(); },
   history: function () { return { n: hist.length, future: future.length, sizes: hist.map(function (s) { var d = snapDoc(s); return d.keys.length + '/' + d.wkeys.length + '/' + d.moments.length; }), fut: future.map(function (s) { var d = snapDoc(s); return d.keys.length + '/' + d.wkeys.length + '/' + d.moments.length; }) }; },
-  ask: function (m, l) { askFlash(m, l, function () {}); }, toast: toast, snap: function (name) { return new Promise(function (res) { window.__snapDone = res; toApp({ type: 'snapshot', name: name }); }); }, detail: function () { return { kind: DT.kind, id: DT.id, tab: DT.tab }; }, save: function () { touch({ noRender: true }); saveToApp(); }, savedText: function (p) { return SAVED[p]; }, stampOf: function (p) { return STAMPS[p]; }, whoOf: function (p) { return WHO[p]; }, newId: function (x) { return newId(x); }, histDiff: function () { var a = hist[hist.length - 2], b = hist[hist.length - 1]; if (!a || !b) return null; return { index: false, files: Object.keys(b.files).filter(function (f) { return a.files[f] !== b.files[f]; }).concat(Object.keys(a.files).filter(function (f) { return !(f in b.files); })) }; }, histN: function () { return hist.length; }, whole: function () { return withWhole(function () { return JSON.stringify(D); }); }, search: openSearch, fp: function (p) { return FP[p]; }, fingerprint: fingerprint, host: hostCall, checks: runChecks, merged: function (p) { return (MERGED[p] || []).slice(); }, review: openReview, changes: function () { return unsavedChanges(); }, paras: function (key, loc) { var p = toPieces({ version: 4, meta: {}, details: (function () { var o = {}; o[key] = D.details[key]; return o; })() }, false)['bodies/' + pieceName(key)]; return p ? getAt(p, loc) : null; }, load: function (keys) { return loadPieces(keys, true); }, loadAll: loadAll, loaded: function (k) { return BODY_LOADED[k] !== false && SNAPS_LOADED[k] !== false; }, edit: function () { touch({ noRender: true }); }, dirty: function () { return !!dirty; }, order: function () { return orderedScenes().map(function (f) { return f.mid + ':' + f.sc.id; }); }, reading: function () { return flatScenes().map(function (f) { return f.mid + ':' + f.sc.id; }); }, cols: function () { return COLS.map(function (c) { return c.id + ':' + (c.sid || ''); }); }, story: function () { return !!S.story; }, viewKey: viewKey, viewHref: viewHref, openTab: function (kind, id, type) { openDetail(kind, id); var t = tabsFor(kind).filter(function (x) { return x.type === type; })[0]; if (t) selectTab(t.id); }, sendImage: sendImage, addFiles: addImageFiles,
+  ask: function (m, l) { askFlash(m, l, function () {}); }, toast: toast, snap: function (name) { return new Promise(function (res) { window.__snapDone = res; toApp({ type: 'snapshot', name: name }); }); }, detail: function () { return { kind: DT.kind, id: DT.id, tab: DT.tab }; }, save: function () { touch({ noRender: true }); saveToApp(); }, savedText: function (p) { return SAVED[p]; }, stampOf: function (p) { return STAMPS[p]; }, whoOf: function (p) { return WHO[p]; }, newId: function (x) { return newId(x); }, histDiff: function () { var a = hist[hist.length - 2], b = hist[hist.length - 1]; if (!a || !b) return null; return { index: false, files: Object.keys(b.files).filter(function (f) { return a.files[f] !== b.files[f]; }).concat(Object.keys(a.files).filter(function (f) { return !(f in b.files); })) }; }, histN: function () { return hist.length; }, keepTexts: function (n) { KEEP_TEXTS = n; }, trim: trimTexts, histBudget: function (n) { HIST_BUDGET = n; }, histSize: histSize, whole: function () { return withWhole(function () { return JSON.stringify(D); }); }, search: openSearch, fp: function (p) { return FP[p]; }, fingerprint: fingerprint, host: hostCall, checks: runChecks, merged: function (p) { return (MERGED[p] || []).slice(); }, review: openReview, changes: function () { return unsavedChanges(); }, paras: function (key, loc) { var p = toPieces({ version: 4, meta: {}, details: (function () { var o = {}; o[key] = D.details[key]; return o; })() }, false)['bodies/' + pieceName(key)]; return p ? getAt(p, loc) : null; }, load: function (keys) { return loadPieces(keys, true); }, loadAll: loadAll, loaded: function (k) { return BODY_LOADED[k] !== false && SNAPS_LOADED[k] !== false; }, edit: function () { touch({ noRender: true }); }, dirty: function () { return !!dirty; }, order: function () { return orderedScenes().map(function (f) { return f.mid + ':' + f.sc.id; }); }, reading: function () { return flatScenes().map(function (f) { return f.mid + ':' + f.sc.id; }); }, cols: function () { return COLS.map(function (c) { return c.id + ':' + (c.sid || ''); }); }, story: function () { return !!S.story; }, viewKey: viewKey, viewHref: viewHref, openTab: function (kind, id, type) { openDetail(kind, id); var t = tabsFor(kind).filter(function (x) { return x.type === type; })[0]; if (t) selectTab(t.id); }, sendImage: sendImage, addFiles: addImageFiles,
   bible: function () { return renderBible(buildBible({ fmt: 'md', mode: 'bible', parts: BIBLE.parts, from: 0, to: NCH - 1 }), 'md', false); }, searchDocs: function () { return searchDocs(); },
   fsTip: function (el, id) { return showFsTip(el, id); }, fsGo: function (id, el) { return goFsAnchor(id, el); },
   data: function () { return D; }, state: function () { return { edit: S.edit, armed: S.armed, collapsed: UI.collapsed, focus: UI.focus }; }

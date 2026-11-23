@@ -459,6 +459,7 @@ TESTS = [
     ("one order for the chart, the scenes board and the writing desk", "story", setup_split, ["order.js"], None),
     ("a story kept in pieces opens whole and saves only what changed", "story", setup_pieces, ["pieces1.js"], verify_pieces),
     ("lazy loading: text is read when needed, never written or lost unread", "story", setup_lazy, ["lazy1.js"], verify_lazy),
+    ("lazy loading: texts not used lately are let go, undo history has a size limit", "story", setup_pieces4, ["lazy2.js"], None),
     ("several people: merging, conflicts, undo of your own changes, ids, history", "story", setup_pieces4, ["merge4.js"], verify_merge4),
     ("paragraphs: ids that follow the words, paragraph merges, reviewing your changes", "story", setup_pieces4, ["paras1.js"], verify_paras),
     ("saves take turns, and a save replaced at the same moment is merged back", "story", setup_turns, ["turns1.js"], None),

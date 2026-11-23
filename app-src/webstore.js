@@ -582,6 +582,7 @@
     return need(ref).then(storyDir).then(function (d) { return sub(d, 'images', true); }).then(function (im) { return write(im, name, bytes); }).then(function () { return { ok: true, name: name }; }, function (e) { return { ok: false, error: plainError(e) }; });
   }
   var pics = {};   // story reference/name -> an address the page can show
+  function releasePictures(ref) { Object.keys(pics).forEach(function (k) { if (k.indexOf(ref + '/') === 0) { if (pics[k] && pics[k] !== BLANK) { try { g.URL.revokeObjectURL(pics[k]); } catch (e) {} } delete pics[k]; } }); }   // the pictures read for an item the person has left: let go
   function imgUrl(ref, name) {   // synchronous, because the page asks while it draws: a blank until the picture has been read, then every <img data-f="name"> is filled in
     var key = ref + '/' + name; if (pics[key]) return pics[key];
     if (!IMAGE_OK.test(name || '') || !g.document) return BLANK;
@@ -610,6 +611,6 @@
     }).catch(function (e) { return { error: plainError(e) }; });
   }
 
-  g.WS = { fingerprint: fingerprint, slowSteps: slowSteps, supported: supported, init: init, ready: whenReady, state: state, folders: folders, addFolder: addFolder, addDrive: addDrive, prepareDrive: prepareDrive, driveAvailable: driveAvailable, reauth: grantFolder, removeFolder: removeFolder, grantFolder: grantFolder, list: list, create: create, duplicate: duplicate, rename: rename, trash: trash, save: save, openStory: openStory, addImage: addImage, viewableCopy: viewableCopy, versions: versions, readVersion: readVersion, call: call, pieceStampOf: function (ref, rel) { return need(ref).then(storyDir).then(function (d) { return pieceStamp(d, rel); }); }, imgUrl: imgUrl, act: act, looksLikeStory: looksLikeStory, readStory: readStory, TRASH: TRASH, slug: slug };
+  g.WS = { releasePictures: releasePictures, fingerprint: fingerprint, slowSteps: slowSteps, supported: supported, init: init, ready: whenReady, state: state, folders: folders, addFolder: addFolder, addDrive: addDrive, prepareDrive: prepareDrive, driveAvailable: driveAvailable, reauth: grantFolder, removeFolder: removeFolder, grantFolder: grantFolder, list: list, create: create, duplicate: duplicate, rename: rename, trash: trash, save: save, openStory: openStory, addImage: addImage, viewableCopy: viewableCopy, versions: versions, readVersion: readVersion, call: call, pieceStampOf: function (ref, rel) { return need(ref).then(storyDir).then(function (d) { return pieceStamp(d, rel); }); }, imgUrl: imgUrl, act: act, looksLikeStory: looksLikeStory, readStory: readStory, TRASH: TRASH, slug: slug };
   whenReady();   // find the folders as soon as the page loads
 })(typeof window !== 'undefined' ? window : globalThis);
