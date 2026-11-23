@@ -64,7 +64,7 @@ try { var sv = new URLSearchParams(location.search).get('store'); if (sv === 'te
     var rows = el('div', { 'class': 'row', style: 'flex-direction:column;align-items:stretch' });
     WS.folders().forEach(function (f) {
       if (f.perm === 'granted') return;
-      rows.appendChild(btn((f.kind === 'drive' ? 'Sign in to “' : 'Reconnect “') + f.name + '”', function () { WS.grantFolder(f.id).then(function () { location.reload(); }, function () { fail('The folder “' + f.name + '” could not be opened.'); }); }, true));
+      rows.appendChild(btn((f.kind === 'drive' ? 'Sign in to “' : 'Reconnect “') + f.name + '”', function () { WS.grantFolder(f.id).then(function (st) { var now = (st.folders || []).filter(function (x) { return x.id === f.id; })[0]; if (now && now.perm === 'granted') location.reload(); else fail('Permission for “' + f.name + '” was not given. Go back and press Reconnect again, then choose Allow.'); }, function (e) { fail('The folder “' + f.name + '” could not be opened: ' + ((e && e.message) || (e && e.name) || 'no answer') + '.'); }); }, true));
     });
     rows.appendChild(btn('All stories', function () { location.href = location.pathname; }));
     c.appendChild(rows); c.appendChild(el('p', { 'class': 'note', style: 'margin-top:14px' }, [el('a', { href: '/', text: '← Back to the homepage' })])); M.replaceChildren(c);
@@ -98,6 +98,11 @@ try { var sv = new URLSearchParams(location.search).get('store'); if (sv === 'te
     }).catch(function (e) { fail('The story could not be opened: ' + (e && e.message ? e.message : e)); });
   }
 
+  var watchdog = setTimeout(function () {   // still on "Opening Scriptorium…": say so, with what is slow, instead of waiting without end
+    if (!/Opening Scriptorium/.test(M.textContent)) return;
+    var slow = WS.slowSteps ? WS.slowSteps() : [];
+    screen('Scriptorium is taking too long to open', ['Something in this browser did not answer' + (slow.length ? ': ' + slow.join(', ') + '.' : '.'), 'Close any other Scriptorium tabs and try again. If it keeps happening, a browser extension may be blocking the page.'], [btn('Try again', function () { location.reload(); }, true)]);
+  }, 20000);
   WS.ready().then(function (st) {
     if (!st.supported && !WS.driveAvailable()) return unsupportedScreen();
     if (st.perm === 'none') return home();   // nothing connected yet: the stories screen explains it and offers the choices (a folder, or Google Drive)

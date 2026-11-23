@@ -919,7 +919,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
     /// Menu items that only make sense inside a story are greyed out on the stories screen.
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         guard screen == .home, let a = item.action else { return true }
-        let storyOnly: [Selector] = [#selector(menuSave), #selector(menuExport), #selector(menuExportView), #selector(menuBible), #selector(menuWriting), #selector(menuCompileRead), #selector(menuCompileChrono), #selector(menuBoard), #selector(menuSearch), #selector(menuImport), #selector(menuEdit), #selector(menuTable), #selector(menuRename), #selector(menuRestore), #selector(menuUndo), #selector(menuRedo), #selector(menuFocus), #selector(menuBlackout), #selector(menuHide), #selector(zoomIn), #selector(zoomOut), #selector(zoomReset)]
+        let storyOnly: [Selector] = [#selector(menuSave), #selector(menuReview), #selector(menuExport), #selector(menuExportView), #selector(menuBible), #selector(menuWriting), #selector(menuCompileRead), #selector(menuCompileChrono), #selector(menuBoard), #selector(menuSearch), #selector(menuImport), #selector(menuEdit), #selector(menuTable), #selector(menuRename), #selector(menuRestore), #selector(menuUndo), #selector(menuRedo), #selector(menuFocus), #selector(menuBlackout), #selector(menuHide), #selector(zoomIn), #selector(zoomOut), #selector(zoomReset)]
         return !storyOnly.contains(a)
     }
 
@@ -1212,6 +1212,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
     // ----- menu commands
     func call(_ cmd: String) { web.evaluateJavaScript("window.__tlMenu && window.__tlMenu(\(jsLit(cmd)))") }
     @objc func menuSave() { call("save") }
+    @objc func menuReview() { call("review") }
     @objc func menuExport() { call("export") }
     @objc func menuExportView() { call("exportview") }
     @objc func menuBible() { call("bible") }
@@ -1280,6 +1281,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
         submenu("File") { m in
             add(m, "All Stories…", #selector(menuHome), "o", [.command, .shift], target: self)
             add(m, "Save", #selector(menuSave), "s", [.command], target: self)
+            add(m, "Review Unsaved Changes…", #selector(menuReview), "s", [.command, .option], target: self)
             add(m, "Rename Story…", #selector(menuRename), "r", [.command, .option], target: self)
             add(m, "Restore a Previous Version…", #selector(menuRestore), "", [], target: self)
             m.addItem(.separator())

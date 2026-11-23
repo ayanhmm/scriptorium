@@ -16,11 +16,15 @@
   var S = { roots: [], kind: '' }, ready = null;   // roots: [{ id, handle, name, perm }]: every folder the author has connected
 
   /* ---------- remembering the chosen folders (IndexedDB keeps the handles between visits) ---------- */
+  function within(ms, pr, fallback, what) {   // a step at startup never waits forever: after ms it gives up (fallback), and says which step it was
+    return new Promise(function (res, rej) { var done = false, t = setTimeout(function () { if (done) return; done = true; S.slow = (S.slow || []).concat([what]); if (fallback === undefined) rej(new Error(what + ' did not answer')); else res(fallback); }, ms);
+      pr.then(function (v) { if (!done) { done = true; clearTimeout(t); res(v); } }, function (e) { if (!done) { done = true; clearTimeout(t); rej(e); } }); });
+  }
   function idb() {
     return new Promise(function (res, rej) {
       var r = g.indexedDB.open('scriptorium-web', 1);
       r.onupgradeneeded = function () { r.result.createObjectStore('kv'); };
-      r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); };
+      r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); }; r.onblocked = function () { rej(new Error('the browser storage is held by another Scriptorium tab')); };
     });
   }
   function idbGet(k) { return idb().then(function (db) { return new Promise(function (res, rej) { var q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = function () { res(q.result); }; q.onerror = function () { rej(q.error); }; }); }); }
@@ -37,7 +41,7 @@
     var f = folders(), any = f.some(function (x) { return x.perm === 'granted'; });
     return { supported: supported() || testMode() || !!f.length, kind: S.kind, folders: f, perm: !f.length ? 'none' : (any ? 'granted' : (f.every(function (x) { return x.perm === 'denied'; }) ? 'denied' : 'prompt')), name: f.map(function (x) { return x.name; }).join(', ') };
   }
-  function query(h) { return Promise.resolve().then(function () { return h.queryPermission({ mode: 'readwrite' }); }).catch(function () { return 'denied'; }); }
+  function query(h) { return within(5000, Promise.resolve().then(function () { return h.queryPermission({ mode: 'readwrite' }); }), 'prompt', 'checking a folder’s permission').catch(function () { return 'denied'; }); }
   function mk(id, handle, perm) { return { id: id, handle: handle, name: handle.name, perm: perm, kind: 'folder' }; }
   function mkDrive(id, rec) {   // a Google Drive account: ready only while this tab holds a sign-in for it
     var D = g.WSDrive;
@@ -66,18 +70,19 @@
       return g.navigator.storage.getDirectory().then(function (d) { return Promise.all(ids.map(function (id) { return d.getDirectoryHandle('scriptorium-' + id, { create: true }); })); }).then(function (hs) { S.kind = 'test'; S.roots = hs.map(function (h, i) { return mk(ids[i], h, 'granted'); }); return state(); });
     }
     if (!g.indexedDB) return Promise.resolve(state());
-    return idbGet('roots').then(function (saved) {
+    return within(6000, idbGet('roots'), null, 'reading the remembered folders').then(function (saved) {
       if (saved && saved.length) return saved;
       return idbGet('root').then(function (old) { return old && old.handle ? [{ id: 'r1', handle: old.handle }] : []; });   // the first version kept just one folder
     }).then(function (saved) {
       S.kind = 'folder';
-      return (saved.some(function (x) { return x.kind === 'drive'; }) ? needDrive().catch(function () {}) : Promise.resolve()).then(function () {
+      return (saved.some(function (x) { return x.kind === 'drive'; }) ? within(10000, needDrive(), null, 'loading Google sign-in').catch(function () {}) : Promise.resolve()).then(function () {
         S.roots = saved.map(function (x) { return x.kind === 'drive' ? mkDrive(x.id, x.rec) : mk(x.id, x.handle, 'prompt'); });
         return Promise.all(S.roots.map(function (r) { return r.kind === 'drive' ? null : query(r.handle).then(function (p) { r.perm = p; }); }));
       });
     }).then(state, function () { return state(); });
   }
   function whenReady() { if (!ready) ready = init(); return ready; }
+  function slowSteps() { return (S.slow || []).slice(); }
   function addFolder() {   // the author connects a folder (must be called from a click); one that is already connected is just reconnected
     return g.showDirectoryPicker({ id: 'scriptorium', mode: 'readwrite' }).then(function (h) {
       return Promise.all(S.roots.map(function (r) { return Promise.resolve(r.handle.isSameEntry ? r.handle.isSameEntry(h) : false).catch(function () { return false; }); })).then(function (same) {
@@ -103,11 +108,16 @@
     S.roots = S.roots.filter(function (r) { return r.id !== id; });
     return persist().then(state);
   }
+  function listable(r) {   // permission is given, but is the folder still there? (moved, renamed or deleted since)
+    return within(8000, (function () { var it = r.handle.values(); return it.next(); })(), null, 'reading the folder').then(function () {}, function (e) { r.perm = 'missing'; throw new Error('The folder “' + r.name + '” cannot be read any more' + (e && e.name === 'NotFoundError' ? ': it was moved, renamed or deleted. Remove it and add it again.' : ': ' + (e && e.message || e))); });
+  }
   function grantFolder(id) {   // the browser forgets permission between visits: one click asks again (must be called from a click)
     var r = S.roots.filter(function (x) { return x.id === id; })[0];
     if (!r) return Promise.resolve(state());
-    if (r.kind === 'drive') return needDrive().then(function () { return g.WSDrive.signIn(id, r.rec.email); }).then(function () { r.handle = g.WSDrive.dir(r.rec, id); r.name = g.WSDrive.label(r.rec); r.perm = 'granted'; return state(); });
-    return Promise.resolve(r.handle.requestPermission({ mode: 'readwrite' })).then(function (p) { r.perm = p; return state(); });
+    if (r.kind === 'drive') return within(20000, needDrive(), undefined, 'loading Google sign-in').then(function () { return g.WSDrive.signIn(id, r.rec.email); }).then(function () { r.handle = g.WSDrive.dir(r.rec, id); r.name = g.WSDrive.label(r.rec); r.perm = 'granted'; return state(); });
+    if (!r.handle || typeof r.handle.requestPermission !== 'function') return Promise.reject(new Error('This browser cannot ask for that folder again. Remove it and add it again.'));
+    var ask; try { ask = r.handle.requestPermission({ mode: 'readwrite' }); } catch (e) { return Promise.reject(e); }   // asked at once, inside the click: the browser only asks while a click is fresh
+    return Promise.resolve(ask).then(function (p) { r.perm = p; if (p === 'granted') return listable(r).then(function () { return state(); }); return state(); });
   }
 
   /* ---------- small file helpers ---------- */
@@ -460,6 +470,6 @@
     }).catch(function (e) { return { error: plainError(e) }; });
   }
 
-  g.WS = { supported: supported, init: init, ready: whenReady, state: state, folders: folders, addFolder: addFolder, addDrive: addDrive, prepareDrive: prepareDrive, driveAvailable: driveAvailable, reauth: grantFolder, removeFolder: removeFolder, grantFolder: grantFolder, list: list, create: create, duplicate: duplicate, rename: rename, trash: trash, save: save, openStory: openStory, addImage: addImage, viewableCopy: viewableCopy, versions: versions, readVersion: readVersion, call: call, pieceStampOf: function (ref, rel) { return need(ref).then(storyDir).then(function (d) { return pieceStamp(d, rel); }); }, imgUrl: imgUrl, act: act, looksLikeStory: looksLikeStory, readStory: readStory, TRASH: TRASH, slug: slug };
+  g.WS = { slowSteps: slowSteps, supported: supported, init: init, ready: whenReady, state: state, folders: folders, addFolder: addFolder, addDrive: addDrive, prepareDrive: prepareDrive, driveAvailable: driveAvailable, reauth: grantFolder, removeFolder: removeFolder, grantFolder: grantFolder, list: list, create: create, duplicate: duplicate, rename: rename, trash: trash, save: save, openStory: openStory, addImage: addImage, viewableCopy: viewableCopy, versions: versions, readVersion: readVersion, call: call, pieceStampOf: function (ref, rel) { return need(ref).then(storyDir).then(function (d) { return pieceStamp(d, rel); }); }, imgUrl: imgUrl, act: act, looksLikeStory: looksLikeStory, readStory: readStory, TRASH: TRASH, slug: slug };
   whenReady();   // find the folders as soon as the page loads
 })(typeof window !== 'undefined' ? window : globalThis);

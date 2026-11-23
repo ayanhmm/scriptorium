@@ -5,6 +5,7 @@ const note = () => window.webkit.messageHandlers.tl.postMessage({ type: "testNot
 const T = window.__tlTest, MIRA = 'bodies/char--Mira.json', M1 = 'bodies/episode--m1.json';
 // what someone else saved: the file as it is on disk (what the page read) with their change; the stamp is the real one on disk, so the save after merging goes through
 const theirs = (p, fn) => { const o = JSON.parse(T.savedText(p)); fn(o); o._by = 'Priya'; o._at = '2026-11-22T11:00:00'; return { text: JSON.stringify(o), stamp: T.stampOf(p) }; };
+const P = (t, old) => Array.isArray(old) && old.length ? [{ id: old[0].id, t }].concat(old.slice(1)) : t;   // their edit of a text's first paragraph, as their page writes it (the paragraph keeps its id)
 const saved = async () => { for (let i = 0; i < 30 && !/^Saved /.test(q('#saveState').textContent); i++) await wait(100); return /^Saved /.test(q('#saveState').textContent); };
 
 await wait(300); await T.loadAll();   // this test edits texts directly: read them first, as the panel would
@@ -26,25 +27,25 @@ q('#saveBtn').click(); await saved();
 
 // 2. the same field: you choose
 T.data().details['char:Mira'].text.premise = 'My second premise'; T.edit(); T.flush(); await wait(100);
-window.__tlSaved(false, '', '', { conflicts: { [MIRA]: theirs(MIRA, o => { o.text.premise = 'Their premise'; }) } });
+window.__tlSaved(false, '', '', { conflicts: { [MIRA]: theirs(MIRA, o => { o.text.premise = P('Their premise', o.text.premise); }) } });
 await wait(300);
 const dlg = q('#dlgConflicts');
-ck('a field you both changed opens a choice: yours or theirs, saying who they are', !!dlg && /Mira/.test(dlg.textContent) && /My second premise/.test(dlg.textContent) && /Priya: Their premise/.test(dlg.textContent));
-if (dlg) { dlg.querySelector('input[value="theirs"]').click(); q('#confDone').click(); }
+ck('a field you both changed opens a choice: yours or theirs, saying who they are', !!dlg && /Mira/.test(dlg.textContent) && /My second premise/.test(dlg.textContent) && /Priya/.test(dlg.textContent) && /Their premise/.test(dlg.textContent) && !!dlg.querySelector('ins, del'));
+if (dlg) { dlg.querySelector('[data-c="theirs"]').click(); q('#confDone').click(); }
 await saved();
 ck('choosing theirs keeps theirs', T.data().details['char:Mira'].text.premise === 'Their premise');
 
 // 3. a scene's text: keep both
 const tid = Object.keys(T.data().details['episode:m1'].scenes)[0];
-T.data().details['episode:m1'].scenes[tid].forEach(sc => { if (sc.id === 's1') sc.text = 'My lantern scene'; }); T.edit(); T.flush(); await wait(100);
-window.__tlSaved(false, '', '', { conflicts: { [M1]: theirs(M1, o => { o.scenes[tid].s1 = 'Their lantern scene'; }) } });
+T.data().details['episode:m1'].scenes[tid].forEach(sc => { if (sc.id === 's1') sc.text = sc.text.replace(/^[^\n]*/, 'My lantern scene'); }); T.edit(); T.flush(); await wait(100);
+window.__tlSaved(false, '', '', { conflicts: { [M1]: theirs(M1, o => { o.scenes[tid].s1 = P('Their lantern scene', o.scenes[tid].s1); }) } });
 await wait(300);
 const d2 = q('#dlgConflicts');
-ck('for a scene\'s text there is a third choice: both', !!d2 && !!d2.querySelector('input[value="both"]'));
-if (d2) { d2.querySelector('input[value="both"]').click(); q('#confDone').click(); }
+ck('a paragraph you both changed has a third choice: both', !!d2 && !!d2.querySelector('[data-c="both"]'));
+if (d2) { d2.querySelector('[data-c="both"]').click(); q('#confDone').click(); }
 await saved();
 const s1 = T.data().details['episode:m1'].scenes[tid].find(sc => sc.id === 's1');
-ck('both: your text stays, and theirs is kept as a snapshot of the scene saying whose it was', s1.text === 'My lantern scene' && (s1.snaps || []).some(x => x.text === 'Their lantern scene' && /Priya/.test(x.name)));
+ck('both: your paragraph stays, and theirs follows it', s1.text.indexOf('My lantern scene\nTheir lantern scene\n\nThe gulls') === 0);
 
 // 4. who changed what, and the history of one item
 T.openTab('char', 'Mira', 'text'); await wait(300);

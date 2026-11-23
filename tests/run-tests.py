@@ -45,7 +45,7 @@ def split3(d, cache=True):
             for sc in lst:
                 o = {f: v for f, v in sc.items() if f not in ("text", "snaps")}
                 if cache:
-                    o["words"], o["preview"] = len(sc.get("text", "").split()), sc.get("text", "")[:300]
+                    _t = re.sub(r"\[([^\[\]\n]{1,600})\]\(#[^)]*\)", r"\1", sc.get("text", "")); o["words"], o["preview"] = len(_t.split()), re.sub(r"\s*\n\s*", "  ·  ", _t).strip()[:300]   # as the page counts and previews
                 m["scenes"][tid].append(o)
                 body["scenes"].setdefault(tid, {})[sc["id"]] = sc.get("text", "")
                 has_body = True
@@ -115,6 +115,10 @@ def pieces(d, fresh=False, migrate=False, backup=None, only=None, removed=()):
     index, files = split3(d)
     files = {n: t for n, t in files.items() if only is None or n in only}
     return json.dumps({"index": json.dumps(index), "files": files, "removed": list(removed), "backup": backup, "fresh": fresh, "migrate": migrate})
+
+
+def pt(v):   # a text in bodies/: paragraphs [{id, t}] (or plain text in older files) -> plain text
+    return "\n".join(x.get("t", "") for x in v) if isinstance(v, list) else (v if isinstance(v, str) else None)
 
 
 def story(title=None, mutate=None):
@@ -194,12 +198,12 @@ def verify_pieces(tmp):
     mira_versions = sorted(os.listdir(f"{st}/versions/bodies/char--Mira")) if os.path.isdir(f"{st}/versions/bodies/char--Mira") else []
     old_mira = json.load(open(f"{st}/versions/bodies/char--Mira/{mira_versions[0]}", encoding="utf-8")) if mira_versions else {}
     return {
-        "a changed piece was rewritten, saying who saved it and when": body("char:Mira").get("text", {}).get("premise") == "Pieces premise" and body("char:Mira").get("_by") == "Tester" and bool(body("char:Mira").get("_at")),
-        "a new piece was written (its description in entries/ and its text in bodies/)": body("char:Tomas").get("text", {}).get("premise") == "A new entry" and (piece(f"entries/{detail_file('char:Tomas')}") or {}).get("key") == "char:Tomas",
+        "a changed piece was rewritten, saying who saved it and when": pt(body("char:Mira").get("text", {}).get("premise")) == "Pieces premise" and body("char:Mira").get("_by") == "Tester" and bool(body("char:Mira").get("_at")),
+        "a new piece was written (its description in entries/ and its text in bodies/)": pt(body("char:Tomas").get("text", {}).get("premise")) == "A new entry" and (piece(f"entries/{detail_file('char:Tomas')}") or {}).get("key") == "char:Tomas",
         "a piece that was deleted in the page is gone from disk, both its description and its text": piece(f"bodies/{detail_file('episode:m3')}") is None and piece(f"entries/{detail_file('episode:m3')}") is None,
         "pieces that did not change were left exactly as they were (a mark in one is still there; the others still say who saved them before)": (piece(f"bodies/{detail_file('episode:m2')}") or {}).get("marker") == "untouched" and (piece("index/places.json") or {}).get("_by") == "Someone" and (piece("chart/m1.json") or {}).get("_by") == "Someone",
         "data.json holds only the title and settings (layout 4), and says the title changed": data.get("meta", {}).get("layout") == 4 and data["meta"].get("title") == "Pieces edited" and not any(k in data for k in ("moments", "entities", "places", "keys", "details")) and "saved" not in data["meta"] and "rev" not in data["meta"],
-        "each replaced piece was kept as an earlier version, with who saved it then": len(mira_versions) == 1 and old_mira.get("_by") == "Someone" and old_mira.get("text", {}).get("premise") != "Pieces premise",
+        "each replaced piece was kept as an earlier version, with who saved it then": len(mira_versions) == 1 and old_mira.get("_by") == "Someone" and pt(old_mira.get("text", {}).get("premise")) != "Pieces premise",
         "the first save of a visit kept one copy of the story as it was on disk, made by the app as a folder of its files (nothing large sent from the page), and no before-split copy": bool(snap) and os.path.isdir(snap) and "before-split" not in bks[0] and json.load(open(f"{snap}/data.json", encoding="utf-8"))["meta"]["title"] == "The Salt Road" and os.path.exists(f"{snap}/bodies/{detail_file('episode:m3')}") and os.path.exists(f"{snap}/index/cast.json"),
     }
 
@@ -221,10 +225,20 @@ def verify_lazy(tmp):
     body = lambda k: piece(f"bodies/{detail_file(k)}") or {}
     chapters = (piece("index/chapters.json") or {}).get("moments") or []
     return {
-        "on disk: texts that were never read are left exactly as they were": body("episode:m1").get("marker") == "untouched" and body("episode:m2").get("marker") == "untouched" and "lantern" in body("episode:m1").get("text", {}).get("premise", ""),
+        "on disk: texts that were never read are left exactly as they were": body("episode:m1").get("marker") == "untouched" and body("episode:m2").get("marker") == "untouched" and "lantern" in (pt(body("episode:m1").get("text", {}).get("premise")) or ""),
         "on disk: an entry deleted before it was read is gone, its description, text and snapshots too": all(piece(f"{d}/{detail_file('episode:m3')}") is None for d in ("entries", "bodies", "snaps")),
-        "on disk: the change made after reading is saved, and the chapter's new title": body("char:Mira").get("text", {}).get("premise") == "Lazy premise" and any(m.get("title") == "Lazy title" for m in chapters),
+        "on disk: the change made after reading is saved, and the chapter's new title": pt(body("char:Mira").get("text", {}).get("premise")) == "Lazy premise" and any(m.get("title") == "Lazy title" for m in chapters),
         "on disk: descriptions of unread scenes keep their word counts": isinstance(((piece(f"entries/{detail_file('episode:m2')}") or {}).get("scenes", {}).get("plot") or [{}])[0].get("words"), int),
+    }
+
+
+def verify_paras(tmp):
+    st = f"{tmp}/story"
+    m1 = json.load(open(f"{st}/bodies/{detail_file('episode:m1')}", encoding="utf-8"))
+    s1 = m1["scenes"][list(m1["scenes"])[0]]["s1"]
+    return {
+        "on disk: a saved text is a list of paragraphs with ids, and both people's paragraphs are in it": isinstance(s1, list) and all(isinstance(p, dict) and p.get("id") and "t" in p for p in s1) and pt(s1).startswith("My A again\nTheir A\nTheir B\n") and pt(s1).endswith("(their end)") and "fall very silent" in pt(s1),
+        "on disk: a text nobody changed stays as it was written": isinstance(json.load(open(f"{st}/bodies/{detail_file('episode:m2')}", encoding="utf-8"))["text"]["premise"], str),
     }
 
 
@@ -240,8 +254,8 @@ def verify_merge4(tmp):
     snaps = json.load(open(f"{st}/snaps/{detail_file('episode:m1')}", encoding="utf-8")) if os.path.exists(f"{st}/snaps/{detail_file('episode:m1')}") else {}
     sn = ((snaps.get("scenes") or {}).get(tid) or {}).get("s1") or []
     return {
-        "on disk: their change to one field and yours to another in the same file are both kept": mira["text"].get("backstory") == "Their backstory",
-        "on disk: choosing both keeps your scene text, and theirs as a snapshot of the scene saying whose it was": m1["scenes"][tid]["s1"] == "My lantern scene" and any(x.get("text") == "Their lantern scene" and "Priya" in x.get("name", "") for x in sn),
+        "on disk: their change to one field and yours to another in the same file are both kept": pt(mira["text"].get("backstory")) == "Their backstory",
+        "on disk: keeping both paragraphs keeps yours, then theirs below it, in the scene's text": (pt(m1["scenes"][tid]["s1"]) or "").startswith("My lantern scene\nTheir lantern scene\n\nThe gulls"),
     }
 
 
@@ -416,6 +430,7 @@ TESTS = [
     ("a story kept in pieces opens whole and saves only what changed", "story", setup_pieces, ["pieces1.js"], verify_pieces),
     ("lazy loading: text is read when needed, never written or lost unread", "story", setup_lazy, ["lazy1.js"], verify_lazy),
     ("several people: merging, conflicts, undo of your own changes, ids, history", "story", setup_pieces4, ["merge4.js"], verify_merge4),
+    ("paragraphs: ids that follow the words, paragraph merges, reviewing your changes", "story", setup_pieces4, ["paras1.js"], verify_paras),
     ("a story in the older pieces layout is converted by its first save", "story", setup_layout2, ["layout2.js"], verify_layout2),
     ("restoring a version of a story kept in pieces", "story", setup_split_restore, ["restore_split1.js", "restore_split2.js"], verify_split_restore),
     ("copying and renaming a story kept in pieces", "lib", setup_split_library, ["splitlib1.js", "splitlib2.js", "splitlib3.js"], verify_split_library),
