@@ -7,7 +7,7 @@ const T = window.__tlTest, MIRA = 'bodies/char--Mira.json', M1 = 'bodies/episode
 const theirs = (p, fn) => { const o = JSON.parse(T.savedText(p)); fn(o); o._by = 'Priya'; o._at = '2026-11-22T11:00:00'; return { text: JSON.stringify(o), stamp: T.stampOf(p) }; };
 const saved = async () => { for (let i = 0; i < 30 && !/^Saved /.test(q('#saveState').textContent); i++) await wait(100); return /^Saved /.test(q('#saveState').textContent); };
 
-await wait(300);
+await wait(300); await T.loadAll();   // this test edits texts directly: read them first, as the panel would
 const id1 = T.newId('p'), id2 = T.newId('p');
 ck('new ids are random, so two people adding things never hand out the same one', /^p[0-9a-z]{6}$/.test(id1) && id1 !== id2);
 ck('the page knows who saved each file (from the files) and their stamps', T.whoOf(MIRA).by === 'Someone' && /^\d+:\d+$/.test(T.stampOf(MIRA)));

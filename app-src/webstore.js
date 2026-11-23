@@ -269,7 +269,8 @@
     return readText(d, 'data.json').then(function (t) {
       var o; try { o = JSON.parse(t); } catch (e) { return t; }
       var layout = o && typeof o === 'object' && o.meta ? o.meta.layout : null;
-      if (layout === 4) return allPieces(d).then(function (files) { var stamps = {}; return Object.keys(files).reduce(function (p, n) { return p.then(function () { return pieceStamp(d, n).then(function (st) { stamps[n] = st; }); }); }, Promise.resolve()).then(function () { return JSON.stringify({ __pieces: 4, files: files, stamps: stamps }); }); });   // the page puts it together
+      if (layout === 4) return allPieces(d).then(function (all) { var stamps = {}, files = {}; Object.keys(all).forEach(function (n) { if (!/^(bodies|snaps)\//.test(n)) files[n] = all[n]; });   // the text and snapshots are read when needed; their stamps say they are there
+        var files0 = all; return Object.keys(files0).reduce(function (p, n) { return p.then(function () { return pieceStamp(d, n).then(function (st) { stamps[n] = st; }); }); }, Promise.resolve()).then(function () { return JSON.stringify({ __pieces: 4, files: files, stamps: stamps, lazy: true }); }); });   // the page puts it together
       if (layout === 2) return detailEntries(d, 'details').then(function (fs) { var det = {}; parsedPieces(fs).forEach(function (j) { if ('entry' in j) det[j.key] = j.entry; }); o.details = det; return JSON.stringify(o); });
       if (layout !== 3) return t;
       return Promise.all([detailEntries(d, 'bodies'), detailEntries(d, 'snaps')]).then(function (r) {
@@ -323,6 +324,62 @@
     }).then(function () { return out.sort(function (a, b) { return (b.at + b.name) < (a.at + a.name) ? -1 : (b.at + b.name) > (a.at + a.name) ? 1 : 0; }); });
   }
   function readVersion(ref, p, name) { if (!(PIECE_OK.test(p || '') && VERSION_OK.test(name || ''))) return Promise.resolve(null); return need(ref).then(storyDir).then(function (d) { return versionsDir(d, p); }).then(function (vd) { return readText(vd, name); }).catch(function () { return null; }); }
+  function snapshotBackup(dir) {   // a copy of the story as it is on disk now (data.json and every piece folder) in backups/data-<time>/: made here, so no whole story travels from the page
+    return readText(dir, 'data.json').then(function (t) {
+      var o; try { o = JSON.parse(t); } catch (e) { return false; } if (!o || !o.meta || o.meta.layout !== 4) return false;
+      return sub(dir, 'backups', true).then(function (bd) {
+        var base = 'data-' + stampName(), n = 2, name = base;
+        function pick() { return has(bd, name).then(function (y) { if (!y) return name; name = base + '-' + n++; return pick(); }); }
+        return pick().then(function (nm) { return sub(bd, nm, true); }).then(function (dest) {
+          return write(dest, 'data.json', t).then(function () { return PIECE_DIRS.reduce(function (p, f) { return p.then(function () { return dir.getDirectoryHandle(f).then(function (src) { return sub(dest, f, true).then(function (dd) { return copyTree(src, dd); }); }, function () {}); }); }, Promise.resolve()); });
+        }).then(function () { return names(bd); }).then(function (all) {   // whole-story files and folder copies alike: the newest 60
+          return all.filter(function (x) { return x.indexOf('data-2') === 0; }).sort().slice(0, -60).reduce(function (p, old) { return p.then(function () { return bd.removeEntry(old, { recursive: true, permanent: true }).catch(function () {}); }); }, Promise.resolve());
+        }).then(function () { return true; });
+      });
+    });
+  }
+  function call(ref, m) {   // one small request from the page while it saves, file by file: begin, read, write, remove, end (as in the Mac app)
+    var okPath = function (p) { return typeof p === 'string' && PIECE_OK.test(p); }, dir, xr;
+    return need(ref).then(function (x) { xr = x; return storyDir(x); }).then(function (d) {
+      dir = d; m = m || {};
+      if (m.op === 'begin') {
+        var paths = m.paths || [], bases = m.bases || {};
+        if (!Array.isArray(paths) || !paths.every(okPath)) return { ok: false, error: 'That is not a story file.' };
+        return (m.fresh ? Promise.resolve({}) : paths.reduce(function (p, path) { return p.then(function (c) { return pieceStamp(dir, path).then(function (now) { if (now !== (bases[path] == null ? null : bases[path])) c[path] = now; return c; }); }); }, Promise.resolve({}))).then(function (conflicts) {
+          if (Object.keys(conflicts).length) return { ok: false, conflicts: conflicts };
+          return (m.migrate ? wholeStoryText(dir).then(function (old) { return old ? sub(dir, 'backups', true).then(function (bd) { return putBackup(bd, old, '-before-split'); }) : null; }) : Promise.resolve()).then(function () {
+            return m.backup ? snapshotBackup(dir) : false;
+          }).then(function (backed) {
+            if (!m.fresh) return { ok: true, backedUp: !!backed };
+            return OLD_PIECE_DIRS.reduce(function (p, f) { return p.then(function () { return dir.removeEntry(f, { recursive: true, permanent: true }).catch(function () {}); }); }, Promise.resolve()).then(function () { return { ok: true, backedUp: !!backed }; });   // an older layout: nothing of it may stay
+          });
+        });
+      }
+      if (m.op === 'read') { if (!okPath(m.path)) return { ok: false, error: 'No such file.' }; return Promise.all([pieceText(dir, m.path), pieceStamp(dir, m.path)]).then(function (r) { return { ok: true, text: r[0], stamp: r[1] }; }); }
+      if (m.op === 'write') {
+        var o; try { o = typeof m.text === 'string' && m.text.length <= 12000000 ? JSON.parse(m.text) : null; } catch (e) { o = null; }
+        if (!okPath(m.path) || !o || typeof o !== 'object' || Array.isArray(o) || (m.path === 'data.json' && !(Number.isInteger(o.version) && o.version >= 3))) return { ok: false, error: 'That is not a story file.' };
+        return (!m.fresh && 'base' in m ? pieceStamp(dir, m.path) : Promise.resolve(undefined)).then(function (now) {
+          if (now !== undefined && now !== (m.base == null ? null : m.base)) return { ok: false, conflict: true };
+          return (m.fresh ? Promise.resolve() : keepVersion(dir, m.path)).then(function () { return at(dir, m.path, true); }).then(function (x) { return write(x[0], x[1], m.text); }).then(function () { return pieceStamp(dir, m.path); }).then(function (st) { return { ok: true, stamp: st }; });
+        });
+      }
+      if (m.op === 'remove') {
+        if (!okPath(m.path)) return { ok: false, error: 'No such file.' };
+        return ('base' in m ? pieceStamp(dir, m.path) : Promise.resolve(undefined)).then(function (now) {
+          if (now !== undefined && now !== (m.base == null ? null : m.base)) return { ok: false, conflict: true };
+          return keepVersion(dir, m.path).then(function () { return at(dir, m.path, false); }).then(function (x) { return x[0].removeEntry(x[1], { permanent: true }); }).catch(function () {}).then(function () { return { ok: true }; });
+        });
+      }
+      if (m.op === 'end') {
+        var c = m.card || {}; if (typeof c.title === 'string' && Number.isInteger(c.chapters)) { var nowC = { title: c.title.trim() || 'Untitled story', chapters: c.chapters }, k = cardKnown[ref]; if (!k || k.title !== nowC.title || k.chapters !== nowC.chapters) { cardKnown[ref] = nowC; writeCard(dir, xr.folder, nowC.title, nowC.chapters); } }
+        if (!xr.root._drive && !oldCopyGone[ref]) { oldCopyGone[ref] = true; try { Promise.resolve(dir.removeEntry('story.html')).catch(function () {}); } catch (e) {} }
+        var t = new Date(), p2 = function (v) { return String(v).padStart(2, '0'); };
+        return { ok: true, time: p2(t.getHours()) + ':' + p2(t.getMinutes()) + ':' + p2(t.getSeconds()) };
+      }
+      return { ok: false, error: 'Unknown request.' };
+    }).catch(function (e) { return { ok: false, error: plainError(e), reauth: !!(e && e.name === 'AuthExpired') }; });
+  }
   function save(ref, msg) {   // msg: { files, removed, bases, backup, fresh, migrate, card } as the page sends it (layout 4). Answers { ok, time, stamps }, { ok:false, conflicts } or { ok:false, error }
     var bad = Promise.resolve({ ok: false, error: 'That is not a story file.' });
     if (!msg || typeof msg.files !== 'object' || !msg.files) return bad;
@@ -403,6 +460,6 @@
     }).catch(function (e) { return { error: plainError(e) }; });
   }
 
-  g.WS = { supported: supported, init: init, ready: whenReady, state: state, folders: folders, addFolder: addFolder, addDrive: addDrive, prepareDrive: prepareDrive, driveAvailable: driveAvailable, reauth: grantFolder, removeFolder: removeFolder, grantFolder: grantFolder, list: list, create: create, duplicate: duplicate, rename: rename, trash: trash, save: save, openStory: openStory, addImage: addImage, viewableCopy: viewableCopy, versions: versions, readVersion: readVersion, pieceStampOf: function (ref, rel) { return need(ref).then(storyDir).then(function (d) { return pieceStamp(d, rel); }); }, imgUrl: imgUrl, act: act, looksLikeStory: looksLikeStory, readStory: readStory, TRASH: TRASH, slug: slug };
+  g.WS = { supported: supported, init: init, ready: whenReady, state: state, folders: folders, addFolder: addFolder, addDrive: addDrive, prepareDrive: prepareDrive, driveAvailable: driveAvailable, reauth: grantFolder, removeFolder: removeFolder, grantFolder: grantFolder, list: list, create: create, duplicate: duplicate, rename: rename, trash: trash, save: save, openStory: openStory, addImage: addImage, viewableCopy: viewableCopy, versions: versions, readVersion: readVersion, call: call, pieceStampOf: function (ref, rel) { return need(ref).then(storyDir).then(function (d) { return pieceStamp(d, rel); }); }, imgUrl: imgUrl, act: act, looksLikeStory: looksLikeStory, readStory: readStory, TRASH: TRASH, slug: slug };
   whenReady();   // find the folders as soon as the page loads
 })(typeof window !== 'undefined' ? window : globalThis);

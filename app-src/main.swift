@@ -148,8 +148,10 @@ final class Store {
         guard var o = (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? [String: Any] else { return text }
         let layout = (o["meta"] as? [String: Any])?["layout"] as? Int
         if layout == 4 {   // the page puts it together from its files, and keeps their stamps to check before writing
-            var stamps = [String: Any](); let files = allPieces(); for p in files.keys { stamps[p] = stamp(p) as Any? ?? NSNull() }
-            return String(data: try JSONSerialization.data(withJSONObject: ["__pieces": 4, "files": files, "stamps": stamps]), encoding: .utf8) ?? text
+            // the text (bodies/) and snapshots (snaps/) are not sent: the page reads each when it is needed; their stamps say they are there
+            var stamps = [String: Any](); let all = allPieces(); for p in all.keys { stamps[p] = stamp(p) as Any? ?? NSNull() }
+            let files = all.filter { !$0.key.hasPrefix("bodies/") && !$0.key.hasPrefix("snaps/") }
+            return String(data: try JSONSerialization.data(withJSONObject: ["__pieces": 4, "files": files, "stamps": stamps, "lazy": true]), encoding: .utf8) ?? text
         }
         if layout == 3 { joinBodies(&o); return String(data: try JSONSerialization.data(withJSONObject: o), encoding: .utf8) ?? text }
         guard layout == 2 else { return text }   // the old single file: as it is
@@ -225,6 +227,76 @@ final class Store {
         return try? String(contentsOf: dir.appendingPathComponent("versions", isDirectory: true).appendingPathComponent(String(p.dropLast(5)), isDirectory: true).appendingPathComponent(name), encoding: .utf8)
     }
 
+    /// A copy of the story as it is on disk now (data.json and every piece folder) in backups/data-<time><tag>/, for a story kept in pieces. Made by the host, so no
+    /// whole story has to travel from the page.
+    @discardableResult func snapshotBackup(_ tag: String = "") -> URL? {
+        guard layout() == 4 else { return nil }
+        let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyyMMdd-HHmmss"
+        var u = backupsURL.appendingPathComponent("data-\(f.string(from: Date()))\(tag)", isDirectory: true), n = 2
+        while fm.fileExists(atPath: u.path) { u = backupsURL.appendingPathComponent("data-\(f.string(from: Date()))\(tag)-\(n)", isDirectory: true); n += 1 }
+        do {
+            try fm.createDirectory(at: u, withIntermediateDirectories: true)
+            try fm.copyItem(at: dataURL, to: u.appendingPathComponent("data.json"))
+            for sub in Store.pieceDirs where fm.fileExists(atPath: dir.appendingPathComponent(sub).path) { try fm.copyItem(at: dir.appendingPathComponent(sub, isDirectory: true), to: u.appendingPathComponent(sub, isDirectory: true)) }
+        } catch { try? fm.removeItem(at: u); return nil }
+        trimBackups()
+        return u
+    }
+
+    /// One small request from the page while it saves (each file goes on its own, so no single request is large):
+    /// begin { paths, bases, fresh, migrate, backup } checks every file's stamp first (a file someone else changed since it was read comes back in `conflicts`, and nothing
+    /// is written), then clears an older layout (fresh), keeps the story as it was (migrate: whole, before-split; backup: a folder copy, once a visit);
+    /// read { path } gives a file's text and stamp (to merge it); write { path, text, base } and remove { path, base } check that file's stamp again, keep the file being
+    /// replaced as an earlier version, and answer the new stamp; end { card } updates the stories screen's card.
+    func call(_ op: String, _ b: [String: Any]) -> [String: Any] {
+        func hasBase() -> Bool { b.keys.contains("base") }
+        switch op {
+        case "begin":
+            let paths = (b["paths"] as? [String]) ?? [], bases = (b["bases"] as? [String: Any]) ?? [:], fresh = (b["fresh"] as? Bool) ?? false
+            guard paths.allSatisfy({ Store.validPath($0) }) else { return ["ok": false, "error": "That is not a story file."] }
+            if !fresh {
+                var conflicts = [String: Any]()
+                for p in paths where stamp(p) != bases[p] as? String { conflicts[p] = stamp(p) as Any? ?? NSNull() }
+                if !conflicts.isEmpty { return ["ok": false, "conflicts": conflicts] }
+            }
+            do {
+                if (b["migrate"] as? Bool) == true, let old = wholeStoryText() {
+                    try fm.createDirectory(at: backupsURL, withIntermediateDirectories: true)
+                    let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyyMMdd-HHmmss"
+                    try Data(old.utf8).write(to: backupsURL.appendingPathComponent("data-\(f.string(from: Date()))-before-split.json"), options: .atomic)
+                }
+                let backed = (b["backup"] as? Bool) == true && snapshotBackup() != nil
+                if fresh { for sub in Store.oldPieceDirs { try? fm.removeItem(at: dir.appendingPathComponent(sub, isDirectory: true)) } }   // an older layout: nothing of it may stay
+                return ["ok": true, "backedUp": backed]
+            } catch { return ["ok": false, "error": friendly(error)] }
+        case "read":
+            guard let p = b["path"] as? String, Store.validPath(p) else { return ["ok": false, "error": "No such file."] }
+            return ["ok": true, "text": (try? String(contentsOf: dir.appendingPathComponent(p), encoding: .utf8)) as Any? ?? NSNull(), "stamp": stamp(p) as Any? ?? NSNull()]
+        case "write":
+            guard let p = b["path"] as? String, Store.validPath(p), let t = b["text"] as? String, t.utf8.count <= 12_000_000,
+                  let o = (try? JSONSerialization.jsonObject(with: Data(t.utf8))) as? [String: Any], p != "data.json" || ((o["version"] as? Int) ?? 0) >= 3 else { return ["ok": false, "error": "That is not a story file."] }
+            let fresh = (b["fresh"] as? Bool) ?? false
+            if !fresh && hasBase() && stamp(p) != b["base"] as? String { return ["ok": false, "conflict": true] }
+            do {
+                try fm.createDirectory(at: dir.appendingPathComponent(p).deletingLastPathComponent(), withIntermediateDirectories: true)
+                if !fresh { keepVersion(p) }
+                try Data(t.utf8).write(to: dir.appendingPathComponent(p), options: .atomic)
+                return ["ok": true, "stamp": stamp(p) as Any? ?? NSNull()]
+            } catch { return ["ok": false, "error": friendly(error)] }
+        case "remove":
+            guard let p = b["path"] as? String, Store.validPath(p) else { return ["ok": false, "error": "No such file."] }
+            if hasBase() && stamp(p) != b["base"] as? String { return ["ok": false, "conflict": true] }
+            keepVersion(p); try? fm.removeItem(at: dir.appendingPathComponent(p))
+            return ["ok": true]
+        case "end":
+            if let c = b["card"] as? [String: Any], let t = c["title"] as? String, let n = c["chapters"] as? Int { updateCard(title: t, chapters: n) }
+            for old in ["story.html", "timeline.html"] { try? fm.removeItem(at: dir.appendingPathComponent(old)) }
+            let t: String = clock()
+            return ["ok": true, "time": t]
+        default: return ["ok": false, "error": "Unknown request."]
+        }
+    }
+
     enum SaveResult { case saved(String, [String: Any]), conflicts([String: Any]) }
     /// Writes the pieces the page sends (layout 4). Each file is first checked against the stamp the page read it with: if someone else changed or removed it since, nothing is
     /// written and the current files go back to the page to be merged. Otherwise each file being replaced or removed is kept as an earlier version, the new files are written
@@ -283,7 +355,7 @@ final class Store {
 
     private func trimBackups() {
         let all = ((try? fm.contentsOfDirectory(at: backupsURL, includingPropertiesForKeys: nil)) ?? [])
-            .filter { $0.lastPathComponent.hasPrefix("data-2") && $0.pathExtension == "json" }
+            .filter { $0.lastPathComponent.hasPrefix("data-2") }   // whole-story files and folder copies alike
             .sorted { $0.lastPathComponent < $1.lastPathComponent }
         if all.count > 60 { for old in all.prefix(all.count - 60) { try? fm.removeItem(at: old) } }
     }
@@ -527,7 +599,8 @@ final class WeakHandler: NSObject, WKScriptMessageHandler {
     func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) { target?.userContentController(c, didReceive: m) }
 }
 
-final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
+final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
+    var leaveOK = false   // the person already chose (Save or Don't Save) while closing the window: quitting does not ask again
     let opts: Options
     var window: NSWindow!
     var web: WKWebView!
@@ -572,6 +645,21 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
         if !opts.ephemeral { NSApp.activate(ignoringOtherApps: true) }
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+    /// Closing the window (⌘W or its close button) with unsaved changes asks Save / Don't Save / Cancel first.
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        if opts.testMode || leaveOK || web == nil || screen != .story { return true }
+        web.evaluateJavaScript("window.__tlDirty ? window.__tlDirty() : false") { [weak self] r, _ in
+            guard let self = self else { return }
+            let close = { self.leaveOK = true; self.window.performClose(nil) }
+            if (r as? Bool) != true { close(); return }
+            switch self.askToSave() {
+            case .alertFirstButtonReturn: self.saveThen(close)
+            case .alertSecondButtonReturn: close()
+            default: break
+            }
+        }
+        return false
+    }
     func applicationWillTerminate(_ notification: Notification) { if opts.smoke { print("quit: clean") } }
 
     func fatal(_ message: String) {
@@ -650,6 +738,7 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
             window.title = appTitle
             window.minSize = NSSize(width: 900, height: 600)
             window.isReleasedWhenClosed = false
+            window.delegate = self   // closing the window with unsaved changes asks first
             window.contentView = web
             if !opts.smoke {
                 if !window.setFrameUsingName("TimelineWindow") { window.center() }
@@ -712,7 +801,7 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
             guard let self = self else { return }
             if (result as? String) == "flushed" {
                 self.afterSave = then
-                DispatchQueue.main.asyncAfter(deadline: .now() + 3) { if let cb = self.afterSave { self.afterSave = nil; cb() } }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 20) { if let cb = self.afterSave { self.afterSave = nil; cb() } }   // a last resort: a save is several small requests
             } else { then() }
         }
     }
@@ -744,10 +833,23 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
     // ----- restoring an earlier version of the open story (File menu only)
     struct BackupInfo { var url: URL; var date: Date; var chapters: Int; var characters: Int; var words: Int }
     func listBackups(_ store: Store) -> [BackupInfo] {
-        let names = ((try? FileManager.default.contentsOfDirectory(atPath: store.backupsURL.path)) ?? []).filter { $0.hasPrefix("data-") && $0.hasSuffix(".json") }
+        let names = ((try? FileManager.default.contentsOfDirectory(atPath: store.backupsURL.path)) ?? []).filter { $0.hasPrefix("data-") }
         var out: [BackupInfo] = []
         for n in names {
             let u = store.backupsURL.appendingPathComponent(n)
+            var isDir: ObjCBool = false
+            if FileManager.default.fileExists(atPath: u.path, isDirectory: &isDir), isDir.boolValue {   // a folder copy of a story kept in pieces
+                func j(_ rel: String) -> [String: Any] { (try? Data(contentsOf: u.appendingPathComponent(rel))).flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any] } ?? [:] }
+                guard FileManager.default.fileExists(atPath: u.appendingPathComponent("data.json").path) else { continue }
+                var words = 0
+                for f in ((try? FileManager.default.contentsOfDirectory(atPath: u.appendingPathComponent("entries").path)) ?? []) where f.hasSuffix(".json") {
+                    for (_, l) in (j("entries/\(f)")["scenes"] as? [String: Any]) ?? [:] { for sc in (l as? [[String: Any]]) ?? [] { words += (sc["words"] as? Int) ?? 0 } }
+                }
+                let date = (try? u.appendingPathComponent("data.json").resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? Date.distantPast
+                out.append(BackupInfo(url: u, date: date, chapters: (j("index/chapters.json")["moments"] as? [Any])?.count ?? 0, characters: (j("index/cast.json")["entities"] as? [Any])?.count ?? 0, words: words))
+                continue
+            }
+            guard n.hasSuffix(".json") else { continue }
             guard let d = try? Data(contentsOf: u), let o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any], ((o["version"] as? Int) ?? 0) >= 3,
                   let moments = o["moments"] as? [Any], let ents = o["entities"] as? [Any], o["places"] is [Any], o["weapons"] is [Any] else { continue }   // old formats the app cannot open are left out
             let date = (try? u.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? Date.distantPast
@@ -772,26 +874,35 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
         restore(list[pop.indexOfSelectedItem].url)
     }
     /// Puts a backup in place of data.json (the current version is kept first as ...-before-restore.json) and reloads the story.
-    var wholeNow: String?
     func restore(_ backup: URL) {
         whenSettled { [weak self] in
-            guard let self = self else { return }
-            self.web.evaluateJavaScript("window.__tlWhole ? window.__tlWhole() : ''") { r, _ in self.wholeNow = (r as? String).flatMap { $0.isEmpty ? nil : $0 }; self.restoreNow(backup); self.wholeNow = nil }
+            self?.restoreNow(backup)
         }
     }
     func restoreNow(_ backup: URL) {
         do {
-            guard let store = self.store, backup.deletingLastPathComponent().standardizedFileURL == store.backupsURL.standardizedFileURL else { return }
+            guard let store = self.store, backup.deletingLastPathComponent().standardizedFileURL == store.backupsURL.standardizedFileURL else { return }   // only the story's own backups
             let fm = FileManager.default
             do {
                 try fm.createDirectory(at: store.backupsURL, withIntermediateDirectories: true)
-                if let now = self.wholeNow ?? store.wholeStoryText(), !now.isEmpty {   // what is there now is kept first, as one whole-story file
+                if store.layout() == 4 { store.snapshotBackup("-before-restore") }   // what is there now is kept first: a folder copy (kept in pieces) or one whole-story file (older layouts)
+                else if let now = store.wholeStoryText(), !now.isEmpty {
                     let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyyMMdd-HHmmss"
                     var keep = store.backupsURL.appendingPathComponent("data-\(f.string(from: Date()))-before-restore.json"), n = 2
                     while fm.fileExists(atPath: keep.path) { keep = store.backupsURL.appendingPathComponent("data-\(f.string(from: Date()))-before-restore-\(n).json"); n += 1 }
                     try Data(now.utf8).write(to: keep, options: .atomic)
                 }
-                // a backup is a whole story in one file: it becomes data.json (the old layout) and the pieces are cleared; the next save writes the pieces again
+                var isDir: ObjCBool = false
+                if fm.fileExists(atPath: backup.path, isDirectory: &isDir), isDir.boolValue {   // a folder copy: its files take the place of the story's
+                    for sub in Store.oldPieceDirs { try? fm.removeItem(at: store.dir.appendingPathComponent(sub, isDirectory: true)) }
+                    try? fm.removeItem(at: store.dataURL)
+                    for item in ((try? fm.contentsOfDirectory(atPath: backup.path)) ?? []) { try fm.copyItem(at: backup.appendingPathComponent(item), to: store.dir.appendingPathComponent(item)) }
+                    let title = Card.title((try? Data(contentsOf: store.dataURL)).flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any] } ?? [:])
+                    let chapters = ((try? Data(contentsOf: store.dir.appendingPathComponent("index/chapters.json"))).flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any] }?["moments"] as? [Any])?.count ?? 0
+                    store.updateCard(title: title, chapters: chapters)
+                    self.loadPage(); return
+                }
+                // a backup that is a whole story in one file: it becomes data.json (the old layout) and the pieces are cleared; the next save writes the pieces again
                 guard var o = (try? JSONSerialization.jsonObject(with: Data(contentsOf: backup))) as? [String: Any] else { throw StoreError.notATimeline }
                 var meta = (o["meta"] as? [String: Any]) ?? [:]; meta["layout"] = nil; o["meta"] = meta
                 let restored = try JSONSerialization.data(withJSONObject: o, options: [.sortedKeys])
@@ -903,6 +1014,15 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
                     NSApp.reply(toApplicationShouldTerminate: a.runModal() == .alertSecondButtonReturn)
                 }
                 afterSave = nil
+            }
+        case "call":   // one small request while the page saves, file by file
+            guard let store = store, let token = body["token"] as? String, let op = body["op"] as? String, screen == .story else { return }
+            let res = store.call(op, body)
+            let js = (try? JSONSerialization.data(withJSONObject: res)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
+            web.evaluateJavaScript("window.__tlReply && window.__tlReply(\(jsLit(token)), \(js))")
+            if op == "end", (res["ok"] as? Bool) == true {   // the save is complete: what was waiting on it goes ahead
+                if waitingToQuit { waitingToQuit = false; NSApp.reply(toApplicationShouldTerminate: true) }
+                if let cb = afterSave { afterSave = nil; cb() }
             }
         case "versions":   // the earlier versions of some pieces, for the History dialog
             guard let store = store, let token = body["token"] as? String, let paths = body["paths"] as? [String] else { return }
@@ -1073,7 +1193,7 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
 
     // ----- quitting: with unsaved changes, ask first (nothing is saved on its own)
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        if opts.testMode || web == nil || screen == .home { return .terminateNow }
+        if opts.testMode || web == nil || screen == .home || leaveOK { return .terminateNow }
         web.evaluateJavaScript("window.__tlDirty ? window.__tlDirty() : false") { [weak self] result, _ in
             guard let self = self else { return }
             if (result as? Bool) != true { NSApp.reply(toApplicationShouldTerminate: true); return }
@@ -1081,7 +1201,7 @@ final class AppController: NSObject, NSApplicationDelegate, WKNavigationDelegate
             case .alertFirstButtonReturn:
                 self.waitingToQuit = true
                 self.web.evaluateJavaScript("window.__tlFlush ? window.__tlFlush() : 'clean'", completionHandler: nil)
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { if self.waitingToQuit { self.waitingToQuit = false; NSApp.reply(toApplicationShouldTerminate: true) } }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 20) { if self.waitingToQuit { self.waitingToQuit = false; NSApp.reply(toApplicationShouldTerminate: true) } }
             case .alertSecondButtonReturn: NSApp.reply(toApplicationShouldTerminate: true)
             default: NSApp.reply(toApplicationShouldTerminate: false)
             }

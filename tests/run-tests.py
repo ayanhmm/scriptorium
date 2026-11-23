@@ -190,7 +190,7 @@ def verify_pieces(tmp):
     body = lambda k: piece(f"bodies/{detail_file(k)}") or {}
     data = piece("data.json") or {}
     bks = os.listdir(f"{st}/backups") if os.path.isdir(f"{st}/backups") else []
-    whole = json.load(open(f"{st}/backups/{bks[0]}", encoding="utf-8")) if len(bks) == 1 else {}
+    snap = f"{st}/backups/{bks[0]}" if len(bks) == 1 else ""
     mira_versions = sorted(os.listdir(f"{st}/versions/bodies/char--Mira")) if os.path.isdir(f"{st}/versions/bodies/char--Mira") else []
     old_mira = json.load(open(f"{st}/versions/bodies/char--Mira/{mira_versions[0]}", encoding="utf-8")) if mira_versions else {}
     return {
@@ -200,7 +200,31 @@ def verify_pieces(tmp):
         "pieces that did not change were left exactly as they were (a mark in one is still there; the others still say who saved them before)": (piece(f"bodies/{detail_file('episode:m2')}") or {}).get("marker") == "untouched" and (piece("index/places.json") or {}).get("_by") == "Someone" and (piece("chart/m1.json") or {}).get("_by") == "Someone",
         "data.json holds only the title and settings (layout 4), and says the title changed": data.get("meta", {}).get("layout") == 4 and data["meta"].get("title") == "Pieces edited" and not any(k in data for k in ("moments", "entities", "places", "keys", "details")) and "saved" not in data["meta"] and "rev" not in data["meta"],
         "each replaced piece was kept as an earlier version, with who saved it then": len(mira_versions) == 1 and old_mira.get("_by") == "Someone" and old_mira.get("text", {}).get("premise") != "Pieces premise",
-        "the first save of a visit kept one whole copy of the story as it was on disk (no layout mark, details inside), and no before-split copy": len(bks) == 1 and "before-split" not in bks[0] and not whole.get("meta", {}).get("layout") and "episode:m3" in whole.get("details", {}) and whole["meta"]["title"] == "The Salt Road",
+        "the first save of a visit kept one copy of the story as it was on disk, made by the app as a folder of its files (nothing large sent from the page), and no before-split copy": bool(snap) and os.path.isdir(snap) and "before-split" not in bks[0] and json.load(open(f"{snap}/data.json", encoding="utf-8"))["meta"]["title"] == "The Salt Road" and os.path.exists(f"{snap}/bodies/{detail_file('episode:m3')}") and os.path.exists(f"{snap}/index/cast.json"),
+    }
+
+
+def setup_lazy(tmp):   # a story kept in pieces; two bodies carry a mark that only a rewrite would remove
+    write_layout4(f"{tmp}/story", story())
+    for k in ("episode:m1", "episode:m2"):
+        f = f"{tmp}/story/bodies/{detail_file(k)}"
+        write_json(f, dict(json.load(open(f, encoding="utf-8")), marker="untouched"))
+
+
+def verify_lazy(tmp):
+    st = f"{tmp}/story"
+    def piece(rel):
+        try:
+            return json.load(open(f"{st}/{rel}", encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+    body = lambda k: piece(f"bodies/{detail_file(k)}") or {}
+    chapters = (piece("index/chapters.json") or {}).get("moments") or []
+    return {
+        "on disk: texts that were never read are left exactly as they were": body("episode:m1").get("marker") == "untouched" and body("episode:m2").get("marker") == "untouched" and "lantern" in body("episode:m1").get("text", {}).get("premise", ""),
+        "on disk: an entry deleted before it was read is gone, its description, text and snapshots too": all(piece(f"{d}/{detail_file('episode:m3')}") is None for d in ("entries", "bodies", "snaps")),
+        "on disk: the change made after reading is saved, and the chapter's new title": body("char:Mira").get("text", {}).get("premise") == "Lazy premise" and any(m.get("title") == "Lazy title" for m in chapters),
+        "on disk: descriptions of unread scenes keep their word counts": isinstance(((piece(f"entries/{detail_file('episode:m2')}") or {}).get("scenes", {}).get("plot") or [{}])[0].get("words"), int),
     }
 
 
@@ -244,10 +268,10 @@ def setup_split_restore(tmp):   # a story kept in pieces, and an older whole-sto
 def verify_split_restore(tmp):
     ix = json.load(open(f"{tmp}/story/data.json", encoding="utf-8"))
     kept = [n for n in os.listdir(f"{tmp}/story/backups") if "before-restore" in n]
-    before = json.load(open(f"{tmp}/story/backups/{kept[0]}", encoding="utf-8")) if len(kept) == 1 else {}
+    before = f"{tmp}/story/backups/{kept[0]}" if len(kept) == 1 else ""
     return {
-        "restoring puts the whole backup back as data.json (the old layout, no layout mark) and clears the pieces": ix["meta"]["title"] == "Old Version" and "layout" not in ix["meta"] and "details" in ix and not any(os.path.exists(f"{tmp}/story/{d}") for d in ("details", "bodies", "snaps", "entries", "index", "chart")),
-        "what was there is kept first as one whole-story file, details inside, no layout mark": len(kept) == 1 and before.get("meta", {}).get("title") == "The Salt Road" and bool(before.get("details")) and "layout" not in before["meta"],
+        "restoring a whole-story backup puts it back as data.json (the old layout, no layout mark) and clears the pieces": ix["meta"]["title"] == "Old Version" and "layout" not in ix["meta"] and "details" in ix and not any(os.path.exists(f"{tmp}/story/{d}") for d in ("details", "bodies", "snaps", "entries", "index", "chart")),
+        "what was there is kept first, as a folder copy of its files": bool(before) and os.path.isdir(before) and json.load(open(f"{before}/data.json", encoding="utf-8"))["meta"]["title"] == "The Salt Road" and os.path.isdir(f"{before}/bodies"),
     }
 
 
@@ -351,6 +375,7 @@ def verify_savebtn(tmp):
         "what was saved with the Save button is on disk": d["meta"]["title"] == "First change",
         "an old single-file story was saved into pieces (layout 4): areas, chapters' charts, descriptions and text each in their own files, and the old file was kept (before-split)": d["meta"].get("layout") == 4 and "details" not in d and sorted(os.listdir(f"{tmp}/story/bodies")) == sorted(detail_file(k) for k in story()["details"]) and json.load(open(f"{tmp}/story/index/chapters.json", encoding="utf-8")).get("_by") == "Tester" and any("before-split" in n for n in os.listdir(f"{tmp}/story/backups")),
         "a change that was not saved is not on disk, however long the page waited": d["meta"]["title"] != "Second change, never saved",
+        "closing the window with unsaved changes asks first (Save / Don't Save / Cancel), and quitting then does not ask again": "func windowShouldClose" in swift and "window.delegate = self" in swift and "screen == .home || leaveOK" in swift,
         "the Mac File menu has Save (cmd-S), and leaving or quitting with unsaved changes asks first": 'add(m, "Save", #selector(menuSave), "s"' in swift and "func askToSave" in swift and "func whenSettled" in swift and "Don't Save" in swift,
     }
 
@@ -389,11 +414,13 @@ TESTS = [
     ("writing desk and entire script", "story", setup_story, ["writing.js"], None),
     ("one order for the chart, the scenes board and the writing desk", "story", setup_split, ["order.js"], None),
     ("a story kept in pieces opens whole and saves only what changed", "story", setup_pieces, ["pieces1.js"], verify_pieces),
+    ("lazy loading: text is read when needed, never written or lost unread", "story", setup_lazy, ["lazy1.js"], verify_lazy),
     ("several people: merging, conflicts, undo of your own changes, ids, history", "story", setup_pieces4, ["merge4.js"], verify_merge4),
     ("a story in the older pieces layout is converted by its first save", "story", setup_layout2, ["layout2.js"], verify_layout2),
     ("restoring a version of a story kept in pieces", "story", setup_split_restore, ["restore_split1.js", "restore_split2.js"], verify_split_restore),
     ("copying and renaming a story kept in pieces", "lib", setup_split_library, ["splitlib1.js", "splitlib2.js", "splitlib3.js"], verify_split_library),
     ("saving only when the Save button is pressed", "story", setup_story, ["savebtn.js"], verify_savebtn),
+    ("locations reorder only when asked (toolbar button)", "story", setup_story, ["rowsbtn.js"], None),
     ("legend and help only on the chart", "story", setup_story, ["legend.js"], None),
     ("viewable application copy (File menu), no automatic story.html", "story", setup_stale_copy, ["viewcopy.js"], verify_viewcopy),
     ("pictures: captions first, fetched on Fetch image", "story", setup_story, ["pictures.js"], None),
@@ -582,6 +609,33 @@ def server_checks():
         ck["a picture can be added and fetched"] = st == 200 and name.endswith(".png") and st2 == 200 and hd2.get("Content-Type") == "image/png"
         ck["pictures cannot reach other files"] = req("GET", "/img/the-salt-road/..%2Fdata.json")[0] == 404 and req("GET", "/img/the-salt-road/data.json")[0] == 404
 
+        # saving file by file: each request carries one file
+        call = lambda m: (lambda r: (r[0], json.loads(r[2] or b"{}")))(req("POST", "/api/call/the-salt-road", json.dumps(m), {"X-TL": "1"}))
+        ck["a file-by-file request needs the page's own header"] = req("POST", "/api/call/the-salt-road", json.dumps({"op": "end"}))[0] == 403
+        pcs = split4(d); cast_path = "index/cast.json"; cast_stamp = disk_stamp(SR, cast_path)
+        st, r = call({"op": "begin", "paths": [cast_path], "bases": {cast_path: "1:1"}})
+        ck["begin checks every file's stamp first: one someone else changed comes back, with nothing written"] = st == 200 and r.get("conflicts", {}).get(cast_path) == cast_stamp and not r.get("ok")
+        st, r = call({"op": "read", "path": cast_path})
+        ck["read gives a file's text and stamp, to merge it"] = r.get("ok") and r.get("stamp") == cast_stamp and '"entities"' in (r.get("text") or "")
+        nb = len([x for x in os.listdir(f"{SR}/backups") if x.startswith("data-2")])
+        st, r = call({"op": "begin", "paths": [cast_path], "bases": {cast_path: cast_stamp}, "backup": True})
+        snaps_now = [x for x in os.listdir(f"{SR}/backups") if x.startswith("data-2") and os.path.isdir(f"{SR}/backups/{x}")]
+        ck["begin with a matching stamp goes ahead, and a backup is a folder copy of the story's files made by the server (nothing large sent)"] = r.get("ok") and r.get("backedUp") and len(snaps_now) == 1 and os.path.exists(f"{SR}/backups/{snaps_now[0]}/index/cast.json") and len([x for x in os.listdir(f"{SR}/backups") if x.startswith("data-2")]) == nb + 1
+        cast_doc = dict(pcs[cast_path], _by="Tester", _at="2026-11-22T12:00:00"); cast_doc["groups"][0]["label"] = "Crew, renamed"
+        st, r = call({"op": "write", "path": cast_path, "text": json.dumps(cast_doc), "base": "1:1"})
+        ck["write checks that one file's stamp again: changed by someone else a moment ago, it is refused"] = r.get("conflict") is True and json.load(open(f"{SR}/{cast_path}", encoding="utf-8"))["groups"][0]["label"] != "Crew, renamed"
+        st, r = call({"op": "write", "path": cast_path, "text": json.dumps(cast_doc), "base": cast_stamp})
+        ck["write with the right stamp writes that one file, keeps the one it replaced, and answers its new stamp"] = r.get("ok") and r.get("stamp") == disk_stamp(SR, cast_path) and json.load(open(f"{SR}/{cast_path}", encoding="utf-8"))["groups"][0]["label"] == "Crew, renamed" and os.path.isdir(f"{SR}/versions/index/cast")
+        st, r = call({"op": "write", "path": "../escape.json", "text": "{}"})
+        st2, r2 = call({"op": "write", "path": "data.json", "text": "{}"})
+        ck["write refuses unsafe names, and a data.json that is not a story"] = not r.get("ok") and not r2.get("ok") and not os.path.exists(f"{lib}/escape.json")
+        extra = "chart/zz9.json"; write_json(f"{SR}/{extra}", {"keys": [], "wkeys": []})
+        st, r = call({"op": "remove", "path": extra, "base": "1:1"})
+        st2, r2 = call({"op": "remove", "path": extra, "base": disk_stamp(SR, extra)})
+        ck["remove checks the stamp too, then removes the file (keeping it as an earlier version)"] = r.get("conflict") is True and r2.get("ok") and not os.path.exists(f"{SR}/{extra}") and os.path.isdir(f"{SR}/versions/chart/zz9")
+        st, r = call({"op": "end", "card": {"title": "Edited In The Browser", "chapters": 8}})
+        ck["end answers the time"] = r.get("ok") and re.match(r"^\d\d:\d\d:\d\d$", r.get("time", ""))
+
         # converting the layouts before this one, and snapshots kept apart in snaps/
         d4 = story("Older Layout")
         sc0 = d4["details"]["episode:m1"]["scenes"]; tid0 = list(sc0)[0]; sc0[tid0][0]["snaps"] = [{"id": "q1", "name": "First go", "at": "2026-11-01T10:00", "title": sc0[tid0][0]["title"], "text": "An earlier draft of the lantern scene."}]
@@ -597,7 +651,8 @@ def server_checks():
         ent = json.load(open(f"{lib}/older3/entries/{detail_file('episode:m1')}", encoding="utf-8"))["scenes"][tid0][0]
         ck["snapshots live only in snaps/; a scene's description has its word count and preview, not its text"] = "snaps" not in ent and "text" not in ent and isinstance(ent.get("words"), int) and "snaps" not in open(f"{lib}/older3/bodies/{detail_file('episode:m1')}", encoding="utf-8").read()
         st, _, pg = req("GET", "/story/older3")
-        ck["it opens again as its files, snapshots included"] = st == 200 and b"An earlier draft" in pg and b"Silver compass" in pg and b'"__pieces": 4' in pg
+        _, _, rd = req("POST", "/api/call/older3", json.dumps({"op": "read", "path": "snaps/" + detail_file("episode:m1")}), {"X-TL": "1"})
+        ck["it opens again as its files, descriptions only (lazy); snapshots are read on request"] = st == 200 and b"An earlier draft" not in pg and b"Silver compass" in pg and b'"__pieces": 4' in pg and b'"lazy": true' in pg and b"An earlier draft" in rd
         api = lambda m: json.loads(req("POST", "/api/library", json.dumps(m), {"X-TL": "1"})[2] or b"{}")
         new = api({"type": "new", "title": "Browser Tale", "demo": True})
         made = json.load(open(f"{lib}/{new['open']}/data.json", encoding="utf-8"))
@@ -643,7 +698,7 @@ def web_checks():
     found["the Drive code asks only for the narrow drive.file permission"] = drive.count("auth/drive") == 1 and "auth/drive.file" in drive and "auth/drive'" not in drive
     sp = text("story-page.html")
     found["each view has its own address in the browser (?view=...), with Back and Forward following it"] = all(k in sp for k in ("history.pushState", "'popstate'", "applyViewAddress", "VIEW_KEYS", "if (!SERVER || NAV) return"))
-    found["the browser versions save only on request: a Save button and cmd-S, a warning before leaving, no timer, no save when the tab is hidden"] = 'id="saveBtn"' in sp and "saveTimer = setTimeout" not in sp and "visibilitychange" not in sp and "setTimeout(saveToApp" not in sp and "'beforeunload', function (ev) { if (dirty) { ev.preventDefault()" in sp and "saveNow(); } });" in sp
+    found["the browser versions save only on request: a Save button and cmd-S, a warning before leaving, no timer, no save when the tab is hidden"] = 'id="saveBtn"' in sp and "saveTimer = setTimeout" not in sp and "visibilitychange" not in sp and "setTimeout(saveToApp" not in sp and "'beforeunload', function (ev) { if (dirty && !leaveAllowed) { ev.preventDefault()" in sp and "confirmLeave(function () { location.href" in sp and "saveNow(); } });" in sp
     found["the shell and the viewable copy ask the server again for the pages they load, so a rebuilt page is never an old copy from the browser's cache"] = "{ cache: 'no-cache' }" in shell and "{ cache: 'no-cache' }" in text("webstore.js") and 'send_header("Cache-Control", "no-cache")' in open(f"{ROOT}/app-src/serve-web.py", encoding="utf-8").read()
     found["the browser versions' File menu offers the viewable application copy, and nothing writes story.html"] = "Export a Viewable Application Copy…" in sp and "exportView" in sp and "'story.html', html" not in text("webstore.js") and not re.search(r"write\([^)]*'story\.html'", text("webstore.js"))
     landing, privacy = text("index.html"), text("privacy.html")

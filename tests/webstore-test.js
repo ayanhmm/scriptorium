@@ -56,6 +56,11 @@ const S4 = async (ref, text, o = {}) => {   // a save message the way the page s
   if (!o.bases) for (const p of Object.keys(files).concat(removed)) bases[p] = await globalThis.WS.pieceStampOf(ref, p).catch(() => null);
   const d = JSON.parse(text); return { files, removed, bases, backup: o.backup || null, fresh: !!o.fresh, migrate: !!o.migrate, card: { title: (d.meta || {}).title || '', chapters: (d.moments || []).length } };
 };
+const openWhole = async (WS, ref) => {   // a story opened as the page would end up with it: the description files it opens with, plus every text and snapshot read on request
+  const o = JSON.parse((await WS.openStory(ref)).text); if (!o.__pieces) return o;
+  for (const p of Object.keys(o.stamps || {})) if (!(p in o.files)) { const r = await WS.call(ref, { op: 'read', path: p }); if (r.text != null) o.files[p] = r.text; }
+  return whole(JSON.stringify(o));
+};
 const whole = (text) => {   // what the page makes of a story's text: a whole story as it is, or (layout 4) its files put together
   const o = JSON.parse(text); if (!o.__pieces) return o;
   const pcs = {}; Object.keys(o.files).forEach(p => { pcs[p] = JSON.parse(o.files[p]); });
@@ -148,8 +153,10 @@ async function core(WS, root, ck, demo) {
   const dj = JSON.parse(await text(root, R(c), 'data.json')), ent1 = JSON.parse(await text(root, R(c), 'entries', fM1)).scenes.plot[0];
   ck('a story is kept in pieces (layout 4): data.json holds the title and settings; areas in index/, descriptions in entries/ (word count and preview, no text), text in bodies/, snapshots in snaps/', pr1.ok && dj.meta.layout === 4 && !('moments' in dj) && !('details' in dj) && dj._by === 'Tester' && (await exists(root, R(c), 'index', 'chapters.json')) && ent1.words === 4 && !('text' in ent1) && !('snaps' in ent1) && (await entries(root, R(c), 'bodies')).sort().join() === [fM1, fMira].sort().join() && (await entries(root, R(c), 'snaps')).join() === fM1);
   ck('a save answers with each written file\'s new stamp', pr1.stamps && pr1.stamps['data.json'] === await WS.pieceStampOf(c, 'data.json') && pr1.stamps['bodies/' + fMira] === await WS.pieceStampOf(c, 'bodies/' + fMira));
-  const pk = JSON.parse((await WS.openStory(c)).text), w1 = whole((await WS.openStory(c)).text), wsc = w1.details['episode:m1'].scenes.plot[0];
-  ck('it opens as its files with their stamps, for the page to put together, text and snapshots included', pk.__pieces === 4 && pk.stamps['bodies/' + fMira] === pr1.stamps['bodies/' + fMira] && w1.details['char:Mira'].text.premise === 'First premise' && wsc.text === 'Words of the scene' && wsc.snaps[0].text === 'An earlier draft');
+  const pk = JSON.parse((await WS.openStory(c)).text), w1 = (await openWhole(WS, c)), wsc = w1.details['episode:m1'].scenes.plot[0];
+  { const rb = await WS.call(c, { op: 'read', path: 'bodies/' + fMira }), rs = await WS.call(c, { op: 'read', path: 'snaps/' + fM1 });
+    ck('it opens with descriptions only (lazy): text and snapshots are not sent, but every file has its stamp, and each is read on request', pk.__pieces === 4 && pk.lazy === true && !Object.keys(pk.files).some(p => /^(bodies|snaps)\//.test(p)) && pk.stamps['bodies/' + fMira] === pr1.stamps['bodies/' + fMira] && 'snaps/' + fM1 in pk.stamps && w1.details['episode:m1'].scenes.plot[0].words === 4
+      && JSON.parse(rb.text).text.premise === 'First premise' && rb.stamp === pr1.stamps['bodies/' + fMira] && JSON.parse(rs.text).scenes.plot[wsc.id][0].text === 'An earlier draft'); }
   { const dd = await (await root.getDirectoryHandle(R(c))).getDirectoryHandle('bodies'), fh = await dd.getFileHandle(fM1), w = await fh.createWritable(); await w.write(JSON.stringify(Object.assign(JSON.parse(await text(root, R(c), 'bodies', fM1)), { marker: 'untouched' }))); await w.close(); }
   pd.details['char:Mira'].text.premise = 'Second premise';
   const pr2 = await WS.save(c, await S4(c, JSON.stringify(pd), { only: ['bodies/' + fMira] }));
@@ -177,8 +184,29 @@ async function core(WS, root, ck, demo) {
   const rn0 = await WS.rename(c, 'Pieces renamed'), dv = await WS.versions(c, ['data.json']);
   ck('renaming a story kept in pieces keeps the title\'s earlier version, and keeps the layout', rn0 && dv.length >= 1 && JSON.parse(await text(root, R(c), 'data.json')).meta.layout === 4 && JSON.parse(await text(root, R(c), 'data.json')).meta.title === 'Pieces renamed');
   const dupc = await WS.duplicate(c);
-  ck('a copy of a story kept in pieces has every piece folder too', !!dupc && (await entries(root, R(dupc), 'bodies')).join() === fMira && (await exists(root, R(dupc), 'index', 'cast.json')) && whole((await WS.openStory(dupc)).text).details['char:Mira'].text.premise === 'My premise');
+  ck('a copy of a story kept in pieces has every piece folder too', !!dupc && (await entries(root, R(dupc), 'bodies')).join() === fMira && (await exists(root, R(dupc), 'index', 'cast.json')) && (await openWhole(WS, dupc)).details['char:Mira'].text.premise === 'My premise');
   await WS.act({ type: 'delete', folder: dupc }, demo);
+  // saving file by file: each request carries one file
+  {
+    const cp = 'index/cast.json', st0 = await WS.pieceStampOf(c, cp);
+    const b1 = await WS.call(c, { op: 'begin', paths: [cp], bases: { [cp]: '1:1' } });
+    ck('begin checks every file\'s stamp first: one someone else changed comes back, with nothing written', !b1.ok && b1.conflicts && b1.conflicts[cp] === st0);
+    const rd = await WS.call(c, { op: 'read', path: cp });
+    ck('read gives a file\'s text and stamp, to merge it', rd.ok && rd.stamp === st0 && /entities/.test(rd.text));
+    const b2 = await WS.call(c, { op: 'begin', paths: [cp], bases: { [cp]: st0 }, backup: true }), bk2 = (await entries(root, R(c), 'backups')).filter(n => /^data-2/.test(n) && !/\.json$/.test(n));
+    ck('begin with a matching stamp goes ahead, and a backup is a folder copy of the story\'s files made by the store (nothing large sent)', b2.ok && b2.backedUp && bk2.length >= 1 && (await exists(root, R(c), 'backups', bk2.sort().pop(), 'index', 'cast.json')));
+    const cd = JSON.parse(rd.text); cd.groups = (cd.groups || []).concat([{ id: 'gx', label: 'New group', kind: 'char', slot: 1, color: '', icon: 'circle' }]);
+    const w1 = await WS.call(c, { op: 'write', path: cp, text: JSON.stringify(cd), base: '1:1' });
+    ck('write checks that one file\'s stamp again: changed a moment ago by someone else, it is refused', w1.conflict === true && !/New group/.test(await text(root, R(c), 'index', 'cast.json')));
+    const w2 = await WS.call(c, { op: 'write', path: cp, text: JSON.stringify(cd), base: st0 });
+    ck('write with the right stamp writes that one file, keeps the one it replaced, and answers its new stamp', w2.ok && w2.stamp === await WS.pieceStampOf(c, cp) && /New group/.test(await text(root, R(c), 'index', 'cast.json')) && (await WS.versions(c, [cp])).length >= 1);
+    const w3 = await WS.call(c, { op: 'write', path: '../escape.json', text: '{}' }), w4 = await WS.call(c, { op: 'write', path: 'data.json', text: '{}' });
+    ck('write refuses unsafe names, and a data.json that is not a story', !w3.ok && !w4.ok);
+    const rm1 = await WS.call(c, { op: 'remove', path: cp, base: '1:1' });
+    ck('remove checks the stamp too', rm1.conflict === true && (await exists(root, R(c), 'index', 'cast.json')));
+    const en = await WS.call(c, { op: 'end', card: { title: 'Pieces renamed', chapters: 1 } });
+    ck('end answers the time', en.ok && /^\d\d:\d\d:\d\d$/.test(en.time));
+  }
   // a story in the layout before this one (details/) still opens whole, and its first save converts it, keeping it whole as it was
   {
     const put = async (dir, name, v) => { const fh = await dir.getFileHandle(name, { create: true }), w = await fh.createWritable(); await w.write(typeof v === 'string' ? v : JSON.stringify(v)); await w.close(); };
