@@ -2340,7 +2340,7 @@ window.__tlWhole = function () { if (FRESH) return ''; try { return JSON.stringi
    A story kept in pieces opens with its index, charts and descriptions only. Each entry's text (bodies/) and snapshots (snaps/) are read when something needs them: its
    details panel, the writing desk, moving its scenes, or a feature that works on the whole story (search, exports, the entire script, the table). Until then the entry is
    kept as its description, with a marker so it is never mistaken for empty: its text and snapshots are never written, and its cached word counts and previews are kept. */
-function unread(k) { return !!(D.details && D.details[k]) && (BODY_LOADED[k] === false || SNAPS_LOADED[k] === false); }   // an entry that exists and still has text or snapshots to read
+function unread(k) { return !WHOLE_ON && !!(D.details && D.details[k]) && (BODY_LOADED[k] === false || SNAPS_LOADED[k] === false); }   // an entry that exists and still has text or snapshots to read
 function anyUnloaded() { return Object.keys(BODY_LOADED).concat(Object.keys(SNAPS_LOADED)).some(unread); }
 var loadingP = {};
 function loadOne(path, key) {
@@ -2372,6 +2372,35 @@ function loadPieces(keys, snapsToo) {   // read the text (and, with snapsToo, th
   (keys || []).forEach(function (k) { if (!D.details || !D.details[k]) return; var nm = pieceName(k); if (BODY_LOADED[k] === false) todo.push(['bodies/' + nm, k]); if (snapsToo && SNAPS_LOADED[k] === false) todo.push(['snaps/' + nm, k]); });
   if (!todo.length) return Promise.resolve(false);
   return todo.reduce(function (p, x) { return p.then(function () { return loadOne(x[0], x[1]); }); }, Promise.resolve()).then(function () { return true; });
+}
+/* Step 3: features that only read the whole story (search, Story Bible, Compile, the exports, the table) work on a copy. Texts not read yet are read one at a time
+   into the copy only, so the story being edited keeps just what was opened; the copy is let go 30 seconds later, or at the next change. Features that change every
+   text (the entire script on the writing desk, removing a link) still read the texts into the story itself (loadAll). */
+var WHOLE_ON = false, WHOLE_CACHE = null, WHOLE_TIMER = 0;
+function readWhole() {
+  var keys = Object.keys(D.details || {}).filter(unread);
+  if (!keys.length) return Promise.resolve(D);
+  if (WHOLE_CACHE && WHOLE_CACHE.base === D && WHOLE_CACHE.seq === editSeq) return Promise.resolve(WHOLE_CACHE.full);
+  var base = D, seq = editSeq, full = Object.assign({}, D), det = full.details = Object.assign({}, D.details), n = 0;
+  toast('Reading the whole story…');
+  return keys.reduce(function (pr, k) { return pr.then(function () {
+    var e = JSON.parse(JSON.stringify(base.details[k])), nm = pieceName(k), wantB = BODY_LOADED[k] === false, wantS = SNAPS_LOADED[k] === false;
+    return (wantB ? hostCall({ op: 'read', path: 'bodies/' + nm }) : Promise.resolve(null)).then(function (rb) {
+      if (wantB) { var o = null; try { o = rb && rb.text != null ? JSON.parse(rb.text) : null; } catch (x) {} PARA_FREEZE = true; try { if (o) applyBody(e, o, k); else e.text = {}; } finally { PARA_FREEZE = false; } }
+      if (e.text) delete e.text.__unloaded;
+      return wantS ? hostCall({ op: 'read', path: 'snaps/' + nm }) : null;
+    }).then(function (rs) {
+      var o2 = null; try { o2 = rs && rs.text != null ? JSON.parse(rs.text) : null; } catch (x) {}
+      if (o2) Object.keys(o2.scenes || {}).forEach(function (tid) { ((e.scenes || {})[tid] || []).forEach(function (sc) { if (o2.scenes[tid][sc.id]) sc.snaps = o2.scenes[tid][sc.id]; }); });
+      det[k] = e; n++;
+    });
+  }); }, Promise.resolve()).then(function () {
+    WHOLE_CACHE = { base: base, seq: seq, full: full }; clearTimeout(WHOLE_TIMER); WHOLE_TIMER = setTimeout(function () { WHOLE_CACHE = null; }, 30000);
+    return full;
+  });
+}
+function withWhole(fn) {   // runs fn (synchronously) with D standing for the whole story; the story being edited is back the moment it returns
+  return readWhole().then(function (full) { var keep = D; D = full; WHOLE_ON = true; try { return fn(); } finally { D = keep; WHOLE_ON = false; } });
 }
 function loadAll() { if (!anyUnloaded()) return Promise.resolve(false); toast('Reading the whole story…'); return loadPieces(Object.keys(D.details || {}), true); }
 function sceneWords(sc, key) { var c = BODY_LOADED[key] === false && SCACHE[key]; if (c) { for (var t in c) if (c[t][sc.id]) return c[t][sc.id].words || 0; } return (stripLinks(sc.text || '').match(/\S+/g) || []).length; }
@@ -3381,7 +3410,7 @@ function colValue(kind, id, col, raw) {
 function jumpTo(kind, id, colId) { setTable(false); openDetail(kind, id); if (tabsFor(kind).some(function (x) { return x.id === colId; })) selectTab(colId); }
 function buildTable() {
   var wrap = $('#tableView'); wrap.replaceChildren();
-  if (anyUnloaded()) { wrap.appendChild(h('div', { 'class': 'muted', style: 'padding:14px', text: 'Reading the whole story…' })); loadAll().then(function () { if (S.table) buildTable(); }); return; }
+  if (anyUnloaded()) { wrap.appendChild(h('div', { 'class': 'muted', style: 'padding:14px', text: 'Reading the whole story…' })); withWhole(function () { if (S.table) buildTable(); }); return; }
   var cols = allColumns(), col = S.tableMode.indexOf('col:') === 0 ? cols.filter(function (c) { return 'col:' + c.id === S.tableMode; })[0] : null; if (!col) S.tableMode = 'pos';
   var bar = h('div', { 'class': 'tbar' }), sel = h('select', { 'aria-label': 'What the table shows' });
   sel.appendChild(h('option', { value: 'pos', text: 'Where everyone is, chapter by chapter' }));
@@ -5408,7 +5437,7 @@ function buildBible(o) {   // the document as blocks: {t: h1|h2|h3|p|dlg|li|meta
   }
   return B;
 }
-function compileManuscript(order) { if (anyUnloaded()) { var a_ = arguments; loadAll().then(function () { compileManuscript.apply(null, a_); }); return; }   // File menu only: the story itself as one Markdown file, scenes in the order chosen (no scene titles, a scene break between scenes)
+function compileManuscript(order) { if (anyUnloaded()) { var a_ = arguments; withWhole(function () { compileManuscript.apply(null, a_); }); return; }   // File menu only: the story itself as one Markdown file, scenes in the order chosen (no scene titles, a scene break between scenes)
   if (!APP) return; var pt = planTab(); if (!pt || !NCH) { toast('There are no scenes to compile yet.'); return; }
   var chrono = order === 'chrono', B = [{ t: 'h1', x: chrono ? 'Manuscript (in the order things happen)' : 'Manuscript' }], flat = flatScenes(), n = 0, lastC = -1, first = true;
   if (chrono) flat.sort(function (a, b) { return a.t - b.t || a.ci - b.ci || a.si - b.si; });
@@ -5471,14 +5500,15 @@ function fillBible() {
   var go = h('button', { 'class': 'btn', type: 'button', style: 'margin-top:14px', text: 'Export…' });
   go.addEventListener('click', function () {
     if (!NCH) { toast('Add a chapter first.'); return; }
-    var B = buildBible(BIBLE), text = renderBible(B, BIBLE.fmt, BIBLE.mode === 'script');
-    toApp({ type: 'exportText', name: fileBase() + '-' + (BIBLE.mode === 'script' ? 'script' : 'story-bible') + '-' + stampName() + '.' + BIBLE.fmt, ext: BIBLE.fmt, text: text }); dlg.close();
+    dlg.close();
+    withWhole(function () { var B = buildBible(BIBLE), text = renderBible(B, BIBLE.fmt, BIBLE.mode === 'script');
+      toApp({ type: 'exportText', name: fileBase() + '-' + (BIBLE.mode === 'script' ? 'script' : 'story-bible') + '-' + stampName() + '.' + BIBLE.fmt, ext: BIBLE.fmt, text: text }); });
   });
   body.appendChild(h('div', { 'class': 'row' }, [go, closeBtn(dlg)])); sh.restore();
 }
 function openHelp() { var d = $('#dlgHelp'), sh = dlgShell(d, 'Legend and help'); var box = h('div', { 'class': 'helpbox' }); sh.body.appendChild(box); buildCaption(box); if (!d.open) d.showModal(); }
 $('#capBtn').addEventListener('click', openHelp);
-function openBible() { if (anyUnloaded()) { var a_ = arguments; loadAll().then(function () { openBible.apply(null, a_); }); return; } if (!APP) return; fillBible(); var d = $('#dlgBible'); if (!d.open) d.showModal(); }
+function openBible() { if (!APP) return; fillBible(); var d = $('#dlgBible'); if (!d.open) d.showModal(); }
 /* ---------- search everything ---------- */
 function searchDocs() {   // every piece of text in the story, with where it lives
   var docs = [], kw = { episode: 'Chapter', char: 'Character', weapon: 'Belonging', place: 'Location' };
@@ -5542,8 +5572,11 @@ function runSearch(q) {
 }
 function setActSearch(i) { var rows = qaAll('#searchRes .sres'); if (!rows.length) return; SEARCH.act = clamp(i, 0, rows.length - 1); rows.forEach(function (r, k) { r.classList.toggle('act', k === SEARCH.act); }); var a = rows[SEARCH.act]; if (a && a.scrollIntoView) a.scrollIntoView({ block: 'nearest' }); }
 function qaAll(sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); }
-function openSearch() { if (anyUnloaded()) { var a_ = arguments; loadAll().then(function () { openSearch.apply(null, a_); }); return; }
-  SEARCH.docs = searchDocs(); SEARCH.open = true; $('#search').hidden = false; var inp = $('#searchIn'); runSearch(inp.value); setTimeout(function () { inp.focus(); inp.select(); }, 0);
+function openSearch() { if (anyUnloaded()) { withWhole(function () { SEARCH.docs = searchDocs(); }).then(showSearch); return; }
+  SEARCH.docs = searchDocs(); showSearch();
+}
+function showSearch() {
+  SEARCH.open = true; $('#search').hidden = false; var inp = $('#searchIn'); runSearch(inp.value); setTimeout(function () { inp.focus(); inp.select(); }, 0);
 }
 function closeSearch() { SEARCH.open = false; $('#search').hidden = true; }
 function openResult(d) {   // go to the hit: its panel, its column, and flash the scene or note it is in
@@ -5560,8 +5593,8 @@ $('#searchIn').addEventListener('keydown', function (ev) {
 $('#search').addEventListener('mousedown', function (ev) { if (ev.target === this) closeSearch(); });
 $('#searchBtn').addEventListener('click', openSearch);
 document.addEventListener('keydown', function (ev) { if ((ev.metaKey || ev.ctrlKey) && !ev.altKey && !ev.shiftKey && ev.key.toLowerCase() === 'f') { ev.preventDefault(); openSearch(); } });
-function exportViewable() { if (anyUnloaded()) { var a_ = arguments; loadAll().then(function () { exportViewable.apply(null, a_); }); return; } toApp({ type: 'exportView', name: fileBase() + '-viewable-' + stampName() + '.html', json: JSON.stringify(D) }); }   // a read-only copy of the whole page with the story inside: opens by double-clicking, no app or server needed
-function exportCopy() { if (anyUnloaded()) { var a_ = arguments; loadAll().then(function () { exportCopy.apply(null, a_); }); return; } toApp({ type: 'export', name: fileBase() + '-copy-' + stampName() + '.json', json: JSON.stringify(D, null, 2) }); }
+function exportViewable() { if (anyUnloaded()) { var a_ = arguments; withWhole(function () { exportViewable.apply(null, a_); }); return; } toApp({ type: 'exportView', name: fileBase() + '-viewable-' + stampName() + '.html', json: JSON.stringify(D) }); }   // a read-only copy of the whole page with the story inside: opens by double-clicking, no app or server needed
+function exportCopy() { if (anyUnloaded()) { var a_ = arguments; withWhole(function () { exportCopy.apply(null, a_); }); return; } toApp({ type: 'export', name: fileBase() + '-copy-' + stampName() + '.json', json: JSON.stringify(D, null, 2) }); }
 $('#fileIn').addEventListener('change', function (ev) {
   var file = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (!file) return;
   var rd = new FileReader();
@@ -6063,7 +6096,7 @@ window.__tlTest = {   // read-only helpers for the build checks
   geo: function () { return { LEFT: LEFT, TOP: TOP, colW: G.colW, slotH: G.slotH, bands: BAND.length, M: M, height: TOTAL_H }; },
   flush: function () { clearTimeout(renderTimer); clearTimeout(histTimer); pushHistory(); renderAll(); },
   history: function () { return { n: hist.length, future: future.length, sizes: hist.map(function (s) { var d = snapDoc(s); return d.keys.length + '/' + d.wkeys.length + '/' + d.moments.length; }), fut: future.map(function (s) { var d = snapDoc(s); return d.keys.length + '/' + d.wkeys.length + '/' + d.moments.length; }) }; },
-  ask: function (m, l) { askFlash(m, l, function () {}); }, toast: toast, snap: function (name) { return new Promise(function (res) { window.__snapDone = res; toApp({ type: 'snapshot', name: name }); }); }, detail: function () { return { kind: DT.kind, id: DT.id, tab: DT.tab }; }, save: function () { touch({ noRender: true }); saveToApp(); }, savedText: function (p) { return SAVED[p]; }, stampOf: function (p) { return STAMPS[p]; }, whoOf: function (p) { return WHO[p]; }, newId: function (x) { return newId(x); }, histDiff: function () { var a = hist[hist.length - 2], b = hist[hist.length - 1]; if (!a || !b) return null; return { index: false, files: Object.keys(b.files).filter(function (f) { return a.files[f] !== b.files[f]; }).concat(Object.keys(a.files).filter(function (f) { return !(f in b.files); })) }; }, histN: function () { return hist.length; }, fp: function (p) { return FP[p]; }, fingerprint: fingerprint, host: hostCall, checks: runChecks, merged: function (p) { return (MERGED[p] || []).slice(); }, review: openReview, changes: function () { return unsavedChanges(); }, paras: function (key, loc) { var p = toPieces({ version: 4, meta: {}, details: (function () { var o = {}; o[key] = D.details[key]; return o; })() }, false)['bodies/' + pieceName(key)]; return p ? getAt(p, loc) : null; }, load: function (keys) { return loadPieces(keys, true); }, loadAll: loadAll, loaded: function (k) { return BODY_LOADED[k] !== false && SNAPS_LOADED[k] !== false; }, edit: function () { touch({ noRender: true }); }, dirty: function () { return !!dirty; }, order: function () { return orderedScenes().map(function (f) { return f.mid + ':' + f.sc.id; }); }, reading: function () { return flatScenes().map(function (f) { return f.mid + ':' + f.sc.id; }); }, cols: function () { return COLS.map(function (c) { return c.id + ':' + (c.sid || ''); }); }, story: function () { return !!S.story; }, viewKey: viewKey, viewHref: viewHref, openTab: function (kind, id, type) { openDetail(kind, id); var t = tabsFor(kind).filter(function (x) { return x.type === type; })[0]; if (t) selectTab(t.id); }, sendImage: sendImage, addFiles: addImageFiles,
+  ask: function (m, l) { askFlash(m, l, function () {}); }, toast: toast, snap: function (name) { return new Promise(function (res) { window.__snapDone = res; toApp({ type: 'snapshot', name: name }); }); }, detail: function () { return { kind: DT.kind, id: DT.id, tab: DT.tab }; }, save: function () { touch({ noRender: true }); saveToApp(); }, savedText: function (p) { return SAVED[p]; }, stampOf: function (p) { return STAMPS[p]; }, whoOf: function (p) { return WHO[p]; }, newId: function (x) { return newId(x); }, histDiff: function () { var a = hist[hist.length - 2], b = hist[hist.length - 1]; if (!a || !b) return null; return { index: false, files: Object.keys(b.files).filter(function (f) { return a.files[f] !== b.files[f]; }).concat(Object.keys(a.files).filter(function (f) { return !(f in b.files); })) }; }, histN: function () { return hist.length; }, whole: function () { return withWhole(function () { return JSON.stringify(D); }); }, search: openSearch, fp: function (p) { return FP[p]; }, fingerprint: fingerprint, host: hostCall, checks: runChecks, merged: function (p) { return (MERGED[p] || []).slice(); }, review: openReview, changes: function () { return unsavedChanges(); }, paras: function (key, loc) { var p = toPieces({ version: 4, meta: {}, details: (function () { var o = {}; o[key] = D.details[key]; return o; })() }, false)['bodies/' + pieceName(key)]; return p ? getAt(p, loc) : null; }, load: function (keys) { return loadPieces(keys, true); }, loadAll: loadAll, loaded: function (k) { return BODY_LOADED[k] !== false && SNAPS_LOADED[k] !== false; }, edit: function () { touch({ noRender: true }); }, dirty: function () { return !!dirty; }, order: function () { return orderedScenes().map(function (f) { return f.mid + ':' + f.sc.id; }); }, reading: function () { return flatScenes().map(function (f) { return f.mid + ':' + f.sc.id; }); }, cols: function () { return COLS.map(function (c) { return c.id + ':' + (c.sid || ''); }); }, story: function () { return !!S.story; }, viewKey: viewKey, viewHref: viewHref, openTab: function (kind, id, type) { openDetail(kind, id); var t = tabsFor(kind).filter(function (x) { return x.type === type; })[0]; if (t) selectTab(t.id); }, sendImage: sendImage, addFiles: addImageFiles,
   bible: function () { return renderBible(buildBible({ fmt: 'md', mode: 'bible', parts: BIBLE.parts, from: 0, to: NCH - 1 }), 'md', false); }, searchDocs: function () { return searchDocs(); },
   fsTip: function (el, id) { return showFsTip(el, id); }, fsGo: function (id, el) { return goFsAnchor(id, el); },
   data: function () { return D; }, state: function () { return { edit: S.edit, armed: S.armed, collapsed: UI.collapsed, focus: UI.focus }; }

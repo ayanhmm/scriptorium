@@ -25,7 +25,14 @@ ck('undo after reading brings back its words, not an empty entry', /net-mender/.
 window.__tlMenu('redo'); await wait(200); if (T.data().details['char:Mira'].text.premise !== 'Lazy premise') { window.__tlMenu('redo'); await wait(200); }
 ck('redo brings the change again', T.data().details['char:Mira'].text.premise === 'Lazy premise');
 T.save(); ck('it saves', await saved());
-// a whole-story feature reads everything first
+// features that only read the whole story work on a copy: the story being edited keeps just what was opened
+const wc = JSON.parse(await T.whole());
+ck('a whole-story copy has every text and snapshot, read one at a time, while the story itself still has only what was opened', /grain store/.test(JSON.stringify(wc.details['episode:m2'].text)) && !/__unloaded/.test(JSON.stringify(wc.details)) && !T.loaded('episode:m2') && !T.loaded('episode:m1') && !T.dirty());
+T.search(); for (let i = 0; i < 40 && q('#search').hidden; i++) await wait(100);
+const si = q('#searchIn'); si.value = 'grain store'; si.dispatchEvent(new Event('input')); await wait(200);
+ck('search finds words in a chapter never opened, without reading it into the story', /grain store/i.test(q('#searchRes').textContent) && !T.loaded('episode:m2'));
+si.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); await wait(100);
+// a feature that changes every text reads everything into the story itself
 await T.loadAll();
 ck('reading the whole story leaves nothing unread', T.loaded('episode:m1') && T.loaded('episode:m2') && /lantern/.test(T.data().details['episode:m1'].text.premise) && T.data().details['episode:m1'].scenes.plot.every(s => typeof s.text === 'string') && !T.dirty());
 note();
