@@ -204,8 +204,48 @@ async function core(WS, root, ck, demo) {
     ck('write refuses unsafe names, and a data.json that is not a story', !w3.ok && !w4.ok);
     const rm1 = await WS.call(c, { op: 'remove', path: cp, base: '1:1' });
     ck('remove checks the stamp too', rm1.conflict === true && (await exists(root, R(c), 'index', 'cast.json')));
-    const en = await WS.call(c, { op: 'end', card: { title: 'Pieces renamed', chapters: 1 } });
+    // turns, fingerprints, every version kept, lost saves, conflicted copies
+    const sha = t => require('crypto').createHash('sha256').update(Buffer.from(t, 'utf8')).digest('hex').slice(0, 16), lk = b2.lock, isDrive = !!root._drive;
+    const putAt = async (parts, v) => { let d = root; for (const x of parts.slice(0, -1)) d = await d.getDirectoryHandle(x, { create: true }); const fh = await d.getFileHandle(parts[parts.length - 1], { create: true }), w = await fh.createWritable(); await w.write(v); await w.close(); };
+    const busy = await WS.call(c, { op: 'begin', paths: [], bases: {}, writer: 'Sam' });
+    ck('saves take turns: while one saves, the next is told so, and waits', !!lk && !busy.ok && !!busy.busy && typeof busy.busy.until === 'number');
+    const nt = await WS.call(c, { op: 'write', path: cp, text: JSON.stringify(cd), lock: 'not-the-turn' });
+    ck('a write that does not hold the turn is refused', nt.lockLost === true);
+    const cur = await text(root, R(c), 'index', 'cast.json'), curFp = WS.fingerprint(cur), rd2 = await WS.call(c, { op: 'read', path: cp });
+    ck('a fingerprint is the first 16 hex digits of the SHA-256 of the file, and read answers it', curFp === sha(cur) && rd2.fp === curFp && WS.fingerprint('é漢字🙂') === sha('é漢字🙂'));
+    const cd2 = JSON.parse(cur); cd2.groups[0].label = 'Again'; cd2._parent = '0'.repeat(16);
+    const w5 = await WS.call(c, { op: 'write', path: cp, text: JSON.stringify(cd2), base: await WS.pieceStampOf(c, cp), parent: '0'.repeat(16), lock: lk });
+    ck('a write is refused if the file is not the version it was built on, even when its stamp matches', w5.conflict === true && !/Again/.test(await text(root, R(c), 'index', 'cast.json')));
+    cd2._parent = curFp; const t2 = JSON.stringify(cd2), fp2 = WS.fingerprint(t2);
+    const w6 = await WS.call(c, { op: 'write', path: cp, text: t2, base: await WS.pieceStampOf(c, cp), parent: curFp, lock: lk });
+    ck('with the right fingerprint it is written, and kept under a name saying its fingerprint and the version it was built on', w6.ok && w6.fp === fp2 && (await entries(root, R(c), 'versions', 'index', 'cast')).some(n => n.endsWith('-' + fp2 + '-' + curFp + '.json')) && Array.isArray(w6.lost) && !w6.lost.length);
+    const ld = JSON.parse(cur); ld.groups[0].label = 'Lost'; ld._parent = curFp; const lt = JSON.stringify(ld), lfp = WS.fingerprint(lt);
+    await putAt([R(c), 'versions', 'index', 'cast', '20260101-000000-' + lfp + '-' + curFp + '.json'], lt);   // a save another one replaced at the same moment (as a syncing service can leave it)
+    const chk = await WS.call(c, { op: 'checks' });
+    if (isDrive) ck('Drive is not scanned at opening (a request per file): its writes are checked instead', chk.ok && chk.skipped === true);
+    else ck('checks finds a save no later save was built on, and the version it was built on', (chk.lost || []).some(x => x.path === cp && x.name.endsWith('-' + lfp + '-' + curFp + '.json') && (x.base || '').indexOf('-' + curFp + '-') > 0));
+    const cd3 = JSON.parse(t2); cd3._parent = fp2; const t3 = JSON.stringify(cd3);
+    const w7 = await WS.call(c, { op: 'write', path: cp, text: t3, base: await WS.pieceStampOf(c, cp), parent: fp2, lock: lk });
+    ck('a write also says which saves of that file no later save was built on', w7.ok && (w7.lost || []).some(x => x.name.indexOf('-' + lfp + '-') > 0));
+    const cd4 = JSON.parse(t3); cd4._parent = WS.fingerprint(t3); cd4._merged = [lfp]; const t4 = JSON.stringify(cd4);
+    const w8 = await WS.call(c, { op: 'write', path: cp, text: t4, base: await WS.pieceStampOf(c, cp), parent: WS.fingerprint(t3), merged: [lfp], lock: lk });
+    ck('once a save merges it in (and says so), it is no longer lost', w8.ok && Array.isArray(w8.lost) && !w8.lost.length && (await entries(root, R(c), 'versions', 'index', 'cast')).some(n => n.endsWith('-' + WS.fingerprint(t3) + '+' + lfp + '.json')));
+    const mb = fMira.replace(/\.json$/, ''), mt = await text(root, R(c), 'bodies', fMira), cdoc = JSON.parse(mt); cdoc._parent = WS.fingerprint(mt); cdoc.text = Object.assign({}, cdoc.text, { premise: 'From the other computer' });
+    await putAt([R(c), 'bodies', mb + ' 2.json'], JSON.stringify(cdoc));
+    const ec = JSON.parse(await text(root, R(c), 'entries', fMira)); ec.role = 'COPY-ONLY'; await putAt([R(c), 'entries', mb + ' 2.json'], JSON.stringify(ec));
+    if (!isDrive) { const ch2 = await WS.call(c, { op: 'checks' }); ck('checks finds a syncing service\'s conflicted copy, with the file it is a copy of', (ch2.copies || []).some(x => x.copy === 'bodies/' + mb + ' 2.json' && x.path === 'bodies/' + fMira)); }
+    const op2 = JSON.parse((await WS.openStory(c)).text);
+    ck('a conflicted copy is never read as part of the story, and a story opens with every file\'s fingerprint', !Object.keys(op2.files).some(k => / 2\.json$/.test(k)) && !/COPY-ONLY/.test(JSON.stringify(op2.files)) && !!op2.fps && op2.fps['data.json'] === WS.fingerprint(op2.files['data.json']));
+    const rcp = await WS.call(c, { op: 'readCopy', copy: 'bodies/' + mb + ' 2.json' }), dcp = await WS.call(c, { op: 'dropCopy', copy: 'bodies/' + mb + ' 2.json' }), bcp = await WS.call(c, { op: 'readCopy', copy: '../data.json' });
+    await WS.call(c, { op: 'dropCopy', copy: 'entries/' + mb + ' 2.json' });
+    ck('a copy can be read, and taken away once merged (kept with the file\'s versions first); nothing else can', rcp.ok && /other computer/.test(rcp.text || '') && dcp.ok && !(await exists(root, R(c), 'bodies', mb + ' 2.json')) && !bcp.ok);
+    const en = await WS.call(c, { op: 'end', lock: lk, card: { title: 'Pieces renamed', chapters: 1 } });
     ck('end answers the time', en.ok && /^\d\d:\d\d:\d\d$/.test(en.time));
+    const nx = await WS.call(c, { op: 'begin', paths: [], bases: {}, writer: 'Sam' });
+    await putAt([R(c), '.saving'], JSON.stringify({ token: 'old', by: 'Gone', until: Date.now() - 1000 }));
+    const st5 = await WS.call(c, { op: 'begin', paths: [], bases: {}, writer: 'Sam' });
+    ck('when a save ends the next gets its turn, and a turn that lapsed is taken over', nx.ok && !!nx.lock && st5.ok && !!st5.lock && st5.lock !== 'old');
+    await WS.call(c, { op: 'end', lock: st5.lock });
   }
   // a story in the layout before this one (details/) still opens whole, and its first save converts it, keeping it whole as it was
   {
@@ -301,6 +341,12 @@ async function core(WS, root, ck, demo) {
   const droot = WD.dir({ email: fake.email, folderId: 'APP' }, 'd1');
   const ckD = (n, c) => ck('Google Drive: ' + n, c);
   const r = await core(WS, droot, ckD, demo);
+  {   // two lock files of one name made at the same instant (Drive allows it): the earliest made wins, the other is taken away
+    const sd = await droot.getDirectoryHandle('lock-test', { create: true }), fh = await sd.getFileHandle('.saving', { create: true }), w = await fh.createWritable(); await w.write('{"token":"mine"}'); await w.close();
+    fake.files.set('early', { id: 'early', name: '.saving', mimeType: 'application/json', parents: [sd._id], trashed: false, content: Buffer.from('{"token":"theirs"}'), modified: Date.now(), created: 1 });
+    const won = await sd._electOne('.saving'), left = [...fake.files.values()].filter(f => f.name === '.saving' && f.parents.includes(sd._id) && !f.trashed);
+    ckD('two lock files made at the same instant: the earliest made wins, and the other is taken away', won === false && left.length === 1 && left[0].id === 'early' && (await sd._electOne('.saving')) === true);
+  }
   const trashedStories = [...fake.files.values()].filter(f => f.trashed).length;
   ckD('a story deleted from Drive is moved, not destroyed', [...fake.files.values()].some(f => f.name === 'salt-copy' && !f.trashed && f.parents.some(p => fake.files.get(p) && fake.files.get(p).name === WS.TRASH)) && trashedStories === 0);
   ckD('backups beyond the newest 60 are removed for good', [...fake.files.values()].filter(f => /^data-2.*\.json$/.test(f.name) && !/before/.test(f.name) && f.parents.some(p => fake.files.get(p) && fake.files.get(p).name === 'backups' && fake.files.get(fake.files.get(p).parents[0]).name === R(r.a))).length === 60);

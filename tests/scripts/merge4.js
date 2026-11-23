@@ -4,7 +4,7 @@ const checks = {}, ck = (n, c) => { checks[n] = !!c; };
 const note = () => window.webkit.messageHandlers.tl.postMessage({ type: "testNote", text: JSON.stringify(checks) });
 const T = window.__tlTest, MIRA = 'bodies/char--Mira.json', M1 = 'bodies/episode--m1.json';
 // what someone else saved: the file as it is on disk (what the page read) with their change; the stamp is the real one on disk, so the save after merging goes through
-const theirs = (p, fn) => { const o = JSON.parse(T.savedText(p)); fn(o); o._by = 'Priya'; o._at = '2026-11-22T11:00:00'; return { text: JSON.stringify(o), stamp: T.stampOf(p) }; };
+const theirs = (p, fn) => { const o = JSON.parse(T.savedText(p)); fn(o); o._by = 'Priya'; o._at = '2026-11-22T11:00:00'; return { text: JSON.stringify(o), stamp: T.stampOf(p), fp: T.fp(p) }; };   // (their save as the host would hand it over: the file's stamp and fingerprint on disk)
 const P = (t, old) => Array.isArray(old) && old.length ? [{ id: old[0].id, t }].concat(old.slice(1)) : t;   // their edit of a text's first paragraph, as their page writes it (the paragraph keeps its id)
 const saved = async () => { for (let i = 0; i < 30 && !/^Saved /.test(q('#saveState').textContent); i++) await wait(100); return /^Saved /.test(q('#saveState').textContent); };
 

@@ -22,7 +22,7 @@ data.json is the story data. Nothing else is written automatically: a viewable c
 Data shape (version 4; version 3 files are upgraded when read): the chart is a set of time points ("moments", the columns) and locations (the rows). A key says where
 a character was at a moment; until their next key they stay there. A belonging key says where a belonging was, or who held it.
 """
-import argparse, datetime, glob, json, os, re, secrets, shutil, sys, time
+import argparse, datetime, glob, hashlib, json, os, re, secrets, shutil, sys, time
 
 HERE = os.environ.get("TIMELINE_DIR") or os.path.dirname(os.path.abspath(__file__))
 PRODUCT_NAME = "Scriptorium"
@@ -665,7 +665,221 @@ def read_whole(folder_path):
 PIECE_DIRS = ("index", "chart", "entries", "bodies", "snaps")
 OLD_PIECE_DIRS = ("details", "bodies", "snaps", "entries", "index", "chart")
 PIECE_OK = re.compile(r"^(data\.json|index/(chapters|cast|places|belongings|storylines|links)\.json|chart/[A-Za-z0-9_-]{1,20}\.json|(entries|bodies|snaps)/[A-Za-z0-9][A-Za-z0-9%._-]{0,200}\.json)$")
-VERSION_OK = re.compile(r"^[0-9]{8}-[0-9]{6}(-[0-9]+)?\.json$")
+VERSION_OK = re.compile(r"^[0-9]{8}-[0-9]{6}(-[0-9]+|-[0-9a-f]{16}-(0|[0-9a-f]{16}(\+[0-9a-f]{16}){0,4}))?\.json$")
+LOGGED = re.compile(r"^([0-9]{8}-[0-9]{6})-([0-9a-f]{16})-(0|[0-9a-f]{16}(?:\+[0-9a-f]{16}){0,4})\.json$")   # a kept version: <time>-<its fingerprint>-<the fingerprints it was built on>.json
+FP_OK = re.compile(r"^[0-9a-f]{16}$")
+COPY_OF = re.compile(r"^(.+?)(?: \((?:[0-9]+|[^()]*conflict[^()]*)\)| [0-9]+)\.json$", re.I)   # a syncing service's conflicted copy: "x 2.json" (iCloud), "x (… conflicted copy …).json" (Dropbox), "x (1).json" (Google Drive)
+LOCK_NAME, LOCK_MS = ".saving", 20000
+TOMB = b'{"_removed":true}'   # kept as the last version of a removed file, so its earlier versions are history, not lost saves
+
+
+def fingerprint(data):
+    """A file's fingerprint: the first 16 hex digits of the SHA-256 of its exact bytes (the page, the Mac app and the web version work it out the same way)."""
+    return hashlib.sha256(data.encode("utf-8") if isinstance(data, str) else data).hexdigest()[:16]
+
+
+TOMB_FP = fingerprint(TOMB)
+
+
+def read_bytes(path):
+    try:
+        with open(path, "rb") as f:
+            return f.read()
+    except OSError:
+        return None
+
+
+def parents_of(data):
+    """The versions a file says it was built on: its _parent and the lost saves it merged in (_merged)."""
+    try:
+        o = json.loads(data.decode("utf-8") if isinstance(data, bytes) else data)
+    except (ValueError, UnicodeDecodeError, AttributeError):
+        return []
+    if not isinstance(o, dict):
+        return []
+    out = [o["_parent"]] if isinstance(o.get("_parent"), str) and FP_OK.match(o["_parent"]) else []
+    out += [x for x in (o.get("_merged") if isinstance(o.get("_merged"), list) else []) if isinstance(x, str) and FP_OK.match(x) and x not in out]
+    return out[:5]
+
+
+def version_dir(folder_path, rel):
+    return os.path.join(folder_path, "versions", rel[:-5])
+
+
+def logged_versions(vdir):
+    """The kept versions of one file that say what they were built on: [(name, fingerprint, [parents])]."""
+    out = []
+    for n in (os.listdir(vdir) if os.path.isdir(vdir) else []):
+        m = LOGGED.match(n)
+        if m:
+            out.append((n, m.group(2), [] if m.group(3) == "0" else m.group(3).split("+")))
+    return out
+
+
+def log_version(folder_path, rel, data, fp, parents):
+    """Keeps a saved version of a file as versions/<path>/<time>-<fingerprint>-<parents>.json (newest 30). Every saved version is kept, the one in use too, so a save
+    is never lost even when two land at the same moment, and the names say which version each was built on."""
+    vdir = version_dir(folder_path, rel)
+    os.makedirs(vdir, exist_ok=True)
+    name = f"{time.strftime('%Y%m%d-%H%M%S')}-{fp}-{'+'.join(parents[:5]) or '0'}.json"
+    if not os.path.exists(os.path.join(vdir, name)):
+        with open(os.path.join(vdir, name) + ".tmp", "wb") as f:
+            f.write(data)
+        os.replace(os.path.join(vdir, name) + ".tmp", os.path.join(vdir, name))
+    for old in sorted(x for x in os.listdir(vdir) if x.endswith(".json"))[:-30]:
+        os.remove(os.path.join(vdir, old))
+
+
+def keep_unlogged(folder_path, rel, data=None):
+    """Before a file is replaced or removed: the version on disk is kept if it never was (written before every version was kept, or by hand). Answers its fingerprint."""
+    data = read_bytes(os.path.join(folder_path, rel)) if data is None else data
+    if data is None:
+        return None
+    fp = fingerprint(data)
+    if not any(e[1] == fp for e in logged_versions(version_dir(folder_path, rel))):
+        log_version(folder_path, rel, data, fp, parents_of(data))
+    return fp
+
+
+def lost_saves(folder_path, rel, current=None):
+    """Saves of this file that no later save was built on and that are not in the version in use (two saves landed at the same moment, or a syncing service
+    kept only one): [{ path, name, base }], base being the kept version it was built on, if there is one."""
+    entries = logged_versions(version_dir(folder_path, rel))
+    data = read_bytes(os.path.join(folder_path, rel)) if current is None else current
+    if not entries or data is None:
+        return []   # a removed file: its versions are history, not lost saves
+    by_fp, has_child = {}, set()
+    for e in entries:
+        by_fp.setdefault(e[1], []).append(e)
+        has_child.update(e[2])
+    seen, todo = set(), [fingerprint(data)] + parents_of(data)
+    while todo:
+        f = todo.pop()
+        if f not in seen:
+            seen.add(f)
+            for e in by_fp.get(f, []):
+                todo.extend(e[2])
+    out = []
+    for fp, es in by_fp.items():
+        if fp in seen or fp in has_child or fp == TOMB_FP:
+            continue
+        e = sorted(es)[-1]
+        base = next((sorted(by_fp[q])[-1][0] for q in e[2] if q in by_fp), None)
+        out.append({"path": rel, "name": e[0], "base": base})
+    return out
+
+
+def sync_copies(folder_path):
+    """Conflicted copies a syncing service left next to a story's files: [{ path, copy, base }]."""
+    out = []
+    for d in [""] + list(PIECE_DIRS):
+        dd = os.path.join(folder_path, d) if d else folder_path
+        for n in (sorted(os.listdir(dd)) if os.path.isdir(dd) else []):
+            m, pre = COPY_OF.match(n), (d + "/" if d else "")
+            if not m or PIECE_OK.match(pre + n) or not PIECE_OK.match(pre + m.group(1) + ".json") or not os.path.isfile(os.path.join(dd, n)):
+                continue
+            rel, par = pre + m.group(1) + ".json", parents_of(read_bytes(os.path.join(dd, n)) or b"")
+            ents = logged_versions(version_dir(folder_path, rel))
+            base = next((sorted(e for e in ents if e[1] == par[0])[-1][0] for _ in [0] if par and any(e[1] == par[0] for e in ents)), None)
+            out.append({"path": rel, "copy": pre + n, "base": base})
+    return out
+
+
+def copy_ok(c):
+    """A conflicted copy's path: a copy of a story file, in the story folder or one of its piece folders."""
+    if not isinstance(c, str) or c.count("/") > 1:
+        return None
+    d, n = (c.split("/") if "/" in c else ["", c])
+    m = COPY_OF.match(n)
+    if not m or (d and d not in PIECE_DIRS) or PIECE_OK.match(c):
+        return None
+    rel = (d + "/" if d else "") + m.group(1) + ".json"
+    return rel if PIECE_OK.match(rel) else None
+
+
+def read_lock(folder_path):
+    """The story's lock: None if there is none, {} if it cannot be read (being written this instant, or damaged)."""
+    try:
+        with open(os.path.join(folder_path, LOCK_NAME), encoding="utf-8") as f:
+            o = json.load(f)
+        return o if isinstance(o, dict) else {}
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError):
+        return {}
+
+
+def take_lock(folder_path, by):
+    """Saves take turns. A save starts by making the story's lock file .saving, which the file system makes only if it is not there (one step, so only one save can),
+    saying who is saving and until when; it lapses after LOCK_MS unless the save keeps going. Answers (token, None), or (None, { by, until }) while someone else saves."""
+    lp = os.path.join(folder_path, LOCK_NAME)
+    for _ in range(4):
+        now = time.time() * 1000
+        try:
+            fd = os.open(lp, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
+        except FileExistsError:
+            cur = read_lock(folder_path)
+            if cur is None:
+                continue   # let go a moment ago
+            until = cur.get("until") if isinstance(cur.get("until"), (int, float)) else None
+            if until is None:   # unreadable: someone is making it right now, unless it is old
+                try:
+                    if now - os.stat(lp).st_mtime * 1000 < LOCK_MS:
+                        return None, {"by": "", "until": now + 1000}
+                except OSError:
+                    continue
+            elif until > now:
+                return None, {"by": str(cur.get("by") or ""), "until": until}
+            aside = f"{lp}.stale-{secrets.token_hex(4)}"   # lapsed: moved aside (only one save can move it), then made again
+            try:
+                os.rename(lp, aside)
+                moved = read_lock_file(aside)
+                if moved.get("token") != cur.get("token"):   # it was taken again in between: give it back
+                    os.rename(aside, lp)
+                else:
+                    os.remove(aside)
+            except OSError:
+                pass
+            continue
+        token = secrets.token_hex(12)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump({"token": token, "by": str(by or "")[:80], "until": now + LOCK_MS, "at": time.strftime("%Y-%m-%dT%H:%M:%S")}, f)
+        return token, None
+    return None, {"by": "", "until": time.time() * 1000 + 1000}
+
+
+def read_lock_file(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            o = json.load(f)
+        return o if isinstance(o, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def hold_lock(folder_path, token):
+    """Is this save still the one holding the lock? If so it is kept for another LOCK_MS (each file written keeps a long save going)."""
+    cur = read_lock(folder_path)
+    if not cur or cur.get("token") != token:
+        return False
+    cur["until"] = time.time() * 1000 + LOCK_MS
+    lp = os.path.join(folder_path, LOCK_NAME)
+    try:
+        with open(lp + ".tmp", "w", encoding="utf-8") as f:
+            json.dump(cur, f)
+        os.replace(lp + ".tmp", lp)
+    except OSError:
+        pass
+    return True
+
+
+def drop_lock(folder_path, token):
+    cur = read_lock(folder_path)
+    if cur and cur.get("token") == token:
+        try:
+            os.remove(os.path.join(folder_path, LOCK_NAME))
+        except OSError:
+            pass
 
 
 def layout_of(folder_path):
@@ -688,9 +902,9 @@ def piece_stamp(folder_path, rel):
 def all_pieces(folder_path):
     """Every file of a story kept in pieces (layout 4): data.json and the JSON files in its piece folders, as { path: text }."""
     out = {}
-    for rel in ["data.json"] + [f"{d}/{n}" for d in PIECE_DIRS for n in (sorted(os.listdir(os.path.join(folder_path, d))) if os.path.isdir(os.path.join(folder_path, d)) else []) if n.endswith(".json") and not n.startswith(".")]:
+    for rel in ["data.json"] + [f"{d}/{n}" for d in PIECE_DIRS for n in (sorted(os.listdir(os.path.join(folder_path, d))) if os.path.isdir(os.path.join(folder_path, d)) else []) if PIECE_OK.match(f"{d}/{n}")]:   # a syncing service's "x 2.json" is not a story file
         try:
-            with open(os.path.join(folder_path, rel), encoding="utf-8") as f:
+            with open(os.path.join(folder_path, rel), encoding="utf-8", newline="") as f:
                 out[rel] = f.read()
         except OSError:
             pass
@@ -702,9 +916,10 @@ def pieces_for_page(folder_path, lazy=True):
     (their stamps say they are there): the page reads each when it is needed. A read-only viewable copy gets everything."""
     files = all_pieces(folder_path)
     stamps = {p: piece_stamp(folder_path, p) for p in files}
+    fps = {p: fingerprint(t) for p, t in files.items()}
     if lazy:
         files = {p: t for p, t in files.items() if not p.startswith(("bodies/", "snaps/"))}
-    return {"__pieces": 4, "files": files, "stamps": stamps, "lazy": lazy}
+    return {"__pieces": 4, "files": files, "stamps": stamps, "fps": fps, "lazy": lazy}
 
 
 def keep_version(folder_path, rel):
@@ -1055,16 +1270,24 @@ class Library:
         return True
 
     def call(self, folder, m):
-        """One small request from the page while it saves, file by file (see the Mac app's Store.call): begin, read, write, remove, end."""
+        """One small request from the page while it saves, file by file (see the Mac app's Store.call): begin, read, write, remove, end; unlock, stamps, checks,
+        readCopy and dropCopy."""
         path, op = self.path(folder), m.get("op")
         ok_path = lambda p: isinstance(p, str) and bool(PIECE_OK.match(p))
+        token = m.get("lock")
+        if op in ("write", "remove") and token is not None and not hold_lock(path, token):
+            return {"ok": False, "lockLost": True}   # the save took so long that its turn lapsed: it starts again
         if op == "begin":
             paths, bases = m.get("paths") or [], m.get("bases") or {}
             if not (isinstance(paths, list) and all(ok_path(p) for p in paths) and isinstance(bases, dict)):
                 return {"ok": False, "error": "That is not a story file."}
+            token, busy = take_lock(path, m.get("writer"))
+            if busy:
+                return {"ok": False, "busy": busy}
             if not m.get("fresh"):
                 conflicts = {p: piece_stamp(path, p) for p in paths if piece_stamp(path, p) != bases.get(p)}
                 if conflicts:
+                    drop_lock(path, token)
                     return {"ok": False, "conflicts": conflicts}
             if m.get("migrate"):
                 whole = whole_text(path)
@@ -1076,17 +1299,13 @@ class Library:
             if m.get("fresh"):   # an older layout: nothing of it may stay
                 for sub in OLD_PIECE_DIRS:
                     shutil.rmtree(os.path.join(path, sub), ignore_errors=True)
-            return {"ok": True, "backedUp": backed}
+            return {"ok": True, "backedUp": backed, "lock": token}
         if op == "read":
             p = m.get("path")
             if not ok_path(p):
                 return {"ok": False, "error": "No such file."}
-            try:
-                with open(os.path.join(path, p), encoding="utf-8") as f:
-                    text = f.read()
-            except OSError:
-                text = None
-            return {"ok": True, "text": text, "stamp": piece_stamp(path, p)}
+            data = read_bytes(os.path.join(path, p))
+            return {"ok": True, "text": None if data is None else data.decode("utf-8", "replace"), "stamp": piece_stamp(path, p), "fp": None if data is None else fingerprint(data)}
         if op == "write":
             p, t = m.get("path"), m.get("text")
             try:
@@ -1095,28 +1314,42 @@ class Library:
                 o = None
             if not ok_path(p) or not isinstance(o, dict) or (p == "data.json" and not (isinstance(o.get("version"), int) and o["version"] >= 3)):
                 return {"ok": False, "error": "That is not a story file."}
-            if not m.get("fresh") and "base" in m and piece_stamp(path, p) != m.get("base"):
+            fresh, dest = bool(m.get("fresh")), os.path.join(path, p)
+            if not fresh and "base" in m and piece_stamp(path, p) != m.get("base"):
                 return {"ok": False, "conflict": True}
-            os.makedirs(os.path.dirname(os.path.join(path, p)), exist_ok=True)
-            if not m.get("fresh"):
-                keep_version(path, p)
-            with open(os.path.join(path, p) + ".tmp", "w", encoding="utf-8") as f:
-                f.write(t)
-            os.replace(os.path.join(path, p) + ".tmp", os.path.join(path, p))
-            return {"ok": True, "stamp": piece_stamp(path, p)}
+            cur = read_bytes(dest)
+            if not fresh and "parent" in m and (None if cur is None else fingerprint(cur)) != m.get("parent"):
+                return {"ok": False, "conflict": True}   # its words changed since it was read, even if its time stamp did not say so
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            if not fresh and cur is not None:
+                keep_unlogged(path, p, cur)
+            data = t.encode("utf-8")
+            with open(dest + ".tmp", "wb") as f:
+                f.write(data)
+            os.replace(dest + ".tmp", dest)
+            fp = fingerprint(data)
+            declared = m.get("parent") if "parent" in m else (None if cur is None else fingerprint(cur))   # a write that does not say what it was built on was built on what it replaced
+            log_version(path, p, data, fp, [x for x in [declared] + list(m.get("merged") or []) if isinstance(x, str) and FP_OK.match(x)])
+            return {"ok": True, "stamp": piece_stamp(path, p), "fp": fp, "lost": lost_saves(path, p, data)}
         if op == "remove":
             p = m.get("path")
             if not ok_path(p):
                 return {"ok": False, "error": "No such file."}
             if "base" in m and piece_stamp(path, p) != m.get("base"):
                 return {"ok": False, "conflict": True}
-            keep_version(path, p)
+            cur = read_bytes(os.path.join(path, p))
+            if "parent" in m and m.get("parent") is not None and (None if cur is None else fingerprint(cur)) != m.get("parent"):
+                return {"ok": False, "conflict": True}
+            if cur is not None:
+                log_version(path, p, TOMB, TOMB_FP, [keep_unlogged(path, p, cur)])
             try:
                 os.remove(os.path.join(path, p))
             except OSError:
                 pass
             return {"ok": True}
         if op == "end":
+            if token is not None:
+                drop_lock(path, token)
             card = m.get("card") or {}
             if isinstance(card.get("title"), str) and isinstance(card.get("chapters"), int):
                 now_card = (card["title"].strip() or "Untitled story", card["chapters"])
@@ -1124,6 +1357,32 @@ class Library:
                     self.card_write(folder, *now_card)
             drop_old_copies(path)
             return {"ok": True, "time": time.strftime("%H:%M:%S")}
+        if op == "unlock":
+            if token is not None:
+                drop_lock(path, token)
+            return {"ok": True}
+        if op == "stamps":
+            paths = [p for p in (m.get("paths") or []) if ok_path(p)]
+            return {"ok": True, "stamps": {p: piece_stamp(path, p) for p in paths}}
+        if op == "checks":   # saves that were lost (two at the same moment) and syncing services' conflicted copies, to merge back in
+            lost = []
+            for rel in all_pieces(path):
+                lost += lost_saves(path, rel)
+            return {"ok": True, "lost": lost, "copies": sync_copies(path)}
+        if op in ("readCopy", "dropCopy"):
+            c, rel = m.get("copy"), copy_ok(m.get("copy"))
+            if not rel:
+                return {"ok": False, "error": "No such file."}
+            data = read_bytes(os.path.join(path, c))
+            if op == "readCopy":
+                return {"ok": True, "text": None if data is None else data.decode("utf-8", "replace"), "path": rel}
+            if data is not None:
+                keep_unlogged(path, rel, data)   # kept with the file's versions before it goes
+                try:
+                    os.remove(os.path.join(path, c))
+                except OSError:
+                    pass
+            return {"ok": True}
         return {"ok": False, "error": "Unknown request."}
 
     def versions(self, folder, paths):
@@ -1140,7 +1399,10 @@ class Library:
                         o = json.load(f)
                 except (OSError, ValueError):
                     o = {}
-                out.append({"path": p, "name": n, "by": str(o.get("_by") or ""), "at": str(o.get("_at") or "")})
+                lm = LOGGED.match(n)
+                if lm and lm.group(2) == TOMB_FP:
+                    continue
+                out.append({"path": p, "name": n, "by": str(o.get("_by") or ""), "at": str(o.get("_at") or ""), "fp": lm.group(2) if lm else None})
         return sorted(out, key=lambda v: (v["at"], v["name"]), reverse=True)
 
     def version(self, folder, p, name):

@@ -8,7 +8,7 @@
 Each test opens the real app in its hidden test mode on a COPY of a small invented story (tests/fixtures/salt-road.json),
 runs the scripts in tests/scripts/ inside the page, and reads back what they found. Your own stories in user-data/ are never touched.
 """
-import copy, glob, json, os, re, shutil, subprocess, sys, tempfile
+import copy, glob, hashlib, json, os, re, shutil, subprocess, sys, tempfile, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPTS = f"{ROOT}/tests/scripts"
@@ -196,14 +196,17 @@ def verify_pieces(tmp):
     bks = os.listdir(f"{st}/backups") if os.path.isdir(f"{st}/backups") else []
     snap = f"{st}/backups/{bks[0]}" if len(bks) == 1 else ""
     mira_versions = sorted(os.listdir(f"{st}/versions/bodies/char--Mira")) if os.path.isdir(f"{st}/versions/bodies/char--Mira") else []
-    old_mira = json.load(open(f"{st}/versions/bodies/char--Mira/{mira_versions[0]}", encoding="utf-8")) if mira_versions else {}
+    kept_mira = [json.load(open(f"{st}/versions/bodies/char--Mira/{n}", encoding="utf-8")) for n in mira_versions]
+    old_mira = next((v for v in kept_mira if v.get("_by") == "Someone"), {})
+    new_mira = next((v for v in kept_mira if v.get("_by") == "Tester"), {})
     return {
         "a changed piece was rewritten, saying who saved it and when": pt(body("char:Mira").get("text", {}).get("premise")) == "Pieces premise" and body("char:Mira").get("_by") == "Tester" and bool(body("char:Mira").get("_at")),
         "a new piece was written (its description in entries/ and its text in bodies/)": pt(body("char:Tomas").get("text", {}).get("premise")) == "A new entry" and (piece(f"entries/{detail_file('char:Tomas')}") or {}).get("key") == "char:Tomas",
         "a piece that was deleted in the page is gone from disk, both its description and its text": piece(f"bodies/{detail_file('episode:m3')}") is None and piece(f"entries/{detail_file('episode:m3')}") is None,
         "pieces that did not change were left exactly as they were (a mark in one is still there; the others still say who saved them before)": (piece(f"bodies/{detail_file('episode:m2')}") or {}).get("marker") == "untouched" and (piece("index/places.json") or {}).get("_by") == "Someone" and (piece("chart/m1.json") or {}).get("_by") == "Someone",
         "data.json holds only the title and settings (layout 4), and says the title changed": data.get("meta", {}).get("layout") == 4 and data["meta"].get("title") == "Pieces edited" and not any(k in data for k in ("moments", "entities", "places", "keys", "details")) and "saved" not in data["meta"] and "rev" not in data["meta"],
-        "each replaced piece was kept as an earlier version, with who saved it then": len(mira_versions) == 1 and old_mira.get("_by") == "Someone" and pt(old_mira.get("text", {}).get("premise")) != "Pieces premise",
+        "each replaced piece was kept as an earlier version, with who saved it then": bool(old_mira) and pt(old_mira.get("text", {}).get("premise")) != "Pieces premise",
+        "every saved version is kept, the new one too, named by its fingerprint and the version it was built on": len(mira_versions) == 2 and pt(new_mira.get("text", {}).get("premise")) == "Pieces premise" and any(re.match(r"^[0-9]{8}-[0-9]{6}-[0-9a-f]{16}-[0-9a-f]{16}\.json$", n) for n in mira_versions) and new_mira.get("_parent") == hashlib.sha256(open(f"{st}/versions/bodies/char--Mira/" + next(n for n in mira_versions if json.load(open(f"{st}/versions/bodies/char--Mira/" + n, encoding="utf-8")).get("_by") == "Someone"), "rb").read()).hexdigest()[:16],
         "the first save of a visit kept one copy of the story as it was on disk, made by the app as a folder of its files (nothing large sent from the page), and no before-split copy": bool(snap) and os.path.isdir(snap) and "before-split" not in bks[0] and json.load(open(f"{snap}/data.json", encoding="utf-8"))["meta"]["title"] == "The Salt Road" and os.path.exists(f"{snap}/bodies/{detail_file('episode:m3')}") and os.path.exists(f"{snap}/index/cast.json"),
     }
 
@@ -239,6 +242,33 @@ def verify_paras(tmp):
     return {
         "on disk: a saved text is a list of paragraphs with ids, and both people's paragraphs are in it": isinstance(s1, list) and all(isinstance(p, dict) and p.get("id") and "t" in p for p in s1) and pt(s1).startswith("My A again\nTheir A\nTheir B\n") and pt(s1).endswith("(their end)") and "fall very silent" in pt(s1),
         "on disk: a text nobody changed stays as it was written": isinstance(json.load(open(f"{st}/bodies/{detail_file('episode:m2')}", encoding="utf-8"))["text"]["premise"], str),
+    }
+
+
+def setup_turns(tmp):   # a story kept in pieces whose lock file says Priya is saving for a few more seconds
+    write_layout4(f"{tmp}/story", story())
+    write_json(f"{tmp}/story/.saving", {"token": "priyas-turn", "by": "Priya", "until": time.time() * 1000 + 10000, "at": "2026-11-23T12:00:00"})
+
+
+def setup_found(tmp):   # a save that another save replaced, and an iCloud-style conflicted copy, next to a story kept in pieces
+    write_layout4(f"{tmp}/story", story())
+    st, mb = f"{tmp}/story", detail_file("char:Mira")[:-5]
+    cur = open(f"{st}/bodies/{mb}.json", "rb").read(); fp0 = hashlib.sha256(cur).hexdigest()[:16]
+    os.makedirs(f"{st}/versions/bodies/{mb}")
+    open(f"{st}/versions/bodies/{mb}/20261101-090000-{fp0}-0.json", "wb").write(cur)
+    lost = json.loads(cur); lost["text"]["premise"] = "A premise from a lost save"; lost["_by"], lost["_at"], lost["_parent"] = "Priya", "2026-11-23T10:00:00", fp0
+    lt = json.dumps(lost, indent=1).encode(); fpx = hashlib.sha256(lt).hexdigest()[:16]
+    open(f"{st}/versions/bodies/{mb}/20261123-100000-{fpx}-{fp0}.json", "wb").write(lt)
+    cp = json.loads(cur); cp["text"]["backstory"] = "From the copy on the other computer"; cp["_by"], cp["_at"], cp["_parent"] = "Sam", "2026-11-23T10:05:00", fp0
+    write_json(f"{st}/bodies/{mb} 2.json", cp)
+
+
+def verify_found(tmp):
+    st, mb = f"{tmp}/story", detail_file("char:Mira")[:-5]
+    m = json.load(open(f"{st}/bodies/{mb}.json", encoding="utf-8"))
+    return {
+        "on disk: the lost save's change and the copy's change are both in the file, which says it brought both back": pt(m["text"].get("premise")) == "A premise from a lost save" and "From the copy" in (pt(m["text"].get("backstory")) or "") and len(m.get("_merged") or []) == 2,
+        "on disk: the conflicted copy is gone, kept with the file's versions": not os.path.exists(f"{st}/bodies/{mb} 2.json") and any("From the copy" in open(f"{st}/versions/bodies/{mb}/{n}", encoding="utf-8").read() for n in os.listdir(f"{st}/versions/bodies/{mb}")),
     }
 
 
@@ -431,6 +461,8 @@ TESTS = [
     ("lazy loading: text is read when needed, never written or lost unread", "story", setup_lazy, ["lazy1.js"], verify_lazy),
     ("several people: merging, conflicts, undo of your own changes, ids, history", "story", setup_pieces4, ["merge4.js"], verify_merge4),
     ("paragraphs: ids that follow the words, paragraph merges, reviewing your changes", "story", setup_pieces4, ["paras1.js"], verify_paras),
+    ("saves take turns, and a save replaced at the same moment is merged back", "story", setup_turns, ["turns1.js"], None),
+    ("lost saves and conflicted copies are found on opening and merged back", "story", setup_found, ["found1.js"], verify_found),
     ("a story in the older pieces layout is converted by its first save", "story", setup_layout2, ["layout2.js"], verify_layout2),
     ("restoring a version of a story kept in pieces", "story", setup_split_restore, ["restore_split1.js", "restore_split2.js"], verify_split_restore),
     ("copying and renaming a story kept in pieces", "lib", setup_split_library, ["splitlib1.js", "splitlib2.js", "splitlib3.js"], verify_split_library),
@@ -634,6 +666,7 @@ def server_checks():
         ck["read gives a file's text and stamp, to merge it"] = r.get("ok") and r.get("stamp") == cast_stamp and '"entities"' in (r.get("text") or "")
         nb = len([x for x in os.listdir(f"{SR}/backups") if x.startswith("data-2")])
         st, r = call({"op": "begin", "paths": [cast_path], "bases": {cast_path: cast_stamp}, "backup": True})
+        first_lock = r.get("lock")
         snaps_now = [x for x in os.listdir(f"{SR}/backups") if x.startswith("data-2") and os.path.isdir(f"{SR}/backups/{x}")]
         ck["begin with a matching stamp goes ahead, and a backup is a folder copy of the story's files made by the server (nothing large sent)"] = r.get("ok") and r.get("backedUp") and len(snaps_now) == 1 and os.path.exists(f"{SR}/backups/{snaps_now[0]}/index/cast.json") and len([x for x in os.listdir(f"{SR}/backups") if x.startswith("data-2")]) == nb + 1
         cast_doc = dict(pcs[cast_path], _by="Tester", _at="2026-11-22T12:00:00"); cast_doc["groups"][0]["label"] = "Crew, renamed"
@@ -650,6 +683,63 @@ def server_checks():
         ck["remove checks the stamp too, then removes the file (keeping it as an earlier version)"] = r.get("conflict") is True and r2.get("ok") and not os.path.exists(f"{SR}/{extra}") and os.path.isdir(f"{SR}/versions/chart/zz9")
         st, r = call({"op": "end", "card": {"title": "Edited In The Browser", "chapters": 8}})
         ck["end answers the time"] = r.get("ok") and re.match(r"^\d\d:\d\d:\d\d$", r.get("time", ""))
+
+        # saves take turns: the story's lock file .saving
+        fpx = lambda t: hashlib.sha256(t.encode("utf-8") if isinstance(t, str) else t).hexdigest()[:16]
+        st, r = call({"op": "unlock", "lock": first_lock})
+        ck["a save that ends early lets go of its turn"] = r.get("ok") and not os.path.exists(f"{SR}/.saving")
+        st, a1 = call({"op": "begin", "paths": [], "bases": {}, "writer": "Priya"})
+        st, b1 = call({"op": "begin", "paths": [], "bases": {}, "writer": "Sam"})
+        ck["saves take turns: while one saves, the next is told who is saving, and waits"] = a1.get("ok") and bool(a1.get("lock")) and not b1.get("ok") and (b1.get("busy") or {}).get("by") == "Priya" and json.load(open(f"{SR}/.saving"))["by"] == "Priya"
+        st, r = call({"op": "write", "path": cast_path, "text": open(f"{SR}/{cast_path}", encoding="utf-8").read(), "lock": "not-the-turn"})
+        ck["a write that does not hold the turn is refused"] = r.get("lockLost") is True
+        call({"op": "end", "lock": a1["lock"]})
+        st, c1 = call({"op": "begin", "paths": [], "bases": {}, "writer": "Sam"})
+        ck["when that save ends, the next one gets its turn"] = c1.get("ok") and json.load(open(f"{SR}/.saving"))["by"] == "Sam"
+        call({"op": "end", "lock": c1["lock"]})
+        write_json(f"{SR}/.saving", {"token": "old", "by": "Gone", "until": time.time() * 1000 - 1000})
+        st, d5 = call({"op": "begin", "paths": [], "bases": {}, "writer": "Sam"})
+        ck["a turn that lapsed (a save that stopped halfway) is taken over"] = d5.get("ok") and json.load(open(f"{SR}/.saving"))["by"] == "Sam"
+        # fingerprints, and every saved version kept with the version it was built on
+        cur_text = open(f"{SR}/{cast_path}", encoding="utf-8").read(); cur_fp = fpx(cur_text)
+        st, r = call({"op": "read", "path": cast_path})
+        st2, r2 = call({"op": "stamps", "paths": [cast_path]})
+        ck["read answers a file's fingerprint (the first 16 hex digits of its SHA-256), and stamps answers stamps"] = r.get("fp") == cur_fp and r2.get("stamps", {}).get(cast_path) == disk_stamp(SR, cast_path)
+        doc = json.loads(cur_text); doc["groups"][0]["label"] = "Crew again"; doc["_parent"] = "0" * 16
+        st, r = call({"op": "write", "path": cast_path, "text": json.dumps(doc), "base": disk_stamp(SR, cast_path), "parent": "0" * 16, "lock": d5["lock"]})
+        ck["a write is refused if the file is not the version it was built on, even when its stamp matches"] = r.get("conflict") is True and "Crew again" not in open(f"{SR}/{cast_path}", encoding="utf-8").read()
+        doc["_parent"] = cur_fp; t2 = json.dumps(doc); new_fp = fpx(t2)
+        st, r = call({"op": "write", "path": cast_path, "text": t2, "base": disk_stamp(SR, cast_path), "parent": cur_fp, "lock": d5["lock"]})
+        ck["with the right fingerprint it is written, and kept under a name saying its fingerprint and the version it was built on"] = r.get("ok") and r.get("fp") == new_fp and any(n.endswith(f"-{new_fp}-{cur_fp}.json") for n in os.listdir(f"{SR}/versions/index/cast")) and r.get("lost") == []
+        # a lost save: two saves built on the same version, one replaced the other (as a syncing service can leave it)
+        ld = json.loads(cur_text); ld["groups"][0]["label"] = "Crew (lost)"; ld["_parent"] = cur_fp; lt = json.dumps(ld); lfp = fpx(lt)
+        with open(f"{SR}/versions/index/cast/20260101-000000-{lfp}-{cur_fp}.json", "w", encoding="utf-8") as f:
+            f.write(lt)
+        st, r = call({"op": "checks"})
+        lost = [x for x in r.get("lost", []) if x["path"] == cast_path]
+        ck["checks finds a save no later save was built on, and the version it was built on"] = len(lost) == 1 and lost[0]["name"].endswith(f"-{lfp}-{cur_fp}.json") and f"-{cur_fp}-" in (lost[0].get("base") or "")
+        d6 = json.loads(t2); d6["_parent"] = new_fp; d6["_merged"] = [lfp]; t3 = json.dumps(d6)
+        st, r = call({"op": "write", "path": cast_path, "text": t3, "base": disk_stamp(SR, cast_path), "parent": new_fp, "merged": [lfp], "lock": d5["lock"]})
+        st, r2 = call({"op": "checks"})
+        ck["once a save merges it in (and says so), it is no longer lost"] = r.get("ok") and not [x for x in r2.get("lost", []) if x["path"] == cast_path] and any(n.endswith(f"-{new_fp}+{lfp}.json") for n in os.listdir(f"{SR}/versions/index/cast"))
+        ck["a removed file's versions are history, not lost saves: its last version is a removal mark"] = not [x for x in r2.get("lost", []) if x["path"] == "chart/zz9.json"] and any("-" + fpx(b'{"_removed":true}') + "-" in n for n in os.listdir(f"{SR}/versions/chart/zz9"))
+        # a syncing service's conflicted copies
+        mb = detail_file("char:Mira")[:-5]; mira_now = open(f"{SR}/bodies/{mb}.json", encoding="utf-8").read()
+        cd = json.loads(mira_now); cd["_parent"] = fpx(mira_now); cd["text"]["premise"] = "From the other computer"
+        write_json(f"{SR}/bodies/{mb} 2.json", cd)
+        ed = json.loads(open(f"{SR}/entries/{mb}.json", encoding="utf-8").read()); ed["role"] = "COPY-ONLY-FIELD"
+        write_json(f"{SR}/entries/{mb} (Sam's conflicted copy 2026-11-23).json", ed)
+        st, pg = req("GET", "/story/the-salt-road")[0], req("GET", "/story/the-salt-road")[2]
+        st, r = call({"op": "checks"})
+        cps = r.get("copies", [])
+        ck["a syncing service's conflicted copy is never read as part of the story"] = b"COPY-ONLY-FIELD" not in pg
+        ck["checks finds conflicted copies (iCloud's x 2.json, Dropbox's conflicted copy), with the file each is a copy of"] = any(c["copy"] == f"bodies/{mb} 2.json" and c["path"] == f"bodies/{mb}.json" for c in cps) and any(c["path"] == f"entries/{mb}.json" and "conflicted copy" in c["copy"] for c in cps)
+        st, r = call({"op": "readCopy", "copy": f"bodies/{mb} 2.json"})
+        st2, r2 = call({"op": "dropCopy", "copy": f"bodies/{mb} 2.json"})
+        st3, r3 = call({"op": "readCopy", "copy": "../data.json"})
+        kept_copy = any("From the other computer" in open(f"{SR}/versions/bodies/{mb}/{n}", encoding="utf-8").read() for n in os.listdir(f"{SR}/versions/bodies/{mb}"))
+        ck["a copy can be read, and taken away once merged (it is kept with the file's versions first); nothing else can"] = r.get("ok") and "From the other computer" in (r.get("text") or "") and r2.get("ok") and not os.path.exists(f"{SR}/bodies/{mb} 2.json") and kept_copy and not r3.get("ok")
+        call({"op": "end", "lock": d5["lock"]})
 
         # converting the layouts before this one, and snapshots kept apart in snaps/
         d4 = story("Older Layout")

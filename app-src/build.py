@@ -177,7 +177,7 @@ def build_app():
     open(f"{work}/main.swift", "w", encoding="utf-8").write(swift)
     step("compiling the app (Swift, system frameworks only)")
     subprocess.run(["swiftc", "-swift-version", "5", "-O", "-target", "arm64-apple-macos12.0", "-o", f"{work}/{NAME}", f"{work}/main.swift",
-                    "-framework", "Cocoa", "-framework", "WebKit", "-framework", "UniformTypeIdentifiers"], check=True)
+                    "-framework", "Cocoa", "-framework", "WebKit", "-framework", "UniformTypeIdentifiers", "-framework", "CryptoKit"], check=True)
     assert APP.endswith(".app") and os.path.dirname(APP) == TL
     if os.path.exists(APP):
         shutil.rmtree(APP)

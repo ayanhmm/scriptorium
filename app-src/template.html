@@ -669,9 +669,10 @@ table.ed input[type=text], table.ed select { width: 100%; }
 (function () {
 'use strict';
 var EMBEDDED = JSON.parse(document.getElementById('data').textContent), PIECES_IN = null;
-var BODY_LOADED = {}, SNAPS_LOADED = {}, SCACHE = {}, PATHKEY = {}, PARAS = {};   // per entry: false = its text / snapshots are on disk but not read yet; cached word counts and previews of unread scenes; file path -> entry
+var META_F = { _by: 1, _at: 1, _parent: 1, _merged: 1 };   // what each file says about itself (who saved it, when, which version it was built on): not part of the story
+var BODY_LOADED = {}, SNAPS_LOADED = {}, SCACHE = {}, PATHKEY = {}, PARAS = {}, FP = {}, MERGED = {}, WROTE = {}, FORCE = {}, DROPS = [];   // FP: each file's fingerprint as read or written; MERGED: lost saves merged in, noted on the next write; WROTE: what this page wrote, rechecked a moment later; FORCE: files to write even if unchanged; DROPS: conflicted copies to take away once merged and saved   // per entry: false = its text / snapshots are on disk but not read yet; cached word counts and previews of unread scenes; file path -> entry
 if (EMBEDDED && EMBEDDED.__pieces === 4) {   // a story kept in layout 4 arrives as its files: put it together (the files' text is kept below as what is on disk)
-  PIECES_IN = EMBEDDED; var pcs0 = {}; Object.keys(PIECES_IN.files || {}).forEach(function (p) { try { pcs0[p] = JSON.parse(PIECES_IN.files[p]); } catch (e) {} });
+  PIECES_IN = EMBEDDED; var pcs0 = {}; FP = Object.assign({}, PIECES_IN.fps || {}); Object.keys(PIECES_IN.files || {}).forEach(function (p) { try { pcs0[p] = JSON.parse(PIECES_IN.files[p]); } catch (e) {} });
   Object.keys(pcs0).forEach(function (p) { if (p.indexOf('entries/') === 0 && typeof pcs0[p].key === 'string') { var k = pcs0[p].key, nm = p.slice(8); PATHKEY[p] = k; PATHKEY['bodies/' + nm] = k; PATHKEY['snaps/' + nm] = k;
     if (('bodies/' + nm) in (PIECES_IN.stamps || {}) && !(('bodies/' + nm) in pcs0)) BODY_LOADED[k] = false; if (('snaps/' + nm) in (PIECES_IN.stamps || {}) && !(('snaps/' + nm) in pcs0)) SNAPS_LOADED[k] = false; } });
   EMBEDDED = fromPieces(pcs0); EMBEDDED.meta.layout = 4;
@@ -2069,7 +2070,7 @@ function toPieces(doc, cache) {   // a whole story -> { path: object }. cache: p
 }
 function fromPieces(pcs) {   // { path: object } -> the whole story (the shape the page works on, and a backup is written in). The objects are used, not copied.
   var data = pcs['data.json'] || {}, doc = {}, det = {};
-  Object.keys(data).forEach(function (f) { if (f !== '_by' && f !== '_at') doc[f] = data[f]; });
+  Object.keys(data).forEach(function (f) { if (!META_F[f]) doc[f] = data[f]; });
   doc.meta = Object.assign({}, data.meta || {}); delete doc.meta.layout;
   areas().forEach(function (a) { var o = pcs[a[0]] || {}; a[1].forEach(function (f) { if (o[f] !== undefined) doc[f] = o[f]; }); });
   ['moments', 'groups', 'entities', 'places', 'weapons', 'plotlines'].forEach(function (f) { if (!Array.isArray(doc[f])) doc[f] = []; });
@@ -2077,7 +2078,7 @@ function fromPieces(pcs) {   // { path: object } -> the whole story (the shape t
   doc.keys = []; doc.wkeys = [];
   Object.keys(pcs).filter(function (p) { return p.indexOf('chart/') === 0; }).sort(function (a, b) { var x = order[a] === undefined ? 1e9 : order[a], y = order[b] === undefined ? 1e9 : order[b]; return x - y || (a < b ? -1 : a > b ? 1 : 0); })
     .forEach(function (p) { doc.keys = doc.keys.concat(pcs[p].keys || []); doc.wkeys = doc.wkeys.concat(pcs[p].wkeys || []); });
-  Object.keys(pcs).forEach(function (p) { if (p.indexOf('entries/') === 0 && typeof pcs[p].key === 'string') { var e = {}; Object.keys(pcs[p]).forEach(function (f) { if (f !== 'key' && f !== '_by' && f !== '_at') e[f] = pcs[p][f]; }); det[pcs[p].key] = e; } });
+  Object.keys(pcs).forEach(function (p) { if (p.indexOf('entries/') === 0 && typeof pcs[p].key === 'string') { var e = {}; Object.keys(pcs[p]).forEach(function (f) { if (f !== 'key' && !META_F[f]) e[f] = pcs[p][f]; }); det[pcs[p].key] = e; } });
   Object.keys(pcs).forEach(function (p) {
     var o = pcs[p]; if (typeof o.key !== 'string') return; var e = det[o.key] || (det[o.key] = {});
     if (p.indexOf('bodies/') === 0) {
@@ -2136,7 +2137,7 @@ function updateSaveBtn() { var b = $('#saveBtn'); if (!b) return; b.disabled = !
 var LOADED_SPLIT = !!PIECES_IN, LEGACY_DETAILS = !LOADED_SPLIT && !!(EMBEDDED.meta && (EMBEDDED.meta.layout === 2 || EMBEDDED.meta.layout === 3) || (EMBEDDED.details && Object.keys(EMBEDDED.details).length > 0));
 var SAVED = {}, STAMPS = {}, WHO = {}, FRESH = !LOADED_SPLIT, sessionBackedUp = false, forceBackup = false, pendingSave = null, WRITER = '';
 if (PIECES_IN) { Object.keys(PIECES_IN.stamps || {}).forEach(function (p) { if (!(p in PIECES_IN.files) && PATHKEY[p]) STAMPS[p] = PIECES_IN.stamps[p] || null; });   // files not read yet: their stamps, to check them when they are read, written or removed
-  Object.keys(PIECES_IN.files).forEach(function (p) { try { var o = JSON.parse(PIECES_IN.files[p]); WHO[p] = { by: o._by || '', at: o._at || '' }; delete o._by; delete o._at; SAVED[p] = JSON.stringify(o, null, 1); STAMPS[p] = (PIECES_IN.stamps || {})[p] || null; } catch (e) {} }); PIECES_IN.files = null;
+  Object.keys(PIECES_IN.files).forEach(function (p) { try { var o = JSON.parse(PIECES_IN.files[p]); WHO[p] = { by: o._by || '', at: o._at || '' }; stripMeta(o); SAVED[p] = JSON.stringify(o, null, 1); STAMPS[p] = (PIECES_IN.stamps || {})[p] || null; } catch (e) {} }); PIECES_IN.files = null;
   try { var norm = toPieces(validateData(D), true); Object.keys(norm).forEach(function (p) { if (p in SAVED) SAVED[p] = JSON.stringify(norm[p], null, 1); }); } catch (e) {}   // compared as the page would write them, so a file written by an older version is not rewritten just to tidy it
 }
 function writerName() {   // who is saving: the Mac's or the computer's user name, or (website) a name asked once and remembered in this browser
@@ -2151,7 +2152,9 @@ function wholeOfSaved() { return fromPieces(parsePieces(SAVED)); }
 /* Saving goes file by file: one small request per changed file, so that no single request (over a network, to the local server or to Google Drive) is large.
    begin checks every file's stamp first (nothing is written if someone else changed one: it is read, merged and the save starts again); then each changed file is
    written (data.json last) and each gone file removed, each checked again; end updates the stories screen's card. */
-var hostSeq = 0, hostWait = {}, saving = false, saveAgainAfter = false, afterSaved = [];
+var hostSeq = 0, hostWait = {}, saving = false, saveAgainAfter = false, afterSaved = [], LOCK = null, busyTries = 0;
+function stripMeta(o) { if (o && typeof o === 'object') Object.keys(META_F).forEach(function (f) { delete o[f]; }); return o; }
+function parentsOfText(t) { var o; try { o = JSON.parse(t); } catch (e) { return []; } return o && typeof o === 'object' ? [o._parent].concat(Array.isArray(o._merged) ? o._merged : []).filter(function (x) { return typeof x === 'string'; }) : []; }
 window.__tlReply = function (token, res) { var cb = hostWait[token]; delete hostWait[token]; if (cb) cb(res || {}); };
 function hostCall(msg) {   // one small request to the host: the Mac app, the local server, or (website) the folder or Google Drive
   return new Promise(function (res) {
@@ -2161,43 +2164,64 @@ function hostCall(msg) {   // one small request to the host: the Mac app, the lo
   });
 }
 function readConflicts(paths) {   // someone else's current version of these files, to merge
-  var conf = {}; return paths.reduce(function (p, path) { return p.then(function () { return hostCall({ op: 'read', path: path }).then(function (r) { conf[path] = { text: r.text == null ? null : r.text, stamp: r.stamp || null }; }); }); }, Promise.resolve()).then(function () { return conf; });
+  var conf = {}; return paths.reduce(function (p, path) { return p.then(function () { return hostCall({ op: 'read', path: path }).then(function (r) { conf[path] = { text: r.text == null ? null : r.text, stamp: r.stamp || null, fp: r.fp || null }; }); }); }, Promise.resolve()).then(function () { return conf; });
 }
 function saveToApp() {
   if (saving) { saveAgainAfter = true; return; }
   var clean; try { clean = validateData(D); } catch (e) { setStatus('NOT SAVED: ' + e.message, 'err'); return; }
   clean.meta.id = clean.meta.id || EMBEDDED.meta.id || rand(16); D.meta.id = clean.meta.id;   // the story's identity is made once, not again on every save
   var pcs = toPieces(clean, true), texts = {}, writes = [], removed = [], by = writerName(), at = localISO(), fresh = FRESH, bases = {};
-  Object.keys(pcs).forEach(function (p) { texts[p] = JSON.stringify(pcs[p], null, 1); if (fresh || texts[p] !== SAVED[p]) writes.push(p); });
+  Object.keys(pcs).forEach(function (p) { texts[p] = JSON.stringify(pcs[p], null, 1); if (fresh || texts[p] !== SAVED[p] || FORCE[p]) writes.push(p); });
   if (!fresh) Object.keys(SAVED).forEach(function (p) { if (!(p in texts)) removed.push(p); });
   if (!fresh) Object.keys(STAMPS).forEach(function (p) { var k = PATHKEY[p]; if (k && !(p in texts) && !(p in SAVED) && !(clean.details || {})[k] && removed.indexOf(p) < 0) removed.push(p); });   // an entry deleted before its text was read: its files go too
   writes.sort(function (a, b) { return (a === 'data.json') - (b === 'data.json'); });
   writes.concat(removed).forEach(function (p) { bases[p] = STAMPS[p] || null; });
   var ops = writes.filter(function (p) { return p !== 'data.json'; }).map(function (p) { return ['write', p]; }).concat(removed.map(function (p) { return ['remove', p]; })).concat(writes.indexOf('data.json') >= 0 ? [['write', 'data.json']] : []);   // data.json last
   saving = true; sentSeq = editSeq; setStatus('Saving…'); var btn = $('#saveBtn'); if (btn) btn.disabled = true;
-  var stop = function (msg) { saving = false; afterSaved = []; setStatus('NOT SAVED: ' + msg, 'err'); updateSaveBtn(); }, merge = function (paths) { return readConflicts(paths).then(function (conf) { saving = false; mergeConflicts(conf); }); };
-  hostCall({ op: 'begin', paths: writes.concat(removed), bases: bases, fresh: fresh, migrate: fresh && LEGACY_DETAILS, backup: !fresh && (!sessionBackedUp || forceBackup) }).then(function (r) {
-    if (r.conflicts) return merge(Object.keys(r.conflicts));
+  var letGo = function () { var lk = LOCK; LOCK = null; return lk ? hostCall({ op: 'unlock', lock: lk }) : Promise.resolve(); };   // this save's turn ends early (someone else's change to merge first, or an error)
+  var stop = function (msg) { letGo(); saving = false; afterSaved = []; setStatus('NOT SAVED: ' + msg, 'err'); updateSaveBtn(); }, merge = function (paths) { return letGo().then(function () { return readConflicts(paths); }).then(function (conf) { saving = false; mergeConflicts(conf); }); };
+  var wrote = [], found = [];
+  hostCall({ op: 'begin', paths: writes.concat(removed), bases: bases, fresh: fresh, migrate: fresh && LEGACY_DETAILS, backup: !fresh && (!sessionBackedUp || forceBackup), writer: by }).then(function (r) {
+    if (r.busy) {   // someone else is saving this story right now: saves take turns, so this one waits and tries again
+      saving = false; updateSaveBtn();
+      if (++busyTries > 45) { busyTries = 0; setStatus('NOT SAVED: ' + (r.busy.by || 'someone else') + ' is still saving. Press Save again in a moment.', 'err'); return; }
+      setStatus('Waiting: ' + (r.busy.by || 'someone else') + ' is saving…', 'warn'); retrySave(700); return;
+    }
+    busyTries = 0;
+    if (r.conflicts) return merge(Object.keys(r.conflicts));   // (the host already let go of the turn)
     if (r.reauth) { saving = false; askReauth({ type: 'resave' }); setStatus('NOT SAVED: your Google sign-in has run out.', 'err'); updateSaveBtn(); return; }
     if (!r.ok) return stop(r.error || 'the story could not be saved');
     if (r.backedUp) { sessionBackedUp = true; forceBackup = false; }
+    LOCK = r.lock || null;
     var step = function (i) {
       if (i < ops.length) {
         var op = ops[i][0], p = ops[i][1]; setStatus('Saving… ' + (i + 1) + ' of ' + ops.length);
-        var msg = op === 'write' ? { op: 'write', path: p, text: JSON.stringify(Object.assign({}, pcs[p], { _by: by, _at: at }), null, 1), fresh: fresh } : { op: 'remove', path: p };
-        if (!fresh) msg.base = STAMPS[p] || null;
+        var meta = { _by: by, _at: at }; if (!fresh && FP[p]) meta._parent = FP[p]; if (MERGED[p] && MERGED[p].length) meta._merged = MERGED[p].slice(0, 4);   // each file says which version it was built on, and which lost saves it brought back
+        var msg = op === 'write' ? { op: 'write', path: p, text: JSON.stringify(Object.assign({}, pcs[p], meta), null, 1), fresh: fresh } : { op: 'remove', path: p };
+        if (meta._merged) msg.merged = meta._merged;
+        if (LOCK) msg.lock = LOCK;
+        if (!fresh) { msg.base = STAMPS[p] || null; msg.parent = FP[p] === undefined ? null : FP[p]; }
         return hostCall(msg).then(function (w) {
+          if (w.lockLost) { LOCK = null; saving = false; retrySave(30); return; }   // this save took so long that its turn lapsed: it starts again (what is written stays written)
           if (w.conflict) return merge([p]);   // changed by someone else a moment ago: merge it, and the save starts again (what is already written stays written)
           if (w.reauth) { saving = false; askReauth({ type: 'resave' }); setStatus('NOT SAVED: your Google sign-in has run out.', 'err'); updateSaveBtn(); return; }
           if (!w.ok) return stop(w.error || 'a file could not be written');
-          if (op === 'write') { SAVED[p] = texts[p]; STAMPS[p] = w.stamp || null; WHO[p] = { by: by, at: at }; if (p.indexOf('bodies/') === 0) recordParas(pcs[p]); } else { delete SAVED[p]; delete STAMPS[p]; delete WHO[p]; }
+          if (op === 'write') {
+            WROTE[p] = { fp: w.fp || fingerprint(msg.text), stamp: w.stamp || null, base: SAVED[p] === undefined ? null : SAVED[p] }; FP[p] = WROTE[p].fp; wrote.push(p);
+            SAVED[p] = texts[p]; STAMPS[p] = w.stamp || null; WHO[p] = { by: by, at: at }; delete MERGED[p]; delete FORCE[p]; if (p.indexOf('bodies/') === 0) recordParas(pcs[p]);
+            (w.lost || []).forEach(function (x) { found.push(x); });   // a save of this file that no later save was built on: brought back after this save
+          } else { delete SAVED[p]; delete STAMPS[p]; delete WHO[p]; delete FP[p]; delete MERGED[p]; delete FORCE[p]; }
           return step(i + 1);
         });
       }
-      return hostCall({ op: 'end', card: { title: clean.meta.title || '', chapters: clean.moments.length }, writer: by }).then(function (e) {
+      var endMsg = { op: 'end', card: { title: clean.meta.title || '', chapters: clean.moments.length }, writer: by }; if (LOCK) endMsg.lock = LOCK; LOCK = null;
+      return hostCall(endMsg).then(function (e) {
         saving = false; FRESH = false; hideReauth();
         if (!e.ok) return stop(e.error || 'the story could not be saved');
         savedDone(e.time || clock());
+        if (DROPS.length) dropCopies();
+        if (found.length) setTimeout(function () { handleFound(found, []); }, 200);
+        scheduleVerify(wrote);
         if (saveAgainAfter) { saveAgainAfter = false; if (dirty) saveToApp(); }
       });
     };
@@ -2210,6 +2234,85 @@ function savedDone(time) {
   if (!dirty) { var l = afterSaved; afterSaved = []; l.forEach(function (cb) { cb(); }); }
 }
 function saveNow() { if (APP && dirty) saveToApp(); }   // the Save button, ⌘S and File ▸ Save
+function retrySave(ms) { setTimeout(function () { if (dirty || Object.keys(FORCE).length) saveToApp(); }, ms); }   // the same save, pressed by the person, going on after waiting its turn (never a save on its own)
+/* ---------- nothing is lost when two saves land at the same moment ----------
+   Saves take turns (the host's lock), and before a file is written its fingerprint is checked, so normally a save that someone else's overtook is merged first. Where a
+   folder is synced between computers, or on Google Drive, two saves can still land at nearly the same instant. So: every saved version is kept (versions/), each file says
+   which version it was built on, this page looks again at what it wrote a moment after saving, and on opening the host lists saves that no later save was built on and
+   syncing services' conflicted copies. Each is merged back in like any other change (the line-by-line merge when the same lines differ). */
+function scheduleVerify(paths) { if (!paths.length) return; setTimeout(function () { verifyWrites(paths, false); }, 1500); setTimeout(function () { verifyWrites(paths, true); }, 6000); }
+function verifyWrites(paths, last) {
+  paths = paths.filter(function (p) { return WROTE[p]; }); if (!paths.length) return;
+  if (saving) { setTimeout(function () { verifyWrites(paths, last); }, 1500); return; }
+  hostCall({ op: 'stamps', paths: paths }).then(function (r) {
+    if (!r || !r.ok) return;
+    var changed = paths.filter(function (p) { return WROTE[p] && (r.stamps || {})[p] !== WROTE[p].stamp; });
+    if (last) paths.forEach(function (p) { if (changed.indexOf(p) < 0) delete WROTE[p]; });
+    if (!changed.length) return;
+    return readConflicts(changed).then(function (conf) {
+      var over = {};
+      changed.forEach(function (p) {
+        var c = conf[p], w = WROTE[p]; if (!w) return; delete WROTE[p];
+        if (c.text == null || c.fp === w.fp || parentsOfText(c.text).indexOf(w.fp) >= 0) return;   // removed, or a later save built on ours: nothing of ours was lost
+        (MERGED[p] = MERGED[p] || []).push(w.fp); over[p] = { text: c.text, stamp: c.stamp, fp: c.fp, base: w.base };   // ours was replaced by a save that never saw it
+      });
+      if (Object.keys(over).length) mergeConflicts(over, 'overwritten');
+    });
+  });
+}
+var FOUND_BUSY = false;
+function runChecks() { if (!APP || !LOADED_SPLIT || FRESH) return; hostCall({ op: 'checks' }).then(function (r) { if (r && r.ok) handleFound(r.lost, r.copies); }); }
+function handleFound(lost, copies) {   // saves no later save was built on, and syncing services' conflicted copies: read them (and what they were built on), then merge them back in
+  var items = (lost || []).map(function (x) { return { path: x.path, version: x.name, base: x.base }; }).concat((copies || []).map(function (x) { return { path: x.path, copy: x.copy, base: x.base }; })).filter(function (x) { return x && typeof x.path === 'string'; });
+  if (!items.length || FOUND_BUSY) return; FOUND_BUSY = true;
+  var got = [], ask = function (path, name) { return new Promise(function (res) { askVersion(path, name, res); }); };
+  items.reduce(function (pr, x) { return pr.then(function () {
+    return (x.copy ? hostCall({ op: 'readCopy', copy: x.copy }).then(function (r) { return r && r.ok ? r.text : null; }) : ask(x.path, x.version)).then(function (t) {
+      if (t == null) return;
+      return (x.base ? ask(x.path, x.base) : Promise.resolve(null)).then(function (bt) { got.push({ path: x.path, text: t, baseText: bt, copy: x.copy || null, fp: fingerprint(t) }); });
+    });
+  }); }, Promise.resolve()).then(function () {
+    var keys = []; got.forEach(function (g) { var k = PATHKEY[g.path]; if (!k) { try { k = JSON.parse(g.text).key; } catch (e) {} } if (k && keys.indexOf(k) < 0) keys.push(k); });
+    return loadPieces(keys, true);
+  }).then(function () { FOUND_BUSY = false; if (got.length) mergeFound(got); }, function () { FOUND_BUSY = false; });
+}
+function blindBase(path, theirs, ours) {   // nothing kept says what a lost save or a copy was built on: every line that differs is a question (lines both have alike are kept)
+  if (path.indexOf('bodies/') !== 0 || !isObj(theirs) || !isObj(ours)) return {};
+  var o = bodyUp(ours), t = alignBody(theirs, o), b = { key: o.key, text: {}, notes: {}, scenes: {} };
+  var blank = function (lo, lt) { var mo = {}, mt = {}, out = [], seen = {}; (lo || []).forEach(function (q) { mo[q.id] = q.t; }); (lt || []).forEach(function (q) { mt[q.id] = q.t; }); (lo || []).concat(lt || []).forEach(function (q) { if (seen[q.id]) return; seen[q.id] = 1; out.push({ id: q.id, t: mo[q.id] !== undefined && mo[q.id] === mt[q.id] ? q.t : '\u0000' }); }); return out; };
+  Object.keys(Object.assign({}, o.text, t.text)).forEach(function (k) { b.text[k] = blank(o.text[k], t.text[k]); });
+  Object.keys(Object.assign({}, o.notes, t.notes)).forEach(function (k) { b.notes[k] = { text: blank((o.notes[k] || {}).text, (t.notes[k] || {}).text) }; });
+  Object.keys(Object.assign({}, o.scenes, t.scenes)).forEach(function (tid) { b.scenes[tid] = {}; Object.keys(Object.assign({}, o.scenes[tid], t.scenes[tid])).forEach(function (sid) { b.scenes[tid][sid] = blank((o.scenes[tid] || {})[sid], (t.scenes[tid] || {})[sid]); }); });
+  return b;
+}
+function mergeFound(list) {   // bring lost saves and copies back into the story as it is now (an unsaved change; nothing is asked unless the same lines differ)
+  var clean; try { clean = validateData(D); } catch (e) { return; }
+  var now = toPieces(clean, true), merged = {}, issues = [], trio = {}, names = [], noop = true;
+  list.forEach(function (x) {
+    var theirs; try { theirs = JSON.parse(x.text); } catch (e) { return; }
+    var who = { by: theirs._by || '', at: theirs._at || '' }; stripMeta(theirs);
+    var ours = merged[x.path] !== undefined ? merged[x.path] : (now[x.path] === undefined ? null : now[x.path]), base = null;
+    if (x.baseText) { try { base = stripMeta(JSON.parse(x.baseText)); } catch (e) { base = null; } }
+    if (!base) base = blindBase(x.path, theirs, ours);
+    if (x.path.indexOf('bodies/') === 0) { var bb = bodyUp(base); trio[x.path] = { base: bb, theirs: alignBody(theirs, bb), ours: alignBody(ours, bb) }; }
+    var before = issues.length; merged[x.path] = mergePiece(x.path, base, theirs, ours, issues, (who.by || 'someone') + (who.at ? ', ' + fmtWhen(who.at) : ''));
+    if (issues.length > before || JSON.stringify(bodyUp(merged[x.path])) !== JSON.stringify(bodyUp(ours))) noop = false;
+    MERGED[x.path] = MERGED[x.path] || []; if (MERGED[x.path].indexOf(x.fp) < 0) MERGED[x.path].push(x.fp); FORCE[x.path] = true;
+    if (x.copy && DROPS.indexOf(x.copy) < 0) DROPS.push(x.copy);
+    if (who.by && names.indexOf(who.by) < 0) names.push(who.by);
+  });
+  var finish = function () {
+    var pcs = {}; Object.keys(now).forEach(function (p) { pcs[p] = now[p]; }); Object.keys(merged).forEach(function (p) { if (merged[p] === null) delete pcs[p]; else pcs[p] = merged[p]; });
+    clearTimeout(histTimer); pushHistory();
+    D = fromPieces(JSON.parse(JSON.stringify(pcs))); derive(); renderAll(); renderArmed(); if (DT.kind) showDetail(); if (S.rel) buildRel(); pushHistory();
+    if (noop) return;   // nothing to bring back after all (it is in the version in use already): only noted, and written with the next save
+    dirty = true; editSeq++; setStatus('Unsaved changes', 'warn'); updateSaveBtn();
+    toast('Found ' + (list.length === 1 ? 'a save' : list.length + ' saves') + (names.length ? ' by ' + names.join(', ') : '') + ' that another save had replaced at the same moment. Its changes are merged back in: press Save to keep them.');
+  };
+  if (!issues.length) { finish(); return; }
+  openConflicts(issues, merged, finish, trio, { title: 'Bring back a lost save', lead: 'A save made at the same moment as another was replaced by it. Lines only it changed are back in the result.', mine: 'In use now', done: 'Keep the result' });
+}
+function dropCopies() { var l = DROPS.splice(0); l.reduce(function (p, c) { return p.then(function () { return hostCall({ op: 'dropCopy', copy: c }); }); }, Promise.resolve()); }
 window.__tlSaved = function (ok, msg, time, info) {   // (the older one-request save; the checks use it to hand the page someone else's change)
   info = info || {};
   if (!ok && info.conflicts) { mergeConflicts(info.conflicts); return; }
@@ -2249,7 +2352,7 @@ function loadOne(path, key) {
     if (r.text != null && e) {
       var o; try { o = JSON.parse(r.text); } catch (x) { o = null; }
       if (o) {
-        var who = { by: o._by || '', at: o._at || '' }; delete o._by; delete o._at;
+        var who = { by: o._by || '', at: o._at || '' }; stripMeta(o); FP[path] = r.fp || fingerprint(r.text);
         if (isBody) {
           applyBody(e, o, key);
         } else Object.keys(o.scenes || {}).forEach(function (tid) { ((e.scenes || {})[tid] || []).forEach(function (sc) { if (o.scenes[tid][sc.id]) sc.snaps = o.scenes[tid][sc.id]; }); });
@@ -2287,15 +2390,15 @@ function openHistory(kind, id) {   // the earlier versions of this item's files 
   var info = dInfo(); askVersions(entryPieces(kind, id), function (list) {
     var d = document.createElement('dialog'); d.id = 'dlgHistory'; d.setAttribute('aria-label', 'History');
     d.appendChild(h('h3', { text: 'History of ' + (info ? info.name : id) }));
-    var w = whoOf(kind, id); d.appendChild(h('p', { 'class': 'muted', text: (w ? 'Last saved by ' + (w.by || 'someone') + ', ' + fmtWhen(w.at) + '. ' : '') + 'Each save keeps the version it replaced. Bringing one back changes only this item, as an unsaved change: press Save to keep it.' }));
+    var w = whoOf(kind, id); d.appendChild(h('p', { 'class': 'muted', text: (w ? 'Last saved by ' + (w.by || 'someone') + ', ' + fmtWhen(w.at) + '. ' : '') + 'Every saved version is kept (the newest 30 of each file). Bringing one back changes only this item, as an unsaved change: press Save to keep it.' }));
     var box = h('div', { style: 'max-height:50vh;overflow:auto' });
     if (!list.length) box.appendChild(h('p', { 'class': 'muted', text: 'No earlier versions yet.' }));
     list.forEach(function (v) {
       var what = /^bodies\//.test(v.path) ? 'text' : /^snaps\//.test(v.path) ? 'snapshots' : 'details';
-      var use = h('button', { 'class': 'btn small', type: 'button', text: 'Bring back' });
+      var inUse = !!v.fp && v.fp === FP[v.path], use = h('button', { 'class': 'btn small', type: 'button', text: inUse ? 'In use now' : 'Bring back' }); if (inUse) use.disabled = true;
       use.addEventListener('click', function () { askVersion(v.path, v.name, function (txt) {
         if (txt == null) { toast('That version could not be read.'); return; }
-        var o; try { o = JSON.parse(txt); } catch (e) { toast('That version could not be read.'); return; } delete o._by; delete o._at;
+        var o; try { o = JSON.parse(txt); } catch (e) { toast('That version could not be read.'); return; } stripMeta(o);
         var clean; try { clean = validateData(D); } catch (e) { return; }
         clearTimeout(histTimer); pushHistory();
         var vk = PATHKEY[v.path] || o.key; if (vk && v.path.indexOf('bodies/') === 0) BODY_LOADED[vk] = true; if (vk && v.path.indexOf('snaps/') === 0) SNAPS_LOADED[vk] = true;   // the brought-back text is in memory now
@@ -2308,6 +2411,26 @@ function openHistory(kind, id) {   // the earlier versions of this item's files 
     var cl = h('button', { 'class': 'btn', type: 'button', text: 'Close' }); cl.addEventListener('click', function () { d.close(); d.remove(); });
     d.appendChild(h('div', { 'class': 'row', style: 'margin-top:10px' }, [cl])); document.body.appendChild(d); d.showModal();
   });
+}
+/* ---------- fingerprints: the first 16 hex digits of the SHA-256 of a file's exact bytes (UTF-8), worked out the same way by the page and the other hosts ---------- */
+function fingerprint(str) {   // a file's fingerprint: the first 16 hex digits of the SHA-256 of its exact bytes (UTF-8), the same as the hosts work out
+  var K256 = [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2];
+  var m = new TextEncoder().encode(String(str)), l = m.length, n = ((l + 9 + 63) >> 6) << 6, b = new Uint8Array(n), w = new Int32Array(64), H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19], i, j;
+  b.set(m); b[l] = 0x80; var lo = (l * 8) % 4294967296, hi = Math.floor(l / 536870912);
+  b[n - 8] = hi >>> 24; b[n - 7] = hi >>> 16; b[n - 6] = hi >>> 8; b[n - 5] = hi; b[n - 4] = lo >>> 24; b[n - 3] = lo >>> 16; b[n - 2] = lo >>> 8; b[n - 1] = lo;
+  for (i = 0; i < n; i += 64) {
+    for (j = 0; j < 16; j++) w[j] = (b[i + 4 * j] << 24) | (b[i + 4 * j + 1] << 16) | (b[i + 4 * j + 2] << 8) | b[i + 4 * j + 3];
+    for (j = 16; j < 64; j++) { var x = w[j - 15], y = w[j - 2]; w[j] = (w[j - 16] + (((x >>> 7) | (x << 25)) ^ ((x >>> 18) | (x << 14)) ^ (x >>> 3)) + w[j - 7] + (((y >>> 17) | (y << 15)) ^ ((y >>> 19) | (y << 13)) ^ (y >>> 10))) | 0; }
+    var a = H[0], bb = H[1], c = H[2], d = H[3], e = H[4], f = H[5], gg = H[6], hh = H[7];
+    for (j = 0; j < 64; j++) {
+      var t1 = (hh + (((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7))) + ((e & f) ^ (~e & gg)) + K256[j] + w[j]) | 0;
+      var t2 = ((((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10))) + ((a & bb) ^ (a & c) ^ (bb & c))) | 0;
+      hh = gg; gg = f; f = e; e = (d + t1) | 0; d = c; c = bb; bb = a; a = (t1 + t2) | 0;
+    }
+    H[0] = (H[0] + a) | 0; H[1] = (H[1] + bb) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0; H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + gg) | 0; H[7] = (H[7] + hh) | 0;
+  }
+  var hx = function (v) { return ('0000000' + (v >>> 0).toString(16)).slice(-8); };
+  return hx(H[0]) + hx(H[1]);
 }
 /* ---------- paragraphs: texts are kept as lists of paragraphs, each with an id ----------
    In bodies/ every text (an entry's columns, its side notes, its scenes) is a list [{ id, t }], one item per line. The ids let a merge, a review and a diff say for certain
@@ -2475,13 +2598,14 @@ function rebaseHistory(p, base, theirs) {   // so undo takes back only your own 
     if (r === null) delete sn.files[p]; else sn.files[p] = JSON.stringify(r, null, 1);
   }); });
 }
-function mergeConflicts(conf) {   // the host refused some files because someone else changed them: merge, settle what both changed, and save again
+function mergeConflicts(conf, why) {   // the host refused some files because someone else changed them (why: 'overwritten' when a save of ours was replaced a moment after it was written): merge, settle what both changed, and save again
   var clean; try { clean = validateData(D); } catch (e) { setStatus('NOT SAVED: ' + e.message, 'err'); updateSaveBtn(); return; }
   var now = toPieces(clean, true), merged = {}, issues = [], names = [], trio = {};
   Object.keys(conf).forEach(function (p) {
     var c = conf[p] || {}, theirs = c.text == null ? null : JSON.parse(c.text), who = { by: theirs && theirs._by || '', at: theirs && theirs._at || '' };
-    if (theirs) { delete theirs._by; delete theirs._at; }
-    var base = SAVED[p] ? JSON.parse(SAVED[p]) : null, ours = now[p] === undefined ? null : now[p];
+    if (theirs) stripMeta(theirs);
+    if (c.text == null) delete FP[p]; else FP[p] = c.fp || fingerprint(c.text);
+    var base = c.base !== undefined ? (c.base == null ? null : JSON.parse(c.base)) : SAVED[p] ? JSON.parse(SAVED[p]) : null, ours = now[p] === undefined ? null : now[p];
     if (p.indexOf('bodies/') === 0) { var bb = bodyUp(base); trio[p] = { base: bb, theirs: alignBody(theirs, bb), ours: alignBody(ours, bb) }; }   // the three versions, for the line-by-line merge
     merged[p] = mergePiece(p, base, theirs, ours, issues, who.by || 'someone else');
     if (theirs) { SAVED[p] = JSON.stringify(theirs, null, 1); STAMPS[p] = c.stamp || null; WHO[p] = who; } else { delete SAVED[p]; delete STAMPS[p]; delete WHO[p]; }
@@ -2496,17 +2620,17 @@ function mergeConflicts(conf) {   // the host refused some files because someone
       if (sc) { var l = sc.snaps || (sc.snaps = []); if (l.length >= 30) l.shift(); l.push({ id: nextId(l, 'q'), name: 'From ' + iss.by, at: snapNow(), title: sc.title || '', text: String(iss.theirs || '') }); }
     });
     derive(); renderAll(); renderArmed(); if (DT.kind) showDetail(); if (S.rel) buildRel(); dirty = true; editSeq++;
-    toast((names.length ? 'Merged changes saved by ' + names.join(', ') : 'Merged changes saved elsewhere') + (issues.length ? '; ' + issues.length + ' settled by you.' : '.') + ' Saving again.');
+    toast((why === 'overwritten' ? (names.length ? names.join(', ') : 'Someone else') + ' saved at the same moment as you and replaced part of your save; both are merged now' : (names.length ? 'Merged changes saved by ' + names.join(', ') : 'Merged changes saved elsewhere')) + (issues.length ? '; ' + issues.length + ' settled by you.' : '.') + ' Saving again.');
     saveToApp();
   };
   if (!issues.length) { finish([]); return; }
   openConflicts(issues, merged, finish, trio);
 }
 function getAt(obj, path) { var cur = obj; for (var i = 0; i < path.length && cur; i++) { var s = path[i]; cur = s.charAt(0) === '#' ? (Array.isArray(cur) ? cur.filter(function (y) { return itemId(y) === s.slice(1); })[0] : undefined) : cur[s]; } return cur; }
-function openConflicts(issues, merged, finish, trio) {   // what both of you changed. A text is merged like in IntelliJ / git: yours | result | theirs, line by line; take any line from either side, add both, or edit the result
-  trio = trio || {};
+function openConflicts(issues, merged, finish, trio, opts) {   // what both of you changed. A text is merged like in IntelliJ / git: yours | result | theirs, line by line; take any line from either side, add both, or edit the result
+  trio = trio || {}; opts = opts || {};
   var d = document.createElement('dialog'); d.id = 'dlgConflicts'; d.setAttribute('aria-label', 'Merge changes');
-  var sh = dlgShell(d, 'Merge changes'), body = sh.body, box = d.querySelector('.dlg'); var hb = d.querySelector('.dlg-h .btn'); if (hb) hb.remove();
+  var sh = dlgShell(d, opts.title || 'Merge changes'), body = sh.body, box = d.querySelector('.dlg'); var hb = d.querySelector('.dlg-h .btn'); if (hb) hb.remove();
   var names = []; issues.forEach(function (x) { if (x.by && names.indexOf(x.by) < 0) names.push(x.by); }); var who = names.join(', ') || 'Theirs';
   var lead = h('p', { 'class': 'muted revlead' }); body.appendChild(lead);
   var txt = function (v) { return isObj(v) && typeof v.t === 'string' ? v.t : typeof v === 'string' ? v : null; };
@@ -2517,7 +2641,7 @@ function openConflicts(issues, merged, finish, trio) {   // what both of you cha
     var gk = iss.piece + '|' + pth.slice(0, pi).join('|'); if (!byKey[gk]) { byKey[gk] = { piece: iss.piece, key: bm[1] + ':' + decodeURIComponent(bm[2]), loc: pth.slice(0, pi), n: 0 }; groups.push(byKey[gk]); } byKey[gk].n++;
   });
   var allRows = [], unresolved = function () { return allRows.filter(function (r) { return r.kind === 'conflict' && !r.touched; }).length; };
-  var updLead = function () { var u = unresolved(); lead.textContent = who + ' saved changes to the same ' + (groups.length === 1 ? 'text' : 'texts') + ' while you were working. Lines only one of you changed are already in the result. ' + (u ? u + ' line' + (u === 1 ? '' : 's') + ' changed by both of you ' + (u === 1 ? 'needs' : 'need') + ' a look (yours is in the result until you choose).' : 'Every clash has been looked at.'); };
+  var updLead = function () { var u = unresolved(); if (opts.lead) { lead.textContent = opts.lead + ' ' + (u ? u + ' line' + (u === 1 ? '' : 's') + ' changed on both sides ' + (u === 1 ? 'needs' : 'need') + ' a look.' : 'Nothing else needs a look.'); return; } lead.textContent = who + ' saved changes to the same ' + (groups.length === 1 ? 'text' : 'texts') + ' while you were working. Lines only one of you changed are already in the result. ' + (u ? u + ' line' + (u === 1 ? '' : 's') + ' changed by both of you ' + (u === 1 ? 'needs' : 'need') + ' a look (yours is in the result until you choose).' : 'Every clash has been looked at.'); };
   groups.forEach(function (g) {
     var t3 = trio[g.piece], lb = getAt(t3.base, g.loc) || [], lm = getAt(t3.ours, g.loc) || [], lt = getAt(t3.theirs, g.loc) || [], lr = getAt(merged[g.piece], g.loc) || [];
     var B = {}, M = {}, T = {}; lb.forEach(function (p) { B[p.id] = p.t; }); lm.forEach(function (p) { M[p.id] = p.t; }); lt.forEach(function (p) { T[p.id] = p.t; });
@@ -2536,7 +2660,7 @@ function openConflicts(issues, merged, finish, trio) {   // what both of you cha
     var grid = h('div', { 'class': 'm3' }); card.appendChild(grid); body.appendChild(card);
     var open = {};
     var draw = function () {
-      grid.replaceChildren(h('div', { 'class': 'm3h' }, [h('span', { text: 'Yours' }), h('span', { text: 'Result' }), h('span', { text: who })]));
+      grid.replaceChildren(h('div', { 'class': 'm3h' }, [h('span', { text: opts.mine || 'Yours' }), h('span', { text: 'Result' }), h('span', { text: who })]));
       var near = {}; rows.forEach(function (r, i) { if (r.kind !== 'same') for (var k = i - 2; k <= i + 2; k++) near[k] = 1; });
       var i = 0;
       while (i < rows.length) {
@@ -2578,7 +2702,7 @@ function openConflicts(issues, merged, finish, trio) {   // what both of you cha
     body.appendChild(row);
   });
   updLead();
-  var done = h('button', { 'class': 'btn primary dirty', type: 'button', id: 'confDone', text: 'Keep the result and save' });
+  var done = h('button', { 'class': 'btn primary dirty', type: 'button', id: 'confDone', text: opts.done || 'Keep the result and save' });
   var close = function () {
     others.forEach(function (iss) { if (iss.choice !== 'theirs') return; if (!iss.path.length) merged[iss.piece] = iss.theirs === null ? null : iss.theirs; else if (merged[iss.piece]) setAt(merged[iss.piece], iss.path, iss.theirs); });
     groups.forEach(function (g) {
@@ -5920,7 +6044,7 @@ function setTheme(mode) { if (mode === 'light' || mode === 'dark') document.docu
 try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { renderAll(); }); } catch (e) {}
 if (APP && PREFS.theme) document.documentElement.setAttribute('data-theme', PREFS.theme);
 if (!APP) { $('#editBtn2').hidden = true; }
-$('#saveBtn').hidden = !APP; $('#saveBtn').addEventListener('click', saveNow); updateSaveBtn(); $('#reviewBtn').addEventListener('click', openReview);
+$('#saveBtn').hidden = !APP; $('#saveBtn').addEventListener('click', saveNow); updateSaveBtn(); setTimeout(runChecks, 1200); $('#reviewBtn').addEventListener('click', openReview);
 if (SERVER) {   // the browser version: the File menu button, shortcuts that do not clash with the browser's own, and a warning before leaving unsaved work
   $('#fileBtn').hidden = false; $('#fileBtn').addEventListener('click', function () { openFileMenu($('#fileBtn')); });
   var ALT = { KeyE: 'edit', KeyJ: 'board', KeyT: 'table', KeyW: 'writing', KeyB: 'blackout', KeyH: 'hide', KeyF: 'focus' };   // Alt (Option) + letter
@@ -5939,7 +6063,7 @@ window.__tlTest = {   // read-only helpers for the build checks
   geo: function () { return { LEFT: LEFT, TOP: TOP, colW: G.colW, slotH: G.slotH, bands: BAND.length, M: M, height: TOTAL_H }; },
   flush: function () { clearTimeout(renderTimer); clearTimeout(histTimer); pushHistory(); renderAll(); },
   history: function () { return { n: hist.length, future: future.length, sizes: hist.map(function (s) { var d = snapDoc(s); return d.keys.length + '/' + d.wkeys.length + '/' + d.moments.length; }), fut: future.map(function (s) { var d = snapDoc(s); return d.keys.length + '/' + d.wkeys.length + '/' + d.moments.length; }) }; },
-  ask: function (m, l) { askFlash(m, l, function () {}); }, toast: toast, snap: function (name) { return new Promise(function (res) { window.__snapDone = res; toApp({ type: 'snapshot', name: name }); }); }, detail: function () { return { kind: DT.kind, id: DT.id, tab: DT.tab }; }, save: function () { touch({ noRender: true }); saveToApp(); }, savedText: function (p) { return SAVED[p]; }, stampOf: function (p) { return STAMPS[p]; }, whoOf: function (p) { return WHO[p]; }, newId: function (x) { return newId(x); }, histDiff: function () { var a = hist[hist.length - 2], b = hist[hist.length - 1]; if (!a || !b) return null; return { index: false, files: Object.keys(b.files).filter(function (f) { return a.files[f] !== b.files[f]; }).concat(Object.keys(a.files).filter(function (f) { return !(f in b.files); })) }; }, histN: function () { return hist.length; }, review: openReview, changes: function () { return unsavedChanges(); }, paras: function (key, loc) { var p = toPieces({ version: 4, meta: {}, details: (function () { var o = {}; o[key] = D.details[key]; return o; })() }, false)['bodies/' + pieceName(key)]; return p ? getAt(p, loc) : null; }, load: function (keys) { return loadPieces(keys, true); }, loadAll: loadAll, loaded: function (k) { return BODY_LOADED[k] !== false && SNAPS_LOADED[k] !== false; }, edit: function () { touch({ noRender: true }); }, dirty: function () { return !!dirty; }, order: function () { return orderedScenes().map(function (f) { return f.mid + ':' + f.sc.id; }); }, reading: function () { return flatScenes().map(function (f) { return f.mid + ':' + f.sc.id; }); }, cols: function () { return COLS.map(function (c) { return c.id + ':' + (c.sid || ''); }); }, story: function () { return !!S.story; }, viewKey: viewKey, viewHref: viewHref, openTab: function (kind, id, type) { openDetail(kind, id); var t = tabsFor(kind).filter(function (x) { return x.type === type; })[0]; if (t) selectTab(t.id); }, sendImage: sendImage, addFiles: addImageFiles,
+  ask: function (m, l) { askFlash(m, l, function () {}); }, toast: toast, snap: function (name) { return new Promise(function (res) { window.__snapDone = res; toApp({ type: 'snapshot', name: name }); }); }, detail: function () { return { kind: DT.kind, id: DT.id, tab: DT.tab }; }, save: function () { touch({ noRender: true }); saveToApp(); }, savedText: function (p) { return SAVED[p]; }, stampOf: function (p) { return STAMPS[p]; }, whoOf: function (p) { return WHO[p]; }, newId: function (x) { return newId(x); }, histDiff: function () { var a = hist[hist.length - 2], b = hist[hist.length - 1]; if (!a || !b) return null; return { index: false, files: Object.keys(b.files).filter(function (f) { return a.files[f] !== b.files[f]; }).concat(Object.keys(a.files).filter(function (f) { return !(f in b.files); })) }; }, histN: function () { return hist.length; }, fp: function (p) { return FP[p]; }, fingerprint: fingerprint, host: hostCall, checks: runChecks, merged: function (p) { return (MERGED[p] || []).slice(); }, review: openReview, changes: function () { return unsavedChanges(); }, paras: function (key, loc) { var p = toPieces({ version: 4, meta: {}, details: (function () { var o = {}; o[key] = D.details[key]; return o; })() }, false)['bodies/' + pieceName(key)]; return p ? getAt(p, loc) : null; }, load: function (keys) { return loadPieces(keys, true); }, loadAll: loadAll, loaded: function (k) { return BODY_LOADED[k] !== false && SNAPS_LOADED[k] !== false; }, edit: function () { touch({ noRender: true }); }, dirty: function () { return !!dirty; }, order: function () { return orderedScenes().map(function (f) { return f.mid + ':' + f.sc.id; }); }, reading: function () { return flatScenes().map(function (f) { return f.mid + ':' + f.sc.id; }); }, cols: function () { return COLS.map(function (c) { return c.id + ':' + (c.sid || ''); }); }, story: function () { return !!S.story; }, viewKey: viewKey, viewHref: viewHref, openTab: function (kind, id, type) { openDetail(kind, id); var t = tabsFor(kind).filter(function (x) { return x.type === type; })[0]; if (t) selectTab(t.id); }, sendImage: sendImage, addFiles: addImageFiles,
   bible: function () { return renderBible(buildBible({ fmt: 'md', mode: 'bible', parts: BIBLE.parts, from: 0, to: NCH - 1 }), 'md', false); }, searchDocs: function () { return searchDocs(); },
   fsTip: function (el, id) { return showFsTip(el, id); }, fsGo: function (id, el) { return goFsAnchor(id, el); },
   data: function () { return D; }, state: function () { return { edit: S.edit, armed: S.armed, collapsed: UI.collapsed, focus: UI.focus }; }

@@ -5,6 +5,7 @@
 import Cocoa
 import WebKit
 import UniformTypeIdentifiers
+import CryptoKit
 
 let appTitle = (Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String) ?? "Scriptorium"
 
@@ -149,9 +150,9 @@ final class Store {
         let layout = (o["meta"] as? [String: Any])?["layout"] as? Int
         if layout == 4 {   // the page puts it together from its files, and keeps their stamps to check before writing
             // the text (bodies/) and snapshots (snaps/) are not sent: the page reads each when it is needed; their stamps say they are there
-            var stamps = [String: Any](); let all = allPieces(); for p in all.keys { stamps[p] = stamp(p) as Any? ?? NSNull() }
+            var stamps = [String: Any](), fps = [String: Any](); let all = allPieces(); for (p, t) in all { stamps[p] = stamp(p) as Any? ?? NSNull(); fps[p] = Store.fingerprint(Data(t.utf8)) }
             let files = all.filter { !$0.key.hasPrefix("bodies/") && !$0.key.hasPrefix("snaps/") }
-            return String(data: try JSONSerialization.data(withJSONObject: ["__pieces": 4, "files": files, "stamps": stamps, "lazy": true]), encoding: .utf8) ?? text
+            return String(data: try JSONSerialization.data(withJSONObject: ["__pieces": 4, "files": files, "stamps": stamps, "fps": fps, "lazy": true]), encoding: .utf8) ?? text
         }
         if layout == 3 { joinBodies(&o); return String(data: try JSONSerialization.data(withJSONObject: o), encoding: .utf8) ?? text }
         guard layout == 2 else { return text }   // the old single file: as it is
@@ -191,7 +192,7 @@ final class Store {
         var out = [String: String]()
         if let t = try? String(contentsOf: dataURL, encoding: .utf8) { out["data.json"] = t }
         for sub in Store.pieceDirs {
-            for f in ((try? fm.contentsOfDirectory(atPath: dir.appendingPathComponent(sub).path)) ?? []) where f.hasSuffix(".json") && !f.hasPrefix(".") {
+            for f in ((try? fm.contentsOfDirectory(atPath: dir.appendingPathComponent(sub).path)) ?? []) where Store.validPath("\(sub)/\(f)") {   // a syncing service's "x 2.json" is not a story file
                 if let t = try? String(contentsOf: dir.appendingPathComponent(sub).appendingPathComponent(f), encoding: .utf8) { out["\(sub)/\(f)"] = t }
             }
         }
@@ -215,17 +216,140 @@ final class Store {
         var out = [[String: Any]]()
         for p in paths where Store.validPath(p) {
             let vdir = dir.appendingPathComponent("versions", isDirectory: true).appendingPathComponent(String(p.dropLast(5)), isDirectory: true)
-            for f in ((try? fm.contentsOfDirectory(atPath: vdir.path)) ?? []) where f.range(of: "^[0-9]{8}-[0-9]{6}(-[0-9]+)?\\.json$", options: .regularExpression) != nil {
+            let logged = Dictionary(loggedVersions(p).map { ($0.name, $0.fp) }, uniquingKeysWith: { a, _ in a })
+            for f in ((try? fm.contentsOfDirectory(atPath: vdir.path)) ?? []) where f.range(of: Store.versionRE, options: .regularExpression) != nil && logged[f] != Store.tombFP {
                 let o = (try? Data(contentsOf: vdir.appendingPathComponent(f))).flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any] } ?? [:]
-                out.append(["path": p, "name": f, "by": (o["_by"] as? String) ?? "", "at": (o["_at"] as? String) ?? ""])
+                out.append(["path": p, "name": f, "by": (o["_by"] as? String) ?? "", "at": (o["_at"] as? String) ?? "", "fp": logged[f] as Any? ?? NSNull()])
             }
         }
         return out.sorted { (($0["at"] as? String) ?? "", ($0["name"] as? String) ?? "") > (($1["at"] as? String) ?? "", ($1["name"] as? String) ?? "") }
     }
     func version(_ p: String, _ name: String) -> String? {
-        guard Store.validPath(p), name.range(of: "^[0-9]{8}-[0-9]{6}(-[0-9]+)?\\.json$", options: .regularExpression) != nil else { return nil }
+        guard Store.validPath(p), name.range(of: Store.versionRE, options: .regularExpression) != nil else { return nil }
         return try? String(contentsOf: dir.appendingPathComponent("versions", isDirectory: true).appendingPathComponent(String(p.dropLast(5)), isDirectory: true).appendingPathComponent(name), encoding: .utf8)
     }
+
+    /// Fingerprints, every saved version kept, and turns for saving: see the local server (scriptorium.src.py) for the same rules, which all three versions share.
+    static let versionRE = "^[0-9]{8}-[0-9]{6}(-[0-9]+|-[0-9a-f]{16}-(0|[0-9a-f]{16}(\\+[0-9a-f]{16}){0,4}))?\\.json$"
+    static let loggedRE = try! NSRegularExpression(pattern: "^([0-9]{8}-[0-9]{6})-([0-9a-f]{16})-(0|[0-9a-f]{16}(?:\\+[0-9a-f]{16}){0,4})\\.json$")
+    static let copyRE = try! NSRegularExpression(pattern: "^(.+?)(?: \\((?:[0-9]+|[^()]*conflict[^()]*)\\)| [0-9]+)\\.json$", options: [.caseInsensitive])
+    static let lockName = ".saving", lockMs = 20000.0
+    static let tomb = Data("{\"_removed\":true}".utf8)
+    /// A file's fingerprint: the first 16 hex digits of the SHA-256 of its exact bytes.
+    static func fingerprint(_ d: Data) -> String { SHA256.hash(data: d).prefix(8).map { String(format: "%02x", $0) }.joined() }
+    static let tombFP = fingerprint(tomb)
+    static func isFP(_ s: String) -> Bool { s.range(of: "^[0-9a-f]{16}$", options: .regularExpression) != nil }
+    func bytes(_ rel: String) -> Data? { try? Data(contentsOf: dir.appendingPathComponent(rel)) }
+    /// The versions a file says it was built on: its _parent and the lost saves it merged in (_merged).
+    static func parents(_ d: Data) -> [String] {
+        guard let o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] else { return [] }
+        var out = [String]()
+        if let p = o["_parent"] as? String, isFP(p) { out.append(p) }
+        for x in (o["_merged"] as? [Any]) ?? [] { if let q = x as? String, isFP(q), !out.contains(q) { out.append(q) } }
+        return Array(out.prefix(5))
+    }
+    func versionDir(_ rel: String) -> URL { dir.appendingPathComponent("versions", isDirectory: true).appendingPathComponent(String(rel.dropLast(5)), isDirectory: true) }
+    func loggedVersions(_ rel: String) -> [(name: String, fp: String, parents: [String])] {
+        ((try? fm.contentsOfDirectory(atPath: versionDir(rel).path)) ?? []).compactMap { n in
+            guard let m = Store.loggedRE.firstMatch(in: n, range: NSRange(n.startIndex..., in: n)), let r2 = Range(m.range(at: 2), in: n), let r3 = Range(m.range(at: 3), in: n) else { return nil }
+            let ps = String(n[r3]); return (n, String(n[r2]), ps == "0" ? [] : ps.components(separatedBy: "+"))
+        }
+    }
+    /// Keeps a saved version as versions/<path>/<time>-<fingerprint>-<parents>.json (newest 30): every saved version, the one in use too.
+    func logVersion(_ rel: String, _ data: Data, _ fp: String, _ parents: [String]) {
+        let vdir = versionDir(rel); try? fm.createDirectory(at: vdir, withIntermediateDirectories: true)
+        let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyyMMdd-HHmmss"
+        let u = vdir.appendingPathComponent("\(f.string(from: Date()))-\(fp)-\(parents.isEmpty ? "0" : parents.prefix(5).joined(separator: "+")).json")
+        if !fm.fileExists(atPath: u.path) { try? data.write(to: u, options: .atomic) }
+        let all = ((try? fm.contentsOfDirectory(atPath: vdir.path)) ?? []).filter { $0.hasSuffix(".json") }.sorted()
+        if all.count > 30 { for old in all.prefix(all.count - 30) { try? fm.removeItem(at: vdir.appendingPathComponent(old)) } }
+    }
+    /// Before a file is replaced or removed: the version on disk is kept if it never was. Answers its fingerprint.
+    @discardableResult func keepUnlogged(_ rel: String, _ data: Data? = nil) -> String? {
+        guard let d = data ?? bytes(rel) else { return nil }
+        let fp = Store.fingerprint(d)
+        if !loggedVersions(rel).contains(where: { $0.fp == fp }) { logVersion(rel, d, fp, Store.parents(d)) }
+        return fp
+    }
+    /// Saves of this file that no later save was built on and that are not in the version in use: [{ path, name, base }].
+    func lostSaves(_ rel: String, _ current: Data? = nil) -> [[String: Any]] {
+        let entries = loggedVersions(rel)
+        guard !entries.isEmpty, let d = current ?? bytes(rel) else { return [] }
+        var byFP = [String: [(name: String, fp: String, parents: [String])]](), hasChild = Set<String>()
+        for e in entries { byFP[e.fp, default: []].append(e); hasChild.formUnion(e.parents) }
+        var seen = Set<String>(), todo = [Store.fingerprint(d)] + Store.parents(d)
+        while let f = todo.popLast() { if seen.insert(f).inserted { for e in byFP[f] ?? [] { todo += e.parents } } }
+        var out = [[String: Any]]()
+        for (fp, es) in byFP where !seen.contains(fp) && !hasChild.contains(fp) && fp != Store.tombFP {
+            guard let e = es.sorted(by: { $0.name < $1.name }).last else { continue }
+            let base = e.parents.compactMap { q in byFP[q]?.sorted(by: { $0.name < $1.name }).last?.name }.first
+            out.append(["path": rel, "name": e.name, "base": base as Any? ?? NSNull()])
+        }
+        return out
+    }
+    /// The story file a syncing service's conflicted copy is a copy of ("x 2.json", "x (… conflicted copy …).json", "x (1).json"), or nil.
+    static func copyOf(_ c: String) -> String? {
+        let parts = c.components(separatedBy: "/"); guard parts.count <= 2, let n = parts.last else { return nil }
+        let d = parts.count == 2 ? parts[0] : ""
+        guard d.isEmpty || pieceDirs.contains(d), !validPath(c), let m = copyRE.firstMatch(in: n, range: NSRange(n.startIndex..., in: n)), let r = Range(m.range(at: 1), in: n) else { return nil }
+        let rel = (d.isEmpty ? "" : d + "/") + n[r] + ".json"
+        return validPath(rel) ? rel : nil
+    }
+    func syncCopies() -> [[String: Any]] {
+        var out = [[String: Any]]()
+        for d in [""] + Store.pieceDirs {
+            let dd = d.isEmpty ? dir : dir.appendingPathComponent(d, isDirectory: true)
+            for n in ((try? fm.contentsOfDirectory(atPath: dd.path)) ?? []).sorted() {
+                let c = (d.isEmpty ? "" : d + "/") + n
+                guard let rel = Store.copyOf(c), let data = bytes(c) else { continue }
+                let base = Store.parents(data).first.flatMap { q in loggedVersions(rel).filter { $0.fp == q }.map { $0.name }.sorted().last }
+                out.append(["path": rel, "copy": c, "base": base as Any? ?? NSNull()])
+            }
+        }
+        return out
+    }
+    var lockURL: URL { dir.appendingPathComponent(Store.lockName) }
+    func readLock(_ u: URL? = nil) -> [String: Any]? {   // nil: there is none; [:]: it cannot be read (being made this instant, or damaged)
+        let u = u ?? lockURL
+        guard fm.fileExists(atPath: u.path) else { return nil }
+        guard let d = try? Data(contentsOf: u), let o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] else { return [:] }
+        return o
+    }
+    /// Saves take turns: the lock file .saving is made only if it is not there (one step of the file system, so only one save can), says who is saving and until
+    /// when, and lapses unless the save keeps going. Answers (token, nil), or (nil, { by, until }) while someone else saves.
+    func takeLock(_ by: String) -> (String?, [String: Any]?) {
+        for _ in 0..<4 {
+            let now = Date().timeIntervalSince1970 * 1000
+            let fd = Darwin.open(lockURL.path, O_CREAT | O_EXCL | O_WRONLY, 0o644)
+            if fd >= 0 {
+                let token = UUID().uuidString, f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd'T'HH:mm:ss"
+                let d = (try? JSONSerialization.data(withJSONObject: ["token": token, "by": String(by.prefix(80)), "until": now + Store.lockMs, "at": f.string(from: Date())])) ?? Data()
+                _ = d.withUnsafeBytes { Darwin.write(fd, $0.baseAddress, d.count) }
+                Darwin.close(fd)
+                return (token, nil)
+            }
+            guard let cur = readLock() else { continue }
+            if let until = (cur["until"] as? NSNumber)?.doubleValue {
+                if until > now { return (nil, ["by": (cur["by"] as? String) ?? "", "until": until]) }
+            } else {
+                let mod = ((try? fm.attributesOfItem(atPath: lockURL.path))?[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0
+                if now - mod * 1000 < Store.lockMs { return (nil, ["by": "", "until": now + 1000]) }
+            }
+            let aside = dir.appendingPathComponent("\(Store.lockName).stale-\(UUID().uuidString.prefix(8))")   // lapsed: moved aside (only one save can move it), then made again
+            if Darwin.rename(lockURL.path, aside.path) == 0 {
+                if (readLock(aside)?["token"] as? String) != (cur["token"] as? String) { _ = Darwin.rename(aside.path, lockURL.path) } else { try? fm.removeItem(at: aside) }
+            }
+        }
+        return (nil, ["by": "", "until": Date().timeIntervalSince1970 * 1000 + 1000])
+    }
+    /// Is this save still the one holding the lock? If so it is kept a while longer.
+    func holdLock(_ token: String) -> Bool {
+        guard var cur = readLock(), (cur["token"] as? String) == token else { return false }
+        cur["until"] = Date().timeIntervalSince1970 * 1000 + Store.lockMs
+        if let d = try? JSONSerialization.data(withJSONObject: cur) { try? d.write(to: lockURL, options: .atomic) }
+        return true
+    }
+    func dropLock(_ token: String) { if let cur = readLock(), (cur["token"] as? String) == token { try? fm.removeItem(at: lockURL) } }
 
     /// A copy of the story as it is on disk now (data.json and every piece folder) in backups/data-<time><tag>/, for a story kept in pieces. Made by the host, so no
     /// whole story has to travel from the page.
@@ -250,14 +374,18 @@ final class Store {
     /// replaced as an earlier version, and answer the new stamp; end { card } updates the stories screen's card.
     func call(_ op: String, _ b: [String: Any]) -> [String: Any] {
         func hasBase() -> Bool { b.keys.contains("base") }
+        let token = b["lock"] as? String
+        if (op == "write" || op == "remove"), let t = token, !holdLock(t) { return ["ok": false, "lockLost": true] }   // the save took so long that its turn lapsed: it starts again
         switch op {
         case "begin":
             let paths = (b["paths"] as? [String]) ?? [], bases = (b["bases"] as? [String: Any]) ?? [:], fresh = (b["fresh"] as? Bool) ?? false
             guard paths.allSatisfy({ Store.validPath($0) }) else { return ["ok": false, "error": "That is not a story file."] }
+            let (lock, busy) = takeLock((b["writer"] as? String) ?? "")
+            guard let mine = lock else { return ["ok": false, "busy": busy ?? [:]] }
             if !fresh {
                 var conflicts = [String: Any]()
                 for p in paths where stamp(p) != bases[p] as? String { conflicts[p] = stamp(p) as Any? ?? NSNull() }
-                if !conflicts.isEmpty { return ["ok": false, "conflicts": conflicts] }
+                if !conflicts.isEmpty { dropLock(mine); return ["ok": false, "conflicts": conflicts] }
             }
             do {
                 if (b["migrate"] as? Bool) == true, let old = wholeStoryText() {
@@ -267,32 +395,60 @@ final class Store {
                 }
                 let backed = (b["backup"] as? Bool) == true && snapshotBackup() != nil
                 if fresh { for sub in Store.oldPieceDirs { try? fm.removeItem(at: dir.appendingPathComponent(sub, isDirectory: true)) } }   // an older layout: nothing of it may stay
-                return ["ok": true, "backedUp": backed]
-            } catch { return ["ok": false, "error": friendly(error)] }
+                return ["ok": true, "backedUp": backed, "lock": mine]
+            } catch { dropLock(mine); return ["ok": false, "error": friendly(error)] }
         case "read":
             guard let p = b["path"] as? String, Store.validPath(p) else { return ["ok": false, "error": "No such file."] }
-            return ["ok": true, "text": (try? String(contentsOf: dir.appendingPathComponent(p), encoding: .utf8)) as Any? ?? NSNull(), "stamp": stamp(p) as Any? ?? NSNull()]
+            let d = bytes(p)
+            return ["ok": true, "text": d.flatMap { String(data: $0, encoding: .utf8) } as Any? ?? NSNull(), "stamp": stamp(p) as Any? ?? NSNull(), "fp": d.map { Store.fingerprint($0) } as Any? ?? NSNull()]
         case "write":
             guard let p = b["path"] as? String, Store.validPath(p), let t = b["text"] as? String, t.utf8.count <= 12_000_000,
                   let o = (try? JSONSerialization.jsonObject(with: Data(t.utf8))) as? [String: Any], p != "data.json" || ((o["version"] as? Int) ?? 0) >= 3 else { return ["ok": false, "error": "That is not a story file."] }
             let fresh = (b["fresh"] as? Bool) ?? false
             if !fresh && hasBase() && stamp(p) != b["base"] as? String { return ["ok": false, "conflict": true] }
+            let cur = bytes(p)
+            if !fresh && b.keys.contains("parent") && cur.map({ Store.fingerprint($0) }) != b["parent"] as? String { return ["ok": false, "conflict": true] }   // its words changed since it was read
             do {
                 try fm.createDirectory(at: dir.appendingPathComponent(p).deletingLastPathComponent(), withIntermediateDirectories: true)
-                if !fresh { keepVersion(p) }
-                try Data(t.utf8).write(to: dir.appendingPathComponent(p), options: .atomic)
-                return ["ok": true, "stamp": stamp(p) as Any? ?? NSNull()]
+                if !fresh, let c = cur { keepUnlogged(p, c) }
+                let data = Data(t.utf8)
+                try data.write(to: dir.appendingPathComponent(p), options: .atomic)
+                let fp = Store.fingerprint(data)
+                let declared: String? = b.keys.contains("parent") ? b["parent"] as? String : cur.map { Store.fingerprint($0) }   // a write that does not say what it was built on was built on what it replaced
+                logVersion(p, data, fp, ([declared] + ((b["merged"] as? [Any]) ?? []).map { $0 as? String }).compactMap { $0 }.filter { Store.isFP($0) })
+                return ["ok": true, "stamp": stamp(p) as Any? ?? NSNull(), "fp": fp, "lost": lostSaves(p, data)]
             } catch { return ["ok": false, "error": friendly(error)] }
         case "remove":
             guard let p = b["path"] as? String, Store.validPath(p) else { return ["ok": false, "error": "No such file."] }
             if hasBase() && stamp(p) != b["base"] as? String { return ["ok": false, "conflict": true] }
-            keepVersion(p); try? fm.removeItem(at: dir.appendingPathComponent(p))
+            let cur = bytes(p)
+            if let want = b["parent"] as? String, cur.map({ Store.fingerprint($0) }) != want { return ["ok": false, "conflict": true] }
+            if let c = cur, let fp = keepUnlogged(p, c) { logVersion(p, Store.tomb, Store.tombFP, [fp]) }
+            try? fm.removeItem(at: dir.appendingPathComponent(p))
             return ["ok": true]
         case "end":
+            if let t = token { dropLock(t) }
             if let c = b["card"] as? [String: Any], let t = c["title"] as? String, let n = c["chapters"] as? Int { updateCard(title: t, chapters: n) }
             for old in ["story.html", "timeline.html"] { try? fm.removeItem(at: dir.appendingPathComponent(old)) }
             let t: String = clock()
             return ["ok": true, "time": t]
+        case "unlock":
+            if let t = token { dropLock(t) }
+            return ["ok": true]
+        case "stamps":
+            var st = [String: Any]()
+            for p in ((b["paths"] as? [String]) ?? []) where Store.validPath(p) { st[p] = stamp(p) as Any? ?? NSNull() }
+            return ["ok": true, "stamps": st]
+        case "checks":   // saves that were lost (two at the same moment) and syncing services' conflicted copies, to merge back in
+            var lost = [[String: Any]]()
+            for p in allPieces().keys.sorted() { lost += lostSaves(p) }
+            return ["ok": true, "lost": lost, "copies": syncCopies()]
+        case "readCopy", "dropCopy":
+            guard let c = b["copy"] as? String, let rel = Store.copyOf(c) else { return ["ok": false, "error": "No such file."] }
+            let d = bytes(c)
+            if op == "readCopy" { return ["ok": true, "text": d.flatMap { String(data: $0, encoding: .utf8) } as Any? ?? NSNull(), "path": rel] }
+            if let data = d { keepUnlogged(rel, data); try? fm.removeItem(at: dir.appendingPathComponent(c)) }   // kept with the file's versions before it goes
+            return ["ok": true]
         default: return ["ok": false, "error": "Unknown request."]
         }
     }

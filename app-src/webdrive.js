@@ -130,6 +130,15 @@
     });
   };
   Dir.prototype.isSameEntry = function (o) { return Promise.resolve(o === this); };
+  Dir.prototype._electOne = function (name) {   // Drive can hold two files of one name, made at the same instant by two people: the earliest made is the one (the others are taken away). Answers whether ours is it
+    var self = this, mine = this._kids[name] && this._kids[name].id, q = "'" + self._id + "' in parents and trashed=false and name='" + name.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
+    return http(self._ctx, api() + 'files?q=' + encodeURIComponent(q) + '&fields=' + encodeURIComponent('files(id,createdTime)') + '&pageSize=50').then(jsonOf).then(function (j) {
+      var fs = (j.files || []).slice().sort(function (a, b) { return (Date.parse(a.createdTime) || 0) - (Date.parse(b.createdTime) || 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0); });
+      if (fs.length < 2 || fs[0].id === mine) return true;
+      self._kids[name] = { id: fs[0].id, kind: 'file', t: Date.now(), obj: null };   // the earliest one is the lock now
+      return mine ? http(self._ctx, api() + 'files/' + mine, { method: 'DELETE' }).then(function () { return false; }, function () { return false; }) : false;
+    });
+  };
   Dir.prototype.entries = function () {
     var self = this, items = null, i = 0;
     var it = { next: function () {
