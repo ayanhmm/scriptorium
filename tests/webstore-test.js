@@ -233,7 +233,7 @@ async function core(WS, root, ck, demo) {
     const mb = fMira.replace(/\.json$/, ''), mt = await text(root, R(c), 'bodies', fMira), cdoc = JSON.parse(mt); cdoc._parent = WS.fingerprint(mt); cdoc.text = Object.assign({}, cdoc.text, { premise: 'From the other computer' });
     await putAt([R(c), 'bodies', mb + ' 2.json'], JSON.stringify(cdoc));
     const ec = JSON.parse(await text(root, R(c), 'entries', fMira)); ec.role = 'COPY-ONLY'; await putAt([R(c), 'entries', mb + ' 2.json'], JSON.stringify(ec));
-    if (!isDrive) { const ch2 = await WS.call(c, { op: 'checks' }); ck('checks finds a syncing service\'s conflicted copy, with the file it is a copy of', (ch2.copies || []).some(x => x.copy === 'bodies/' + mb + ' 2.json' && x.path === 'bodies/' + fMira)); }
+    if (!isDrive) { const ch2 = await WS.call(c, { op: 'checks' }); ck('checks finds a syncing service\'s conflicted copy, with the file it is a copy of', (ch2.copies || []).some(x => x.copy === 'bodies/' + mb + ' 2.json' && x.path === 'bodies/' + fMira && x.base === '@current')); }
     const op2 = JSON.parse((await WS.openStory(c)).text);
     ck('a conflicted copy is never read as part of the story, and a story opens with every file\'s fingerprint', !Object.keys(op2.files).some(k => / 2\.json$/.test(k)) && !/COPY-ONLY/.test(JSON.stringify(op2.files)) && !!op2.fps && op2.fps['data.json'] === WS.fingerprint(op2.files['data.json']));
     const rcp = await WS.call(c, { op: 'readCopy', copy: 'bodies/' + mb + ' 2.json' }), dcp = await WS.call(c, { op: 'dropCopy', copy: 'bodies/' + mb + ' 2.json' }), bcp = await WS.call(c, { op: 'readCopy', copy: '../data.json' });

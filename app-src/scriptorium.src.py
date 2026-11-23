@@ -781,6 +781,8 @@ def sync_copies(folder_path):
             rel, par = pre + m.group(1) + ".json", parents_of(read_bytes(os.path.join(dd, n)) or b"")
             ents = logged_versions(version_dir(folder_path, rel))
             base = next((sorted(e for e in ents if e[1] == par[0])[-1][0] for _ in [0] if par and any(e[1] == par[0] for e in ents)), None)
+            if par and (read_bytes(os.path.join(folder_path, rel)) or b"") and fingerprint(read_bytes(os.path.join(folder_path, rel))) == par[0]:
+                base = "@current"   # built on the version in use: that is what it changed
             out.append({"path": rel, "copy": pre + n, "base": base})
     return out
 

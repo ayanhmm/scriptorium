@@ -371,7 +371,7 @@
       return (sd ? d.getDirectoryHandle(sd) : Promise.resolve(d)).then(function (dd) { return names(dd, 'file').then(function (list) {
         return list.sort().reduce(function (q, n) { return q.then(function () {
           var c = (sd ? sd + '/' : '') + n, rel = copyOk(c); if (!rel) return;
-          return readText(dd, n).then(function (t) { var par = parentsOf(t); return loggedVersions(d, rel).then(function (es) { var b = es.filter(function (e) { return par[0] && e.fp === par[0]; }).map(function (e) { return e.name; }).sort().pop() || null; out.push({ path: rel, copy: c, base: b }); }); }, function () {});
+          return readText(dd, n).then(function (t) { var par = parentsOf(t); return Promise.all([loggedVersions(d, rel), pieceText(d, rel)]).then(function (r) { var b = r[0].filter(function (e) { return par[0] && e.fp === par[0]; }).map(function (e) { return e.name; }).sort().pop() || null; if (par[0] && r[1] != null && fingerprint(r[1]) === par[0]) b = '@current'; out.push({ path: rel, copy: c, base: b }); }); }, function () {});   // built on the version in use: that is what it changed
         }); }, Promise.resolve());
       }); }, function (e) { if (!notFound(e)) throw e; });
     }); }, Promise.resolve()).then(function () { return out; });

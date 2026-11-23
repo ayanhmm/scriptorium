@@ -59,6 +59,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .btn.small { padding: 3px 9px; font-size: 12.5px; }
 .btn.danger { color: var(--critical); }
 .status { font-size: 12.5px; color: var(--text-muted); }
+#saveState { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: min(34vw, 260px); flex: 0 0 auto; }
+#saveState.canReview { cursor: pointer; border-radius: 6px; padding: 3px 6px; margin: 0 -6px; }
+#saveState.canReview::after { content: ' ▸'; opacity: .6; }
+#saveState.canReview:hover { background: var(--card-ring); }
+@media (max-width: 1100px) { #saveState { max-width: 130px; flex: 0 1 auto; } }   /* one line; the whole message on hover */
 .status.ok { color: var(--good); }
 .status.err { color: var(--critical); font-weight: 600; }
 .who { font-size: 11.5px; color: var(--text-muted); display: flex; gap: 8px; align-items: center; margin: 2px 0 6px; }
@@ -89,6 +94,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .m3r.k-conflict .m3c.side-m, .m3r.k-conflict .m3c.side-t { background: rgba(214,64,64,.10); }
 .m3r.k-conflict.open { box-shadow: inset 3px 0 0 rgba(214,64,64,.9); }
 .m3c.res { display: block; white-space: pre-wrap; outline: none; cursor: text; }
+.m3c.res.raw { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
 .m3c.res:focus { background: var(--surface-2, rgba(255,255,255,.04)); box-shadow: inset 0 0 0 1px var(--s1); }
 .m3c.res:empty::before { content: attr(data-ph); color: var(--text-muted); font-style: italic; opacity: .6; }
 .m3r.k-same .m3c.res:empty::before { content: ''; }
@@ -111,6 +117,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .pdiff { white-space: pre-wrap; line-height: 1.45; }
 .pdiff ins { background: rgba(46,160,90,.22); text-decoration: none; border-radius: 3px; }
 .pdiff del { background: rgba(214,64,64,.18); border-radius: 3px; }
+.pdiff ins.own-t { background: rgba(70,130,220,.28); }
 .confcols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 @media (max-width: 640px) { .confcols { grid-template-columns: 1fr; } }
 .revtext { border: 1px solid var(--card-ring); border-radius: 10px; padding: 8px 10px; margin: 0 0 10px; }
@@ -606,7 +613,6 @@ table.ed input[type=text], table.ed select { width: 100%; }
   <header id="bar">
     <button class="btn" id="homeBtn" type="button" title="Back to all stories (⇧⌘O)" aria-label="Back to all stories"><span class="chev" aria-hidden="true">‹</span><span id="projTitle">Untitled story</span></button>
     <button class="btn" id="saveBtn" type="button" title="Save your changes (⌘S). Nothing is saved until you press this." disabled hidden>Save</button>
-    <button class="btn" id="reviewBtn" type="button" title="See what Save would write: your changes, paragraph by paragraph" hidden>Changes</button>
     <span id="saveState" class="status" aria-live="polite"></span>
     <span class="spacer"></span>
     <span id="armedChip" class="chip" hidden></span>
@@ -2103,7 +2109,7 @@ function snap(prev) {   // the story now as pieces (text); a piece that did not 
 function snapDoc(sn) { return fromPieces(parsePieces(sn.files)); }
 function sameSnap(a, b) { var ka = Object.keys(a.files), kb = Object.keys(b.files); return ka.length === kb.length && ka.every(function (f) { return a.files[f] === b.files[f]; }); }
 var hist = [snap(null)], future = [], histTimer = null, renderTimer = null, saveTimer = null, dirty = false, editSeq = 0, sentSeq = -1;
-function setStatus(text, cls) { var s = $('#saveState'); s.textContent = text; s.className = 'status' + (cls ? ' ' + cls : ''); }
+function setStatus(text, cls) { var s = $('#saveState'); s.textContent = text; s.title = text; if (typeof updateSaveBtn === 'function' && $('#saveBtn')) { var can = !!(APP && dirty && !saving); s.classList.toggle('canReview', can); if (can) s.title = text + ' (click to see them)'; } s.className = 'status' + (cls ? ' ' + cls : ''); }
 var HIST_BUDGET = 24000000;   // characters the undo history may hold (unchanged files are shared between steps, so this counts each step's own changes)
 function histSize() { var n = 0; hist.forEach(function (sn, i) { var prev = hist[i - 1]; Object.keys(sn.files).forEach(function (f) { if (!prev || prev.files[f] !== sn.files[f]) n += sn.files[f].length; }); }); return n; }
 function pushHistory() { var sn = snap(hist[hist.length - 1]); if (!sameSnap(hist[hist.length - 1], sn)) { hist.push(sn); if (hist.length > 100) hist.shift(); while (hist.length > 2 && histSize() > HIST_BUDGET) hist.shift(); future.length = 0; } updateUndo(); }
@@ -2133,7 +2139,7 @@ function scheduleSave() {   // a change was made: it waits for the person to pre
   if (!APP) return;
   dirty = true; editSeq++; setStatus('Unsaved changes', 'warn'); updateSaveBtn();
 }
-function updateSaveBtn() { var b = $('#saveBtn'); if (!b) return; b.disabled = !dirty; b.classList.toggle('dirty', !!dirty); var rb = $('#reviewBtn'); if (rb) rb.hidden = !(APP && dirty); }
+function updateSaveBtn() { var b = $('#saveBtn'); if (!b) return; b.disabled = !dirty; b.classList.toggle('dirty', !!dirty); var st = $('#saveState'); if (st) { var can = !!(APP && dirty && !saving); st.classList.toggle('canReview', can); if (can) st.title = 'See your changes before saving'; } }
 /* What is on disk, as pieces: SAVED (text, without the _by/_at stamp), STAMPS (the host's stamp of each file, compared before writing) and WHO (who saved it, when).
    A story opened from an older layout has none: its first save writes every piece (and the host keeps it whole as a backup first). */
 var LOADED_SPLIT = !!PIECES_IN, LEGACY_DETAILS = !LOADED_SPLIT && !!(EMBEDDED.meta && (EMBEDDED.meta.layout === 2 || EMBEDDED.meta.layout === 3) || (EMBEDDED.details && Object.keys(EMBEDDED.details).length > 0));
@@ -2271,7 +2277,7 @@ function handleFound(lost, copies) {   // saves no later save was built on, and 
   items.reduce(function (pr, x) { return pr.then(function () {
     return (x.copy ? hostCall({ op: 'readCopy', copy: x.copy }).then(function (r) { return r && r.ok ? r.text : null; }) : ask(x.path, x.version)).then(function (t) {
       if (t == null) return;
-      return (x.base ? ask(x.path, x.base) : Promise.resolve(null)).then(function (bt) { got.push({ path: x.path, text: t, baseText: bt, copy: x.copy || null, fp: fingerprint(t) }); });
+      return (x.base === '@current' ? hostCall({ op: 'read', path: x.path }).then(function (r) { return r && r.ok ? r.text : null; }) : x.base ? ask(x.path, x.base) : Promise.resolve(null)).then(function (bt) { got.push({ path: x.path, text: t, baseText: bt, copy: x.copy || null, fp: fingerprint(t) }); });
     });
   }); }, Promise.resolve()).then(function () {
     var keys = []; got.forEach(function (g) { var k = PATHKEY[g.path]; if (!k) { try { k = JSON.parse(g.text).key; } catch (e) {} } if (k && keys.indexOf(k) < 0) keys.push(k); });
@@ -2309,7 +2315,10 @@ function mergeFound(list) {   // bring lost saves and copies back into the story
     D = fromPieces(JSON.parse(JSON.stringify(pcs))); derive(); renderAll(); renderArmed(); if (DT.kind) showDetail(); if (S.rel) buildRel(); pushHistory();
     if (noop) return;   // nothing to bring back after all (it is in the version in use already): only noted, and written with the next save
     dirty = true; editSeq++; setStatus('Unsaved changes', 'warn'); updateSaveBtn();
-    toast('Found ' + (list.length === 1 ? 'a save' : list.length + ' saves') + (names.length ? ' by ' + names.join(', ') : '') + ' that another save had replaced at the same moment. Its changes are merged back in: press Save to keep them.');
+    var nl = list.filter(function (x) { return !x.copy; }).length, nc = list.length - nl, parts = [];
+    if (nl) parts.push(nl === 1 ? 'a save that another save made at the same moment had replaced' : nl + ' saves that other saves made at the same moment had replaced');
+    if (nc) parts.push(nc === 1 ? 'a conflicted copy left by a syncing service' : nc + ' conflicted copies left by a syncing service');
+    toast('Found ' + parts.join(' and ') + (names.length ? ' (' + names.join(', ') + ')' : '') + '. ' + (list.length === 1 ? 'Its changes are' : 'Their changes are') + ' merged back in: press Save to keep them.');
   };
   if (!issues.length) { finish(); return; }
   openConflicts(issues, merged, finish, trio, { title: 'Bring back a lost save', lead: 'A save made at the same moment as another was replaced by it. Lines only it changed are back in the result.', mine: 'In use now', done: 'Keep the result' });
@@ -2570,9 +2579,9 @@ function wordDiff(a, b) {   // a -> b, word by word: [['=', text] | ['-', only i
   while (i < n) push('-', A[i++]); while (j < m) push('+', B[j++]);
   return out;
 }
-function diffEl(ops, show) {   // show: '-' (the old side: removed words marked), '+' (the new side: added words marked), or 'both' (one line: removed struck through, added marked)
+function diffEl(ops, show, side) {   // show: '-' (the old side: removed words marked), '+' (the new side: added words marked), or 'both' (one line: removed struck through, added marked). side: one column of a side-by-side merge, whose own words are marked, not struck through
   var el = h('div', { 'class': 'pdiff' });
-  ops.forEach(function (o) { if (o[0] === '=') el.appendChild(document.createTextNode(stripLinks(o[1]))); else if (show === 'both' || show === o[0]) el.appendChild(h(o[0] === '+' ? 'ins' : 'del', { text: stripLinks(o[1]) })); });
+  ops.forEach(function (o) { if (o[0] === '=') el.appendChild(document.createTextNode(stripLinks(o[1]))); else if (show === 'both' || show === o[0]) el.appendChild(side ? h('ins', { 'class': 'own-' + side, text: stripLinks(o[1]) }) : h(o[0] === '+' ? 'ins' : 'del', { text: stripLinks(o[1]) })); });
   return el;
 }
 function textWhere(key, loc) {   // where a text lives, in words: "Chapter 3 The harbour › scene “At dusk”"
@@ -2689,6 +2698,7 @@ function mergeConflicts(conf, why) {   // the host refused some files because so
     saveToApp();
   };
   if (!issues.length) { finish([]); return; }
+  setStatus('Merging…', 'warn'); $('#saveState').title = 'Merging: choose what to keep in the window';
   openConflicts(issues, merged, finish, trio);
 }
 function getAt(obj, path) { var cur = obj; for (var i = 0; i < path.length && cur; i++) { var s = path[i]; cur = s.charAt(0) === '#' ? (Array.isArray(cur) ? cur.filter(function (y) { return itemId(y) === s.slice(1); })[0] : undefined) : cur[s]; } return cur; }
@@ -2703,7 +2713,7 @@ function openConflicts(issues, merged, finish, trio, opts) {   // what both of y
   issues.forEach(function (iss) {
     var pth = iss.path, bm = /^bodies\/([a-z]+)--(.+)\.json$/.exec(iss.piece), pi = pth.findIndex(function (s) { return /^#id:/.test(s); });
     if (!bm || pi < 0 || !trio[iss.piece]) { others.push(iss); return; }
-    var gk = iss.piece + '|' + pth.slice(0, pi).join('|'); if (!byKey[gk]) { byKey[gk] = { piece: iss.piece, key: bm[1] + ':' + decodeURIComponent(bm[2]), loc: pth.slice(0, pi), n: 0 }; groups.push(byKey[gk]); } byKey[gk].n++;
+    var gk = iss.piece + '|' + pth.slice(0, pi).join('|'); if (!byKey[gk]) { byKey[gk] = { piece: iss.piece, key: bm[1] + ':' + decodeURIComponent(bm[2]), loc: pth.slice(0, pi), n: 0, by: iss.by || '' }; groups.push(byKey[gk]); } byKey[gk].n++;
   });
   var allRows = [], unresolved = function () { return allRows.filter(function (r) { return r.kind === 'conflict' && !r.touched; }).length; };
   var updLead = function () { var u = unresolved(); if (opts.lead) { lead.textContent = opts.lead + ' ' + (u ? u + ' line' + (u === 1 ? '' : 's') + ' changed on both sides ' + (u === 1 ? 'needs' : 'need') + ' a look.' : 'Nothing else needs a look.'); return; } lead.textContent = who + ' saved changes to the same ' + (groups.length === 1 ? 'text' : 'texts') + ' while you were working. Lines only one of you changed are already in the result. ' + (u ? u + ' line' + (u === 1 ? '' : 's') + ' changed by both of you ' + (u === 1 ? 'needs' : 'need') + ' a look (yours is in the result until you choose).' : 'Every clash has been looked at.'); };
@@ -2725,7 +2735,7 @@ function openConflicts(issues, merged, finish, trio, opts) {   // what both of y
     var grid = h('div', { 'class': 'm3' }); card.appendChild(grid); body.appendChild(card);
     var open = {};
     var draw = function () {
-      grid.replaceChildren(h('div', { 'class': 'm3h' }, [h('span', { text: opts.mine || 'Yours' }), h('span', { text: 'Result' }), h('span', { text: who })]));
+      grid.replaceChildren(h('div', { 'class': 'm3h' }, [h('span', { text: opts.mine || 'Yours' }), h('span', { text: 'Result' }), h('span', { text: g.by || who })]));
       var near = {}; rows.forEach(function (r, i) { if (r.kind !== 'same') for (var k = i - 2; k <= i + 2; k++) near[k] = 1; });
       var i = 0;
       while (i < rows.length) {
@@ -2734,7 +2744,7 @@ function openConflicts(issues, merged, finish, trio, opts) {   // what both of y
       }
       updLead();
     };
-    var cell = function (v, cls, ops) { var c = h('div', { 'class': 'm3c ' + cls }); if (v === undefined) c.appendChild(h('span', { 'class': 'muted m3none', text: '—' })); else c.appendChild(ops ? diffEl(ops, cls.indexOf('side-m') === 0 ? '+' : '-') : h('span', { 'class': 'pdiff', text: stripLinks(v) || ' ' })); return c; };
+    var cell = function (v, cls, ops) { var c = h('div', { 'class': 'm3c ' + cls }); if (v === undefined) c.appendChild(h('span', { 'class': 'muted m3none', text: '—' })); else c.appendChild(ops ? diffEl(ops, cls.indexOf('side-m') === 0 ? '+' : '-', cls.indexOf('side-m') === 0 ? 'm' : 't') : h('span', { 'class': 'pdiff', text: stripLinks(v) || ' ' })); return c; };
     var rowEl = function (r) {
       var el = h('div', { 'class': 'm3r k-' + r.kind + (r.kind === 'conflict' && !r.touched ? ' open' : '') });
       var mOps = r.kind === 'conflict' && r.m !== undefined && r.t !== undefined ? wordDiff(r.t, r.m) : null;
@@ -2747,7 +2757,10 @@ function openConflicts(issues, merged, finish, trio, opts) {   // what both of y
         return w;
       };
       var res = h('div', { 'class': 'm3c res', contenteditable: 'plaintext-only', spellcheck: 'false', 'data-ph': r.r.length ? '(blank line)' : '(line left out)' });
-      res.textContent = r.r.join('\n');
+      var shown = function () { res.textContent = r.r.map(function (x) { return stripLinks(x); }).join('\n'); };   // read as text; the formatting marks and links show only while editing, so they are kept
+      shown(); res.title = 'Click to edit. While you edit, the line shows its formatting marks and links: keep them as they are.';
+      res.addEventListener('focus', function () { res.textContent = r.r.join('\n'); res.classList.add('raw'); });
+      res.addEventListener('blur', function () { res.classList.remove('raw'); shown(); });
       res.addEventListener('input', function () { var v = res.innerText.replace(/\n$/, ''); r.r = v === '' ? [] : v.split('\n'); res.setAttribute('data-ph', '(line left out)'); r.touched = true; el.classList.remove('open'); updLead(); });
       cm.appendChild(act('m', r.m)); ct.insertBefore(act('t', r.t), ct.firstChild);
       el.appendChild(cm); el.appendChild(res); el.appendChild(ct);
@@ -2781,7 +2794,7 @@ function openConflicts(issues, merged, finish, trio, opts) {   // what both of y
   box.appendChild(h('div', { 'class': 'dlg-f' }, [h('span', { 'class': 'muted small', style: 'flex:1;align-self:center', text: '» or « puts that side’s line in the result; + adds it as well. Click a result line to edit it.' }), done]));
   document.body.appendChild(d); d.showModal();
 }
-/* ---------- reviewing your unsaved changes (File ▸ Review Unsaved Changes…, or the Changes button) ---------- */
+/* ---------- reviewing your unsaved changes (File ▸ Review Unsaved Changes…, or clicking "Unsaved changes" in the top bar) ---------- */
 function setLocText(key, loc, str) {   // put a text back (str null: it was not there)
   var en = D.details && D.details[key]; if (!en) return false;
   if (loc[0] === 'text') { en.text = en.text || {}; if (str === null) delete en.text[loc[1]]; else en.text[loc[1]] = str; return true; }
@@ -6114,7 +6127,7 @@ function setTheme(mode) { if (mode === 'light' || mode === 'dark') document.docu
 try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { renderAll(); }); } catch (e) {}
 if (APP && PREFS.theme) document.documentElement.setAttribute('data-theme', PREFS.theme);
 if (!APP) { $('#editBtn2').hidden = true; }
-$('#saveBtn').hidden = !APP; $('#saveBtn').addEventListener('click', saveNow); updateSaveBtn(); setTimeout(runChecks, 1200); $('#reviewBtn').addEventListener('click', openReview);
+$('#saveBtn').hidden = !APP; $('#saveBtn').addEventListener('click', saveNow); updateSaveBtn(); setTimeout(runChecks, 1200); $('#saveState').addEventListener('click', function () { if (this.classList.contains('canReview')) openReview(); });
 if (SERVER) {   // the browser version: the File menu button, shortcuts that do not clash with the browser's own, and a warning before leaving unsaved work
   $('#fileBtn').hidden = false; $('#fileBtn').addEventListener('click', function () { openFileMenu($('#fileBtn')); });
   var ALT = { KeyE: 'edit', KeyJ: 'board', KeyT: 'table', KeyW: 'writing', KeyB: 'blackout', KeyH: 'hide', KeyF: 'focus' };   // Alt (Option) + letter

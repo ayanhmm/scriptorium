@@ -302,7 +302,9 @@ final class Store {
             for n in ((try? fm.contentsOfDirectory(atPath: dd.path)) ?? []).sorted() {
                 let c = (d.isEmpty ? "" : d + "/") + n
                 guard let rel = Store.copyOf(c), let data = bytes(c) else { continue }
-                let base = Store.parents(data).first.flatMap { q in loggedVersions(rel).filter { $0.fp == q }.map { $0.name }.sorted().last }
+                let par = Store.parents(data).first
+                var base = par.flatMap { q in loggedVersions(rel).filter { $0.fp == q }.map { $0.name }.sorted().last }
+                if let q = par, let cur = bytes(rel), Store.fingerprint(cur) == q { base = "@current" }   // built on the version in use: that is what it changed
                 out.append(["path": rel, "copy": c, "base": base as Any? ?? NSNull()])
             }
         }

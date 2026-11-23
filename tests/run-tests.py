@@ -734,7 +734,7 @@ def server_checks():
         st, r = call({"op": "checks"})
         cps = r.get("copies", [])
         ck["a syncing service's conflicted copy is never read as part of the story"] = b"COPY-ONLY-FIELD" not in pg
-        ck["checks finds conflicted copies (iCloud's x 2.json, Dropbox's conflicted copy), with the file each is a copy of"] = any(c["copy"] == f"bodies/{mb} 2.json" and c["path"] == f"bodies/{mb}.json" for c in cps) and any(c["path"] == f"entries/{mb}.json" and "conflicted copy" in c["copy"] for c in cps)
+        ck["checks finds conflicted copies (iCloud's x 2.json, Dropbox's conflicted copy), with the file each is a copy of"] = any(c["copy"] == f"bodies/{mb} 2.json" and c["path"] == f"bodies/{mb}.json" and c.get("base") == "@current" for c in cps) and any(c["path"] == f"entries/{mb}.json" and "conflicted copy" in c["copy"] for c in cps)
         st, r = call({"op": "readCopy", "copy": f"bodies/{mb} 2.json"})
         st2, r2 = call({"op": "dropCopy", "copy": f"bodies/{mb} 2.json"})
         st3, r3 = call({"op": "readCopy", "copy": "../data.json"})

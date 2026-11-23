@@ -37,7 +37,7 @@ sc().text = sc().text.replace('blue glass', 'red glass'); T.edit(); T.flush(); a
 window.__tlSaved(false, '', '', { conflicts: { [M1]: theirs(M1, o => { const l = o.scenes[tid].s1; l[0] = { id: l[0].id, t: l[0].t.replace('blue glass', 'amber glass') }; }) } });
 await wait(300);
 const cd = q('#dlgConflicts');
-ck('a paragraph you both changed is the only question, shown side by side with the differing words marked', !!cd && cd.querySelectorAll('.m3r.k-conflict').length === 1 && /red/.test((cd.querySelector('ins') || {}).textContent || '') && /amber/.test((cd.querySelector('del') || {}).textContent || ''));
+ck('a paragraph you both changed is the only question, shown side by side with the differing words marked', !!cd && cd.querySelectorAll('.m3r.k-conflict').length === 1 && /red/.test((cd.querySelector('.side-m ins') || {}).textContent || '') && /amber/.test((cd.querySelector('.side-t ins') || {}).textContent || '') && !cd.querySelector('.m3 del'));
 if (cd) { cd.querySelector('[data-c="mine"]').click(); q('#confDone').click(); }
 ck('choosing yours keeps yours, and it saves', await saved() && /red glass/.test(sc().text));
 // an older copy saved the same scene as plain text, with one word changed: only that line differs, nothing else is flagged
