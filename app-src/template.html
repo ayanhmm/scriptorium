@@ -2730,7 +2730,7 @@ function openConflicts(issues, merged, finish, trio, opts) {   // what both of y
     g.rows = rows; allRows = allRows.concat(rows);
     var card = h('div', { 'class': 'revtext mcard' });
     card.appendChild(h('div', { 'class': 'revhead' }, [h('span', { 'class': 'revwhere', text: textWhere(g.key, g.loc) }), h('span', {}, [
-      (function () { var b = h('button', { 'class': 'btn small', type: 'button', text: 'All yours' }); b.addEventListener('click', function () { rows.forEach(function (r) { r.r = r.m === undefined ? [] : [r.m]; r.touched = true; }); draw(); }); return b; })(), ' ',
+      (function () { var b = h('button', { 'class': 'btn small', type: 'button', text: opts.mine ? 'All ' + opts.mine.toLowerCase() : 'All yours' }); b.addEventListener('click', function () { rows.forEach(function (r) { r.r = r.m === undefined ? [] : [r.m]; r.touched = true; }); draw(); }); return b; })(), ' ',
       (function () { var b = h('button', { 'class': 'btn small', type: 'button', text: 'All theirs' }); b.addEventListener('click', function () { rows.forEach(function (r) { r.r = r.t === undefined ? [] : [r.t]; r.touched = true; }); draw(); }); return b; })()])]));
     var grid = h('div', { 'class': 'm3' }); card.appendChild(grid); body.appendChild(card);
     var open = {};
