@@ -2371,6 +2371,7 @@ function loadOne(path, key) {
         try { var vd = validateData(D); if (vd.details && vd.details[key]) D.details[key] = e = vd.details[key]; } catch (x) {}   // tidied the way the whole story is at opening, so undo and saving see no change that was not made
         var mini = {}; mini[key] = e; var pc = toPieces({ version: 4, meta: {}, details: mini }, true)[path];   // what is on disk, as the page would write it
         if (pc) { SAVED[path] = JSON.stringify(pc, null, 1); WHO[path] = who; STAMPS[path] = r.stamp || STAMPS[path]; }
+        if (DT.kind && dKey(DT.kind, DT.id) === key) buildWhoLine();   // the panel said who saved it before its text was read: now it knows
         [hist, future].forEach(function (list) { list.forEach(function (sn) { if (sn.files['entries/' + pieceName(key)] && sn.files[path] === undefined && SAVED[path]) sn.files[path] = SAVED[path]; }); });   // undo steps made before it was read get it too, so undo never empties it
         return;
       }
