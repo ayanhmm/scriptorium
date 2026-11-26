@@ -242,6 +242,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .flist { max-height: 46vh; overflow: auto; border: 1px solid var(--grid); border-radius: 8px; padding: 4px 8px; margin-top: 8px; }
 .flist label { display: flex; align-items: center; gap: 8px; padding: 2px 0; cursor: pointer; }
 #colPop.menu { width: auto; min-width: 190px; max-width: 300px; padding: 5px; border-radius: 10px; }
+#colPop .menusep { height: 1px; background: var(--grid); margin: 5px 6px; }
 #colPop .mi { display: block; width: 100%; text-align: left; background: none; border: 0; border-radius: 6px; padding: 6px 10px; cursor: pointer; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #colPop .mi:hover { background: var(--grid); }
 #colPop .mi.cur { font-weight: 600; }
@@ -3941,6 +3942,15 @@ function buildCaption(cap) {   // the legend and help text, written into the box
   line(s2, 'a belonging, dashed, in its group’s colour and icon; it follows whoever holds it');
   line(document.createTextNode(''), 'Click a line or a name to select it, then ⌘B blacks it out (or brings its colour back) and ⌘V hides it (or shows it again). Each character is a different shade of the group’s colour; click the colour next to a name to choose your own. The box beside a name cycles shown, shown blacked out, hidden. People in the same location at the same time share one line and one round mark split in their colours. A small mark shows where a position was set by hand. A short bar ends a line where someone is marked gone. Rows are locations, columns are chapters in the order you list them.');
   line(document.createTextNode(''), 'Drag a location by its name (left edge) to move its row. With Edit on: drag a mark to move that position, drag a name from the Cast list onto the chart to place it, ⌥-click a solid mark to remove it. Double-click a shared mark to pull the people apart while the pointer stays on it. To edit: turn on Edit, pick someone in the Cast list (or click their line), then click the chart. ⌘\\ hides every panel; ⌘+ and ⌘− zoom the chart; Fit shows it all.');
+  var head = function (t) { cap.appendChild(h('div', { style: 'margin:12px 0 2px;font-weight:600;color:var(--text-primary)', text: t })); };
+  head('Working together, and with AI');
+  [['Who else is here', 'Faces in the top bar show who else has this story open and when they last saved (click them for more). A dot over a chapter means someone else is changing it; the details panel warns when someone is changing the entry you have open.'],
+   ['Saving and merging', 'Saves take turns and every saved version is kept. If someone else saved the same text, the merge window shows yours, the result and theirs side by side: take each line from either side, keep both, or edit the result.'],
+   ['History and compare', 'History… (in the details panel) lists who saved each version. Compare puts any earlier version, or another one, next to the text now; a scene\u2019s Snapshots ▾ ▸ Compare does the same for a snapshot. Take back just the lines you want.'],
+   ['Review before saving', 'Click “Unsaved changes ▸” at the top, or File ▸ Review Unsaved Changes…, to see every change, text line by line, and undo any one line.'],
+   ['AI assistants', 'The For AI agents tab of this window is a guide for an AI assistant: to import a story written elsewhere word for word, or to build characters, locations, positions, relationships and storylines from what you wrote. It never changes your story: it asks you about anything unclear and leaves its work in agent-suggestions/<this story\u2019s folder>/.'],
+   ['Import Agent Suggestions…', 'In the File menu: every change the assistant suggests for this story, grouped and ticked (removals and changes to your own words are not), texts line by line with Choose lines…. Apply keeps only what you ticked, as one unsaved change.']
+  ].forEach(function (x) { cap.appendChild(h('div', { style: 'margin:3px 0;color:var(--text-secondary)' }, [h('b', { text: x[0] + ': ' }), document.createTextNode(x[1])])); });
 }
 function colItems(kind) {
   if (kind === 'char') return D.entities.map(function (e) { var en = ENT.get(e.id); return { id: e.id, name: e.id, sub: en ? GBY[en.group].label : '' }; });
@@ -5129,6 +5139,11 @@ function openViewMenu(anchor) {
   openPop(anchor, 'View', function (pop) {
     [['chart', 'Timeline Chart', ''], ['scenes', 'Scene Board', '⌘J'], ['rel', 'Connections', ''], ['table', 'Table View', '⌘T'], ['write', 'Writing Desk', '⌥⌘W']].forEach(function (v) {
       var on = viewName() === v[1]; pop.appendChild(menuItem((on ? '✓  ' : '      ') + v[1] + (v[2] ? '    ' + v[2] : ''), function () { closePop(); goView(v[0]); }, { cur: on }));
+    });
+    pop.appendChild(h('div', { 'class': 'menusep', role: 'separator' }));   // light or dark: also in the Mac app's View menu; a browser has only this one
+    var cur = document.documentElement.getAttribute('data-theme') || 'system';
+    [['system', 'Appearance: Match System'], ['light', 'Appearance: Light'], ['dark', 'Appearance: Dark']].forEach(function (t) {
+      var on = cur === t[0]; pop.appendChild(menuItem((on ? '✓  ' : '      ') + t[1], function () { closePop(); setTheme(t[0]); }, { cur: on }));
     });
   }, false, true);
 }
@@ -6633,9 +6648,10 @@ $('#focusBtn2').addEventListener('click', function () { setFocus(!UI.focus); });
 $('#zIn').addEventListener('click', function () { zoomBy(1.15); });
 $('#zOut').addEventListener('click', function () { zoomBy(1 / 1.15); });
 $('#zFit').addEventListener('click', zoomFit);
-function setTheme(mode) { if (mode === 'light' || mode === 'dark') document.documentElement.setAttribute('data-theme', mode); else document.documentElement.removeAttribute('data-theme'); persistPrefs(); renderAll(); }
+function setTheme(mode) { if (mode === 'light' || mode === 'dark') document.documentElement.setAttribute('data-theme', mode); else document.documentElement.removeAttribute('data-theme'); if (SERVER) { try { localStorage.setItem('scriptorium:theme', mode === 'light' || mode === 'dark' ? mode : 'system'); } catch (e) {} } persistPrefs(); renderAll(); }   // a browser also remembers it for the stories screen and for stories with no choice of their own
 try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { renderAll(); }); } catch (e) {}
 if (APP && PREFS.theme) document.documentElement.setAttribute('data-theme', PREFS.theme);
+else if (SERVER && PREFS.theme === undefined) { try { var gth = localStorage.getItem('scriptorium:theme'); if (gth === 'light' || gth === 'dark') document.documentElement.setAttribute('data-theme', gth); } catch (e) {} }   // a story never set: the browser's last choice
 if (!APP) { $('#editBtn2').hidden = true; }
 $('#saveBtn').hidden = !APP; $('#saveBtn').addEventListener('click', saveNow); updateSaveBtn(); setTimeout(runChecks, 1200); setTimeout(startPresence, 1500); $('#presence').addEventListener('click', function () { openPresence(this); });
 window.addEventListener('pagehide', function () { if (PRES.timer) presenceTick(true); }); $('#saveState').addEventListener('click', function () { if (this.classList.contains('canReview')) openReview(); });

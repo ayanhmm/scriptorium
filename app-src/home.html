@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stories</title>
 <!--__BOOT__-->
+<script>if (window.__TL_WEB) document.documentElement.classList.add('web');   // the website: the stories screen wears the front page's look</script>
 <style>
 /* Same palette as the story page: light and dark are separate selected steps. */
 :root { color-scheme: light; --page: #f9f9f7; --surface-1: #fcfcfb; --card: #ffffff; --card-ring: #c9c8c0; --text-primary: #0b0b0b; --text-secondary: #52514e; --text-muted: #898781; --grid: #e1e0d9; --ring: rgba(11,11,11,.10); --critical: #d03b3b; --s1: #2a78d6; --accent: #1a1a19; --accent-ink: #fcfcfb; }
@@ -76,13 +77,49 @@ dialog input[type=text] { width: 100%; padding: 9px 11px; border: 1px solid var(
 .fr .btn { padding: 4px 11px; font-size: 12.5px; }
 .dnote { margin: 12px 0 0; font-size: 12.5px; color: var(--text-muted); }
 .permnote { margin: -8px 0 18px; padding: 9px 13px; border: 1px solid var(--card-ring); border-radius: 10px; background: var(--card); color: var(--text-secondary); font-size: 13px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+/* the website's stories screen: the front page's dark hero, its coloured story threads behind, glassy cards */
+html.web:not(#_) { color-scheme: light; --page: #f6f5fb; --surface-1: #ffffff; --card: rgba(255,255,255,.62); --card-ring: rgba(40,40,90,.14); --text-primary: #14141b; --text-secondary: #4d4c63; --text-muted: #7c7b92; --grid: rgba(20,20,60,.08); --ring: rgba(20,20,60,.10); --s1: #3d6fd6; --accent: #14141b; --accent-ink: #fbfbfd;
+  --glow1: rgba(179,164,255,.38); --glow2: rgba(127,176,255,.30); --base: #f6f5fb; --title: linear-gradient(90deg, #14141b 0%, #5b4bd6 60%, #2a78d6 100%); --threads: .42; --dash: rgba(91,75,214,.45); --sep: rgba(20,20,60,.10); --hoverglow: rgba(76,96,200,.18); }
+html.web[data-theme="dark"]:not(#_) { color-scheme: dark; --page: #0b0b13; --surface-1: #15151f; --card: rgba(255,255,255,.045); --card-ring: rgba(255,255,255,.13); --text-primary: #f3f2ef; --text-secondary: #c3c3d6; --text-muted: #8f8fa6; --grid: rgba(255,255,255,.08); --ring: rgba(255,255,255,.10); --s1: #7fb0ff; --accent: #f3f2ef; --accent-ink: #0c0c14;
+  --glow1: #2a2468; --glow2: #123a5a; --base: #0b0b13; --title: linear-gradient(90deg, #f3f2ef 0%, #b3a4ff 55%, #7fb0ff 100%); --threads: .5; --dash: rgba(179,164,255,.45); --sep: rgba(255,255,255,.10); --hoverglow: rgba(76,96,200,.28); }
+@media (prefers-color-scheme: dark) { html.web:not([data-theme="light"]):not(#_) { color-scheme: dark; --page: #0b0b13; --surface-1: #15151f; --card: rgba(255,255,255,.045); --card-ring: rgba(255,255,255,.13); --text-primary: #f3f2ef; --text-secondary: #c3c3d6; --text-muted: #8f8fa6; --grid: rgba(255,255,255,.08); --ring: rgba(255,255,255,.10); --s1: #7fb0ff; --accent: #f3f2ef; --accent-ink: #0c0c14;
+  --glow1: #2a2468; --glow2: #123a5a; --base: #0b0b13; --title: linear-gradient(90deg, #f3f2ef 0%, #b3a4ff 55%, #7fb0ff 100%); --threads: .5; --dash: rgba(179,164,255,.45); --sep: rgba(255,255,255,.10); --hoverglow: rgba(76,96,200,.28); } }
+html.web body { background: radial-gradient(1200px 640px at 80% -10%, var(--glow1) 0%, transparent 60%), radial-gradient(900px 560px at 0% 30%, var(--glow2) 0%, transparent 60%), var(--base); background-attachment: fixed; font-size: 15px; }
+.bgthreads { display: none; }
+html.web .bgthreads { display: block; position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; opacity: var(--threads); }
+.bgthreads path { fill: none; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 2400; stroke-dashoffset: 2400; animation: draw 3.4s ease-out forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .bgthreads path { animation: none; stroke-dashoffset: 0; } }
+html.web main { position: relative; z-index: 1; max-width: 1040px; padding-top: 64px; }
+.brand { display: contents; } .brand img { display: none; }
+html.web .brand { display: inline-flex; align-items: center; gap: 12px; }
+html.web .brand img { display: block; width: 44px; height: 44px; border-radius: 11px; box-shadow: 0 6px 24px rgba(127,176,255,.25); }
+html.web h1 { font-size: clamp(32px, 4.4vw, 46px); font-weight: 800; letter-spacing: -.03em; background: var(--title); -webkit-background-clip: text; background-clip: text; color: transparent; }
+html.web .tag { font-size: 16px; margin-top: 6px; }
+html.web .backhome { color: var(--text-secondary); }
+html.web .card { backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-radius: 16px; }
+html.web .card:hover, html.web .card:focus-visible { border-color: var(--s1); box-shadow: 0 10px 34px var(--hoverglow); transform: translateY(-2px); }
+html.web .card.new { border: 1.5px dashed var(--dash); background: rgba(127,176,255,.06); }
+html.web .card.new .plus { background: linear-gradient(90deg, #7fb0ff, #b3a4ff); -webkit-background-clip: text; background-clip: text; color: transparent; font-size: 34px; }
+html.web .empty strong { color: var(--text-primary); }
+html.web footer { border-top: 1px solid var(--sep); padding-top: 18px; }
+html.web dialog { background: var(--surface-1); border-color: var(--card-ring); }
+html.web .permnote { background: var(--card); }
 </style>
 </head>
 <body>
+<svg class="bgthreads" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
+  <path d="M-20 140 C 300 140, 420 380, 720 380 S 1150 100, 1460 100" stroke="#3987e5"/>
+  <path d="M-20 230 C 330 230, 430 360, 720 400 S 1130 280, 1460 240" stroke="#e0642e" style="animation-delay:.15s"/>
+  <path d="M-20 330 C 340 330, 450 430, 720 420 S 1100 520, 1460 420" stroke="#1fae7e" style="animation-delay:.3s"/>
+  <path d="M-20 420 C 320 420, 440 450, 720 440 S 1120 330, 1460 560" stroke="#d99a00" style="animation-delay:.45s"/>
+  <path d="M-20 510 C 330 510, 430 470, 720 460 S 1130 650, 1460 700" stroke="#dd5b8c" style="animation-delay:.6s"/>
+  <path d="M-20 600 C 320 600, 440 490, 720 480 S 1110 760, 1460 380" stroke="#9a8ff2" style="animation-delay:.75s"/>
+</svg>
 <main>
   <a class="backhome" id="backHome" href="/" hidden>← Back to the homepage</a>
   <header>
-    <div><h1 id="appName">Scriptorium</h1><p class="tag" id="tag">Choose a story to open, or start a new one.</p></div>
+    <div><span class="brand"><img src="icon-192.png" alt="" width="44" height="44"><h1 id="appName">Scriptorium</h1></span><p class="tag" id="tag">Choose a story to open, or start a new one.</p></div>
     <input id="find" type="search" placeholder="Find a story…" aria-label="Find a story" hidden>
   </header>
   <div class="permnote" id="permNote" hidden><span id="permText"></span><button type="button" class="btn" id="permBtn">Reconnect…</button></div>
@@ -153,7 +190,8 @@ dialog input[type=text] { width: 100%; padding: 9px 11px; border: 1px solid var(
     if (d < 2 * day) return 'edited yesterday'; if (d < 30 * day) return 'edited ' + Math.floor(d / day) + ' days ago';
     return 'edited ' + new Date(ms).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
   }
-  if (LIB.theme === 'light' || LIB.theme === 'dark') document.documentElement.setAttribute('data-theme', LIB.theme);
+  var TH = LIB.theme; if (!APP) { try { TH = localStorage.getItem('scriptorium:theme') || TH; } catch (e) {} }   // a browser: the choice made in View ▸ Appearance
+  if (TH === 'light' || TH === 'dark') document.documentElement.setAttribute('data-theme', TH);
   $('#appName').textContent = LIB.name || 'Scriptorium'; $('#where').textContent = LIB.root || ''; document.title = LIB.name || 'Scriptorium';
   var dlg = $('#dlg'), mode = null;   // 'new' | { rename: folder }
   function ask(title, text, value, ok, then) {

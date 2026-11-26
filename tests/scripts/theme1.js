@@ -1,0 +1,15 @@
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const q = s => document.querySelector(s), qa = s => Array.from(document.querySelectorAll(s));
+const checks = {}, ck = (n, c) => { checks[n] = !!c; };
+const note = () => window.webkit.messageHandlers.tl.postMessage({ type: "testNote", text: JSON.stringify(checks) });
+const item = re => qa('#colPop *').find(e => e.children.length === 0 && re.test(e.textContent));
+await wait(400);
+q('#viewBtn').click(); await wait(200);
+ck('the View menu on the page offers Appearance: Match System, Light and Dark (the browser has no menu bar)', !!item(/Appearance: Match System/) && !!item(/Appearance: Light/) && !!item(/Appearance: Dark/) && /✓/.test(item(/Appearance: Match System/).textContent));
+item(/Appearance: Dark/).click(); await wait(200);
+ck('choosing Dark makes the page dark', document.documentElement.getAttribute('data-theme') === 'dark');
+q('#viewBtn').click(); await wait(200);
+ck('the menu ticks the choice', /✓/.test(item(/Appearance: Dark/).textContent) && !/✓/.test(item(/Appearance: Match System/).textContent));
+item(/Appearance: Match System/).click(); await wait(200);
+ck('Match System follows the computer again', !document.documentElement.hasAttribute('data-theme'));
+note();

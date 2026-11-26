@@ -537,6 +537,7 @@ TESTS = [
     ("copying and renaming a story kept in pieces", "lib", setup_split_library, ["splitlib1.js", "splitlib2.js", "splitlib3.js"], verify_split_library),
     ("saving only when the Save button is pressed", "story", setup_story, ["savebtn.js"], verify_savebtn),
     ("locations reorder only when asked (toolbar button)", "story", setup_story, ["rowsbtn.js"], None),
+    ("light or dark from the page's own View menu", "story", setup_story, ["theme1.js"], None),
     ("legend and help only on the chart", "story", setup_story, ["legend.js"], None),
     ("viewable application copy (File menu), no automatic story.html", "story", setup_stale_copy, ["viewcopy.js"], verify_viewcopy),
     ("pictures: captions first, fetched on Fetch image", "story", setup_story, ["pictures.js"], None),
