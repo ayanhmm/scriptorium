@@ -408,6 +408,21 @@
     return lockInfo(d).then(function (cur) { if (cur && cur.token === token) return d.removeEntry(LOCK, { permanent: true }).catch(function () {}); }).catch(function () {}).then(function () { if (rel) rel(); });
   }
 
+  /* ---------- who has a story open: one small file per open window in .presence/, refreshed every minute or so; files an hour old are cleared away ---------- */
+  function presence(d, me, leave) {
+    var now = Date.now(), mid = me && typeof me.id === 'string' && /^[A-Za-z0-9]{6,40}$/.test(me.id) ? me.id : null;
+    return sub(d, '.presence', !!(mid && !leave)).then(function (pd) {
+      if (mid && leave) return pd.removeEntry(mid + '.json', { permanent: true }).catch(function () {}).then(function () { return []; });
+      var o = mid ? { id: mid, name: String(me.name || '').slice(0, 80), editing: Array.isArray(me.editing) ? me.editing.filter(function (k) { return typeof k === 'string'; }).slice(0, 40).map(function (k) { return k.slice(0, 200); }) : [], open: String(me.open || '').slice(0, 200), saved: typeof me.saved === 'string' ? me.saved.slice(0, 25) : null, t: now } : null;
+      return (o ? write(pd, mid + '.json', JSON.stringify(o)) : Promise.resolve()).then(function () { return names(pd, 'file'); }).then(function (list) {
+        var out = [];
+        return list.filter(function (n) { return /\.json$/.test(n); }).reduce(function (p, n) { return p.then(function () {
+          if (n === mid + '.json') { out.push(o); return; }   // its own: just written
+          return readText(pd, n).then(function (t) { var x; try { x = JSON.parse(t); } catch (e) { return; } if (!x || typeof x.t !== 'number') return; if (now - x.t > 3600000) return pd.removeEntry(n, { permanent: true }).catch(function () {}); out.push(x); }, function () {});
+        }); }, Promise.resolve()).then(function () { return out; });
+      });
+    }, function (e) { if (notFound(e)) return []; throw e; });
+  }
   var PIECE_DIRS = ['index', 'chart', 'entries', 'bodies', 'snaps'], OLD_PIECE_DIRS = ['details', 'bodies', 'snaps', 'entries', 'index', 'chart'];
   function at(d, rel, create) { var p = rel.split('/'); return p.length === 1 ? Promise.resolve([d, p[0]]) : (create ? sub(d, p[0], true) : d.getDirectoryHandle(p[0])).then(function (dd) { return [dd, p[1]]; }); }   // the folder a piece's file is in, and its name
   function pieceStamp(d, rel) { return at(d, rel, false).then(function (x) { return fileInfo(x[0], x[1]); }).then(function (i) { return i ? i.modified + ':' + i.size : null; }, function (e) { if (notFound(e)) return null; throw e; }); }
@@ -454,7 +469,7 @@
       });
     });
   }
-  function call(ref, m) {   // one small request from the page while it saves, file by file: begin, read, write, remove, end; unlock, stamps, checks, readCopy, dropCopy (as in the Mac app)
+  function call(ref, m) {   // one small request from the page while it saves, file by file: begin, read, write, remove, end; unlock, stamps, checks, readCopy, dropCopy; presence, leave (as in the Mac app)
     var okPath = function (p) { return typeof p === 'string' && PIECE_OK.test(p); }, dir, xr;
     return need(ref).then(function (x) { xr = x; return storyDir(x); }).then(function (d) {
       dir = d; m = m || {};
@@ -519,6 +534,7 @@
         return allPieces(dir).then(function (all) { return Object.keys(all).sort().reduce(function (p, rel) { return p.then(function () { return loggedVersions(dir, rel).then(function (es) { lost = lost.concat(lostFrom(rel, es, all[rel])); }); }); }, Promise.resolve()); })
           .then(function () { return syncCopies(dir); }).then(function (copies) { return { ok: true, lost: lost, copies: copies }; });
       }
+      if (m.op === 'presence' || m.op === 'leave') return presence(dir, m.me, m.op === 'leave').then(function (people) { return { ok: true, now: Date.now(), people: people }; });   // who else has the story open, and leaving it
       if (m.op === 'readCopy' || m.op === 'dropCopy') {
         var rel = copyOk(m.copy); if (!rel) return { ok: false, error: 'No such file.' };
         return at(dir, m.copy, false).then(function (x) { return readText(x[0], x[1]).then(function (t) {

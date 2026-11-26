@@ -351,6 +351,31 @@ final class Store {
         if let d = try? JSONSerialization.data(withJSONObject: cur) { try? d.write(to: lockURL, options: .atomic) }
         return true
     }
+    /// Who has this story open: one small file per open window in .presence/, refreshed every minute or so; files an hour old are cleared away.
+    /// me: {id, name, editing, saved} of the window asking; its own file is written (or, leave, removed). Answers everyone's files.
+    var presenceId: String?   // this window's own file in .presence/, taken away when the story is closed
+    func leavePresence() { if let i = presenceId { try? fm.removeItem(at: dir.appendingPathComponent(".presence/" + i + ".json")); presenceId = nil } }
+    func presence(_ me: [String: Any]?, leave: Bool) -> [[String: Any]] {
+        let pd = dir.appendingPathComponent(".presence", isDirectory: true), now = Date()
+        var mid: String? = nil
+        if let i = me?["id"] as? String, i.range(of: "^[A-Za-z0-9]{6,40}$", options: .regularExpression) != nil { mid = i }
+        if let i = mid, leave { try? fm.removeItem(at: pd.appendingPathComponent(i + ".json")); presenceId = nil; return [] }
+        if let i = mid { presenceId = i }
+        if let i = mid, let me = me {
+            let ed = ((me["editing"] as? [Any]) ?? []).compactMap { $0 as? String }.prefix(40).map { String($0.prefix(200)) }
+            let o: [String: Any] = ["id": i, "name": String(((me["name"] as? String) ?? "").prefix(80)), "editing": Array(ed), "open": String(((me["open"] as? String) ?? "").prefix(200)), "saved": (me["saved"] as? String).map { String($0.prefix(25)) } as Any? ?? NSNull(), "t": Int(now.timeIntervalSince1970 * 1000)]
+            try? fm.createDirectory(at: pd, withIntermediateDirectories: true)
+            if let d = try? JSONSerialization.data(withJSONObject: o) { try? d.write(to: pd.appendingPathComponent(i + ".json"), options: .atomic) }
+        }
+        var out = [[String: Any]]()
+        for n in ((try? fm.contentsOfDirectory(atPath: pd.path)) ?? []).sorted() where n.hasSuffix(".json") {
+            let u = pd.appendingPathComponent(n)
+            let mod = ((try? fm.attributesOfItem(atPath: u.path))?[.modificationDate] as? Date) ?? now
+            if now.timeIntervalSince(mod) > 3600 { try? fm.removeItem(at: u); continue }
+            if let d = try? Data(contentsOf: u), let o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any], o["t"] is NSNumber { out.append(o) }
+        }
+        return out
+    }
     func dropLock(_ token: String) { if let cur = readLock(), (cur["token"] as? String) == token { try? fm.removeItem(at: lockURL) } }
 
     /// A copy of the story as it is on disk now (data.json and every piece folder) in backups/data-<time><tag>/, for a story kept in pieces. Made by the host, so no
@@ -445,6 +470,9 @@ final class Store {
             var lost = [[String: Any]]()
             for p in allPieces().keys.sorted() { lost += lostSaves(p) }
             return ["ok": true, "lost": lost, "copies": syncCopies()]
+        case "presence", "leave":   // who else has the story open (each window says so every minute or so), and leaving it
+            let people = presence(b["me"] as? [String: Any], leave: op == "leave")
+            return ["ok": true, "now": Int(Date().timeIntervalSince1970 * 1000), "people": people]
         case "readCopy", "dropCopy":
             guard let c = b["copy"] as? String, let rel = Store.copyOf(c) else { return ["ok": false, "error": "No such file."] }
             let d = bytes(c)
@@ -818,7 +846,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
         }
         return false
     }
-    func applicationWillTerminate(_ notification: Notification) { if opts.smoke { print("quit: clean") } }
+    func applicationWillTerminate(_ notification: Notification) { store?.leavePresence(); if opts.smoke { print("quit: clean") } }
 
     func fatal(_ message: String) {
         if opts.testMode { print("FATAL: \(message)"); exit(3) }
@@ -928,7 +956,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
 
     /// The first screen: every story as a card, to open or to start a new one.
     func loadHome() {
-        navigated = true; screen = .home; store = nil; currentRef = nil
+        navigated = true; screen = .home; store?.leavePresence(); store = nil; currentRef = nil
         let stories = libs.list(), nm = libs.names(), many = libs.roots.count > 1
         var theme = ""
         if let last = UserDefaults.standard.string(forKey: "lastStory"), let s = UserDefaults.standard.string(forKey: "prefs:\(last)"),
@@ -947,7 +975,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
 
     func openStory(_ ref: String) {
         guard let r = libs.resolve(ref) else { return }
-        store = Store(dir: r.lib.url(r.folder)); currentRef = ref
+        store?.leavePresence(); store = Store(dir: r.lib.url(r.folder)); currentRef = ref
         if !opts.ephemeral { UserDefaults.standard.set(ref, forKey: "lastStory") }
         loadPage()
     }

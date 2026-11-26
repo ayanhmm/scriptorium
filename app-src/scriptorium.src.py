@@ -811,6 +811,49 @@ def read_lock(folder_path):
         return {}
 
 
+PRESENCE_DIR, PRESENCE_OLD = ".presence", 3600   # who has a story open: one small file per open window, refreshed every minute or so; files an hour old are cleared away
+PRESENCE_ID = re.compile(r"^[A-Za-z0-9]{6,40}$")
+
+
+def presence(folder_path, me, leave=False):
+    """Who has this story open. me: {id, name, editing, saved} of the window asking; its file .presence/<id>.json is written (or, leave, removed). Answers everyone's files."""
+    pd, now = os.path.join(folder_path, PRESENCE_DIR), time.time()
+    mid = me.get("id") if isinstance(me, dict) and isinstance(me.get("id"), str) and PRESENCE_ID.match(me.get("id")) else None
+    if mid and leave:
+        try:
+            os.remove(os.path.join(pd, mid + ".json"))
+        except OSError:
+            pass
+        return []
+    if mid:
+        ed = [str(k)[:200] for k in (me.get("editing") or []) if isinstance(k, str)][:40] if isinstance(me.get("editing"), list) else []
+        o = {"id": mid, "name": str(me.get("name") or "")[:80], "editing": ed, "open": str(me.get("open") or "")[:200], "saved": me.get("saved")[:25] if isinstance(me.get("saved"), str) else None, "t": int(now * 1000)}
+        os.makedirs(pd, exist_ok=True)
+        with open(os.path.join(pd, mid + ".json.tmp"), "w", encoding="utf-8") as f:
+            json.dump(o, f, ensure_ascii=False)
+        os.replace(os.path.join(pd, mid + ".json.tmp"), os.path.join(pd, mid + ".json"))
+    out = []
+    try:
+        names = sorted(os.listdir(pd))
+    except OSError:
+        names = []
+    for n in names:
+        if not n.endswith(".json"):
+            continue
+        fp = os.path.join(pd, n)
+        try:
+            if now - os.path.getmtime(fp) > PRESENCE_OLD:
+                os.remove(fp)
+                continue
+            with open(fp, encoding="utf-8") as f:
+                o = json.load(f)
+        except (OSError, ValueError):
+            continue
+        if isinstance(o, dict) and isinstance(o.get("t"), (int, float)):
+            out.append(o)
+    return out
+
+
 def take_lock(folder_path, by):
     """Saves take turns. A save starts by making the story's lock file .saving, which the file system makes only if it is not there (one step, so only one save can),
     saying who is saving and until when; it lapses after LOCK_MS unless the save keeps going. Answers (token, None), or (None, { by, until }) while someone else saves."""
@@ -1273,7 +1316,7 @@ class Library:
 
     def call(self, folder, m):
         """One small request from the page while it saves, file by file (see the Mac app's Store.call): begin, read, write, remove, end; unlock, stamps, checks,
-        readCopy and dropCopy."""
+        readCopy and dropCopy; presence and leave."""
         path, op = self.path(folder), m.get("op")
         ok_path = lambda p: isinstance(p, str) and bool(PIECE_OK.match(p))
         token = m.get("lock")
@@ -1371,6 +1414,9 @@ class Library:
             for rel in all_pieces(path):
                 lost += lost_saves(path, rel)
             return {"ok": True, "lost": lost, "copies": sync_copies(path)}
+        if op in ("presence", "leave"):   # who else has the story open (each window says so every minute or so), and leaving it
+            people = presence(path, m.get("me"), op == "leave")
+            return {"ok": True, "now": int(time.time() * 1000), "people": people}
         if op in ("readCopy", "dropCopy"):
             c, rel = m.get("copy"), copy_ok(m.get("copy"))
             if not rel:
@@ -1466,7 +1512,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         origin = self.headers.get("Origin")
         if origin and origin != f"http://{self.headers.get('Host')}":
             return False
-        return host in ("127.0.0.1", "localhost")
+        return host in ("127.0.0.1", "localhost", SITE_HOST)
 
     def _authed(self):
         for part in (self.headers.get("Cookie") or "").split(";"):
@@ -1598,8 +1644,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
         return self._json(404, {"error": "Not found."})
 
 
+SITE_HOST = "scriptorium.localhost"   # the browser version's address: browsers send any name ending in .localhost to this computer (no setup), and treat it as safe, like localhost
+
+
 def serve(port=0, open_browser=True):
-    """Runs the browser version: http://127.0.0.1:<port>/ , for this Mac only. Stop it with Ctrl+C."""
+    """Runs the browser version: http://scriptorium.localhost:<port>/ (this Mac only: it listens on 127.0.0.1). Stop it with Ctrl+C."""
     lib = Library(LIBRARY)
     os.makedirs(LIBRARY, exist_ok=True)
     lib.migrate_legacy()
@@ -1612,7 +1661,7 @@ def serve(port=0, open_browser=True):
     if httpd is None:
         sys.exit("Could not start the local server (the port is busy).")
     httpd.lib, httpd.token = lib, secrets.token_urlsafe(24)
-    url = f"http://127.0.0.1:{httpd.server_address[1]}/?t={httpd.token}"
+    url = f"http://{SITE_HOST}:{httpd.server_address[1]}/?t={httpd.token}"
     print(f"Scriptorium is running in your browser: {url}", flush=True)
     print("It only answers this Mac. Press Ctrl+C here (or close this window) to stop it. Close the Mac app first, or only edit a story in one place at a time.", flush=True)
     if open_browser:

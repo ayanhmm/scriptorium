@@ -37,7 +37,7 @@ def embed_script():
     s = open(f"{SRC}/scriptorium.src.py", encoding="utf-8").read()
     tpl = open(f"{SRC}/template.html", encoding="utf-8").read()
     marker = "PAGE = None  # __PAGE__ (filled in when this script is packaged)"
-    home = open(f"{SRC}/home.html", encoding="utf-8").read()
+    home = home_html()
     demo = open(f"{SRC}/demo-story.json", encoding="utf-8").read()
     assert "'''" not in home and "'''" not in demo
     assert s.count(marker) == 1 and "\'\'\'" not in tpl
@@ -112,13 +112,99 @@ def make_section_pages(out):
             open(f"{out}/{base}/{r}.html", "w", encoding="utf-8").write(copy)
 
 
+def ai_guide():
+    """The guide for AI agents, as Markdown (it lives in template.html, which shows it under Legend and help)."""
+    m = re.search(r'<script id="aiGuide" type="text/plain">\n(.*?)\n</script>', open(f"{SRC}/template.html", encoding="utf-8").read(), re.S)
+    if not m:
+        raise SystemExit("template.html has no aiGuide block")
+    return m.group(1).strip() + "\n"
+
+
+def home_html():
+    """The stories screen, with the AI guide put in (its "Import a story" window offers it)."""
+    home = open(f"{SRC}/home.html", encoding="utf-8").read()
+    g = ai_guide()
+    assert home.count("<!--__AIGUIDE__-->") == 1 and "</script" not in g.lower() and "'''" not in g
+    return home.replace("<!--__AIGUIDE__-->", g)
+
+
+def md_html(md):
+    """The little Markdown the guide uses (headings, paragraphs, lists, tables, code blocks, `code`, **bold**), as HTML for the website's import page."""
+    import html as H
+    md = re.sub(r"\A---\n.*?\n---\n", "", md, flags=re.S)   # the skill's header is for agents
+    def inline(t):
+        t = H.escape(t, quote=False)
+        t = re.sub(r"`([^`]+)`", lambda m: "<code>" + m.group(1) + "</code>", t)
+        return re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", t)
+    out, lines, i = [], md.split("\n"), 0
+    while i < len(lines):
+        ln = lines[i]
+        if ln.startswith("```"):
+            j = i + 1
+            while j < len(lines) and not lines[j].startswith("```"):
+                j += 1
+            out.append("<pre><code>" + H.escape("\n".join(lines[i + 1:j]), quote=False) + "</code></pre>"); i = j + 1; continue
+        m = re.match(r"(#{1,3}) (.*)", ln)
+        if m:
+            out.append(f"<h{len(m.group(1))}>{inline(m.group(2))}</h{len(m.group(1))}>"); i += 1; continue
+        if ln.startswith("|"):
+            rows = []
+            while i < len(lines) and lines[i].startswith("|"):
+                cells = [c.strip() for c in re.split(r"(?<!\\)\|", lines[i].strip()[1:-1])]
+                if not all(re.fullmatch(r":?-+:?", c) for c in cells):
+                    rows.append(cells)
+                i += 1
+            out.append('<div class="tbl"><table><tr>' + "".join(f"<th>{inline(c)}</th>" for c in rows[0]) + "</tr>" + "".join("<tr>" + "".join(f"<td>{inline(c)}</td>" for c in r) + "</tr>" for r in rows[1:]) + "</table></div>")
+            continue
+        m = re.match(r"(\s*)(-|\d+\.) (.*)", ln)
+        if m:
+            tag = "ol" if m.group(2)[0].isdigit() else "ul"; items = []
+            while i < len(lines):
+                m2 = re.match(r"(\s*)(-|\d+\.) (.*)", lines[i])
+                if not m2:
+                    break
+                items.append(("  " if m2.group(1) else "") + inline(m2.group(3))); i += 1
+            html_items, nested = [], []
+            for it in items:   # one level of nesting, as the guide uses
+                if it.startswith("  "):
+                    nested.append(it[2:])
+                else:
+                    if nested:
+                        html_items[-1] += "<ul>" + "".join(f"<li>{x}</li>" for x in nested) + "</ul>"; nested = []
+                    html_items.append(it)
+            if nested:
+                html_items[-1] += "<ul>" + "".join(f"<li>{x}</li>" for x in nested) + "</ul>"
+            out.append(f"<{tag}>" + "".join(f"<li>{x}</li>" for x in html_items) + f"</{tag}>"); continue
+        if ln.strip():
+            para = [ln]; i += 1
+            while i < len(lines) and lines[i].strip() and not re.match(r"(#{1,3} |```|\||\s*(-|\d+\.) )", lines[i]):
+                para.append(lines[i]); i += 1
+            out.append("<p>" + inline(" ".join(para)) + "</p>"); continue
+        i += 1
+    return "\n".join(out)
+
+
+def write_ai_guide(*dirs):
+    """The guide for AI agents (how a story is kept, and how to import one word for word) lives in the page, which shows it under Legend and help; it is also written
+    out as a ready-made skill file next to the app and in the web version."""
+    g = ai_guide()
+    for d in dirs:
+        with open(os.path.join(d, "AI-IMPORT-SKILL.md"), "w", encoding="utf-8") as f:
+            f.write(g)
+
+
 def build_web():
     """The static web version: a folder of plain files (no server) that can be put on any free static host. Stories are kept in a folder on the author's own computer."""
     out = os.path.join(TL, "web")
     os.makedirs(out, exist_ok=True)
-    for src, dst in (("web-landing.html", "index.html"), ("web-shell.html", "choose-story.html"), ("web-privacy.html", "privacy.html"), ("web-headers.txt", "_headers"), ("web-404.html", "404.html"), ("webstore.js", "webstore.js"), ("webdrive.js", "webdrive.js"), ("template.html", "story-page.html"), ("home.html", "home-page.html"), ("demo-story.json", "demo-story.json")):
+    for src, dst in (("web-landing.html", "index.html"), ("web-shell.html", "choose-story.html"), ("web-privacy.html", "privacy.html"), ("web-headers.txt", "_headers"), ("web-404.html", "404.html"), ("webstore.js", "webstore.js"), ("webdrive.js", "webdrive.js"), ("template.html", "story-page.html"), ("demo-story.json", "demo-story.json")):
         shutil.copyfile(f"{SRC}/{src}", f"{out}/{dst}")
+    open(f"{out}/home-page.html", "w", encoding="utf-8").write(home_html())
+    imp = open(f"{SRC}/web-import.html", encoding="utf-8").read()
+    assert imp.count("<!--__GUIDE__-->") == 1
+    open(f"{out}/import.html", "w", encoding="utf-8").write(imp.replace("<!--__GUIDE__-->", md_html(ai_guide())))   # /import: how to bring a story in with an AI assistant, and the guide itself
     make_section_pages(out)
+    write_ai_guide(out, TL)
     shots = {"chart": "22-chart", "connections": "18-relationships", "callbacks": "16-callbacks", "export": "13-export", "light": "15-light-theme"}
     try:   # the front page's pictures: the guide's screenshots, as light WebP files
         from PIL import Image
@@ -185,7 +271,7 @@ def build_app():
     os.makedirs(f"{APP}/Contents/Resources")
     shutil.copy2(f"{work}/{NAME}", f"{APP}/Contents/MacOS/{NAME}")
     shutil.copy2(f"{SRC}/template.html", f"{APP}/Contents/Resources/template.html")
-    shutil.copy2(f"{SRC}/home.html", f"{APP}/Contents/Resources/home.html")
+    open(f"{APP}/Contents/Resources/home.html", "w", encoding="utf-8").write(home_html())
     shutil.copy2(f"{SRC}/demo-story.json", f"{APP}/Contents/Resources/demo-story.json")   # the example story offered by "New story"
     plist = {
         "CFBundleName": PRODUCT, "CFBundleDisplayName": PRODUCT,

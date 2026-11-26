@@ -1,0 +1,17 @@
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const q = s => document.querySelector(s), qa = s => Array.from(document.querySelectorAll(s));
+const checks = {}, ck = (n, c) => { checks[n] = !!c; };
+const note = () => window.webkit.messageHandlers.tl.postMessage({ type: "testNote", text: JSON.stringify(checks) });
+const T = window.__tlTest;
+await wait(400); await T.loadAll();
+const D = T.data(), e1 = D.details['episode:m1'] || {}, pl = ((e1.scenes || {}).plot || []);
+ck('the guide\'s example story opens: its title and both chapters, in order', D.meta.title === 'The Salt Road' && D.moments.map(m => m.title).join('|') === 'The harbour at dusk|A map without a sea');
+ck('its scenes keep every word and paragraph exactly as written', pl.length === 2 && pl[0].text === 'First paragraph exactly as written.\nSecond paragraph exactly as written.' && pl[1].text === 'The scene after the scene break.');
+ck('its side note is there word for word', (e1.notes || [])[0] && e1.notes[0].text === 'A footnote, word for word.');
+q('#capBtn').click(); await wait(300);
+let tabs = qa('#dlgHelp .helptabs button');
+const ai = tabs.find(b => /For AI agents/.test(b.textContent));
+if (ai) ai.click(); await wait(200);
+const g = q('#dlgHelp pre.aiguide');
+ck('Help has a For AI agents tab with the whole guide, and buttons to copy or save it as SKILL.md', !!ai && !!g && /exactly as the author wrote it/.test(g.textContent) && /name: scriptorium-import/.test(g.textContent) && !!q('#aiCopy') && !!q('#aiSave'));
+note();

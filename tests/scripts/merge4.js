@@ -54,7 +54,7 @@ q('#histBtn').click(); await wait(500);
 const hd = q('#dlgHistory'), rows = hd ? Array.from(hd.querySelectorAll('.hrow')) : [];
 ck('History lists the earlier versions of this item, with who saved each', !!hd && rows.length >= 1 && rows.some(r => /Someone/.test(r.textContent) && /text/.test(r.textContent)));
 const oldRow = rows.find(r => /Someone/.test(r.textContent) && /text/.test(r.textContent));
-if (oldRow) { oldRow.querySelector('button').click(); await wait(600); }
+if (oldRow) { Array.from(oldRow.querySelectorAll('button')).find(b => /Bring back/.test(b.textContent)).click(); await wait(600); }
 ck('bringing an earlier version back changes only that item, as an unsaved change', T.dirty() && T.data().details['char:Mira'].text.premise !== 'Their premise' && !q('#dlgHistory'));
 window.__tlMenu('undo'); await wait(200); if (T.dirty() && T.data().details['char:Mira'].text.premise !== 'Their premise') { window.__tlMenu('undo'); await wait(200); }
 note();

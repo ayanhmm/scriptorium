@@ -20,7 +20,7 @@ const sent = [], h0 = window.webkit.messageHandlers.tl, post0 = h0.postMessage;
 try { h0.postMessage = function (m) { sent.push(m); return post0.call(h0, m); }; } catch (e) {}
 q('#saveBtn').click(); await wait(1500);
 try { h0.postMessage = post0; } catch (e) {}
-const calls = sent.filter(m => m && m.type === 'call'), writes = calls.filter(m => m.op === 'write');
+const calls = sent.filter(m => m && m.type === 'call' && m.op !== 'presence' && m.op !== 'leave'), writes = calls.filter(m => m.op === 'write');
 if (calls.length) ck('the save went file by file: one request to begin, one per changed or removed file (each carrying one file), one to end, and no request with the whole story', calls[0].op === 'begin' && calls[calls.length - 1].op === 'end' && writes.length >= 3 && writes.every(m => typeof m.text === 'string' && m.text.length < JSON.stringify(T.data()).length / 2) && calls.some(m => m.op === 'remove') && !sent.some(m => m && m.type === 'save') && writes[writes.length - 1].path === 'data.json');
 ck('it saved', /^Saved \d\d:\d\d:\d\d/.test(q('#saveState').textContent) && !T.dirty());
 note();

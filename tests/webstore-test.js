@@ -246,6 +246,11 @@ async function core(WS, root, ck, demo) {
     const st5 = await WS.call(c, { op: 'begin', paths: [], bases: {}, writer: 'Sam' });
     ck('when a save ends the next gets its turn, and a turn that lapsed is taken over', nx.ok && !!nx.lock && st5.ok && !!st5.lock && st5.lock !== 'old');
     await WS.call(c, { op: 'end', lock: st5.lock });
+    const pa = await WS.call(c, { op: 'presence', me: { id: 'winA1234', name: 'Sam', editing: ['episode:m1'], open: 'char:Mira', saved: null } });
+    const pb = await WS.call(c, { op: 'presence', me: { id: 'winB5678', name: 'Priya', editing: [], saved: '2026-11-26T10:00:00Z' } });
+    ck('presence: each window writes its own small file in .presence/, and gets everyone\'s', pa.ok && pb.ok && (pb.people || []).map(p => p.name).sort().join() === 'Priya,Sam' && (pb.people || []).some(p => p.name === 'Sam' && p.editing[0] === 'episode:m1' && p.open === 'char:Mira') && typeof pb.now === 'number' && await exists(root, R(c), '.presence', 'winA1234.json'));
+    const pl = await WS.call(c, { op: 'leave', me: { id: 'winA1234' } }), pbad = await WS.call(c, { op: 'presence', me: { id: '../x', name: 'Bad' } });
+    ck('presence: leaving takes the window\'s file away; a bad id writes nothing', pl.ok && !(await exists(root, R(c), '.presence', 'winA1234.json')) && pbad.ok && (pbad.people || []).length === 1);
   }
   // a story in the layout before this one (details/) still opens whole, and its first save converts it, keeping it whole as it was
   {

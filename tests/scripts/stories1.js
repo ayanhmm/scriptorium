@@ -7,6 +7,12 @@ const titles = () => qa(".card:not(.new) h2").map(e => e.textContent);
 const card = name => qa(".card:not(.new)").find(c => c.querySelector("h2").textContent === name);
 
 ck('the stories screen is the first screen', !!q('#grid') && !q('#projTitle'));
+const ic = q('#importCard');
+ck('the stories screen offers Import a story, next to New story', !!ic && /Import a story/.test(ic.textContent) && /Easily import your existing stories/.test(ic.textContent));
+if (ic) ic.click(); await wait(150);
+const di = q('#dlgImport'), gt = (q('#aiGuide') || {}).textContent || '';
+ck('it explains how, with the AI guide to copy or save (no website link in the app)', !!di && di.open && /word for word/.test(di.textContent) && !!q('#importCopy') && !!q('#importSave') && q('#importWeb').hidden && /name: scriptorium-import/.test(gt) && /exactly as the author wrote it/.test(gt));
+if (di && di.open) q('#importClose').click(); await wait(100);
 ck('the old single story was moved into the list', titles().length === 2 && titles().indexOf('The Salt Road') >= 0 && titles().indexOf('Harbour Notes') >= 0);
 const c = card('The Salt Road');
 ck('a card shows its number of chapters and when it was edited, and nothing that needs the story opened', c.querySelector('.meta').textContent === '8 chapters' && /edited|ago|just now/.test(c.querySelector('.when').textContent) && !/words|characters|scenes/.test(c.textContent));

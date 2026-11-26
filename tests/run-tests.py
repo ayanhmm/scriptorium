@@ -289,6 +289,41 @@ def verify_merge4(tmp):
     }
 
 
+def setup_presence(tmp):   # a story kept in pieces that Priya has open (changing chapter 1, saved two minutes ago), and a window closed long ago
+    write_layout4(f"{tmp}/story", story())
+    now = int(time.time() * 1000)
+    write_json(f"{tmp}/story/.presence/priyaWin01.json", {"id": "priyaWin01", "name": "Priya Nair", "editing": ["episode:m1"], "open": "episode:m1", "saved": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - 120)), "t": now})
+    write_json(f"{tmp}/story/.presence/goneWin001.json", {"id": "goneWin001", "name": "Old Window", "editing": [], "open": "", "saved": None, "t": now - 600000})
+
+
+def verify_presence(tmp):
+    pd = f"{tmp}/story/.presence"
+    mine = [json.load(open(f"{pd}/{n}", encoding="utf-8")) for n in os.listdir(pd) if n not in ("priyaWin01.json", "goneWin001.json")] if os.path.isdir(pd) else []
+    return {"on disk: leaving took this window's presence file away; the others' stay until they are an hour old": mine == [] and os.path.exists(f"{pd}/priyaWin01.json")}
+
+
+def setup_guide(tmp):   # the example whole-story file in the AI import guide, saved as a new story's data.json, as the guide tells an agent to
+    md = open(f"{ROOT}/AI-IMPORT-SKILL.md", encoding="utf-8").read()
+    ex = re.search(r"```json\n(.*?)```", md, re.S).group(1)
+    os.makedirs(f"{tmp}/story", exist_ok=True)
+    with open(f"{tmp}/story/data.json", "w", encoding="utf-8") as f:
+        f.write(ex)
+
+
+def setup_snaps(tmp):   # a story kept in pieces whose first scene already has one snapshot on disk
+    d = story()
+    sc0 = d["details"]["episode:m1"]["scenes"]; tid0 = list(sc0)[0]
+    sc0[tid0][0]["snaps"] = [{"id": "q1", "name": "First go", "at": "2026-11-01 10:00", "title": sc0[tid0][0]["title"], "text": "An earlier draft of the lantern scene."}]
+    write_layout4(f"{tmp}/story", d)
+
+
+def verify_snaps(tmp):
+    p = f"{tmp}/story/snaps/{detail_file('episode:m1')}"
+    sn = json.load(open(p, encoding="utf-8")) if os.path.exists(p) else {}
+    names = [x.get("name") for t in (sn.get("scenes") or {}).values() for l in t.values() for x in l]
+    return {"on disk: the snapshots file holds the old snapshot and both new ones, in order": names == ["First go", "Second go", "Third go"]}
+
+
 def setup_layout2(tmp):   # a story in the layout before this one: data.json an index, one file per entry in details/
     write_layout2(f"{tmp}/story", story())
 
@@ -462,6 +497,10 @@ TESTS = [
     ("lazy loading: texts not used lately are let go, undo history has a size limit", "story", setup_pieces4, ["lazy2.js"], None),
     ("several people: merging, conflicts, undo of your own changes, ids, history", "story", setup_pieces4, ["merge4.js"], verify_merge4),
     ("paragraphs: ids that follow the words, paragraph merges, reviewing your changes", "story", setup_pieces4, ["paras1.js"], verify_paras),
+    ("compare: any saved version with the text now or another version, snapshots line by line", "story", setup_pieces4, ["compare1.js"], None),
+    ("who else has the story open: faces in the top bar, marked chapters, a warning in the details panel", "story", setup_presence, ["presence1.js"], verify_presence),
+    ("the AI import guide: its example story opens as written, and Help has the guide", "story", setup_guide, ["guide1.js"], None),
+    ("snapshots: read when needed, saved with Save, let go and read back intact, never let go while unsaved", "story", setup_snaps, ["snaps1.js"], verify_snaps),
     ("saves take turns, and a save replaced at the same moment is merged back", "story", setup_turns, ["turns1.js"], None),
     ("lost saves and conflicted copies are found on opening and merged back", "story", setup_found, ["found1.js"], verify_found),
     ("a story in the older pieces layout is converted by its first save", "story", setup_layout2, ["layout2.js"], verify_layout2),
@@ -561,6 +600,8 @@ def server_checks():
             data = r.read()
             return r.status, dict(r.getheaders()), data
         ck["it started and printed a link with a secret"] = bool(token)
+        ck["the link it prints is http://scriptorium.localhost:<port>/ (any .localhost name is this computer)"] = line.strip().endswith(f"http://scriptorium.localhost:{port}/?t={token}")
+        ck["it answers at scriptorium.localhost (and still at 127.0.0.1 and localhost), and refuses any other name"] = req("GET", "/", host=f"scriptorium.localhost:{port}")[0] == 200 and req("GET", "/", host=f"localhost:{port}")[0] == 200 and req("GET", "/")[0] == 200 and req("GET", "/", host=f"evil.example:{port}")[0] in (400, 403, 421)
         ck["no secret, no access"] = req("GET", "/", cookie=False)[0] == 401
         st, hd, _ = req("GET", "/?t=" + token, cookie=False)
         ck["the link sets a cookie and goes to the stories"] = st == 303 and "tl=" in hd.get("Set-Cookie", "") and "HttpOnly" in hd.get("Set-Cookie", "")
@@ -741,6 +782,17 @@ def server_checks():
         kept_copy = any("From the other computer" in open(f"{SR}/versions/bodies/{mb}/{n}", encoding="utf-8").read() for n in os.listdir(f"{SR}/versions/bodies/{mb}"))
         ck["a copy can be read, and taken away once merged (it is kept with the file's versions first); nothing else can"] = r.get("ok") and "From the other computer" in (r.get("text") or "") and r2.get("ok") and not os.path.exists(f"{SR}/bodies/{mb} 2.json") and kept_copy and not r3.get("ok")
         call({"op": "end", "lock": d5["lock"]})
+        # who has the story open: one small file each in .presence/
+        st, pa = call({"op": "presence", "me": {"id": "winA1234", "name": "Sam", "editing": ["episode:m1"], "open": "char:Mira", "saved": None}})
+        st, pb = call({"op": "presence", "me": {"id": "winB5678", "name": "Priya", "editing": [], "saved": "2026-11-26T10:00:00Z"}})
+        st, bad = call({"op": "presence", "me": {"id": "../x", "name": "Bad"}})
+        names = sorted(p["name"] for p in pb.get("people", []))
+        ck["presence: each window writes its own small file, and gets everyone's (who, what they change, what they have open, when they saved)"] = pa.get("ok") and pb.get("ok") and names == ["Priya", "Sam"] and isinstance(pb.get("now"), int) and any(p["name"] == "Sam" and p["editing"] == ["episode:m1"] and p["open"] == "char:Mira" for p in pb["people"]) and sorted(os.listdir(f"{SR}/.presence")) == ["winA1234.json", "winB5678.json"]
+        st, lv = call({"op": "leave", "me": {"id": "winA1234"}})
+        ck["presence: a bad id writes nothing, and leaving takes the window's file away"] = bad.get("ok") and not os.path.exists(f"{SR}/x.json") and lv.get("ok") and sorted(os.listdir(f"{SR}/.presence")) == ["winB5678.json"]
+        old = f"{SR}/.presence/winB5678.json"; os.utime(old, (time.time() - 7200, time.time() - 7200))
+        st, pc = call({"op": "presence"})
+        ck["presence: files an hour old are cleared away"] = pc.get("ok") and pc.get("people") == [] and not os.path.exists(old)
 
         # converting the layouts before this one, and snapshots kept apart in snaps/
         d4 = story("Older Layout")

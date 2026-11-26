@@ -92,6 +92,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .m3c.side-m.chg { background: rgba(46,160,90,.10); }
 .m3c.side-t.chg { background: rgba(70,130,220,.10); }
 .m3r.k-conflict .m3c.side-m, .m3r.k-conflict .m3c.side-t { background: rgba(214,64,64,.10); }
+.cmpwith { display: flex; gap: 8px; align-items: center; margin: 0 0 10px; font-size: 13px; color: var(--text-secondary); } .cmpwith select { max-width: 60%; }
 .m3r.k-conflict.open { box-shadow: inset 3px 0 0 rgba(214,64,64,.9); }
 .m3c.res { display: block; white-space: pre-wrap; outline: none; cursor: text; }
 .m3c.res.raw { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
@@ -129,6 +130,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .pdtag { flex: none; font-size: 11px; opacity: .7; min-width: 52px; }
 #saveBtn:disabled { opacity: .55; cursor: default; }
 #saveBtn.dirty, #reviewSave.dirty, #confDone.dirty { background: var(--s1); border-color: var(--s1); color: #fff; font-weight: 650; }
+#presence { display: inline-flex; align-items: center; border: 0; background: none; padding: 0 2px; cursor: pointer; flex: 0 0 auto; }
+#presence[hidden] { display: none; }
+.pface { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; color: #fff; font: 600 10px/1 system-ui, sans-serif; border: 2px solid var(--surface-1); margin-left: -5px; flex: 0 0 auto; }
+#presence .pface:first-child { margin-left: 0; } .pface.more { background: var(--text-muted); }
+.prow { display: flex; gap: 8px; align-items: flex-start; padding: 5px 0; } .prow .pface { margin: 0; }
+.wp { display: block; color: #b45309; font-weight: 600; } @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .wp { color: #f59e0b; } } :root[data-theme="dark"] .wp { color: #f59e0b; }
 .chip { display: inline-flex; align-items: center; gap: 7px; background: var(--surface-1); border: 1px solid var(--ring); border-radius: 999px; padding: 3px 10px 3px 8px; cursor: pointer; }
 .chip[aria-pressed="false"] { opacity: .45; }
 .chip .n { color: var(--text-muted); font-variant-numeric: tabular-nums; }
@@ -395,8 +402,6 @@ a.flink.flash { outline: 2px solid var(--s4); }
 .agerow { display: contents; }
 .arowwrap { margin: 0; }
 .snrow { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--grid); } .snm { min-width: 0; font-size: 12px; } .snb { display: flex; gap: 4px; flex: none; }
-.sdiff { font: 12.5px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; border: 1px solid var(--ring); border-radius: 8px; overflow: hidden; }
-.sd { padding: 2px 10px; } .sd.del { background: color-mix(in srgb, #e5484d 22%, transparent); } .sd.add { background: color-mix(in srgb, #2f9e5f 24%, transparent); } .sd.same { color: var(--text-secondary); } .sd.skip { color: var(--text-muted); text-align: center; font-style: italic; }
 .gsec { border-top: 1px solid var(--grid); padding: 6px 0 8px; } .gsec > summary { cursor: pointer; font-weight: 600; font-size: 13px; padding: 4px 0; color: var(--text-primary); }
 .fsq { font-size: 12px; font-style: italic; color: var(--text-secondary); margin: 0 0 6px; }
 .rte a.flink { cursor: text; }
@@ -483,6 +488,9 @@ body.editing #chartArea::after { content: ''; position: absolute; inset: 0; bord
 body.focus #bar, body.focus .panel, body.focus #detail, body.focus #capBar { display: none; }
 #capBar { flex: none; padding: 5px 12px; border-top: 1px solid var(--ring); background: var(--surface-1); }
 .helpbox { font-size: 13px; line-height: 1.5; }
+.helptabs { display: flex; gap: 6px; margin: 2px 0 10px; }
+.helptabs .btn.on { background: var(--s1); border-color: var(--s1); color: #fff; }
+.aiguide { white-space: pre-wrap; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--surface-2, rgba(127,127,127,.08)); border: 1px solid var(--card-ring); border-radius: 8px; padding: 10px 12px; margin: 0; max-height: 52vh; overflow: auto; }
 .helpbox > div { margin: 9px 0 !important; }
 #pScene { display: none; }
 body.writing #pScene { display: flex; flex-direction: column; width: var(--sideW, 262px); flex: none; border-right: 1px solid var(--ring); border-bottom: 0; }
@@ -614,6 +622,7 @@ table.ed input[type=text], table.ed select { width: 100%; }
     <button class="btn" id="homeBtn" type="button" title="Back to all stories (⇧⌘O)" aria-label="Back to all stories"><span class="chev" aria-hidden="true">‹</span><span id="projTitle">Untitled story</span></button>
     <button class="btn" id="saveBtn" type="button" title="Save your changes (⌘S). Nothing is saved until you press this." disabled hidden>Save</button>
     <span id="saveState" class="status" aria-live="polite"></span>
+    <button id="presence" class="presence" type="button" hidden></button>
     <span class="spacer"></span>
     <span id="armedChip" class="chip" hidden></span>
     <button class="btn" id="searchBtn" title="Find anything in the story: names, premises, scenes, dialogue, side notes, comments (⌘F)">Search</button>
@@ -657,7 +666,6 @@ table.ed input[type=text], table.ed select { width: 100%; }
 <dialog id="dlgBible" aria-label="Export the story"></dialog>
 <dialog id="dlgPlaces" aria-label="Locations"></dialog>
 <dialog id="dlgPlotlines" aria-label="Storylines"></dialog>
-<dialog id="dlgSnap" aria-label="Snapshot comparison"></dialog>
 <dialog id="dlgChars" aria-label="Characters"></dialog>
 <dialog id="dlgWeap" aria-label="Belongings"></dialog>
 <dialog id="dlgGroups" aria-label="Groups"></dialog>
@@ -670,6 +678,125 @@ table.ed input[type=text], table.ed select { width: 100%; }
 <div id="toast" role="status" hidden></div>
 <div id="undoNote" role="status" aria-live="polite" hidden></div>
 <div id="writeBar"><div class="wrL"><span id="wrChap"></span><strong id="wrScene"></strong></div><div class="wrR"><select id="wrJump" aria-label="Jump to a chapter or scene" title="Jump to any chapter or scene"></select><span class="wrNav"><button class="btn small" id="wrPrev" type="button" title="The scene before this one">◀</button><button class="btn small" id="wrNext" type="button" title="The scene after this one">▶</button></span><label class="wrAll" title="Show every scene of the story in one continuous page, in the order chosen on the right, instead of one scene at a time. You can write in any of them."><input type="checkbox" id="wrAll"> Show entire script</label><select id="wrOrder" aria-label="Order of the arrows" title="Which scene the arrows move to: the next one in reading order, or the next one in the order things happen"><option value="read">Reading order</option><option value="chrono">Chronological order</option></select><span class="wrZoom" role="group" aria-label="Text size of the writing desk"><button class="btn small" id="wrZoomOut" type="button" title="Smaller text (⌘−, or pinch)">−</button><button class="btn small" id="wrZoomLbl" type="button" title="Back to 100%">100%</button><button class="btn small" id="wrZoomIn" type="button" title="Bigger text (⌘+, or pinch)">+</button></span><button class="btn small" id="wrExit" type="button" title="Leave writing mode (Esc)">Done writing</button></div></div>
+<script id="aiGuide" type="text/plain">
+---
+name: scriptorium-import
+description: Import a story written elsewhere (a PDF, Word or Pages document, Google Doc, plain text, a screenplay or a Scrivener export) into Scriptorium, keeping every word, line of dialogue and formatting choice exactly as the author wrote it. Also explains how Scriptorium stores a story, for reading or checking one.
+---
+
+# Scriptorium: importing a story, and how a story is stored
+
+Scriptorium is a story-planning and writing app (a Mac app, a local server, and a web version that keeps stories in a folder or in Google Drive). This guide is for an AI agent helping an author bring a story they wrote elsewhere into Scriptorium.
+
+## 1. The rule above every other rule: the author's words, exactly
+
+The story must come out **exactly** as the author wrote it. You are moving their words, not editing them.
+
+- Copy every word **verbatim**: the same spelling (deliberate misspellings, dialect and invented words included), punctuation, capitals, numbers, quotation marks (straight or curly, as in the source), dashes, ellipses, and paragraph order.
+- **Never** summarise, shorten, paraphrase, correct grammar, modernise, translate, "smooth", reorder, or add anything: no new titles, scenes, names, transitions or descriptions.
+- **Dialogue stays exactly as written**: the same words, punctuation, quote marks, and the same dialogue tags ("she said") in the same places. Prose dialogue stays prose (see section 4 for script-style dialogue).
+- **Keep the writing style**: line breaks inside a paragraph, deliberate one-line paragraphs, blank lines used as pauses, italics and bold used for emphasis (see the markup in section 4).
+- Remove **only** what is clearly not part of the story: page numbers, running headers and footers, a printed table of contents, and hyphens that a PDF added to split a word across a line end (only when the word is not normally hyphenated). **List every removal** in your report.
+- If text is unreadable (scanned pages, OCR errors), do not guess: keep what you can read, mark the place with `[UNREADABLE]`, and tell the author.
+- **When in doubt, ask the author** before changing anything, especially about structure (where chapters and scenes begin).
+
+Before you finish, **check your work word for word**: put the source text and your imported text side by side (ignoring only whitespace differences and the removals you listed) and confirm they are identical. Report the word count of the source and of the import; they must match.
+
+## 2. How to import (the safe way)
+
+Write the whole story as **one JSON file** in the format of section 3, then do one of these:
+
+1. **New story (recommended):** in the author's stories folder, make a new folder named after the story (lowercase, hyphens, for example `the-salt-road`) and save the file inside it as `data.json`. It appears on Scriptorium's stories screen. When the author opens it and presses Save, Scriptorium rewrites it into its own small files and keeps your file as a backup.
+2. **Into an open story:** the author chooses **File ▸ Import a Copy…** and picks your file. This **replaces** that story's content (⌘Z brings it back), so use it only on an empty or throwaway story.
+
+Where the stories folder is:
+- **Mac app:** the `user-data` folder next to the app, or a folder added with **File ▸ Add or Remove Stories Folder…**.
+- **Web version:** the folder the author picked, or the "Scriptorium" folder in their Google Drive.
+
+Do **not** write a story's own small files (`index/`, `entries/`, `bodies/`…) yourself, and never edit a story's files while Scriptorium has that story open. Let Scriptorium write them.
+
+## 3. The whole-story file (version 4)
+
+```json
+{
+  "version": 4,
+  "meta": { "title": "The Salt Road" },
+  "moments": [ { "id": "m1", "title": "The harbour at dusk" }, { "id": "m2", "title": "A map without a sea" } ],
+  "entities": [], "places": [], "weapons": [], "keys": [], "wkeys": [],
+  "details": {
+    "episode:m1": {
+      "text": { "premise": "One line about the chapter, only if the author wrote one." },
+      "scenes": { "plot": [
+        { "id": "s1", "title": "Scene 1", "text": "First paragraph exactly as written.\nSecond paragraph exactly as written." },
+        { "id": "s2", "title": "Scene 2", "text": "The scene after the scene break." }
+      ] },
+      "notes": [ { "id": "n1", "text": "A footnote, word for word." } ]
+    }
+  }
+}
+```
+
+Required: `version` (4), and the lists `moments`, `entities`, `places`, `weapons`, `keys`, `wkeys` (empty lists are fine). Everything else is optional.
+
+- **`meta.title`**: the story's title, as the author writes it.
+- **`moments`**: the chapters, **in reading order**. `id`: a short id, letters, digits, `_` or `-`, at most 20 characters (`m1`, `m2`…), unique. `title`: the chapter heading as written (up to 120 characters); if the source has none, "Chapter 1", "Chapter 2"….
+- **`details["episode:<chapter id>"]`**: what is inside a chapter.
+  - `scenes.plot`: the chapter's scenes, in order. Each: `id` (unique within the chapter, same id rules, for example `s1`), `title` (the scene's heading if the source has one, otherwise "Scene 1", "Scene 2"…), `text` (the scene, word for word). Optional: `status` (`idea`, `outlined`, `draft`, `written`, `revised` or `final`).
+  - A chapter with no scene breaks is **one scene**. A scene break in the source (`***`, `#`, `* * *`, a centred ornament, or an obvious gap) starts a new scene; the break marker itself is not copied.
+  - At most 60 scenes per chapter and 60,000 characters per scene: if a scene is longer, split it at a paragraph break into "Part 1", "Part 2" and tell the author.
+  - `text.premise`: only if the author wrote a summary for the chapter. Do not write one yourself.
+  - `notes`: side notes (for footnotes or endnotes). Each: `id` (`n1`…), `text` (word for word, up to 24,000 characters), optional `title`.
+- **Characters** (`entities`), **locations** (`places`) and **belongings** (`weapons`): add them **only if the author asks** or the source has a cast list. A character's `id` is its name (unique). A location needs `id` (short id, for example `p1`) and `name`. A belonging's `id` is its name. Descriptions go in `details["char:<name>"].text` (`premise`, `appearance`, `backstory`, `notes`), `details["place:<id>"].text` (`premise`, `appearance`, `history`, `notes`) or `details["weapon:<name>"].text` (`premise`, `appearance`, `powers`, `notes`), word for word.
+- **`keys`** (who is where in each chapter, drawn on the chart): leave empty. The author places people on the chart.
+
+### Text: paragraphs and line breaks
+
+Inside a `text`, each line (separated by `\n`) is one paragraph. Use one `\n` between paragraphs. Keep an empty line only where the source deliberately leaves extra space inside a scene.
+
+## 4. Formatting inside a text (use only to reproduce the source)
+
+Marks are written with the brackets `⟦` (U+27E6) and `⟧` (U+27E7). Use them **only** where the source has that formatting.
+
+| Source formatting | Write |
+|---|---|
+| bold | `⟦b⟧words⟦/b⟧` |
+| italic | `⟦i⟧words⟦/i⟧` |
+| underline | `⟦u⟧words⟦/u⟧` |
+| strike-through | `⟦s⟧words⟦/s⟧` |
+| text colour | `⟦c:#rrggbb⟧words⟦/c⟧` |
+| highlight | `⟦h:#rrggbb⟧words⟦/h⟧` |
+| font | `⟦f:serif⟧words⟦/f⟧` (`serif`, `sans`, `mono`, `hand`, `display`, `rounded`) |
+| size | `⟦z:18⟧words⟦/z⟧` (pixels, 6 to 99) |
+
+- **Script-style dialogue** (a screenplay or play, where a line starts with the speaker's name): write the line as `⟦dn⟧NAME⟦/dn⟧the spoken words`, at the start of the line. The name and the words stay exactly as in the source. **Prose dialogue** ("Come here," she said.) is not converted: it stays prose.
+- **Footnotes:** the marked words become a link to a side note of the same chapter: `[the marked words](#n:n1)`, and the note `n1` holds the footnote text.
+- Never use `⟦`, `⟧`, or `[…](#…)` for anything else. If the source itself contains these characters, tell the author.
+
+## 5. Checklist and report
+
+1. Read the whole source. Find the title, the chapters, the scene breaks, footnotes, and formatting.
+2. Ask the author about anything unclear (front matter, prologue and epilogue, whether to add characters).
+3. Write the file (section 3), copying text verbatim.
+4. Compare source and import word for word (section 1).
+5. Report to the author: the number of chapters and scenes, the word counts (source and import, which must match), every removal (page numbers, headers, PDF hyphens), every `[UNREADABLE]` place, and anything you split or asked about.
+
+## 6. How Scriptorium stores a story (for reading or checking one)
+
+Once saved by Scriptorium, a story's folder holds small files, each about one thing (layout 4):
+
+- `data.json`: the title and settings (`meta.layout: 4`).
+- `index/chapters.json` (`moments`, `arcs`, `subarcs`), `index/cast.json` (`groups`, `entities`, `filters`), `index/places.json`, `index/belongings.json`, `index/storylines.json` (`plotlines`), `index/links.json` (callbacks and relationships).
+- `chart/<chapter id>.json`: who and what is where in that chapter (`keys`, `wkeys`).
+- `entries/<kind>--<id>.json`: an entry's description (`key` is `episode:m1`, `char:Mira`…): its scenes' titles, status, location, storylines and story time, with a cached word count and preview; its side notes' titles; its pictures.
+- `bodies/<kind>--<id>.json`: the entry's text. Each text is a list of paragraphs `[{"id": "p…", "t": "the paragraph"}]` (older files hold plain text): `text.<column>`, `notes.<note id>.text` and `scenes.<column>.<scene id>`.
+- `snaps/<kind>--<id>.json`: the scenes' saved snapshots.
+- `versions/<file path>/<time>-<fingerprint>-<parents>.json`: every saved version of every file (the newest 30 each). A fingerprint is the first 16 hex digits of the SHA-256 of the file's exact bytes.
+- `backups/`: whole-story copies. `card.json`: the stories screen's card. `images/`: pictures.
+- `.saving`: present only while someone is saving (saves take turns). `.presence/`: who has the story open.
+- Every file says who saved it and when (`_by`, `_at`) and which version it was built on (`_parent`, `_merged`).
+
+To **read** a story kept this way, put each `entries/` file together with its `bodies/` and `snaps/` file of the same name. To **change** one, do not write these files yourself: build a whole-story file (section 3) and import it, or ask the author to make the change in Scriptorium.
+</script>
 <script id="data" type="application/json">__DATA__</script>
 <script>
 (function () {
@@ -1656,6 +1783,8 @@ function render() {
       tx2.textContent = fitText(m.title || ('Chapter ' + (t3 + 1)), maxW, 12) || String(t3 + 1); sv('title', {}, tx2).textContent = (t3 + 1) + ' · ' + (m.title || '');
     }
     var nn = sv('text', { x: x, y: TOP - 0.5 - 0, 'text-anchor': 'middle', 'class': 'muted', style: 'font-size:9.5px;visibility:hidden' }, gTop); nn.textContent = String(t3 + 1);
+    var pe = PRES && PRES.edits && PRES.edits['episode:' + m.id];   // someone else is changing this chapter now
+    if (pe && (!SPLITV || !t3 || MOM[t3 - 1].id !== m.id)) { var pc = sv('circle', { cx: x + G.colW / 2 - 7, cy: ARCH + 8, r: 4.5, fill: presColor(pe[0]), stroke: 'var(--surface-1)', 'stroke-width': 1.5, 'class': 'presdot', 'data-m': m.id }, gTop); sv('title', {}, pc).textContent = pe.join(' and ') + (pe.length === 1 ? ' is' : ' are') + ' changing this chapter (not saved yet)'; }
   });
   if (SPLITV) MOM.forEach(function (m, t3) { if (t3 && MOM[t3 - 1].id !== m.id) { var bx = LEFT + t3 * G.colW, ln = { x1: bx, x2: bx, stroke: 'var(--baseline)', 'stroke-width': 1, 'stroke-dasharray': '3 4', 'stroke-opacity': 0.7, 'pointer-events': 'none' }; sv('line', Object.assign({ y1: ARCH, y2: TOP }, ln), gTop); sv('line', Object.assign({ y1: TOP, y2: GONE.y0 + GONE.h }, ln), gGrid); } });   // a chapter ends here
   drawArcRows(W);
@@ -2237,6 +2366,7 @@ function saveToApp() {
   });
 }
 function savedDone(time) {
+  PRES.saved = new Date().toISOString(); if (PRES.timer) setTimeout(function () { presenceTick(); }, 300);   // others see the save soon
   if (sentSeq === editSeq) { dirty = false; setStatus('Saved ' + time, 'ok'); } else setStatus('Unsaved changes', 'warn');   // changed again while it was being saved: still waiting for Save
   updateSaveBtn(); if (DT.kind) buildWhoLine(); setTimeout(trimTexts, 0);
   if (!dirty) { var l = afterSaved; afterSaved = []; l.forEach(function (cb) { cb(); }); }
@@ -2269,6 +2399,53 @@ function verifyWrites(paths, last) {
   });
 }
 var FOUND_BUSY = false;
+/* ---------- who else has the story open: each window writes a small file in the story's .presence/ folder about every 45 seconds (who, what they have open,
+   what they have changed and not saved yet, when they last saved), and reads everyone else's. Clashes become rarer because people can see them coming. ---------- */
+var PRES = { id: '', people: [], timer: 0, seen: {}, edits: {}, opens: {}, saved: null, first: true }, PRES_EVERY = 45000, PRES_FRESH = 150000;
+function presName() { if (WRITER) return WRITER; var n = String((SERVER && SERVER.writer) || window.__TL_WRITER || '').trim(); if (!n) { try { n = (localStorage.getItem('scriptorium:writer') || '').trim(); } catch (e) {} } return n.slice(0, 60) || 'Someone'; }   // never asks: the name is asked for on the first save
+function myEdits() {   // the entries this window has changed and not saved yet
+  if (!dirty) return []; try { var now = toPieces(validateData(D), true), out = {}; Object.keys(now).forEach(function (p) { if ((p.indexOf('entries/') === 0 || p.indexOf('bodies/') === 0) && SAVED[p] !== JSON.stringify(now[p], null, 1)) { var k = now[p].key || PATHKEY[p]; if (k) out[k] = 1; } }); return Object.keys(out); } catch (e) { return []; }
+}
+function presenceTick(leave) {
+  if (!APP) return Promise.resolve();
+  if (!PRES.id) { var sk = 'scriptorium:presence:' + ((SERVER && SERVER.story) || ''); try { PRES.id = sessionStorage.getItem(sk) || ''; } catch (e) {} if (!/^[a-f0-9]{16}$/.test(PRES.id)) PRES.id = rand(16); try { sessionStorage.setItem(sk, PRES.id); } catch (e) {} }   // the same window keeps its id when reloaded, so it is not taken for someone else
+  var me = { id: PRES.id, name: presName(), editing: leave ? [] : myEdits(), open: DT.kind ? DT.kind + ':' + DT.id : '', saved: PRES.saved };
+  return hostCall({ op: leave ? 'leave' : 'presence', me: me }).then(function (r) { if (r && r.ok && !leave) showPresence(r.people || [], r.now || Date.now()); });
+}
+function startPresence() { if (!APP) return; clearInterval(PRES.timer); PRES.timer = setInterval(function () { presenceTick(); }, PRES_EVERY); presenceTick(); }
+function agoText(iso) { var t = Date.parse(iso || ''); if (!t) return ''; var s = Math.max(0, Math.round((Date.now() - t) / 1000)); return s < 60 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' minute' + (Math.round(s / 60) === 1 ? '' : 's') + ' ago' : s < 86400 ? Math.round(s / 3600) + ' hour' + (Math.round(s / 3600) === 1 ? '' : 's') + ' ago' : fmtWhen(iso); }
+function keyName(k) { var i = String(k).indexOf(':'), kind = k.slice(0, i), id = k.slice(i + 1); if (kind === 'episode') { var mi = (D.moments || []).findIndex(function (m) { return m.id === id; }); return mi >= 0 ? 'Chapter ' + (mi + 1) + ' ' + (D.moments[mi].title || '') : 'a chapter'; } if (kind === 'place') { var pl = (D.places || []).filter(function (p) { return p.id === id; })[0]; return pl ? pl.name : 'a location'; } return id; }
+function presLine(p) {   // "Priya has this story open, last saved 2 minutes ago, changing Chapter 3 The harbour"
+  var t = p.name + ' has this story open' + (p.saved ? ', last saved ' + agoText(p.saved) : ', not saved yet');
+  if (p.editing && p.editing.length) t += '; changing ' + p.editing.slice(0, 3).map(keyName).join(', ') + (p.editing.length > 3 ? ' and ' + (p.editing.length - 3) + ' more' : '');
+  else if (p.open) t += '; looking at ' + keyName(p.open);
+  return t;
+}
+function presColor(n) { var c = ['#2a78d6', '#c2410c', '#15803d', '#7c3aed', '#be185d', '#0e7490']; var x = 0; for (var i = 0; i < n.length; i++) x = (x * 31 + n.charCodeAt(i)) | 0; return c[Math.abs(x) % c.length]; }
+function presInitials(n) { var w = String(n).trim().split(/\s+/); return ((w[0] || '?').charAt(0) + (w.length > 1 ? w[w.length - 1].charAt(0) : '')).toUpperCase(); }
+function showPresence(list, now) {
+  var others = list.filter(function (p) { return p && p.id !== PRES.id && typeof p.t === 'number' && now - p.t < PRES_FRESH; });
+  others.sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); });
+  var edits = {}, opens = {};
+  others.forEach(function (p) { (p.editing || []).forEach(function (k) { (edits[k] = edits[k] || []).push(p.name); }); if (p.open) (opens[p.open] = opens[p.open] || []).push(p.name); });
+  var chOld = Object.keys(PRES.edits).filter(function (k) { return /^episode:/.test(k); }).sort().join(), chNew = Object.keys(edits).filter(function (k) { return /^episode:/.test(k); }).sort().join();
+  others.forEach(function (p) { if (!PRES.seen[p.id]) { PRES.seen[p.id] = 1; if (!PRES.first || others.length) toast(PRES.first ? presLine(p) + '.' : p.name + ' opened this story.'); } });
+  PRES.first = false; PRES.people = others; PRES.edits = edits; PRES.opens = opens;
+  var el = $('#presence'); if (el) {
+    el.replaceChildren(); el.hidden = !others.length;
+    others.slice(0, 3).forEach(function (p) { el.appendChild(h('span', { 'class': 'pface', style: 'background:' + presColor(p.name), text: presInitials(p.name) })); });
+    if (others.length > 3) el.appendChild(h('span', { 'class': 'pface more', text: '+' + (others.length - 3) }));
+    el.title = others.map(presLine).join('\n'); el.setAttribute('aria-label', others.length === 1 ? others[0].name + ' also has this story open' : others.length + ' others have this story open');
+  }
+  if (chOld !== chNew) renderAll();   // the chart marks the chapters someone else is changing
+  buildWhoLine();
+}
+function openPresence(anchor) {
+  openPop(anchor, 'Who else has this story open', function (pop) {
+    PRES.people.forEach(function (p) { pop.appendChild(h('div', { 'class': 'prow' }, [h('span', { 'class': 'pface', style: 'background:' + presColor(p.name), text: presInitials(p.name) }), h('span', { text: presLine(p) + '.' })])); });
+    pop.appendChild(h('p', { 'class': 'muted small', style: 'margin:8px 0 0', text: 'Checked about every 45 seconds. Saves take turns, and if two of you change the same text, the merge window lets you choose line by line.' }));
+  }, true, false);
+}
 function runChecks() { if (!APP || !LOADED_SPLIT || FRESH) return; hostCall({ op: 'checks' }).then(function (r) { if (r && r.ok) handleFound(r.lost, r.copies); }); }
 function handleFound(lost, copies) {   // saves no later save was built on, and syncing services' conflicted copies: read them (and what they were built on), then merge them back in
   var items = (lost || []).map(function (x) { return { path: x.path, version: x.name, base: x.base }; }).concat((copies || []).map(function (x) { return { path: x.path, copy: x.copy, base: x.base }; })).filter(function (x) { return x && typeof x.path === 'string'; });
@@ -2455,12 +2632,63 @@ function scenePreview(sc, key) { var c = BODY_LOADED[key] === false && SCACHE[ke
 function entryPieces(kind, id) { var nm = pieceName(kind + ':' + id); return ['entries/' + nm, 'bodies/' + nm, 'snaps/' + nm]; }
 function whoOf(kind, id) { var best = null; entryPieces(kind, id).forEach(function (p) { var w = WHO[p]; if (w && w.at && (!best || w.at > best.at)) best = w; }); return best; }
 function fmtWhen(iso) { return String(iso || '').replace('T', ' ').slice(0, 16); }
-function buildWhoLine() { var el = $('#dWho'); if (!el || !DT.kind) return; var w = whoOf(DT.kind, DT.id); el.querySelector('.wt').textContent = w ? 'Last saved by ' + (w.by || 'someone') + ', ' + fmtWhen(w.at) : 'Not saved in pieces yet'; }
+function buildWhoLine() { var el = $('#dWho'); if (!el || !DT.kind) return; var w = whoOf(DT.kind, DT.id); el.querySelector('.wt').textContent = w ? 'Last saved by ' + (w.by || 'someone') + ', ' + fmtWhen(w.at) : 'Not saved in pieces yet';
+  var k = DT.kind + ':' + DT.id, PR = PRES || {}, ed = (PR.edits || {})[k] || [], op = ((PR.opens || {})[k] || []).filter(function (n) { return ed.indexOf(n) < 0; }), wp = el.querySelector('.wp');   // someone else changing this too: said before it clashes
+  var msg = ed.length ? ed.join(' and ') + (ed.length === 1 ? ' is' : ' are') + ' changing this too (not saved yet)' : op.length ? op.join(' and ') + ' also ' + (op.length === 1 ? 'has' : 'have') + ' this open' : '';
+  if (!msg) { if (wp) wp.remove(); return; } if (!wp) { wp = h('span', { 'class': 'wp' }); el.insertBefore(wp, el.firstChild); } wp.textContent = msg; }
 var pendingVer = {};
 window.__tlVersions = function (token, list) { var cb = pendingVer[token]; delete pendingVer[token]; if (cb) cb(Array.isArray(list) ? list : []); };
 window.__tlVersion = function (token, text) { var cb = pendingVer[token]; delete pendingVer[token]; if (cb) cb(typeof text === 'string' ? text : null); };
 function askVersions(paths, cb) { var t = rand(10); pendingVer[t] = cb; if (!toApp({ type: 'versions', token: t, paths: paths })) { delete pendingVer[t]; cb([]); } }
 function askVersion(path, name, cb) { var t = rand(10); pendingVer[t] = cb; if (!toApp({ type: 'version', token: t, path: path, name: name })) { delete pendingVer[t]; cb(null); } }
+function openCompareBodies(path, key, ours, theirs, o) {   // two copies of one bodies/ file side by side, line by line, like the merge window: take lines from the right into the left. o: { lead, mine, theirName, against, done, where, apply(result), only: one text's loc }
+  var empty = function () { return { key: key, text: {}, notes: {}, scenes: {} }; };
+  var tb = bodyUp(isObj(theirs) ? theirs : empty()), ob = bodyUp(isObj(ours) ? ours : empty()), orig = bodyUp(isObj(ours) ? ours : empty());
+  var seen = {}, groups = [];
+  bodyTexts(ob).concat(bodyTexts(tb)).forEach(function (x) {
+    var k = x.loc.join('|'); if (seen[k]) return; seen[k] = 1;
+    if (o.only && o.only.join('|') !== k) return;
+    if (x.loc[0] !== 'text' && getAt(ob, x.loc) === undefined) return;   // a scene or side note that is gone now: nothing to put its lines into
+    var lm = getAt(ob, x.loc) || [], lt = getAt(tb, x.loc) || [];
+    if (paraStr(lm) === paraStr(lt)) return;
+    setAt(ob, x.loc, paraList(paraStr(lm), lt));   // the left side gets the right side's line ids by matching words, so only real differences show
+    groups.push({ piece: path, key: key, loc: x.loc, by: o.theirName, where: o.where });
+  });
+  var trio = {}; trio[path] = { base: tb, theirs: tb, ours: ob };
+  var merged = {}; merged[path] = JSON.parse(JSON.stringify(ob));
+  openConflicts([], merged, function () {
+    var res = merged[path], changed = false;
+    groups.forEach(function (g) { var before = getAt(orig, g.loc) || [], now = getAt(res, g.loc) || []; if (paraStr(before) !== paraStr(now)) changed = true; setAt(res, g.loc, paraList(paraStr(now), before)); });   // back to the left side's own line ids, so a save sees only the lines that changed
+    if (!changed) { toast('Nothing was changed.'); return; }
+    o.apply(res);
+  }, trio, { compare: true, groups: groups, title: o.title || 'Compare', lead: o.lead, mine: o.mine, theirsAll: 'All from ' + (o.theirName || 'the other'), mineAll: 'Keep the left as it is', against: o.against, done: o.done || 'Use the result', cancel: true });
+}
+function versionLabel(v) { return fmtWhen(v.at) + ' · ' + (v.by || 'someone'); }
+function openVersionCompare(path, list, name, other, after) {   // a saved version of an entry's text (right) next to the text in use now, or another saved version (left)
+  var bm = /^bodies\/([a-z]+)--(.+)\.json$/.exec(path); if (!bm) return; var key = PATHKEY[path] || bm[1] + ':' + decodeURIComponent(bm[2]);
+  var vs = list.filter(function (x) { return x.path === path; }), vOf = function (nm) { return vs.filter(function (x) { return x.name === nm; })[0]; }, right = vOf(name);
+  var read = function (nm, cb) { askVersion(path, nm, function (txt) { var ob; if (txt == null) return cb(undefined); try { ob = JSON.parse(txt); } catch (e) { return cb(undefined); } cb(ob && ob._removed ? null : stripMeta(ob)); }); };
+  loadPieces([key], false).then(function () {
+    read(name, function (th) {
+      if (th === undefined) { toast('That version could not be read.'); return; }
+      var go = function (ours, leftName) {
+        openCompareBodies(path, key, ours, th, {
+          title: 'Compare versions', mine: leftName, theirName: 'Saved ' + versionLabel(right),
+          lead: 'Left: ' + (other ? 'the version saved ' + versionLabel(vOf(other)) : 'the text in use now') + '. Right: the version saved ' + versionLabel(right) + '. Take any line from the right with «, or edit the result; nothing changes until you press “Use the result”.',
+          against: { label: 'Compare it with:', value: other || '', options: [['', 'The text in use now']].concat(vs.filter(function (x) { return x.name !== name; }).map(function (x) { return [x.name, 'Saved ' + versionLabel(x)]; })), onChange: function (val) { openVersionCompare(path, list, name, val, after); } },
+          apply: function (res) {
+            var clean; try { clean = validateData(D); } catch (e) { return; }
+            clearTimeout(histTimer); pushHistory(); BODY_LOADED[key] = true;
+            var pcs = toPieces(clean, false); pcs[path] = res; D = fromPieces(JSON.parse(JSON.stringify(pcs))); derive(); renderAll(); if (DT.kind) showDetail(); scheduleSave(); pushHistory();
+            if (after) after(); toast('The text now has the lines you chose. Press Save to keep it, or ⌘Z to undo.');
+          }
+        });
+      };
+      if (!other) { var clean; try { clean = validateData(D); } catch (e) { return; } go(toPieces(clean, false)[path], 'Now'); }
+      else read(other, function (o2) { if (o2 === undefined) { toast('That version could not be read.'); return; } go(o2, 'Saved ' + versionLabel(vOf(other))); });
+    });
+  });
+}
 function openHistory(kind, id) {   // the earlier versions of this item's files (each save keeps the one it replaced): who saved each, and when; one can be brought back as an unsaved change
   var info = dInfo(); askVersions(entryPieces(kind, id), function (list) {
     var d = document.createElement('dialog'); d.id = 'dlgHistory'; d.setAttribute('aria-label', 'History');
@@ -2471,6 +2699,7 @@ function openHistory(kind, id) {   // the earlier versions of this item's files 
     list.forEach(function (v) {
       var what = /^bodies\//.test(v.path) ? 'text' : /^snaps\//.test(v.path) ? 'snapshots' : 'details';
       var inUse = !!v.fp && v.fp === FP[v.path], use = h('button', { 'class': 'btn small', type: 'button', text: inUse ? 'In use now' : 'Bring back' }); if (inUse) use.disabled = true;
+      var cmpB = null; if (what === 'text' && !inUse) { cmpB = h('button', { 'class': 'btn small', type: 'button', title: 'See this version next to the text now, line by line, and take lines from it', text: 'Compare' }); cmpB.addEventListener('click', function () { openVersionCompare(v.path, list, v.name, '', function () { d.close(); d.remove(); }); }); }
       use.addEventListener('click', function () { askVersion(v.path, v.name, function (txt) {
         if (txt == null) { toast('That version could not be read.'); return; }
         var o; try { o = JSON.parse(txt); } catch (e) { toast('That version could not be read.'); return; } stripMeta(o);
@@ -2480,7 +2709,7 @@ function openHistory(kind, id) {   // the earlier versions of this item's files 
         var pcs = toPieces(clean, false); pcs[v.path] = o; D = fromPieces(JSON.parse(JSON.stringify(pcs))); derive(); renderAll(); if (DT.kind) showDetail(); scheduleSave(); pushHistory();
         d.close(); d.remove(); toast('The ' + what + ' saved by ' + (v.by || 'someone') + ' at ' + fmtWhen(v.at) + ' is back. Press Save to keep it, or ⌘Z to undo.');
       }); });
-      box.appendChild(h('div', { 'class': 'hrow', style: 'display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--ring)' }, [h('span', { style: 'flex:1', text: fmtWhen(v.at) + ' · ' + (v.by || 'someone') + ' · ' + what }), use]));
+      box.appendChild(h('div', { 'class': 'hrow', style: 'display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--ring)' }, [h('span', { style: 'flex:1', text: fmtWhen(v.at) + ' · ' + (v.by || 'someone') + ' · ' + what }), cmpB, use].filter(Boolean)));
     });
     d.appendChild(box);
     var cl = h('button', { 'class': 'btn', type: 'button', text: 'Close' }); cl.addEventListener('click', function () { d.close(); d.remove(); });
@@ -2710,14 +2939,14 @@ function openConflicts(issues, merged, finish, trio, opts) {   // what both of y
   var names = []; issues.forEach(function (x) { if (x.by && names.indexOf(x.by) < 0) names.push(x.by); }); var who = names.join(', ') || 'Theirs';
   var lead = h('p', { 'class': 'muted revlead' }); body.appendChild(lead);
   var txt = function (v) { return isObj(v) && typeof v.t === 'string' ? v.t : typeof v === 'string' ? v : null; };
-  var groups = [], byKey = {}, others = [];
-  issues.forEach(function (iss) {
+  var groups = opts.groups || [], byKey = {}, others = [];
+  if (!opts.groups) issues.forEach(function (iss) {
     var pth = iss.path, bm = /^bodies\/([a-z]+)--(.+)\.json$/.exec(iss.piece), pi = pth.findIndex(function (s) { return /^#id:/.test(s); });
     if (!bm || pi < 0 || !trio[iss.piece]) { others.push(iss); return; }
     var gk = iss.piece + '|' + pth.slice(0, pi).join('|'); if (!byKey[gk]) { byKey[gk] = { piece: iss.piece, key: bm[1] + ':' + decodeURIComponent(bm[2]), loc: pth.slice(0, pi), n: 0, by: iss.by || '' }; groups.push(byKey[gk]); } byKey[gk].n++;
   });
   var allRows = [], unresolved = function () { return allRows.filter(function (r) { return r.kind === 'conflict' && !r.touched; }).length; };
-  var updLead = function () { var u = unresolved(); if (opts.lead) { lead.textContent = opts.lead + ' ' + (u ? u + ' line' + (u === 1 ? '' : 's') + ' changed on both sides ' + (u === 1 ? 'needs' : 'need') + ' a look.' : 'Nothing else needs a look.'); return; } lead.textContent = who + ' saved changes to the same ' + (groups.length === 1 ? 'text' : 'texts') + ' while you were working. Lines only one of you changed are already in the result. ' + (u ? u + ' line' + (u === 1 ? '' : 's') + ' changed by both of you ' + (u === 1 ? 'needs' : 'need') + ' a look (yours is in the result until you choose).' : 'Every clash has been looked at.'); };
+  var updLead = function () { var u = unresolved(); if (opts.compare) { var nd = allRows.filter(function (r) { return r.kind !== 'same'; }).length; lead.textContent = opts.lead + ' ' + (nd ? nd + ' line' + (nd === 1 ? ' differs' : 's differ') + '.' : 'The two are the same.'); return; } if (opts.lead) { lead.textContent = opts.lead + ' ' + (u ? u + ' line' + (u === 1 ? '' : 's') + ' changed on both sides ' + (u === 1 ? 'needs' : 'need') + ' a look.' : 'Nothing else needs a look.'); return; } lead.textContent = who + ' saved changes to the same ' + (groups.length === 1 ? 'text' : 'texts') + ' while you were working. Lines only one of you changed are already in the result. ' + (u ? u + ' line' + (u === 1 ? '' : 's') + ' changed by both of you ' + (u === 1 ? 'needs' : 'need') + ' a look (yours is in the result until you choose).' : 'Every clash has been looked at.'); };
   groups.forEach(function (g) {
     var t3 = trio[g.piece], lb = getAt(t3.base, g.loc) || [], lm = getAt(t3.ours, g.loc) || [], lt = getAt(t3.theirs, g.loc) || [], lr = getAt(merged[g.piece], g.loc) || [];
     var B = {}, M = {}, T = {}; lb.forEach(function (p) { B[p.id] = p.t; }); lm.forEach(function (p) { M[p.id] = p.t; }); lt.forEach(function (p) { T[p.id] = p.t; });
@@ -2725,14 +2954,15 @@ function openConflicts(issues, merged, finish, trio, opts) {   // what both of y
     [lm, lt, lb].forEach(function (l) { l.forEach(function (p, i) { if (seen[p.id]) return; var at = 0; for (var j = i - 1; j >= 0; j--) { var k = order.indexOf(l[j].id); if (k >= 0) { at = k + 1; break; } } order.splice(at, 0, p.id); seen[p.id] = 1; }); });   // lines someone removed stay in view, where they were
     var rows = order.map(function (id) {
       var b = B[id], m = M[id], t = T[id], kind, r;
+      if (opts.compare) { kind = m === t ? 'same' : 'conflict'; r = m === undefined ? [] : [m]; return { id: id, b: t, m: m, t: t, kind: kind, r: r, touched: true }; }   // comparing: every difference can be taken from either side; nothing has to be decided
       if (m === t) { kind = m === b ? 'same' : 'both'; r = m === undefined ? [] : [m]; } else if (m === b) { kind = 'theirs'; r = t === undefined ? [] : [t]; } else if (t === b) { kind = 'mine'; r = m === undefined ? [] : [m]; } else { kind = 'conflict'; r = m === undefined ? [] : [m]; }
       return { id: id, b: b, m: m, t: t, kind: kind, r: r, touched: false };
     });
     g.rows = rows; allRows = allRows.concat(rows);
     var card = h('div', { 'class': 'revtext mcard' });
-    card.appendChild(h('div', { 'class': 'revhead' }, [h('span', { 'class': 'revwhere', text: textWhere(g.key, g.loc) }), h('span', {}, [
-      (function () { var b = h('button', { 'class': 'btn small', type: 'button', text: opts.mine ? 'All ' + opts.mine.toLowerCase() : 'All yours' }); b.addEventListener('click', function () { rows.forEach(function (r) { r.r = r.m === undefined ? [] : [r.m]; r.touched = true; }); draw(); }); return b; })(), ' ',
-      (function () { var b = h('button', { 'class': 'btn small', type: 'button', text: 'All theirs' }); b.addEventListener('click', function () { rows.forEach(function (r) { r.r = r.t === undefined ? [] : [r.t]; r.touched = true; }); draw(); }); return b; })()])]));
+    card.appendChild(h('div', { 'class': 'revhead' }, [h('span', { 'class': 'revwhere', text: g.where || textWhere(g.key, g.loc) }), h('span', {}, [
+      (function () { var b = h('button', { 'class': 'btn small', type: 'button', text: opts.mineAll || (opts.mine ? 'All ' + opts.mine.toLowerCase() : 'All yours') }); b.addEventListener('click', function () { rows.forEach(function (r) { r.r = r.m === undefined ? [] : [r.m]; r.touched = true; }); draw(); }); return b; })(), ' ',
+      (function () { var b = h('button', { 'class': 'btn small', type: 'button', text: opts.theirsAll || 'All theirs' }); b.addEventListener('click', function () { rows.forEach(function (r) { r.r = r.t === undefined ? [] : [r.t]; r.touched = true; }); draw(); }); return b; })()])]));
     var grid = h('div', { 'class': 'm3' }); card.appendChild(grid); body.appendChild(card);
     var open = {};
     var draw = function () {
@@ -2749,7 +2979,7 @@ function openConflicts(issues, merged, finish, trio, opts) {   // what both of y
     var rowEl = function (r) {
       var el = h('div', { 'class': 'm3r k-' + r.kind + (r.kind === 'conflict' && !r.touched ? ' open' : '') });
       var mOps = r.kind === 'conflict' && r.m !== undefined && r.t !== undefined ? wordDiff(r.t, r.m) : null;
-      var cm = cell(r.m, 'side-m' + (r.m !== r.b ? ' chg' : ''), mOps), ct = cell(r.t, 'side-t' + (r.t !== r.b ? ' chg' : ''), mOps);
+      var cm = cell(r.m, 'side-m' + (r.m !== r.b || (opts.compare && r.m !== r.t) ? ' chg' : ''), mOps), ct = cell(r.t, 'side-t' + (r.t !== r.b || (opts.compare && r.m !== r.t) ? ' chg' : ''), mOps);
       var act = function (side, v) {
         var w = h('div', { 'class': 'm3act' }); if (r.kind === 'same') return w;
         var take = h('button', { type: 'button', 'class': 'm3btn', 'data-c': side === 'm' ? 'mine' : 'theirs', title: v === undefined ? 'Use this side: the line is left out' : 'Use this line', text: side === 'm' ? '»' : '«' });
@@ -2781,18 +3011,28 @@ function openConflicts(issues, merged, finish, trio, opts) {   // what both of y
     body.appendChild(row);
   });
   updLead();
+  if (opts.against) {   // what the left side is compared with: a choice that opens the window again
+    var sel = h('select', { id: 'cmpAgainst', 'aria-label': opts.against.label });
+    opts.against.options.forEach(function (o) { var op = h('option', { value: o[0], text: o[1] }); if (o[0] === opts.against.value) op.selected = true; sel.appendChild(op); });
+    sel.addEventListener('change', function () { d.close(); d.remove(); opts.against.onChange(sel.value); });
+    body.insertBefore(h('label', { 'class': 'cmpwith' }, [document.createTextNode(opts.against.label + ' '), sel]), lead.nextSibling);
+  }
+  if (opts.compare && !groups.length) body.appendChild(h('p', { 'class': 'muted', text: 'No text differs.' }));
   var done = h('button', { 'class': 'btn primary dirty', type: 'button', id: 'confDone', text: opts.done || 'Keep the result and save' });
   var close = function () {
     others.forEach(function (iss) { if (iss.choice !== 'theirs') return; if (!iss.path.length) merged[iss.piece] = iss.theirs === null ? null : iss.theirs; else if (merged[iss.piece]) setAt(merged[iss.piece], iss.path, iss.theirs); });
     groups.forEach(function (g) {
       var m = merged[g.piece]; if (!m) return; var used = {}, out = [];
       g.rows.forEach(function (r) { r.r.forEach(function (t, k) { var id = k === 0 && !used[r.id] ? r.id : hashId(t), c = 1; while (used[id]) id = hashId(t + '#' + (c++)); used[id] = 1; out.push({ id: id, t: t }); }); });
-      var parent = getAt(m, g.loc.slice(0, -1)); if (parent) parent[g.loc[g.loc.length - 1]] = out;
+      var parent = m; for (var q = 0; q < g.loc.length - 1 && parent; q++) { if (!isObj(parent[g.loc[q]])) parent[g.loc[q]] = {}; parent = parent[g.loc[q]]; } if (parent) parent[g.loc[g.loc.length - 1]] = out;
     });
     d.close(); d.remove(); finish([]);
   };
-  done.addEventListener('click', close); d.addEventListener('cancel', function (ev) { ev.preventDefault(); close(); });
-  box.appendChild(h('div', { 'class': 'dlg-f' }, [h('span', { 'class': 'muted small', style: 'flex:1;align-self:center', text: '» or « puts that side’s line in the result; + adds it as well. Click a result line to edit it.' }), done]));
+  var cancel = function () { d.close(); d.remove(); if (typeof opts.cancel === 'function') opts.cancel(); };
+  done.addEventListener('click', close); d.addEventListener('cancel', function (ev) { ev.preventDefault(); if (opts.cancel) cancel(); else close(); });
+  var foot = [h('span', { 'class': 'muted small', style: 'flex:1;align-self:center', text: '» or « puts that side’s line in the result; + adds it as well. Click a result line to edit it.' })];
+  if (opts.cancel) { var cb = h('button', { 'class': 'btn', type: 'button', id: 'confCancel', text: 'Close without changes' }); cb.addEventListener('click', cancel); foot.push(cb); }
+  foot.push(done); box.appendChild(h('div', { 'class': 'dlg-f' }, foot));
   document.body.appendChild(d); d.showModal();
 }
 /* ---------- reviewing your unsaved changes (File ▸ Review Unsaved Changes…, or clicking "Unsaved changes" in the top bar) ---------- */
@@ -4554,30 +4794,16 @@ function saveSnap(sc, name) {
   var l = sc.snaps || (sc.snaps = []); if (l.length >= 30) { toast('A scene keeps 30 snapshots. Delete an old one first.'); return null; }
   var sn = { id: nextId(l, 'sn'), name: (name || '').trim().slice(0, 80) || 'Snapshot ' + (l.length + 1), at: snapNow(), title: sc.title || '', text: sc.text || '' }; l.push(sn); touch({ noRender: true }); return sn;
 }
-function diffLines(a, b) {   // line by line: [{t: ' ' | '-' | '+', x}]
-  var n = a.length, m = b.length, dp = [], i, j; for (i = 0; i <= n; i++) dp.push(new Array(m + 1).fill(0));
-  for (i = n - 1; i >= 0; i--) for (j = m - 1; j >= 0; j--) dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
-  var out = []; i = 0; j = 0;
-  while (i < n && j < m) { if (a[i] === b[j]) { out.push({ t: ' ', x: a[i] }); i++; j++; } else if (dp[i + 1][j] >= dp[i][j + 1]) out.push({ t: '-', x: a[i++] }); else out.push({ t: '+', x: b[j++] }); }
-  while (i < n) out.push({ t: '-', x: a[i++] }); while (j < m) out.push({ t: '+', x: b[j++] }); return out;
-}
-function snapLines(text) { return stripLinks(text || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean); }
-function openSnapDiff(sc, sn) {
-  var dlg = $('#dlgSnap'), sh = dlgShell(dlg, 'Snapshot “' + sn.name + '” and the scene now'), body = sh.body;
-  var d = diffLines(snapLines(sn.text), snapLines(sc.text)), same = d.every(function (x) { return x.t === ' '; });
-  body.appendChild(h('p', { 'class': 'muted', text: 'Saved ' + sn.at + '. Red lines are only in the snapshot, green lines are only in the scene as it is now.' + (sn.title !== sc.title ? ' The heading was “' + sn.title + '”, now “' + sc.title + '”.' : '') }));
-  if (same) body.appendChild(h('p', { text: 'The text is the same as the snapshot.' }));
-  else {
-    var box = h('div', { 'class': 'sdiff' }), run = 0, flush = function (final) { if (run > 4 || (run > 2 && !final)) { } };
-    var keep = d.map(function (x, i) { if (x.t !== ' ') return true; for (var k = Math.max(0, i - 1); k <= Math.min(d.length - 1, i + 1); k++) if (d[k].t !== ' ') return true; return false; }), skipped = 0;
-    d.forEach(function (x, i) {
-      if (!keep[i]) { skipped++; return; } if (skipped) { box.appendChild(h('div', { 'class': 'sd skip', text: '… ' + skipped + ' unchanged line' + (skipped > 1 ? 's' : '') + ' …' })); skipped = 0; }
-      box.appendChild(h('div', { 'class': 'sd ' + (x.t === '-' ? 'del' : x.t === '+' ? 'add' : 'same'), text: (x.t === ' ' ? '  ' : x.t + ' ') + x.x }));
-    });
-    if (skipped) box.appendChild(h('div', { 'class': 'sd skip', text: '… ' + skipped + ' unchanged line' + (skipped > 1 ? 's' : '') + ' …' }));
-    body.appendChild(box);
-  }
-  sh.restore(); if (!dlg.open) dlg.showModal();
+function openSnapDiff(sc, sn, other, after) {   // a snapshot (right) next to the scene as it is now, or another snapshot (left), line by line: take lines from the snapshot into the scene
+  var l = sc.snaps || [], o2 = other ? l.filter(function (z) { return z.id === other; })[0] : null, leftText = o2 ? o2.text : sc.text || '';
+  var wrap = function (t) { return { key: 'snap', text: {}, notes: {}, scenes: { s: { s: paraList(t || '', null) } } }; };
+  var heads = (o2 ? o2.title : sc.title) !== sn.title ? ' The heading was “' + sn.title + '”, ' + (o2 ? 'in the other “' + o2.title + '”' : 'now “' + sc.title + '”') + '.' : '';
+  openCompareBodies('bodies/snap.json', 'snap', wrap(leftText), wrap(sn.text), {
+    title: 'Compare snapshots', where: 'Scene “' + (sc.title || 'Untitled') + '”', mine: o2 ? 'Snapshot “' + o2.name + '”' : 'The scene now', theirName: 'Snapshot “' + sn.name + '”',
+    lead: 'Left: ' + (o2 ? 'snapshot “' + o2.name + '” (' + o2.at + ')' : 'the scene as it is now') + '. Right: snapshot “' + sn.name + '” (' + sn.at + ').' + heads + ' Take any line from the right with «; pressing “Use the result” puts the result in the scene (⌘Z undoes it).',
+    against: { label: 'Compare it with:', value: other || '', options: [['', 'The scene now']].concat(l.filter(function (z) { return z !== sn; }).map(function (z) { return [z.id, 'Snapshot “' + z.name + '” · ' + z.at]; })), onChange: function (val) { openSnapDiff(sc, sn, val, after); } },
+    apply: function (res) { sc.text = paraStr(res.scenes.s.s); touch(SCENEV ? {} : { noRender: true }); if (after) after(); if (DT.kind && !SCENEV) showDetail(); toast('The scene now has the lines you chose. ⌘Z undoes it.'); }
+  });
 }
 function openSnapshots(anchor, sc, after) {
   openPop(anchor, 'Snapshots of “' + (sc.title || 'this scene') + '”', function (pop) {
@@ -4587,8 +4813,8 @@ function openSnapshots(anchor, sc, after) {
       list.replaceChildren(); var l = (sc.snaps || []).slice().reverse();
       if (!l.length) list.appendChild(h('div', { 'class': 'small', style: 'margin-top:8px', text: 'No snapshots yet.' }));
       l.forEach(function (sn) {
-        var row = h('div', { 'class': 'snrow' }), cmp = h('button', { 'class': 'btn small', type: 'button', title: 'See what is different from the scene now', text: 'Compare' }), rs = h('button', { 'class': 'btn small', type: 'button', title: 'Put the scene back as it was (the scene as it is now is kept as a snapshot first)', text: 'Restore' }), del = h('button', { 'class': 'btn small danger', type: 'button', 'aria-label': 'Delete this snapshot', text: '✕' });
-        cmp.addEventListener('click', function () { closePop(); openSnapDiff(sc, sn); });
+        var row = h('div', { 'class': 'snrow' }), cmp = h('button', { 'class': 'btn small', type: 'button', title: 'See it next to the scene now, line by line, and take lines from it', text: 'Compare' }), rs = h('button', { 'class': 'btn small', type: 'button', title: 'Put the scene back as it was (the scene as it is now is kept as a snapshot first)', text: 'Restore' }), del = h('button', { 'class': 'btn small danger', type: 'button', 'aria-label': 'Delete this snapshot', text: '✕' });
+        cmp.addEventListener('click', function () { closePop(); openSnapDiff(sc, sn, '', after); });
         rs.addEventListener('click', function () {
           if ((sc.text || '') !== sn.text || (sc.title || '') !== sn.title) { if (!saveSnap(sc, 'Before restoring “' + sn.name + '”')) return; }
           sc.text = sn.text; sc.title = sn.title; touch(SCENEV ? {} : { noRender: true }); closePop(); if (after) after(); toast('Restored “' + sn.name + '”. The scene as it was is saved as a snapshot, and ⌘Z undoes this.');
@@ -5557,8 +5783,29 @@ function fillBible() {
   });
   body.appendChild(h('div', { 'class': 'row' }, [go, closeBtn(dlg)])); sh.restore();
 }
-function openHelp() { var d = $('#dlgHelp'), sh = dlgShell(d, 'Legend and help'); var box = h('div', { 'class': 'helpbox' }); sh.body.appendChild(box); buildCaption(box); if (!d.open) d.showModal(); }
-$('#capBtn').addEventListener('click', openHelp);
+var HELP_TAB = 'legend';
+function aiGuideText() { var el = document.getElementById('aiGuide'); return el ? el.textContent.trim() + '\n' : ''; }
+function copyText(t, done) {   // the clipboard, with a fallback for pages the clipboard API does not reach
+  var ok = function () { done(true); }, fall = function () { var ta = h('textarea', { style: 'position:fixed;left:-9999px;top:0' }); ta.value = t; document.body.appendChild(ta); ta.select(); var r = false; try { r = document.execCommand('copy'); } catch (e) {} ta.remove(); done(r); };
+  try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).then(ok, fall); return; } } catch (e) {} fall();
+}
+function openHelp(tab) {   // Legend and help, and a guide for AI agents (how a story is stored, and how to import one word for word)
+  if (typeof tab === 'string') HELP_TAB = tab;
+  var d = $('#dlgHelp'), sh = dlgShell(d, 'Legend and help'), tabs = h('div', { 'class': 'helptabs', role: 'tablist' });
+  [['legend', 'Legend and help'], ['ai', 'For AI agents']].forEach(function (t) { var b = h('button', { 'class': 'btn small' + (HELP_TAB === t[0] ? ' on' : ''), type: 'button', role: 'tab', 'aria-selected': String(HELP_TAB === t[0]), text: t[1] }); b.addEventListener('click', function () { openHelp(t[0]); }); tabs.appendChild(b); });
+  sh.body.appendChild(tabs);
+  if (HELP_TAB === 'ai') {
+    var g = aiGuideText(), st = h('span', { 'class': 'muted small' });
+    sh.body.appendChild(h('p', { 'class': 'muted', text: 'Have a story written somewhere else, in a PDF, Word or Pages file, a Google Doc or plain text? Give this guide to an AI assistant together with your file. It explains how Scriptorium keeps a story and how to bring yours in with every word, line of dialogue and turn of phrase exactly as you wrote it. It is also a ready-made skill for Claude: save it as SKILL.md in a folder named scriptorium-import.' }));
+    var cp = h('button', { 'class': 'btn small', type: 'button', id: 'aiCopy', text: 'Copy the guide' }), sv = h('button', { 'class': 'btn small', type: 'button', id: 'aiSave', text: 'Save as SKILL.md…' });
+    cp.addEventListener('click', function () { copyText(g, function (ok) { st.textContent = ok ? 'Copied.' : 'Could not copy: select the text below instead.'; }); });
+    sv.addEventListener('click', function () { toApp({ type: 'exportText', name: 'SKILL.md', ext: 'md', text: g }); });
+    sh.body.appendChild(h('div', { 'class': 'row', style: 'gap:8px;align-items:center;margin:4px 0 10px' }, [cp, sv, st]));
+    sh.body.appendChild(h('pre', { 'class': 'aiguide', text: g }));
+  } else { var box = h('div', { 'class': 'helpbox' }); sh.body.appendChild(box); buildCaption(box); }
+  if (!d.open) d.showModal();
+}
+$('#capBtn').addEventListener('click', function () { openHelp(); });
 function openBible() { if (!APP) return; fillBible(); var d = $('#dlgBible'); if (!d.open) d.showModal(); }
 /* ---------- search everything ---------- */
 function searchDocs() {   // every piece of text in the story, with where it lives
@@ -6128,7 +6375,8 @@ function setTheme(mode) { if (mode === 'light' || mode === 'dark') document.docu
 try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { renderAll(); }); } catch (e) {}
 if (APP && PREFS.theme) document.documentElement.setAttribute('data-theme', PREFS.theme);
 if (!APP) { $('#editBtn2').hidden = true; }
-$('#saveBtn').hidden = !APP; $('#saveBtn').addEventListener('click', saveNow); updateSaveBtn(); setTimeout(runChecks, 1200); $('#saveState').addEventListener('click', function () { if (this.classList.contains('canReview')) openReview(); });
+$('#saveBtn').hidden = !APP; $('#saveBtn').addEventListener('click', saveNow); updateSaveBtn(); setTimeout(runChecks, 1200); setTimeout(startPresence, 1500); $('#presence').addEventListener('click', function () { openPresence(this); });
+window.addEventListener('pagehide', function () { if (PRES.timer) presenceTick(true); }); $('#saveState').addEventListener('click', function () { if (this.classList.contains('canReview')) openReview(); });
 if (SERVER) {   // the browser version: the File menu button, shortcuts that do not clash with the browser's own, and a warning before leaving unsaved work
   $('#fileBtn').hidden = false; $('#fileBtn').addEventListener('click', function () { openFileMenu($('#fileBtn')); });
   var ALT = { KeyE: 'edit', KeyJ: 'board', KeyT: 'table', KeyW: 'writing', KeyB: 'blackout', KeyH: 'hide', KeyF: 'focus' };   // Alt (Option) + letter
@@ -6150,6 +6398,8 @@ window.__tlTest = {   // read-only helpers for the build checks
   ask: function (m, l) { askFlash(m, l, function () {}); }, toast: toast, snap: function (name) { return new Promise(function (res) { window.__snapDone = res; toApp({ type: 'snapshot', name: name }); }); }, detail: function () { return { kind: DT.kind, id: DT.id, tab: DT.tab }; }, save: function () { touch({ noRender: true }); saveToApp(); }, savedText: function (p) { return SAVED[p]; }, stampOf: function (p) { return STAMPS[p]; }, whoOf: function (p) { return WHO[p]; }, newId: function (x) { return newId(x); }, histDiff: function () { var a = hist[hist.length - 2], b = hist[hist.length - 1]; if (!a || !b) return null; return { index: false, files: Object.keys(b.files).filter(function (f) { return a.files[f] !== b.files[f]; }).concat(Object.keys(a.files).filter(function (f) { return !(f in b.files); })) }; }, histN: function () { return hist.length; }, keepTexts: function (n) { KEEP_TEXTS = n; }, trim: trimTexts, histBudget: function (n) { HIST_BUDGET = n; }, histSize: histSize, whole: function () { return withWhole(function () { return JSON.stringify(D); }); }, search: openSearch, fp: function (p) { return FP[p]; }, fingerprint: fingerprint, host: hostCall, checks: runChecks, merged: function (p) { return (MERGED[p] || []).slice(); }, review: openReview, changes: function () { return unsavedChanges(); }, paras: function (key, loc) { var p = toPieces({ version: 4, meta: {}, details: (function () { var o = {}; o[key] = D.details[key]; return o; })() }, false)['bodies/' + pieceName(key)]; return p ? getAt(p, loc) : null; }, load: function (keys) { return loadPieces(keys, true); }, loadAll: loadAll, loaded: function (k) { return BODY_LOADED[k] !== false && SNAPS_LOADED[k] !== false; }, edit: function () { touch({ noRender: true }); }, dirty: function () { return !!dirty; }, order: function () { return orderedScenes().map(function (f) { return f.mid + ':' + f.sc.id; }); }, reading: function () { return flatScenes().map(function (f) { return f.mid + ':' + f.sc.id; }); }, cols: function () { return COLS.map(function (c) { return c.id + ':' + (c.sid || ''); }); }, story: function () { return !!S.story; }, viewKey: viewKey, viewHref: viewHref, openTab: function (kind, id, type) { openDetail(kind, id); var t = tabsFor(kind).filter(function (x) { return x.type === type; })[0]; if (t) selectTab(t.id); }, sendImage: sendImage, addFiles: addImageFiles,
   bible: function () { return renderBible(buildBible({ fmt: 'md', mode: 'bible', parts: BIBLE.parts, from: 0, to: NCH - 1 }), 'md', false); }, searchDocs: function () { return searchDocs(); },
   fsTip: function (el, id) { return showFsTip(el, id); }, fsGo: function (id, el) { return goFsAnchor(id, el); },
+  presence: function (leave) { return presenceTick(leave); }, presId: function () { return PRES.id; },
+  snapCompare: function (sc, sn, other) { openSnapDiff(sc, sn, other || ''); },
   data: function () { return D; }, state: function () { return { edit: S.edit, armed: S.armed, collapsed: UI.collapsed, focus: UI.focus }; }
 };
 
