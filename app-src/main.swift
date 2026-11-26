@@ -353,6 +353,36 @@ final class Store {
     }
     /// Who has this story open: one small file per open window in .presence/, refreshed every minute or so; files an hour old are cleared away.
     /// me: {id, name, editing, saved} of the window asking; its own file is written (or, leave, removed). Answers everyone's files.
+    /// What AI agents suggest for this story lives in <stories folder>/agent-suggestions/<this story's folder>/<set>/ (a data.json: a whole story, or the story's own
+    /// small files), never in the story. Each story sees only its own sets.
+    var suggestURL: URL { dir.deletingLastPathComponent().appendingPathComponent("agent-suggestions", isDirectory: true).appendingPathComponent(dir.lastPathComponent, isDirectory: true) }
+    static func suggestNameOK(_ n: String) -> Bool { n.range(of: "^[A-Za-z0-9][A-Za-z0-9 ._-]{0,79}$", options: .regularExpression) != nil }
+    func suggestionSets() -> [[String: Any]] {
+        var out = [[String: Any]]()
+        for n in ((try? fm.contentsOfDirectory(atPath: suggestURL.path)) ?? []).sorted() where Store.suggestNameOK(n) {
+            let dj = suggestURL.appendingPathComponent(n).appendingPathComponent("data.json")
+            guard let d = try? Data(contentsOf: dj) else { continue }
+            let title = String(((((try? JSONSerialization.jsonObject(with: d)) as? [String: Any])?["meta"] as? [String: Any])?["title"] as? String ?? "").prefix(120))
+            var about = ""
+            if let a = try? Data(contentsOf: suggestURL.appendingPathComponent(n).appendingPathComponent("about.json")), let o = (try? JSONSerialization.jsonObject(with: a)) as? [String: Any], let sm = o["summary"] as? String { about = String(sm.prefix(2000)) }
+            let mod = ((try? fm.attributesOfItem(atPath: dj.path))?[.modificationDate] as? Date) ?? Date()
+            out.append(["name": n, "title": title, "about": about, "at": Int(mod.timeIntervalSince1970 * 1000)])
+        }
+        return out
+    }
+    func suggestionFiles(_ name: String) -> [String: String]? {
+        guard Store.suggestNameOK(name) else { return nil }
+        let base = suggestURL.appendingPathComponent(name, isDirectory: true)
+        guard fm.fileExists(atPath: base.appendingPathComponent("data.json").path) else { return nil }
+        var rels = ["data.json", "about.json"], files = [String: String](), total = 0
+        for sub in ["index", "chart", "entries", "bodies", "snaps"] { rels += ((try? fm.contentsOfDirectory(atPath: base.appendingPathComponent(sub).path)) ?? []).sorted().filter { $0.hasSuffix(".json") }.map { "\(sub)/\($0)" } }
+        for rel in rels {
+            guard let d = try? Data(contentsOf: base.appendingPathComponent(rel)) else { continue }
+            total += d.count; if total > 60_000_000 { break }
+            files[rel] = String(decoding: d, as: UTF8.self)
+        }
+        return files
+    }
     var presenceId: String?   // this window's own file in .presence/, taken away when the story is closed
     func leavePresence() { if let i = presenceId { try? fm.removeItem(at: dir.appendingPathComponent(".presence/" + i + ".json")); presenceId = nil } }
     func presence(_ me: [String: Any]?, leave: Bool) -> [[String: Any]] {
@@ -470,6 +500,11 @@ final class Store {
             var lost = [[String: Any]]()
             for p in allPieces().keys.sorted() { lost += lostSaves(p) }
             return ["ok": true, "lost": lost, "copies": syncCopies()]
+        case "suggestions":   // what AI agents suggested, in agent-suggestions/ beside the stories
+            return ["ok": true, "sets": suggestionSets(), "folder": dir.lastPathComponent]
+        case "suggestion":
+            guard let n = b["name"] as? String, let files = suggestionFiles(n) else { return ["ok": false, "error": "There is no such set of suggestions."] }
+            return ["ok": true, "files": files]
         case "presence", "leave":   // who else has the story open (each window says so every minute or so), and leaving it
             let people = presence(b["me"] as? [String: Any], leave: op == "leave")
             return ["ok": true, "now": Int(Date().timeIntervalSince1970 * 1000), "people": people]
@@ -1105,7 +1140,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
     /// Menu items that only make sense inside a story are greyed out on the stories screen.
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         guard screen == .home, let a = item.action else { return true }
-        let storyOnly: [Selector] = [#selector(menuSave), #selector(menuReview), #selector(menuExport), #selector(menuExportView), #selector(menuBible), #selector(menuWriting), #selector(menuCompileRead), #selector(menuCompileChrono), #selector(menuBoard), #selector(menuSearch), #selector(menuImport), #selector(menuEdit), #selector(menuTable), #selector(menuRename), #selector(menuRestore), #selector(menuUndo), #selector(menuRedo), #selector(menuFocus), #selector(menuBlackout), #selector(menuHide), #selector(zoomIn), #selector(zoomOut), #selector(zoomReset)]
+        let storyOnly: [Selector] = [#selector(menuSave), #selector(menuReview), #selector(menuSuggestions), #selector(menuExport), #selector(menuExportView), #selector(menuBible), #selector(menuWriting), #selector(menuCompileRead), #selector(menuCompileChrono), #selector(menuBoard), #selector(menuSearch), #selector(menuImport), #selector(menuEdit), #selector(menuTable), #selector(menuRename), #selector(menuRestore), #selector(menuUndo), #selector(menuRedo), #selector(menuFocus), #selector(menuBlackout), #selector(menuHide), #selector(zoomIn), #selector(zoomOut), #selector(zoomReset)]
         return !storyOnly.contains(a)
     }
 
@@ -1399,6 +1434,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
     func call(_ cmd: String) { web.evaluateJavaScript("window.__tlMenu && window.__tlMenu(\(jsLit(cmd)))") }
     @objc func menuSave() { call("save") }
     @objc func menuReview() { call("review") }
+    @objc func menuSuggestions() { call("suggestions") }
     @objc func menuExport() { call("export") }
     @objc func menuExportView() { call("exportview") }
     @objc func menuBible() { call("bible") }
@@ -1477,6 +1513,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
             add(m, "Compile to Manuscript (Reading Order)…", #selector(menuCompileRead), "", [], target: self)
             add(m, "Compile to Manuscript (Chronological Order)…", #selector(menuCompileChrono), "", [], target: self)
             add(m, "Import a Copy…", #selector(menuImport), "i", [.command, .shift], target: self)
+            add(m, "Import Agent Suggestions…", #selector(menuSuggestions), "", [], target: self)
             m.addItem(.separator())
             add(m, "Show Story in Finder", #selector(showInFinder), "o", [.command, .option], target: self)
             add(m, "Add or Remove Stories Folder…", #selector(menuChooseFolder), "", [], target: self)

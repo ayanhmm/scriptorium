@@ -324,6 +324,34 @@ def verify_snaps(tmp):
     return {"on disk: the snapshots file holds the old snapshot and both new ones, in order": names == ["First go", "Second go", "Third go"]}
 
 
+def setup_suggest(tmp):   # a story, and beside it what an AI agent suggests for it (in agent-suggestions/, never in the story)
+    d = story()
+    write_layout4(f"{tmp}/story", d)
+    ag = copy.deepcopy(d)
+    ag["entities"].append({"id": "Elda", "group": ag["entities"][0]["group"], "role": "the lighthouse keeper"})
+    ag["entities"] = [e for e in ag["entities"] if e["id"] != "Pip"]
+    ag["keys"] = [k for k in ag["keys"] if k.get("e") != "Pip"]
+    ag["places"].append({"id": "p90", "name": "The lighthouse cellar", "group": ""})
+    ag["keys"].append({"e": "Elda", "m": "m1", "p": "p90"})
+    ag.setdefault("relations", []).append({"id": "r90", "a": "Mira", "b": "Tomas", "label": "sister of"})
+    ag["details"]["char:Elda"] = {"text": {"premise": "Keeps the light."}}
+    sc = ag["details"]["episode:m1"]["scenes"]; tid = list(sc)[0]
+    sc[tid][0]["text"] = "AGENT REWROTE THIS LINE\n" + "\n".join(sc[tid][0]["text"].split("\n")[1:])
+    for k in list(ag["details"]):
+        if k.startswith("char:Pip"):
+            del ag["details"][k]
+    write_json(f"{tmp}/agent-suggestions/story/salt-plan/data.json", ag)   # this story's folder is "story"
+    write_json(f"{tmp}/agent-suggestions/story/salt-plan/about.json", {"summary": "Added Elda and her cellar.", "questions": ["Is Pip the same person as the boy in chapter 2?"]})
+    write_json(f"{tmp}/agent-suggestions/another-story/decoy/data.json", dict(ag, meta={"title": "Decoy for another story"}))   # another story's suggestions: never shown here
+    write_json(f"{tmp}/agent-suggestions/loose-set/data.json", dict(ag, meta={"title": "Loose set"}))   # not in any story's folder: never shown
+
+
+def verify_suggest(tmp):
+    st = f"{tmp}/story"
+    cast = json.load(open(f"{st}/index/cast.json", encoding="utf-8"))
+    return {"on disk: nothing was written to the story without Save, and the suggestions are left as they were": "Elda" not in json.dumps(cast) and os.path.exists(f"{tmp}/agent-suggestions/story/salt-plan/data.json")}
+
+
 def setup_layout2(tmp):   # a story in the layout before this one: data.json an index, one file per entry in details/
     write_layout2(f"{tmp}/story", story())
 
@@ -501,6 +529,7 @@ TESTS = [
     ("who else has the story open: faces in the top bar, marked chapters, a warning in the details panel", "story", setup_presence, ["presence1.js"], verify_presence),
     ("the AI import guide: its example story opens as written, and Help has the guide", "story", setup_guide, ["guide1.js"], None),
     ("snapshots: read when needed, saved with Save, let go and read back intact, never let go while unsaved", "story", setup_snaps, ["snaps1.js"], verify_snaps),
+    ("agent suggestions: every change listed to keep or leave, texts line by line, nothing written until Save", "story", setup_suggest, ["suggest1.js"], verify_suggest),
     ("saves take turns, and a save replaced at the same moment is merged back", "story", setup_turns, ["turns1.js"], None),
     ("lost saves and conflicted copies are found on opening and merged back", "story", setup_found, ["found1.js"], verify_found),
     ("a story in the older pieces layout is converted by its first save", "story", setup_layout2, ["layout2.js"], verify_layout2),
@@ -793,6 +822,21 @@ def server_checks():
         old = f"{SR}/.presence/winB5678.json"; os.utime(old, (time.time() - 7200, time.time() - 7200))
         st, pc = call({"op": "presence"})
         ck["presence: files an hour old are cleared away"] = pc.get("ok") and pc.get("people") == [] and not os.path.exists(old)
+        # what AI agents suggest lives in agent-suggestions/ beside the stories
+        st, s0 = call({"op": "suggestions"})
+        write_json(f"{lib}/agent-suggestions/the-salt-road/salt-plan/data.json", story("Salt Plan"))
+        write_json(f"{lib}/agent-suggestions/the-salt-road/salt-plan/about.json", {"summary": "Added a cellar."})
+        write_json(f"{lib}/agent-suggestions/the-salt-road/salt-plan/index/cast.json", {"entities": []})
+        write_json(f"{lib}/agent-suggestions/harbour-notes/decoy/data.json", story("Decoy"))   # another story's: never listed for this one
+        write_json(f"{lib}/agent-suggestions/loose/data.json", story("Loose"))   # in no story's folder
+        st, s1 = call({"op": "suggestions"})
+        st, s2 = call({"op": "suggestion", "name": "salt-plan"})
+        st, s3 = call({"op": "suggestion", "name": "../the-salt-road"})
+        st, s4 = call({"op": "suggestion", "name": "decoy"})
+        st, _, home = req("GET", "/")
+        ck["agent suggestions: listed from agent-suggestions/ beside the stories (title, summary, time), read with their files; nothing outside it can be read"] = s0.get("ok") and s0.get("sets") == [] and s1.get("ok") and [(x["name"], x["title"], x["about"]) for x in s1["sets"]] == [("salt-plan", "Salt Plan", "Added a cellar.")] and isinstance(s1["sets"][0]["at"], int) and s2.get("ok") and sorted(s2["files"]) == ["about.json", "data.json", "index/cast.json"] and "Salt Plan" in s2["files"]["data.json"] and s3.get("ok") is False and s1.get("folder") == "the-salt-road"
+        ck["agent suggestions are kept per story: another story's sets, and sets in no story's folder, are never listed or read"] = s4.get("ok") is False and not any(x["title"] in ("Decoy", "Loose") for x in s1.get("sets", []))
+        ck["agent-suggestions/ is never listed as a story"] = b"Salt Plan" not in home and b'"folder": "agent-suggestions"' not in home and b'"folder":"agent-suggestions"' not in home
 
         # converting the layouts before this one, and snapshots kept apart in snaps/
         d4 = story("Older Layout")

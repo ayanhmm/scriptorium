@@ -408,6 +408,43 @@
     return lockInfo(d).then(function (cur) { if (cur && cur.token === token) return d.removeEntry(LOCK, { permanent: true }).catch(function () {}); }).catch(function () {}).then(function () { if (rel) rel(); });
   }
 
+  /* ---------- what AI agents suggest for a story: <stories folder>/agent-suggestions/<story folder>/<set>/ holds a data.json (a whole story, or the story's own small files),
+     never the story itself. Each story sees only its own sets. ---------- */
+  var SUGGEST_OK = /^[A-Za-z0-9][A-Za-z0-9 ._-]{0,79}$/;
+  function suggestDir(root, folder) { return root.getDirectoryHandle('agent-suggestions').then(function (a) { return a.getDirectoryHandle(folder); }); }
+  function suggestionSets(root, folder) {
+    return suggestDir(root, folder).then(function (sd) {
+      return names(sd, 'directory').then(function (list) {
+        var out = [];
+        return list.filter(function (n) { return SUGGEST_OK.test(n); }).sort().reduce(function (p, n) { return p.then(function () {
+          return sd.getDirectoryHandle(n).then(function (d) {
+            return d.getFileHandle('data.json').then(function (fh) { return fh.getFile(); }).then(function (f) {
+              return f.text().then(function (t) {
+                var title = ''; try { title = String(((JSON.parse(t) || {}).meta || {}).title || '').slice(0, 120); } catch (e) {}
+                return readText(d, 'about.json').then(function (a) { try { return String((JSON.parse(a) || {}).summary || '').slice(0, 2000); } catch (e) { return ''; } }, function () { return ''; })
+                  .then(function (about) { out.push({ name: n, title: title, about: about, at: f.lastModified }); });
+              });
+            }, function () {});
+          }, function () {});
+        }); }, Promise.resolve()).then(function () { return out; });
+      });
+    }, function (e) { if (notFound(e)) return []; throw e; });
+  }
+  function suggestionFiles(root, folder, name) {
+    if (typeof name !== 'string' || !SUGGEST_OK.test(name)) return Promise.resolve(null);
+    var files = {}, total = 0, base;
+    var take = function (d, n, rel) { return readText(d, n).then(function (t) { total += t.length; if (total <= 60000000) files[rel] = t; }, function () {}); };
+    return suggestDir(root, folder).then(function (sd) { return sd.getDirectoryHandle(name); }).then(function (d) {
+      base = d; return has(d, 'data.json');
+    }).then(function (ok) {
+      if (!ok) return null;
+      return take(base, 'data.json', 'data.json').then(function () { return take(base, 'about.json', 'about.json'); }).then(function () {
+        return ['index', 'chart', 'entries', 'bodies', 'snaps'].reduce(function (p, sub) { return p.then(function () {
+          return base.getDirectoryHandle(sub).then(function (dd) { return names(dd, 'file').then(function (l) { return l.filter(function (n) { return /\.json$/.test(n); }).sort().reduce(function (q, n) { return q.then(function () { return take(dd, n, sub + '/' + n); }); }, Promise.resolve()); }); }, function () {});
+        }); }, Promise.resolve());
+      }).then(function () { return files; });
+    }, function (e) { if (notFound(e)) return null; throw e; });
+  }
   /* ---------- who has a story open: one small file per open window in .presence/, refreshed every minute or so; files an hour old are cleared away ---------- */
   function presence(d, me, leave) {
     var now = Date.now(), mid = me && typeof me.id === 'string' && /^[A-Za-z0-9]{6,40}$/.test(me.id) ? me.id : null;
@@ -534,6 +571,8 @@
         return allPieces(dir).then(function (all) { return Object.keys(all).sort().reduce(function (p, rel) { return p.then(function () { return loggedVersions(dir, rel).then(function (es) { lost = lost.concat(lostFrom(rel, es, all[rel])); }); }); }, Promise.resolve()); })
           .then(function () { return syncCopies(dir); }).then(function (copies) { return { ok: true, lost: lost, copies: copies }; });
       }
+      if (m.op === 'suggestions') return suggestionSets(xr.root, xr.folder).then(function (sets) { return { ok: true, sets: sets, folder: xr.folder }; });   // what AI agents suggested, in agent-suggestions/ beside the stories
+      if (m.op === 'suggestion') return suggestionFiles(xr.root, xr.folder, m.name).then(function (files) { return files ? { ok: true, files: files } : { ok: false, error: 'There is no such set of suggestions.' }; });
       if (m.op === 'presence' || m.op === 'leave') return presence(dir, m.me, m.op === 'leave').then(function (people) { return { ok: true, now: Date.now(), people: people }; });   // who else has the story open, and leaving it
       if (m.op === 'readCopy' || m.op === 'dropCopy') {
         var rel = copyOk(m.copy); if (!rel) return { ok: false, error: 'No such file.' };

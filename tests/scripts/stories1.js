@@ -7,8 +7,8 @@ const titles = () => qa(".card:not(.new) h2").map(e => e.textContent);
 const card = name => qa(".card:not(.new)").find(c => c.querySelector("h2").textContent === name);
 
 ck('the stories screen is the first screen', !!q('#grid') && !q('#projTitle'));
-const ic = q('#importCard');
-ck('the stories screen offers Import a story, next to New story', !!ic && /Import a story/.test(ic.textContent) && /Easily import your existing stories/.test(ic.textContent));
+const ic = q('#importLink');
+ck('the stories screen offers Import a story… as a link at the bottom, beside the folder link (no card)', !!ic && !ic.hidden && ic.closest('footer') && /Import a story…/.test(ic.textContent) && !q('#importCard'));
 if (ic) ic.click(); await wait(150);
 const di = q('#dlgImport'), gt = (q('#aiGuide') || {}).textContent || '';
 ck('it explains how, with the AI guide to copy or save (no website link in the app)', !!di && di.open && /word for word/.test(di.textContent) && !!q('#importCopy') && !!q('#importSave') && q('#importWeb').hidden && /name: scriptorium-import/.test(gt) && /exactly as the author wrote it/.test(gt));

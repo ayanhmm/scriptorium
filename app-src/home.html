@@ -37,8 +37,6 @@ h1 { font-size: 30px; font-weight: 650; letter-spacing: -0.02em; margin: 0 0 4px
 .card.new { align-items: center; justify-content: center; border-style: dashed; background: transparent; color: var(--text-secondary); gap: 4px; }
 .card.new .plus { font-size: 30px; line-height: 1; color: var(--text-primary); }
 .card.new:hover { color: var(--text-primary); }
-.card.imp .plus { font-size: 24px; }
-.card.imp small { color: var(--text-muted); font-size: 12px; text-align: center; line-height: 1.35; }
 #dlgImport { width: min(520px, 92vw); }
 #dlgImport ol { margin: 10px 0 4px; padding-left: 20px; color: var(--text-secondary); font-size: 13.5px; line-height: 1.5; } #dlgImport li { margin: 5px 0; }
 #dlgImport p { font-size: 13.5px; line-height: 1.5; }
@@ -89,8 +87,8 @@ dialog input[type=text] { width: 100%; padding: 9px 11px; border: 1px solid var(
   </header>
   <div class="permnote" id="permNote" hidden><span id="permText"></span><button type="button" class="btn" id="permBtn">Reconnect…</button></div>
   <section id="grid" aria-label="Your stories"></section>
-  <div class="empty" id="empty" hidden><strong>No stories yet</strong>Start your first one with “New story”, or bring one you wrote elsewhere in with “Import a story”.</div>
-  <footer><span>Your stories are kept in <code id="where"></code></span><button id="reveal" type="button">Show in Finder</button><button id="choose" type="button">Change folder…</button><a id="feedback" href="#" target="_blank" rel="noopener noreferrer" hidden>Send feedback</a></footer>
+  <div class="empty" id="empty" hidden><strong>No stories yet</strong>Start your first one with “New story”, or bring one you wrote elsewhere in with “Import a story…” below.</div>
+  <footer><span>Your stories are kept in <code id="where"></code></span><button id="reveal" type="button">Show in Finder</button><button id="choose" type="button">Change folder…</button><button id="importLink" type="button" hidden>Import a story…</button><a id="feedback" href="#" target="_blank" rel="noopener noreferrer" hidden>Send feedback</a></footer>
 </main>
 <dialog id="dlg">
   <form method="dialog" id="form">
@@ -107,10 +105,10 @@ dialog input[type=text] { width: 100%; padding: 9px 11px; border: 1px solid var(
   <p>Your AI assistant (Claude, ChatGPT, Gemini…) can bring a story from a PDF, a Word or Pages document, a Google Doc or a screenplay into Scriptorium, keeping every word, line of dialogue and formatting choice exactly as you wrote it.</p>
   <ol>
     <li>Give it this guide and your story, and ask it to import the story into Scriptorium.</li>
-    <li>It makes one file, <code>data.json</code>, and checks it word for word against yours (the word counts must match).</li>
-    <li>Put that file in a new folder inside your stories folder (shown at the bottom of this screen), then come back here: the story is on this screen, chapters and scenes in place.</li>
+    <li>It checks its work word for word against yours (the word counts must match), asks you about anything unclear, It never writes into a story.</li>
+    <li>First make a new, empty story with “New story”. The assistant puts its work in “agent-suggestions/&lt;that story’s folder&gt;/”, so each story only ever sees its own suggestions. Open the story and choose File ▸ Import Agent Suggestions…: you see every change it suggests and keep only what you want.</li>
   </ol>
-  <p class="dnote">Your story goes only to the assistant you choose; Scriptorium never sees it. The guide is also in every story, under Legend and help ▸ For AI agents.</p>
+  <p class="dnote">The same guide lets an assistant build the rest from a story you wrote here: characters, locations, who is where, relationships, storylines. Your story goes only to the assistant you choose; Scriptorium never sees it. The guide is also in every story, under Legend and help ▸ For AI agents.</p>
   <div class="row"><a class="btn" id="importWeb" href="/import" hidden>Read the guide</a><button type="button" class="btn" id="importCopy">Copy the guide</button><button type="button" class="btn" id="importSave">Save as SKILL.md…</button><button type="button" class="btn primary" id="importClose">Done</button></div>
 </dialog>
 <script id="aiGuide" type="text/plain"><!--__AIGUIDE__--></script>
@@ -175,7 +173,8 @@ dialog input[type=text] { width: 100%; padding: 9px 11px; border: 1px solid var(
   function granted() { return (LIB.folders || []).filter(function (f) { return f.perm === 'granted'; }); }
   function guideText() { var g = document.getElementById('aiGuide'); return g ? g.textContent : ''; }
   function openImport() { $('#dlgImport').showModal(); }
-  $('#importWeb').hidden = !WEB;   // the website has a page about it
+  $('#importWeb').hidden = !WEB;
+  $('#importLink').hidden = !(APP || SRV); $('#importLink').title = 'Easily import your existing stories, word for word, with an AI assistant'; $('#importLink').addEventListener('click', openImport);   // the website has a page about it
   $('#importClose').addEventListener('click', function () { $('#dlgImport').close(); });
   $('#importCopy').addEventListener('click', function () {
     var b = this, t = guideText(), say = function (x) { b.textContent = x; setTimeout(function () { b.textContent = 'Copy the guide'; }, 2000); };
@@ -210,7 +209,6 @@ dialog input[type=text] { width: 100%; padding: 9px 11px; border: 1px solid var(
     var g = $('#grid'), f = ($('#find').value || '').trim().toLowerCase(); g.replaceChildren();
     var list = (LIB.stories || []).filter(function (s) { return !f || (s.title || '').toLowerCase().indexOf(f) >= 0; });
     var nc = h('button', { type: 'button', 'class': 'card new', 'aria-label': 'New story' }, [h('span', { 'class': 'plus', text: '+' }), h('span', { text: 'New story' })]); nc.addEventListener('click', startNew); g.appendChild(nc);
-    if (APP || SRV) { var ic = h('button', { type: 'button', 'class': 'card new imp', id: 'importCard', 'aria-label': 'Import a story you wrote elsewhere' }, [h('span', { 'class': 'plus', text: '⇣' }), h('span', { text: 'Import a story' }), h('small', { text: 'Easily import your existing stories, word for word' })]); ic.addEventListener('click', openImport); g.appendChild(ic); }
     list.forEach(function (s) { g.appendChild(card(s)); });
     $('#empty').hidden = (LIB.stories || []).length > 0 || (WEB && (LIB.folders || []).length > 0 && !granted().length); $('#find').hidden = (LIB.stories || []).length < 7;
     $('#tag').textContent = WEB && (LIB.folders || []).length && !granted().length ? 'Your stories are waiting: press the button above to let Scriptorium open them.' : WEB && !(LIB.folders || []).length ? 'Welcome. First, choose where your stories will be kept.' : ((LIB.stories || []).length ? 'Choose a story to open, or start a new one.' : 'Welcome. Start by creating a story.');

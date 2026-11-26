@@ -71,8 +71,8 @@ code { background: var(--bg2); border: 1px solid var(--line); border-radius: 6px
 
   <ol class="steps">
     <li><b>Get the guide</b>Download it as a skill file (for Claude, or any assistant that uses skills), or copy it to paste into a chat.</li>
-    <li><b>Give your assistant the guide and your story</b>Ask it to import the story into Scriptorium following the guide. It makes one file, <code>data.json</code>, and checks it word for word against yours.</li>
-    <li><b>Open it in Scriptorium</b>Put that file in a new folder inside your stories folder (or use File ▸ Import a Copy…). It shows up on your stories screen, chapters and scenes in place.</li>
+    <li><b>Give your assistant the guide and your story</b>Ask it to import the story into Scriptorium following the guide. It checks its work word for word, asks you about anything unclear, and never writes into a story.</li>
+    <li><b>Choose what to keep</b>Make a new, empty story first; the assistant puts its work in <code>agent-suggestions/&lt;that story’s folder&gt;/</code>, so suggestions never mix between stories. Open the story and choose File ▸ Import Agent Suggestions…: every change is listed, like a diff. Keep what you want, leave the rest.</li>
   </ol>
 
   <div class="acts">
@@ -80,6 +80,8 @@ code { background: var(--bg2); border: 1px solid var(--line); border-radius: 6px
     <button class="btn" type="button" id="copyGuide">Copy the guide</button>
     <a class="btn" href="/choose-story">Open Scriptorium</a>
   </div>
+  <h2>Wrote your story in Scriptorium already?</h2>
+  <p>The same guide lets your assistant build the rest from the chapters and scenes you wrote: characters and groups, locations, belongings, who is where in every chapter, relationships, storylines, arcs and callbacks. It never changes your words, asks you when the story is unclear or contradicts itself, and leaves its work in <code>agent-suggestions/&lt;your story’s folder&gt;/</code> for you to accept or reject with File ▸ Import Agent Suggestions….</p>
   <p class="note" id="copyNote">The guide tells the assistant to keep your writing exactly as it is: nothing summarised, corrected or reworded, dialogue untouched, and a word count of your story and of the import that must match. Your story goes only to the assistant you choose; Scriptorium never sees it (see <a href="/privacy">Privacy</a>).</p>
 
   <section class="guide" aria-label="The guide">

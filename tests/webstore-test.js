@@ -251,6 +251,17 @@ async function core(WS, root, ck, demo) {
     ck('presence: each window writes its own small file in .presence/, and gets everyone\'s', pa.ok && pb.ok && (pb.people || []).map(p => p.name).sort().join() === 'Priya,Sam' && (pb.people || []).some(p => p.name === 'Sam' && p.editing[0] === 'episode:m1' && p.open === 'char:Mira') && typeof pb.now === 'number' && await exists(root, R(c), '.presence', 'winA1234.json'));
     const pl = await WS.call(c, { op: 'leave', me: { id: 'winA1234' } }), pbad = await WS.call(c, { op: 'presence', me: { id: '../x', name: 'Bad' } });
     ck('presence: leaving takes the window\'s file away; a bad id writes nothing', pl.ok && !(await exists(root, R(c), '.presence', 'winA1234.json')) && pbad.ok && (pbad.people || []).length === 1);
+    const sg0 = await WS.call(c, { op: 'suggestions' });
+    const sgStory = { version: 4, meta: { title: 'Salt Plan' }, moments: [], entities: [], places: [], weapons: [], keys: [], wkeys: [] };
+    await putAt(['agent-suggestions', R(c), 'salt-plan', 'data.json'], JSON.stringify(sgStory));
+    await putAt(['agent-suggestions', R(c), 'salt-plan', 'about.json'], JSON.stringify({ summary: 'Added a cellar.' }));
+    await putAt(['agent-suggestions', R(c), 'salt-plan', 'bodies', 'char--Elda.json'], JSON.stringify({ key: 'char:Elda', text: {} }));
+    await putAt(['agent-suggestions', 'someone-else', 'decoy', 'data.json'], JSON.stringify(Object.assign({}, sgStory, { meta: { title: 'Decoy' } })));
+    await putAt(['agent-suggestions', 'loose', 'data.json'], JSON.stringify(Object.assign({}, sgStory, { meta: { title: 'Loose' } })));
+    const sg1 = await WS.call(c, { op: 'suggestions' }), sg2 = await WS.call(c, { op: 'suggestion', name: 'salt-plan' }), sg3 = await WS.call(c, { op: 'suggestion', name: '../x' }), sg4 = await WS.call(c, { op: 'suggestion', name: 'decoy' });
+    ck('agent suggestions are kept per story: another story\'s sets, and sets in no story\'s folder, are never listed or read', sg1.folder === R(c) && !sg1.sets.some(x => x.title === 'Decoy' || x.title === 'Loose') && sg4.ok === false);
+    ck('agent suggestions: listed from agent-suggestions/ beside the stories, read with their files; nothing outside it', sg0.ok && sg0.sets.length === 0 && sg1.ok && sg1.sets.length === 1 && sg1.sets[0].name === 'salt-plan' && sg1.sets[0].title === 'Salt Plan' && sg1.sets[0].about === 'Added a cellar.' && typeof sg1.sets[0].at === 'number' && sg2.ok && Object.keys(sg2.files).sort().join() === 'about.json,bodies/char--Elda.json,data.json' && sg3.ok === false);
+    ck('agent-suggestions/ is never listed as a story', !(await WS.list()).some(x => x.title === 'Salt Plan' || /agent-suggestions/.test(x.folder || '')));
   }
   // a story in the layout before this one (details/) still opens whole, and its first save converts it, keeping it whole as it was
   {

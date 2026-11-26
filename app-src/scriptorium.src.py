@@ -811,6 +811,63 @@ def read_lock(folder_path):
         return {}
 
 
+SUGGEST_DIR = "agent-suggestions"   # in a stories folder: what an AI agent suggests, one folder per story (agent-suggestions/<story folder>/<set>/), never the story itself (File ▸ Import Agent Suggestions… shows it as changes to choose from)
+SUGGEST_OK = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._-]{0,79}$")
+SUGGEST_SUBS = ("index", "chart", "entries", "bodies", "snaps")
+
+
+def suggestion_sets(story_path):
+    """The sets of suggestions for this story, in <stories folder>/agent-suggestions/<this story's folder>/: each a folder with a data.json (a whole story,
+    or a story's own small files). Another story's suggestions are never listed."""
+    sd, out = os.path.join(os.path.dirname(story_path), SUGGEST_DIR, os.path.basename(story_path)), []
+    try:
+        names = sorted(os.listdir(sd))
+    except OSError:
+        return out
+    for n in names:
+        dj = os.path.join(sd, n, "data.json")
+        if not SUGGEST_OK.match(n) or not os.path.isfile(dj):
+            continue
+        title, about = "", ""
+        try:
+            with open(dj, encoding="utf-8") as f:
+                title = str(((json.load(f).get("meta") or {}).get("title")) or "")[:120]
+        except (OSError, ValueError, AttributeError):
+            title = ""
+        try:
+            with open(os.path.join(sd, n, "about.json"), encoding="utf-8") as f:
+                about = str(json.load(f).get("summary") or "")[:2000]
+        except (OSError, ValueError, AttributeError):
+            about = ""
+        out.append({"name": n, "title": title, "about": about, "at": int(os.path.getmtime(dj) * 1000)})
+    return out
+
+
+def suggestion_files(story_path, name):
+    """One of this story's sets, as text: data.json (and about.json), and the story's small files if it holds them. None if this story has no such set."""
+    if not isinstance(name, str) or not SUGGEST_OK.match(name):
+        return None
+    base = os.path.join(os.path.dirname(story_path), SUGGEST_DIR, os.path.basename(story_path), name)
+    if not os.path.isfile(os.path.join(base, "data.json")):
+        return None
+    files, total = {}, 0
+    rels = ["data.json", "about.json"]
+    for sub in SUGGEST_SUBS:
+        try:
+            rels += [f"{sub}/{n}" for n in sorted(os.listdir(os.path.join(base, sub))) if n.endswith(".json")]
+        except OSError:
+            pass
+    for rel in rels:
+        data = read_bytes(os.path.join(base, rel))
+        if data is None:
+            continue
+        total += len(data)
+        if total > 60_000_000:
+            break
+        files[rel] = data.decode("utf-8", "replace")
+    return files
+
+
 PRESENCE_DIR, PRESENCE_OLD = ".presence", 3600   # who has a story open: one small file per open window, refreshed every minute or so; files an hour old are cleared away
 PRESENCE_ID = re.compile(r"^[A-Za-z0-9]{6,40}$")
 
@@ -1414,6 +1471,11 @@ class Library:
             for rel in all_pieces(path):
                 lost += lost_saves(path, rel)
             return {"ok": True, "lost": lost, "copies": sync_copies(path)}
+        if op == "suggestions":   # what AI agents suggested, in agent-suggestions/ beside the stories
+            return {"ok": True, "sets": suggestion_sets(path), "folder": os.path.basename(path)}
+        if op == "suggestion":
+            files = suggestion_files(path, m.get("name"))
+            return {"ok": True, "files": files} if files is not None else {"ok": False, "error": "There is no such set of suggestions."}
         if op in ("presence", "leave"):   # who else has the story open (each window says so every minute or so), and leaving it
             people = presence(path, m.get("me"), op == "leave")
             return {"ok": True, "now": int(time.time() * 1000), "people": people}
