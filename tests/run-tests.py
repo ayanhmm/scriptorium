@@ -158,7 +158,7 @@ def verify_viewcopy(tmp):
         "a save left no story.html or timeline.html, and removed the old ones": not os.path.exists(f"{tmp}/story/story.html") and not os.path.exists(f"{tmp}/story/timeline.html"),
         "the save changed the title, so it wrote the story's card (version, folder, title, chapters)": (lambda c: c == {"v": 1, "folder": "story", "title": "Viewable copy test", "chapters": 8})(json.load(open(f"{tmp}/story/card.json", encoding="utf-8")) if os.path.exists(f"{tmp}/story/card.json") else {}),
         "the save itself reached data.json": json.load(open(f"{tmp}/story/data.json", encoding="utf-8"))["meta"]["title"] == "Viewable copy test",
-        "the Mac File menu has the item, and the page has no button for it": 'add(m, "Export a Viewable Application Copy…"' in swift and 'id="viewable"' not in open(f"{ROOT}/app-src/template.html", encoding="utf-8").read(),
+        "the Mac File menu has the item, and the page has no button for it": '"Export a Viewable Application Copy…", #selector(menuExportView)' in swift and 'id="viewable"' not in open(f"{ROOT}/app-src/template.html", encoding="utf-8").read(),
     }
 
 
@@ -352,6 +352,11 @@ def verify_suggest(tmp):
     return {"on disk: nothing was written to the story without Save, and the suggestions are left as they were": "Elda" not in json.dumps(cast) and os.path.exists(f"{tmp}/agent-suggestions/story/salt-plan/data.json")}
 
 
+def verify_autosave(tmp):
+    mira = json.load(open(f"{tmp}/story/bodies/{detail_file('char:Mira')}", encoding="utf-8"))
+    return {"on disk: the saves wrote the changes": pt(mira["text"].get("premise")) in ("Autosave first change", "Autosave second change", "Autosave third change")}
+
+
 def setup_layout2(tmp):   # a story in the layout before this one: data.json an index, one file per entry in details/
     write_layout2(f"{tmp}/story", story())
 
@@ -522,6 +527,8 @@ TESTS = [
     ("one order for the chart, the scenes board and the writing desk", "story", setup_split, ["order.js"], None),
     ("a story kept in pieces opens whole and saves only what changed", "story", setup_pieces, ["pieces1.js"], verify_pieces),
     ("lazy loading: text is read when needed, never written or lost unread", "story", setup_lazy, ["lazy1.js"], verify_lazy),
+    ("texts not used for 10 minutes are let go (not on screen, not changed)", "story", setup_pieces4, ["idle1.js"], None),
+    ("autosave every 2, 5 or 10 minutes, when chosen, and a warning when it fails", "story", setup_pieces4, ["autosave1.js"], verify_autosave),
     ("lazy loading: texts not used lately are let go, undo history has a size limit", "story", setup_pieces4, ["lazy2.js"], None),
     ("several people: merging, conflicts, undo of your own changes, ids, history", "story", setup_pieces4, ["merge4.js"], verify_merge4),
     ("paragraphs: ids that follow the words, paragraph merges, reviewing your changes", "story", setup_pieces4, ["paras1.js"], verify_paras),

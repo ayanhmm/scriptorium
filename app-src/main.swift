@@ -838,6 +838,13 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
     var scriptIndex = 0
     var navigated = false        // checks: the page was replaced (a story was opened, or the library shown)
     var focusItem: NSMenuItem?   // View ▸ Focus Chart: ticked while the panels are hidden
+    var autosaveItems: [NSMenuItem] = []   // File ▸ Autosave ▸ Off / Every 2, 5, 10 Minutes: the choice is ticked (one choice for every story, kept between launches)
+    static func autosaveMinutes() -> Int {   // the choice kept between launches (an older on/off choice is 5 minutes)
+        let d = UserDefaults.standard
+        if d.object(forKey: "autosaveMinutes") != nil { let n = d.integer(forKey: "autosaveMinutes"); return [0, 2, 5, 10].contains(n) ? n : 0 }
+        return d.bool(forKey: "autosave") ? 5 : 0
+    }
+    func showAutosave(_ n: Int) { for i in autosaveItems { i.state = i.tag == n ? .on : .off } }
     var testStarted = false
 
     init(opts: Options) { self.opts = opts }
@@ -981,6 +988,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
             if !opts.ephemeral, let s = UserDefaults.standard.string(forKey: "prefs:\(currentRef ?? store.dir.lastPathComponent)"), let o = try? JSONSerialization.jsonObject(with: Data(s.utf8)) as? [String: Any],
                let d = try? JSONSerialization.data(withJSONObject: o), let str = String(data: d, encoding: .utf8) { prefs = str }
             uc.addUserScript(WKUserScript(source: "window.__TL_PREFS = \(prefs);", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+            uc.addUserScript(WKUserScript(source: "window.__TL_AUTOSAVE = \(opts.ephemeral ? 0 : Self.autosaveMinutes());", injectionTime: .atDocumentStart, forMainFrameOnly: true))   // File ▸ Autosave, chosen once for every story (minutes; 0 = off)
             uc.addUserScript(WKUserScript(source: "window.__TL_WRITER = \(jsLit(opts.testMode ? "Tester" : NSFullUserName()));", injectionTime: .atDocumentStart, forMainFrameOnly: true))   // saved with each change, so people sharing a story see who changed what
             screen = .story
             web.loadHTMLString(render(template: template, json: json), baseURL: nil)
@@ -1140,7 +1148,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
     /// Menu items that only make sense inside a story are greyed out on the stories screen.
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         guard screen == .home, let a = item.action else { return true }
-        let storyOnly: [Selector] = [#selector(menuSave), #selector(menuReview), #selector(menuSuggestions), #selector(menuExport), #selector(menuExportView), #selector(menuBible), #selector(menuWriting), #selector(menuCompileRead), #selector(menuCompileChrono), #selector(menuBoard), #selector(menuSearch), #selector(menuImport), #selector(menuEdit), #selector(menuTable), #selector(menuRename), #selector(menuRestore), #selector(menuUndo), #selector(menuRedo), #selector(menuFocus), #selector(menuBlackout), #selector(menuHide), #selector(zoomIn), #selector(zoomOut), #selector(zoomReset)]
+        let storyOnly: [Selector] = [#selector(menuSave), #selector(menuReview), #selector(menuAutosave(_:)), #selector(menuSuggestions), #selector(menuExport), #selector(menuExportView), #selector(menuBible), #selector(menuWriting), #selector(menuCompileRead), #selector(menuCompileChrono), #selector(menuBoard), #selector(menuSearch), #selector(menuImport), #selector(menuEdit), #selector(menuTable), #selector(menuRename), #selector(menuRestore), #selector(menuUndo), #selector(menuRedo), #selector(menuFocus), #selector(menuBlackout), #selector(menuHide), #selector(zoomIn), #selector(zoomOut), #selector(zoomReset)]
         return !storyOnly.contains(a)
     }
 
@@ -1284,6 +1292,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
             }
         case "state":
             if let f = body["focus"] as? Bool { focusItem?.state = f ? .on : .off }
+            if let n = body["autosave"] as? Int, [0, 2, 5, 10].contains(n) { showAutosave(n); if !opts.ephemeral { UserDefaults.standard.set(n, forKey: "autosaveMinutes") } }
             if screen == .story, let t = body["title"] as? String { window.title = t.isEmpty ? appTitle : "\(t) · \(appTitle)" }   // the name of the story is data; the window shows it
         case "exportView":   // a viewable application copy: the page with the story inside, read-only, saved wherever you choose
             guard let json = body["json"] as? String, let name = body["name"] as? String, json.utf8.count <= 40_000_000 else { return }
@@ -1434,6 +1443,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
     func call(_ cmd: String) { web.evaluateJavaScript("window.__tlMenu && window.__tlMenu(\(jsLit(cmd)))") }
     @objc func menuSave() { call("save") }
     @objc func menuReview() { call("review") }
+    @objc func menuAutosave(_ sender: NSMenuItem) { call("autosave:\(sender.tag)") }
     @objc func menuSuggestions() { call("suggestions") }
     @objc func menuExport() { call("export") }
     @objc func menuExportView() { call("exportview") }
@@ -1488,6 +1498,9 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
             if let t = target { i.target = t }
             menu.addItem(i)
         }
+        func group(_ menu: NSMenu, _ title: String, _ fill: (NSMenu) -> Void) {   // a submenu inside a menu (File ▸ Export ▸ …)
+            let item = NSMenuItem(title: title, action: nil, keyEquivalent: ""); let m = NSMenu(title: title); fill(m); item.submenu = m; menu.addItem(item)
+        }
         func submenu(_ title: String, _ fill: (NSMenu) -> Void) {
             let item = NSMenuItem(); let m = NSMenu(title: title); fill(m); item.submenu = m; main.addItem(item)
         }
@@ -1501,19 +1514,30 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
             add(m, "Quit \(appTitle)", #selector(NSApplication.terminate(_:)), "q")
         }
         submenu("File") { m in
-            add(m, "All Stories…", #selector(menuHome), "o", [.command, .shift], target: self)
             add(m, "Save", #selector(menuSave), "s", [.command], target: self)
             add(m, "Review Unsaved Changes…", #selector(menuReview), "s", [.command, .option], target: self)
+            group(m, "Autosave") { a in
+                for (t, n) in [("Off", 0), ("Every 2 Minutes", 2), ("Every 5 Minutes", 5), ("Every 10 Minutes", 10)] {
+                    add(a, t, #selector(menuAutosave(_:)), "", [], target: self); a.items.last?.tag = n
+                }
+                autosaveItems = a.items; showAutosave(Self.autosaveMinutes())
+            }
             add(m, "Rename Story…", #selector(menuRename), "r", [.command, .option], target: self)
             add(m, "Restore a Previous Version…", #selector(menuRestore), "", [], target: self)
             m.addItem(.separator())
-            add(m, "Export a Copy…", #selector(menuExport), "e", [.command, .shift], target: self)
-            add(m, "Export a Viewable Application Copy…", #selector(menuExportView), "", [], target: self)
-            add(m, "Export Story Bible or Script…", #selector(menuBible), "e", [.command, .option], target: self)
-            add(m, "Compile to Manuscript (Reading Order)…", #selector(menuCompileRead), "", [], target: self)
-            add(m, "Compile to Manuscript (Chronological Order)…", #selector(menuCompileChrono), "", [], target: self)
-            add(m, "Import a Copy…", #selector(menuImport), "i", [.command, .shift], target: self)
-            add(m, "Import Agent Suggestions…", #selector(menuSuggestions), "", [], target: self)
+            group(m, "Export") { e in
+                add(e, "Export a Copy…", #selector(menuExport), "e", [.command, .shift], target: self)
+                add(e, "Export a Viewable Application Copy…", #selector(menuExportView), "", [], target: self)
+                add(e, "Export Story Bible or Script…", #selector(menuBible), "e", [.command, .option], target: self)
+            }
+            group(m, "Import") { i in
+                add(i, "Import a Copy…", #selector(menuImport), "i", [.command, .shift], target: self)
+                add(i, "Import Agent Suggestions…", #selector(menuSuggestions), "", [], target: self)
+            }
+            group(m, "Compile") { c in
+                add(c, "Compile to Manuscript (Reading Order)…", #selector(menuCompileRead), "", [], target: self)
+                add(c, "Compile to Manuscript (Chronological Order)…", #selector(menuCompileChrono), "", [], target: self)
+            }
             m.addItem(.separator())
             add(m, "Show Story in Finder", #selector(showInFinder), "o", [.command, .option], target: self)
             add(m, "Add or Remove Stories Folder…", #selector(menuChooseFolder), "", [], target: self)

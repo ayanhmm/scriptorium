@@ -38,7 +38,7 @@ Ask in plain words, quote the passage and its chapter, and offer the readings yo
 
 ### Rule 3: never change the author's story; write suggestions instead
 
-Never write into a story's own folder, and never edit a story's files. Everything you make goes into the **`agent-suggestions`** folder beside the stories, in a folder of **that story's own** (section 3), so suggestions for one story can never be mixed up with another's. The author then chooses **File ▸ Import Agent Suggestions…** in Scriptorium, sees every change you suggest one by one, like a git diff, and keeps only what they agree with. Nothing reaches the story without the author's say.
+Never write into a story's own folder, and never edit a story's files. Everything you make goes into the **`agent-suggestions`** folder beside the stories, in a folder of **that story's own** (section 3), so suggestions for one story can never be mixed up with another's. The author then chooses **File ▸ Import ▸ Import Agent Suggestions…** in Scriptorium, sees every change you suggest one by one, like a git diff, and keeps only what they agree with. Nothing reaches the story without the author's say.
 
 ## 2. Where the stories are
 
@@ -64,7 +64,7 @@ Inside it:
 
 You may instead copy the story's own small files (`data.json`, `index/`, `chart/`, `entries/`, `bodies/`, section 8) into your folder and change only the ones you need: Scriptorium reads either form.
 
-Then tell the author: **open that story** and choose **File ▸ Import Agent Suggestions…**. They pick your set, tick what to keep, and press Apply; nothing is written until they save.
+Then tell the author: **open that story** and choose **File ▸ Import ▸ Import Agent Suggestions…**. They pick your set, tick what to keep, and press Apply; nothing is written until they save.
 
 ## 4. Task A: importing a story
 
