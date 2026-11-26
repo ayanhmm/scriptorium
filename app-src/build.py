@@ -37,7 +37,7 @@ def embed_script():
     s = open(f"{SRC}/scriptorium.src.py", encoding="utf-8").read()
     tpl = open(f"{SRC}/template.html", encoding="utf-8").read()
     marker = "PAGE = None  # __PAGE__ (filled in when this script is packaged)"
-    home = home_html()
+    home = home_html(inline_icon=True)
     demo = open(f"{SRC}/demo-story.json", encoding="utf-8").read()
     assert "'''" not in home and "'''" not in demo
     assert s.count(marker) == 1 and "\'\'\'" not in tpl
@@ -120,12 +120,33 @@ def ai_guide():
     return m.group(1).strip() + "\n"
 
 
-def home_html():
-    """The stories screen, with the AI guide put in (its "Import a story" window offers it)."""
+def icon_data_uri(px=96):
+    """The app icon as a data: address, for pages with no icon file beside them (the Mac app and the local server)."""
+    try:
+        sys.path.insert(0, SRC)
+        import icons, base64, io
+        from PIL import Image
+        master = icons.render()
+        if master is None:
+            return None
+        buf = io.BytesIO(); master.resize((px, px), Image.LANCZOS).save(buf, "PNG")
+        return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+    except ImportError:
+        return None
+
+
+def home_html(inline_icon=False):
+    """The stories screen, with the AI guide put in (its "Import a story" window offers it). inline_icon: the app icon is put in the page itself (the Mac app and
+    the local server have no icon file beside the page; the website has icon-192.png)."""
     home = open(f"{SRC}/home.html", encoding="utf-8").read()
     g = ai_guide()
     assert home.count("<!--__AIGUIDE__-->") == 1 and "</script" not in g.lower() and "'''" not in g
-    return home.replace("<!--__AIGUIDE__-->", g)
+    home = home.replace("<!--__AIGUIDE__-->", g)
+    if inline_icon:
+        uri = icon_data_uri()
+        assert home.count('src="icon-192.png"') == 1
+        home = home.replace('src="icon-192.png"', f'src="{uri}"' if uri else 'src="" hidden')
+    return home
 
 
 def md_html(md):
@@ -271,7 +292,7 @@ def build_app():
     os.makedirs(f"{APP}/Contents/Resources")
     shutil.copy2(f"{work}/{NAME}", f"{APP}/Contents/MacOS/{NAME}")
     shutil.copy2(f"{SRC}/template.html", f"{APP}/Contents/Resources/template.html")
-    open(f"{APP}/Contents/Resources/home.html", "w", encoding="utf-8").write(home_html())
+    open(f"{APP}/Contents/Resources/home.html", "w", encoding="utf-8").write(home_html(inline_icon=True))
     shutil.copy2(f"{SRC}/demo-story.json", f"{APP}/Contents/Resources/demo-story.json")   # the example story offered by "New story"
     plist = {
         "CFBundleName": PRODUCT, "CFBundleDisplayName": PRODUCT,
