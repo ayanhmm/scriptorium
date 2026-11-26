@@ -523,6 +523,10 @@ body.writing #wrSide:not([hidden]) { display: flex; flex-direction: column; widt
 #wrSideTabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 6px 8px; color: var(--text-secondary); cursor: pointer; font-size: 13px; }
 #wrSideTabs button.on { color: var(--text-primary); border-bottom-color: var(--s1); font-weight: 600; }
 #wrSideBody { flex: 1; min-height: 0; overflow: auto; padding: 12px; }
+#colPop.wrjump { max-height: min(70vh, 560px); overflow-y: auto; min-width: 240px; }
+#colPop .mi.wjh { display: flex; align-items: center; gap: 6px; font-weight: 600; width: 100%; }
+#colPop .wjh .wjarrow { width: 12px; opacity: .6; font-size: 11px; flex: none; } #colPop .wjh .wjt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; } #colPop .wjh .wjn { opacity: .55; font-weight: 400; font-size: 11.5px; }
+#colPop .wjl { padding-left: 18px; } #colPop .wjl[hidden] { display: none; } #colPop .wje { cursor: default; }
 #writeBar select { background: var(--surface-1); border: 1px solid var(--ring); border-radius: 8px; padding: 3px 6px; font-size: 12px; }
 #writeBar { display: none; }
 body.writing #app { padding-top: 44px; box-sizing: border-box; }
@@ -693,7 +697,7 @@ table.ed input[type=text], table.ed select { width: 100%; }
 <div id="toast" role="status" hidden></div>
 <div id="undoNote" role="status" aria-live="polite" hidden></div>
 <div id="autoWarn" role="alert" hidden></div>
-<div id="writeBar"><div class="wrL"><span id="wrChap"></span><strong id="wrScene"></strong></div><div class="wrR"><select id="wrJump" aria-label="Jump to a chapter or scene" title="Jump to any chapter or scene"></select><span class="wrNav"><button class="btn small" id="wrPrev" type="button" title="The scene before this one">◀</button><button class="btn small" id="wrNext" type="button" title="The scene after this one">▶</button></span><label class="wrAll" title="Show every scene of the story in one continuous page, in the order chosen on the right, instead of one scene at a time. You can write in any of them."><input type="checkbox" id="wrAll"> Show entire script</label><select id="wrOrder" aria-label="Order of the arrows" title="Which scene the arrows move to: the next one in reading order, or the next one in the order things happen"><option value="read">Reading order</option><option value="chrono">Chronological order</option></select><span class="wrZoom" role="group" aria-label="Text size of the writing desk"><button class="btn small" id="wrZoomOut" type="button" title="Smaller text (⌘−, or pinch)">−</button><button class="btn small" id="wrZoomLbl" type="button" title="Back to 100%">100%</button><button class="btn small" id="wrZoomIn" type="button" title="Bigger text (⌘+, or pinch)">+</button></span><button class="btn small" id="wrExit" type="button" title="Leave writing mode (Esc)">Done writing</button></div></div>
+<div id="writeBar"><div class="wrL"><span id="wrChap"></span><strong id="wrScene"></strong></div><div class="wrR"><button class="btn small" id="wrJump" type="button" aria-haspopup="menu" title="Jump to any chapter or scene">Jump to… ▾</button><span class="wrNav"><button class="btn small" id="wrPrev" type="button" title="The scene before this one">◀</button><button class="btn small" id="wrNext" type="button" title="The scene after this one">▶</button></span><label class="wrAll" title="Show every scene of the story in one continuous page, in the order chosen on the right, instead of one scene at a time. You can write in any of them."><input type="checkbox" id="wrAll"> Show entire script</label><select id="wrOrder" aria-label="Order of the arrows" title="Which scene the arrows move to: the next one in reading order, or the next one in the order things happen"><option value="read">Reading order</option><option value="chrono">Chronological order</option></select><span class="wrZoom" role="group" aria-label="Text size of the writing desk"><button class="btn small" id="wrZoomOut" type="button" title="Smaller text (⌘−, or pinch)">−</button><button class="btn small" id="wrZoomLbl" type="button" title="Back to 100%">100%</button><button class="btn small" id="wrZoomIn" type="button" title="Bigger text (⌘+, or pinch)">+</button></span><button class="btn small" id="wrExit" type="button" title="Leave writing mode (Esc)">Done writing</button></div></div>
 <script id="aiGuide" type="text/plain">
 ---
 name: scriptorium-import
@@ -4314,7 +4318,7 @@ function dForward() {
 function openDetail(kind, id) { setTimeout(updateRowsBtn, 0);
   if (WR && !wrFree) { wrOpenOther(kind, id); return; }   // in writing mode nothing opens over the writing area: it opens in the side tab
   if (!(DT.kind === kind && DT.id === id)) dPush();
-  DT.kind = kind; DT.id = id; DT.editPlot = false; DT.flash = null; DT.readTab = null; DT.editTab = null; DT.closed = new Set(); DT.flashScene = null; DT.focusScene = null;
+  DT.kind = kind; DT.id = id; DT.editPlot = false; DT.flash = null; DT.readTab = null; DT.editTab = null; DT.closed = allFolds(kind, id); DT.flashScene = null; DT.focusScene = null;
   var tabs = tabsFor(kind), pref = S.tabPref[kind]; DT.tab = tabs.some(function (x) { return x.id === pref; }) ? pref : tabs[0].id;
   $('#detail').hidden = false; showDetail();
 }
@@ -5225,19 +5229,28 @@ function openViewMenu(anchor) {
     });
     pop.appendChild(h('div', { 'class': 'menusep', role: 'separator' }));   // light or dark: also in the Mac app's View menu; a browser has only this one
     var cur = document.documentElement.getAttribute('data-theme') || 'system';
-    [['system', 'Appearance: Match System'], ['light', 'Appearance: Light'], ['dark', 'Appearance: Dark']].forEach(function (t) {
-      var on = cur === t[0]; pop.appendChild(menuItem((on ? '✓  ' : '      ') + t[1], function () { closePop(); setTheme(t[0]); }, { cur: on }));
-    });
+    pop.appendChild(subMenuItem('Appearance', [['system', 'Match System'], ['light', 'Light'], ['dark', 'Dark']].map(function (t) { return [(cur === t[0] ? '✓  ' : '      ') + t[1], function () { setTheme(t[0]); }]; })));
   }, false, true);
 }
-function buildWrJump() {   // every chapter (a heading) with its scenes under it; choosing one goes there
-  var sel = $('#wrJump'); if (!sel) return; sel.replaceChildren(); sel.appendChild(h('option', { value: '', text: 'Jump to…' }));
-  CH.forEach(function (m, ci) {
-    var l = scenesOfChapter(m.id), og = h('optgroup', { label: (ci + 1) + '. ' + (m.title || 'Chapter ' + (ci + 1)) });
-    if (!l.length) og.appendChild(h('option', { value: '', text: '(no scenes yet)', disabled: 'disabled' }));
-    l.forEach(function (sc, si) { og.appendChild(h('option', { value: m.id + '|' + sc.id, text: sc.title || 'Scene ' + (si + 1) })); }); sel.appendChild(og);
-  });
-  sel.value = '';
+function buildWrJump() {}   // (the list is made each time it opens: openWrJump)
+function openWrJump(anchor) {   // every chapter as a section that opens to show its scenes (all closed at first); choosing a scene goes there
+  openPop(anchor, 'Jump to', function (pop) {
+    pop.classList.add('wrjump');
+    CH.forEach(function (m, ci) {
+      var l = scenesOfChapter(m.id), here = WR && WR.mid === m.id;
+      var head = h('button', { 'class': 'mi wjh' + (here ? ' cur' : ''), type: 'button', 'aria-expanded': 'false', 'data-m': m.id }, [h('span', { 'class': 'wjarrow', text: '▸', 'aria-hidden': 'true' }), h('span', { 'class': 'wjt', text: (ci + 1) + '. ' + (m.title || 'Chapter ' + (ci + 1)) }), h('span', { 'class': 'wjn', text: l.length ? String(l.length) : '' })]);
+      var list = h('div', { 'class': 'wjl', role: 'group', hidden: 'hidden' });
+      if (!l.length) list.appendChild(h('div', { 'class': 'mi wje muted', text: '(no scenes yet)' }));
+      l.forEach(function (sc, si) {
+        var on = here && WR.sid === sc.id;
+        var b = menuItem((on ? '✓  ' : '') + (sc.title || 'Scene ' + (si + 1)), function () { closePop(); if (!WR) return; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); enterWriting(m.id, sc.id); }, { cur: on });
+        b.setAttribute('data-v', m.id + '|' + sc.id); list.appendChild(b);
+      });
+      head.addEventListener('mousedown', function (ev) { ev.preventDefault(); });
+      head.addEventListener('click', function () { var open = list.hidden; list.hidden = !open; head.setAttribute('aria-expanded', String(open)); head.querySelector('.wjarrow').textContent = open ? '▾' : '▸'; });
+      pop.appendChild(head); pop.appendChild(list);
+    });
+  }, false, true);
 }
 function buildSceneBar() {   // writing mode: the scene's settings (status, place, storylines, chronological order, snapshots, links) in a panel of their own
   var bar = $('#sceneBar'); if (!bar) return; bar.replaceChildren(); if (!WR) return;
@@ -5382,7 +5395,13 @@ function startSceneDrag(ev, grip, sc, scenes, body) {   // drag a scene by its h
   var up = function (e) { end(e, false); }, cancelUp = function (e) { end(e, true); };
   grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', up); grip.addEventListener('pointercancel', cancelUp);
 }
-var WRC = { c: new Set(), s: new Set() };   // whole script: the chapters (by id) and scenes ('mid|sid') that are folded shut
+function allFolds(kind, id) {   // every scene and side note of an entry: they start folded shut (opening one, jumping to it or writing in it opens it)
+  var out = new Set(), e = D.details && D.details[kind + ':' + id]; if (!e) return out;
+  Object.keys(e.scenes || {}).forEach(function (t) { (e.scenes[t] || []).forEach(function (sc) { out.add(sc.id); }); });
+  (e.notes || []).forEach(function (n) { out.add(n.id); });
+  return out;
+}
+var WRC = { c: new Set(), s: new Set(), init: false };   // whole script: the chapters (by id) and scenes ('mid|sid') that are folded shut; init: everything starts folded the first time
 function wrScrollTo(card) { var cb = card.parentElement, tg = cb && cb.classList.contains('wrChapBody') && cb.firstElementChild === card ? cb.previousElementSibling : card; tg.scrollIntoView({ block: 'start' }); }
 function wrRefreshSub() {   // whole script: the location and storylines shown under a scene's heading follow the Scene settings
   if (!WR || !WR.all) return; var card = $('#dBody').querySelector('[data-mid="' + WR.mid + '"][data-sid="' + WR.sid + '"]'); if (!card) return;
@@ -5451,7 +5470,9 @@ function bodyScriptAll(body, tb) {   // the writing desk with "Show entire scrip
     }
     gb.appendChild(scriptCard(f));
   });
-  WRC.c.delete(WR.mid); WRC.s.delete(WR.mid + '|' + WR.sid); wrApplyFolds();   // the scene you are in is always open
+  var curKey = WR.mid + '|' + WR.sid;
+  if (!WRC.init) { WRC.init = true; WRC.cur = curKey; fl.forEach(function (f) { WRC.c.add(f.mid); WRC.s.add(f.mid + '|' + f.sc.id); }); wrApplyFolds(); }   // the first time: every chapter and scene folded shut
+  else { if (WRC.cur !== curKey) { WRC.cur = curKey; WRC.c.delete(WR.mid); WRC.s.delete(curKey); } wrApplyFolds(); }   // moving to another scene (jump, ◀ ▶) opens it; a rebuild keeps the folds as they were
   var cur = body.querySelector('[data-sid="' + WR.sid + '"][data-mid="' + WR.mid + '"]');
   if (cur) { wrScrollTo(cur); if (WRE && DT.focusEditor) { var fe = cur.querySelector('.rte'); if (fe) caretEnd(fe); } }
   DT.focusEditor = null;
@@ -6661,7 +6682,7 @@ function placesFirst() {   // on request only: the chapter's places move to the 
 $('#rowsBtn').addEventListener('click', placesFirst);
 function updateRowsBtn() { var b = $('#rowsBtn'); if (!b) return; b.hidden = !APP; b.disabled = !rowsChapter(); }
 if (APP) $('#homeBtn').addEventListener('click', function () { toApp({ type: 'home' }); }); else { $('#homeBtn').classList.add('plain'); $('#homeBtn .chev').hidden = true; }   // a read-only copy has no stories screen: the name is just shown
-$('#wrExit').addEventListener('click', leaveWriting); $('#wrJump').addEventListener('change', function () { var v = $('#wrJump').value; if (!v || !WR) return; var pr = v.split('|'); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); enterWriting(pr[0], pr[1]); }); $('#wrSideClose').addEventListener('click', function () { WSIDE = null; WHIST = []; WFWD = []; buildWrSide(); }); $('#wrSideBack').addEventListener('click', wrBack); $('#wrSideFwd').addEventListener('click', wrForward); $('#wrOrder').addEventListener('change', function () { setStory($('#wrOrder').value === 'chrono'); }); (function () {   // pinch (and ctrl + scroll) changes the text size on the writing desk
+$('#wrExit').addEventListener('click', leaveWriting); $('#wrJump').addEventListener('click', function () { openWrJump(this); }); $('#wrSideClose').addEventListener('click', function () { WSIDE = null; WHIST = []; WFWD = []; buildWrSide(); }); $('#wrSideBack').addEventListener('click', wrBack); $('#wrSideFwd').addEventListener('click', wrForward); $('#wrOrder').addEventListener('change', function () { setStory($('#wrOrder').value === 'chrono'); }); (function () {   // pinch (and ctrl + scroll) changes the text size on the writing desk
   var host = $('#detail'), base = 1, wt = 0;
   host.addEventListener('gesturestart', function (ev) { if (!WR) return; ev.preventDefault(); base = wrZ(); }, { passive: false });
   host.addEventListener('gesturechange', function (ev) { if (!WR) return; ev.preventDefault(); wrZoomTo(base * Math.pow(ev.scale, 1.6), ev.clientY); }, { passive: false });

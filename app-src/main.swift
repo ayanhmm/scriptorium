@@ -1565,9 +1565,11 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
             add(m, "Focus Chart", #selector(menuFocus), "\\", target: self)
             focusItem = m.items.last
             m.addItem(.separator())
-            add(m, "Appearance: Match System", #selector(menuThemeSystem), "", [], target: self)
-            add(m, "Appearance: Light", #selector(menuThemeLight), "", [], target: self)
-            add(m, "Appearance: Dark", #selector(menuThemeDark), "", [], target: self)
+            group(m, "Appearance") { a in
+                add(a, "Match System", #selector(menuThemeSystem), "", [], target: self)
+                add(a, "Light", #selector(menuThemeLight), "", [], target: self)
+                add(a, "Dark", #selector(menuThemeDark), "", [], target: self)
+            }
             m.addItem(.separator())
             add(m, "Selected Character: Black Out / Restore Colour", #selector(menuBlackout), "b", target: self)
             add(m, "Selected Character: Hide / Show (also ⌘V)", #selector(menuHide), "", [], target: self)

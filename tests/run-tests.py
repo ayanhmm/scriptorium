@@ -524,6 +524,7 @@ TESTS = [
     ("top bar, menus and help", "story", setup_story, ["topbar.js"], None),
     ("filters and cast dropdowns", "story", setup_story, ["filters_cast.js"], None),
     ("writing desk and entire script", "story", setup_story, ["writing.js"], None),
+    ("folding sections start folded: scenes and side notes in the panel, the entire script", "story", setup_story, ["fold1.js"], None),
     ("one order for the chart, the scenes board and the writing desk", "story", setup_split, ["order.js"], None),
     ("a story kept in pieces opens whole and saves only what changed", "story", setup_pieces, ["pieces1.js"], verify_pieces),
     ("lazy loading: text is read when needed, never written or lost unread", "story", setup_lazy, ["lazy1.js"], verify_lazy),
