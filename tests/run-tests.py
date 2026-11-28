@@ -357,6 +357,19 @@ def verify_autosave(tmp):
     return {"on disk: the saves wrote the changes": pt(mira["text"].get("premise")) in ("Autosave first change", "Autosave second change", "Autosave third change")}
 
 
+def setup_review(tmp):   # a story kept in pieces whose character Mira's text file is damaged (not UTF-8 text)
+    write_layout4(f"{tmp}/story", story())
+    with open(f"{tmp}/story/bodies/{detail_file('char:Mira')}", "wb") as f:
+        f.write(b'{"key": "char:Mira", "text": {"premise": "\xff\xfe broken"}}')
+
+
+def verify_review(tmp):
+    raw = open(f"{tmp}/story/bodies/{detail_file('char:Mira')}", "rb").read()
+    md = [open(f, encoding="utf-8").read() for f in glob.glob(f"{tmp}/story/test-export-*.md")]
+    return {"on disk: the Markdown manuscript keeps a writer's own <words>": any("<whisper>" in t for t in md),
+            "on disk: the damaged text file was left exactly as it was (never written over with an empty text)": raw == b'{"key": "char:Mira", "text": {"premise": "\xff\xfe broken"}}'}
+
+
 def setup_layout2(tmp):   # a story in the layout before this one: data.json an index, one file per entry in details/
     write_layout2(f"{tmp}/story", story())
 
@@ -538,6 +551,7 @@ TESTS = [
     ("the AI import guide: its example story opens as written, and Help has the guide", "story", setup_guide, ["guide1.js"], None),
     ("snapshots: read when needed, saved with Save, let go and read back intact, never let go while unsaved", "story", setup_snaps, ["snaps1.js"], verify_snaps),
     ("agent suggestions: every change listed to keep or leave, texts line by line, nothing written until Save", "story", setup_suggest, ["suggest1.js"], verify_suggest),
+    ("fixes from the code review: a damaged text file is never written over, own <words> kept in exports, ⌘J leaves the writing desk", "story", setup_review, ["review1.js"], verify_review),
     ("saves take turns, and a save replaced at the same moment is merged back", "story", setup_turns, ["turns1.js"], None),
     ("lost saves and conflicted copies are found on opening and merged back", "story", setup_found, ["found1.js"], verify_found),
     ("a story in the older pieces layout is converted by its first save", "story", setup_layout2, ["layout2.js"], verify_layout2),
@@ -845,6 +859,12 @@ def server_checks():
         st, _, home = req("GET", "/")
         ck["agent suggestions: listed from agent-suggestions/ beside the stories (title, summary, time), read with their files; nothing outside it can be read"] = s0.get("ok") and s0.get("sets") == [] and s1.get("ok") and [(x["name"], x["title"], x["about"]) for x in s1["sets"]] == [("salt-plan", "Salt Plan", "Added a cellar.")] and isinstance(s1["sets"][0]["at"], int) and s2.get("ok") and sorted(s2["files"]) == ["about.json", "data.json", "index/cast.json"] and "Salt Plan" in s2["files"]["data.json"] and s3.get("ok") is False and s1.get("folder") == "the-salt-road"
         ck["agent suggestions are kept per story: another story's sets, and sets in no story's folder, are never listed or read"] = s4.get("ok") is False and not any(x["title"] in ("Decoy", "Loose") for x in s1.get("sets", []))
+        with open(f"{SR}/bodies/zz-broken.json", "wb") as f:
+            f.write(b'{"key": "char:X", "t": "\xff\xfe"}')
+        st, rb = call({"op": "read", "path": "bodies/zz-broken.json"})
+        st, rm = call({"op": "read", "path": "bodies/zz-not-there.json"})
+        os.remove(f"{SR}/bodies/zz-broken.json")
+        ck["a file that is not UTF-8 text answers an error, never \"no such file\" (as the Mac app)"] = rb.get("ok") is False and "not readable" in (rb.get("error") or "") and rm.get("ok") is True and rm.get("text") is None
         ck["agent-suggestions/ is never listed as a story"] = b"Salt Plan" not in home and b'"folder": "agent-suggestions"' not in home and b'"folder":"agent-suggestions"' not in home
 
         # converting the layouts before this one, and snapshots kept apart in snaps/

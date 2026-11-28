@@ -464,24 +464,6 @@ footer a { text-decoration: none; } footer a:hover { color: var(--text); text-de
     if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting && !userPaused) { v.preload = 'auto'; play(); } else if (!e.isIntersecting) v.pause(); }); }, { threshold: 0.45 }).observe(box);
     sync();
   });
-  // someone who has been here before goes straight to their stories (read-only look at the browser's own record; nothing is created)
-  try {
-    if (!indexedDB.databases) return;
-    indexedDB.databases().then(function (dbs) {
-      if (!dbs.some(function (d) { return d.name === 'scriptorium-web'; })) return;
-      var r = indexedDB.open('scriptorium-web');
-      r.onupgradeneeded = function () { r.transaction.abort(); };
-      r.onsuccess = function () {
-        var db = r.result;
-        try {
-          if (!db.objectStoreNames.contains('kv')) { db.close(); return; }
-          var g = db.transaction('kv').objectStore('kv').get('roots');
-          g.onsuccess = function () { db.close(); if (g.result && g.result.length) Array.prototype.forEach.call(document.querySelectorAll('.open-app'), function (a) { a.textContent = 'Start writing'; }); };
-          g.onerror = function () { db.close(); };
-        } catch (e) { db.close(); }
-      };
-    }).catch(function () {});
-  } catch (e) {}
 })();
 </script>
 <script>

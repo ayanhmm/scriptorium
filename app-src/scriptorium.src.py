@@ -58,13 +58,6 @@ GROUPS = [   # the starting character groups of a new story; from then on the gr
 ]
 
 
-def new_data():
-    """A new, empty story: no characters, belongings or locations yet (add them in the app)."""
-    return {"version": 4, "meta": {"nextId": 1, "saved": "", "id": "", "rev": "", "source": "", "title": ""},
-            "groups": [dict(g) for g in GROUPS], "places": [], "entities": [], "weapons": [],
-            "moments": [], "keys": [], "wkeys": [], "filters": []}
-
-
 # ---- validation: the app is the only writer, but never trust a file blindly --------------------------------------------
 ID = re.compile(r"[A-Za-z0-9_-]{1,20}$")
 
@@ -681,6 +674,14 @@ def fingerprint(data):
 TOMB_FP = fingerprint(TOMB)
 
 
+def utf8_or_none(data):
+    """Bytes as text, or None if there are none or they are not UTF-8."""
+    try:
+        return None if data is None else data.decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+
+
 def read_bytes(path):
     try:
         with open(path, "rb") as f:
@@ -813,7 +814,7 @@ def read_lock(folder_path):
 
 SUGGEST_DIR = "agent-suggestions"   # in a stories folder: what an AI agent suggests, one folder per story (agent-suggestions/<story folder>/<set>/), never the story itself (File ▸ Import Agent Suggestions… shows it as changes to choose from)
 SUGGEST_OK = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._-]{0,79}$")
-SUGGEST_SUBS = ("index", "chart", "entries", "bodies", "snaps")
+SUGGEST_SUBS = PIECE_DIRS   # a set of suggestions may hold the same piece folders as a story
 
 
 def suggestion_sets(story_path):
@@ -1008,7 +1009,7 @@ def all_pieces(folder_path):
         try:
             with open(os.path.join(folder_path, rel), encoding="utf-8", newline="") as f:
                 out[rel] = f.read()
-        except OSError:
+        except (OSError, ValueError):   # unreadable, or not UTF-8 text: skipped, as the Mac app does
             pass
     return out
 
@@ -1067,8 +1068,19 @@ def adopt(path):
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
         sys.exit(f"{path} cannot be used: {e}")
     if os.path.exists(DATA):
-        print("Kept the previous data.json in", keep_copy("before-adopt"))
-        new["meta"]["id"] = load_data()["meta"]["id"] or new["meta"]["id"]
+        if layout_of(DATA_DIR) == 4:   # kept in pieces: the whole story folder is kept first (its piece folders are cleared below)
+            kept = Library(os.path.dirname(DATA_DIR)).snapshot_backup(os.path.basename(DATA_DIR), "-before-adopt")
+            if not kept:
+                sys.exit("The story as it is now could not be kept as a backup first, so nothing was changed.")
+            print("Kept the story as it was in backups/ (before-adopt).")
+        else:
+            print("Kept the previous data.json in", keep_copy("before-adopt"))
+        try:
+            with open(DATA, encoding="utf-8") as f:
+                old_id = ((json.load(f).get("meta") or {}).get("id")) or ""
+        except (OSError, ValueError, AttributeError):
+            old_id = ""
+        new["meta"]["id"] = old_id or new["meta"]["id"]   # the story keeps its identity
     write_data(new)
     try:
         os.remove(os.path.join(DATA_DIR, "card.json"))   # the story's title or chapters may differ now: the card is made again from it
@@ -1158,13 +1170,13 @@ class Library:
         except OSError:
             pass
 
-    def card_update(self, folder, o):
-        """After a save: the card changes only when the title or the number of chapters did."""
-        now = (self.card_title(o), len(o.get("moments") or []))
-        if folder not in self.card_known:
-            self.card_known[folder] = self.card_read(folder)
-        if self.card_known[folder] != now:
-            self.card_write(folder, *now)
+    def apply_card(self, folder, card):
+        """After a save, the page's {title, chapters}: the story's card is rewritten only when one of them changed."""
+        card = card if isinstance(card, dict) else {}
+        if isinstance(card.get("title"), str) and isinstance(card.get("chapters"), int):
+            now_card = (card["title"].strip() or "Untitled story", card["chapters"])
+            if self.card_known.get(folder) != now_card and self.card_read(folder) != now_card:
+                self.card_write(folder, *now_card)
 
     def info(self, folder):
         """What a story's card on the stories screen shows: read from the small card.json (the story is not opened). A missing or unusable card (a new story, one copied in by hand,
@@ -1231,7 +1243,8 @@ class Library:
         os.makedirs(self.path(copy))
         with open(os.path.join(self.path(copy), "data.json"), "w", encoding="utf-8") as f:
             json.dump(o, f, ensure_ascii=False)
-        self.card_write(copy, title, len(o.get("moments") or []))
+        old_card = self.card_read(folder)   # a story kept in pieces has no chapters in data.json: its card knows them
+        self.card_write(copy, title, old_card[1] if old_card else len(o.get("moments") or []))
         if os.path.isdir(os.path.join(self.path(folder), "images")):
             shutil.copytree(os.path.join(self.path(folder), "images"), os.path.join(self.path(copy), "images"))
         for sub in OLD_PIECE_DIRS:   # the pieces of a story kept in pieces
@@ -1342,11 +1355,7 @@ class Library:
                 os.remove(os.path.join(path, p))
             except OSError:
                 pass
-        card = m.get("card") or {}
-        if isinstance(card.get("title"), str) and isinstance(card.get("chapters"), int):
-            now_card = (card["title"].strip() or "Untitled story", card["chapters"])
-            if self.card_known.get(folder) != now_card and self.card_read(folder) != now_card:
-                self.card_write(folder, *now_card)
+        self.apply_card(folder, m.get("card"))
         drop_old_copies(path)
         return 200, {"ok": True, "time": time.strftime("%H:%M:%S"), "stamps": {p: piece_stamp(path, p) for p in list(files) + removed}}
 
@@ -1372,6 +1381,32 @@ class Library:
         return True
 
     def call(self, folder, m):
+        """One request from the page (see _call). A file error answers {"ok": false, "error"} instead of dropping the connection, as the Mac app does."""
+        try:
+            return self._call(folder, m)
+        except (OSError, ValueError) as e:
+            return {"ok": False, "error": f"The story's files could not be used ({e.__class__.__name__}: {e})."}
+
+    def _begin(self, folder, path, m, paths, bases, token):
+        """The rest of begin, once this save holds the story's turn (its caller lets the turn go if anything here fails)."""
+        if not m.get("fresh"):
+            conflicts = {p: piece_stamp(path, p) for p in paths if piece_stamp(path, p) != bases.get(p)}
+            if conflicts:
+                drop_lock(path, token)
+                return {"ok": False, "conflicts": conflicts}
+        if m.get("migrate"):
+            whole = whole_text(path)
+            if whole is not None:
+                os.makedirs(os.path.join(path, "backups"), exist_ok=True)
+                with open(os.path.join(path, "backups", f"data-{time.strftime('%Y%m%d-%H%M%S')}-before-split.json"), "w", encoding="utf-8") as f:
+                    f.write(whole)
+        backed = bool(m.get("backup")) and self.snapshot_backup(folder)
+        if m.get("fresh"):   # an older layout: nothing of it may stay
+            for sub in OLD_PIECE_DIRS:
+                shutil.rmtree(os.path.join(path, sub), ignore_errors=True)
+        return {"ok": True, "backedUp": backed, "lock": token}
+
+    def _call(self, folder, m):
         """One small request from the page while it saves, file by file (see the Mac app's Store.call): begin, read, write, remove, end; unlock, stamps, checks,
         readCopy and dropCopy; presence and leave."""
         path, op = self.path(folder), m.get("op")
@@ -1386,32 +1421,24 @@ class Library:
             token, busy = take_lock(path, m.get("writer"))
             if busy:
                 return {"ok": False, "busy": busy}
-            if not m.get("fresh"):
-                conflicts = {p: piece_stamp(path, p) for p in paths if piece_stamp(path, p) != bases.get(p)}
-                if conflicts:
-                    drop_lock(path, token)
-                    return {"ok": False, "conflicts": conflicts}
-            if m.get("migrate"):
-                whole = whole_text(path)
-                if whole is not None:
-                    os.makedirs(os.path.join(path, "backups"), exist_ok=True)
-                    with open(os.path.join(path, "backups", f"data-{time.strftime('%Y%m%d-%H%M%S')}-before-split.json"), "w", encoding="utf-8") as f:
-                        f.write(whole)
-            backed = bool(m.get("backup")) and self.snapshot_backup(folder)
-            if m.get("fresh"):   # an older layout: nothing of it may stay
-                for sub in OLD_PIECE_DIRS:
-                    shutil.rmtree(os.path.join(path, sub), ignore_errors=True)
-            return {"ok": True, "backedUp": backed, "lock": token}
+            try:
+                return self._begin(folder, path, m, paths, bases, token)
+            except Exception:
+                drop_lock(path, token)   # the turn is let go whatever went wrong
+                raise
         if op == "read":
             p = m.get("path")
             if not ok_path(p):
                 return {"ok": False, "error": "No such file."}
             data = read_bytes(os.path.join(path, p))
-            return {"ok": True, "text": None if data is None else data.decode("utf-8", "replace"), "stamp": piece_stamp(path, p), "fp": None if data is None else fingerprint(data)}
+            text = utf8_or_none(data)
+            if data is not None and text is None:
+                return {"ok": False, "error": f"The file {p} is not readable text."}   # never taken for "no such file" (as the Mac app)
+            return {"ok": True, "text": text, "stamp": piece_stamp(path, p), "fp": None if data is None else fingerprint(data)}
         if op == "write":
             p, t = m.get("path"), m.get("text")
             try:
-                o = json.loads(t) if isinstance(t, str) and len(t) <= 12_000_000 else None
+                o = json.loads(t) if isinstance(t, str) and len(t.encode("utf-8")) <= 12_000_000 else None   # (bytes, as the Mac app counts)
             except ValueError:
                 o = None
             if not ok_path(p) or not isinstance(o, dict) or (p == "data.json" and not (isinstance(o.get("version"), int) and o["version"] >= 3)):
@@ -1448,15 +1475,13 @@ class Library:
                 os.remove(os.path.join(path, p))
             except OSError:
                 pass
+            if os.path.exists(os.path.join(path, p)):
+                return {"ok": False, "error": f"The file {p} could not be removed."}   # never "gone" while it is still there
             return {"ok": True}
         if op == "end":
             if token is not None:
                 drop_lock(path, token)
-            card = m.get("card") or {}
-            if isinstance(card.get("title"), str) and isinstance(card.get("chapters"), int):
-                now_card = (card["title"].strip() or "Untitled story", card["chapters"])
-                if self.card_known.get(folder) != now_card and self.card_read(folder) != now_card:
-                    self.card_write(folder, *now_card)
+            self.apply_card(folder, m.get("card"))
             drop_old_copies(path)
             return {"ok": True, "time": time.strftime("%H:%M:%S")}
         if op == "unlock":
@@ -1485,13 +1510,17 @@ class Library:
                 return {"ok": False, "error": "No such file."}
             data = read_bytes(os.path.join(path, c))
             if op == "readCopy":
-                return {"ok": True, "text": None if data is None else data.decode("utf-8", "replace"), "path": rel}
+                if data is not None and utf8_or_none(data) is None:
+                    return {"ok": False, "error": "That copy is not readable text."}
+                return {"ok": True, "text": utf8_or_none(data), "path": rel}
             if data is not None:
                 keep_unlogged(path, rel, data)   # kept with the file's versions before it goes
                 try:
                     os.remove(os.path.join(path, c))
                 except OSError:
                     pass
+            if os.path.exists(os.path.join(path, c)):
+                return {"ok": False, "error": "That copy could not be removed."}
             return {"ok": True}
         return {"ok": False, "error": "Unknown request."}
 

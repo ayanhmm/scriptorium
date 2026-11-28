@@ -85,7 +85,7 @@
   function slowSteps() { return (S.slow || []).slice(); }
   function addFolder() {   // the author connects a folder (must be called from a click); one that is already connected is just reconnected
     return g.showDirectoryPicker({ id: 'scriptorium', mode: 'readwrite' }).then(function (h) {
-      return Promise.all(S.roots.map(function (r) { return Promise.resolve(r.handle.isSameEntry ? r.handle.isSameEntry(h) : false).catch(function () { return false; }); })).then(function (same) {
+      return Promise.all(S.roots.map(function (r) { return Promise.resolve(r.handle && r.handle.isSameEntry ? r.handle.isSameEntry(h) : false).catch(function () { return false; }); })).then(function (same) {
         var i = same.indexOf(true);
         if (i >= 0) { S.roots[i].perm = 'granted'; S.roots[i].handle = h; } else S.roots.push(mk(newId(), h, 'granted'));
         S.kind = 'folder'; ready = Promise.resolve(state());
@@ -121,12 +121,13 @@
   }
 
   /* ---------- small file helpers ---------- */
+  function goneOk(e) { if (!notFound(e)) throw e; }   // removing something that is not there is no error; anything else is
   function notFound(e) { return e && (e.name === 'NotFoundError' || e.name === 'TypeMismatchError'); }
   function sub(dir, name, create) { return dir.getDirectoryHandle(name, { create: !!create }); }
   function has(dir, name) { return dir.getDirectoryHandle(name).then(function () { return true; }, function (e) { if (!notFound(e)) throw e; return dir.getFileHandle(name).then(function () { return true; }, function (e2) { if (!notFound(e2)) throw e2; return false; }); }); }   // only "not there" means no: a lost sign-in or permission is passed on
   function readText(dir, name) { return dir.getFileHandle(name).then(function (fh) { return fh.getFile(); }).then(function (f) { return f.text(); }); }
   function readBytes(dir, name) { return dir.getFileHandle(name).then(function (fh) { return fh.getFile(); }).then(function (f) { return f.arrayBuffer(); }); }
-  function write(dir, name, data) { return dir.getFileHandle(name, { create: true }).then(function (fh) { return fh.createWritable(); }).then(function (w) { return Promise.resolve(w.write(data)).then(function () { return w.close(); }); }); }
+  function write(dir, name, data) { return dir.getFileHandle(name, { create: true }).then(function (fh) { return fh.createWritable(); }).then(function (w) { return Promise.resolve(w.write(data)).then(function () { return w.close(); }).catch(function (e) { return Promise.resolve(w.abort && w.abort()).catch(function () {}).then(function () { throw e; }); }); }); }   // a write that fails is abandoned cleanly (no half-written temporary file left behind)
   function fileInfo(dir, name) { return dir.getFileHandle(name).then(function (fh) { return fh.getFile(); }).then(function (f) { return { modified: f.lastModified, size: f.size }; }, function (e) { if (notFound(e)) return null; throw e; }); }
   function names(dir, kind) { var out = []; var it = dir.entries(); function next() { return it.next().then(function (r) { if (r.done) return out; if (!kind || r.value[1].kind === kind) out.push(r.value[0]); return next(); }); } return next(); }
   function copyTree(src, dst) {
@@ -207,7 +208,7 @@
     return Promise.all(granted().map(function (r) {
       return names(r.handle, 'directory').then(function (all) {
         return Promise.all(all.filter(function (n) { return n.charAt(0) !== '.' && n !== TRASH; }).map(function (n) { return isStoryIn(r.handle, n).then(function (ok) { return ok ? info(r, n, labels[r.id]) : null; }); }));
-      }).catch(function (e) { if (e && (e.name === 'AuthExpired' || e.name === 'NotAllowedError')) { r.perm = 'prompt'; return []; } throw e; });   // a Google sign-in that ran out: that account waits for "Sign in" instead of failing the whole screen
+      }).catch(function (e) { if (e && (e.name === 'AuthExpired' || e.name === 'NotAllowedError')) { r.perm = 'prompt'; return []; } if (notFound(e)) { r.perm = 'missing'; return []; } throw e; });   // one folder moved or deleted does not hide the others' stories; a Google sign-in that ran out: that account waits for "Sign in" instead of failing the whole screen
     })).then(function (a) { return [].concat.apply([], a).filter(Boolean).sort(function (x, y) { return y.modified - x.modified; }); });
   }
   function looksLikeStory() { return Promise.all(granted().map(function (r) { return r.kind === 'drive' ? false : has(r.handle, 'data.json'); })).then(function (a) { return a.length > 0 && a.every(Boolean); }); }   // every connected folder is itself a story's folder
@@ -231,7 +232,8 @@
         o.meta = Object.assign({}, o.meta || {}, { title: title, id: '', rev: '' });
         return unique(x.root, title).then(function (copy) {
           return storyDir(x).then(function (d) { src = d; return sub(x.root, copy, true); }).then(function (dd) {
-            return write(dd, 'data.json', JSON.stringify(o)).then(function () { return writeCard(dd, copy, title, (o.moments || []).length); }).then(function () { return OLD_PIECE_DIRS.reduce(function (p, f) { return p.then(function () { return src.getDirectoryHandle(f).then(function (det) { return sub(dd, f, true).then(function (dt) { return copyTree(det, dt); }); }, function () {}); }); }, Promise.resolve()); }).then(function () { return src.getDirectoryHandle('images').then(function (im) { return sub(dd, 'images', true).then(function (di) { return copyTree(im, di); }); }, function () {}); });
+            // the copy's card takes the chapter count from the original's card (a story kept in pieces has no chapters in data.json)
+            return write(dd, 'data.json', JSON.stringify(o)).then(function () { return readCard(src, x.folder).catch(function () { return null; }); }).then(function (c0) { return writeCard(dd, copy, title, c0 ? c0.chapters : (o.moments || []).length); }).then(function () { return OLD_PIECE_DIRS.reduce(function (p, f) { return p.then(function () { return src.getDirectoryHandle(f).then(function (det) { return sub(dd, f, true).then(function (dt) { return copyTree(det, dt); }); }, function () {}); }); }, Promise.resolve()); }).then(function () { return src.getDirectoryHandle('images').then(function (im) { return sub(dd, 'images', true).then(function (di) { return copyTree(im, di); }); }, function () {}); });
           }).then(function () { return x.r.id + '/' + copy; });
         });
       });
@@ -367,7 +369,7 @@
   }
   function syncCopies(d) {
     var out = [];
-    return ['', 'index', 'chart', 'entries', 'bodies', 'snaps'].reduce(function (p, sd) { return p.then(function () {
+    return [''].concat(PIECE_DIRS).reduce(function (p, sd) { return p.then(function () {
       return (sd ? d.getDirectoryHandle(sd) : Promise.resolve(d)).then(function (dd) { return names(dd, 'file').then(function (list) {
         return list.sort().reduce(function (q, n) { return q.then(function () {
           var c = (sd ? sd + '/' : '') + n, rel = copyOk(c); if (!rel) return;
@@ -439,7 +441,7 @@
     }).then(function (ok) {
       if (!ok) return null;
       return take(base, 'data.json', 'data.json').then(function () { return take(base, 'about.json', 'about.json'); }).then(function () {
-        return ['index', 'chart', 'entries', 'bodies', 'snaps'].reduce(function (p, sub) { return p.then(function () {
+        return PIECE_DIRS.reduce(function (p, sub) { return p.then(function () {
           return base.getDirectoryHandle(sub).then(function (dd) { return names(dd, 'file').then(function (l) { return l.filter(function (n) { return /\.json$/.test(n); }).sort().reduce(function (q, n) { return q.then(function () { return take(dd, n, sub + '/' + n); }); }, Promise.resolve()); }); }, function () {});
         }); }, Promise.resolve());
       }).then(function () { return files; });
@@ -506,6 +508,12 @@
       });
     });
   }
+  function clockNow() { var d = new Date(), p = function (v) { return String(v).padStart(2, '0'); }; return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); }
+  function afterSave(ref, dir, xr, c) {   // a save finished: the stories screen's card follows the title and the number of chapters; an older version's automatic story.html and timeline.html go (as the local server does)
+    c = c || {};
+    if (typeof c.title === 'string' && Number.isInteger(c.chapters)) { var now = { title: c.title.trim() || 'Untitled story', chapters: c.chapters }, k = cardKnown[ref]; if (!k || k.title !== now.title || k.chapters !== now.chapters) { cardKnown[ref] = now; writeCard(dir, xr.folder, now.title, now.chapters); } }
+    if (!xr.root._drive && !oldCopyGone[ref]) { oldCopyGone[ref] = true; ['story.html', 'timeline.html'].forEach(function (n) { try { Promise.resolve(dir.removeEntry(n)).catch(function () {}); } catch (e) {} }); }
+  }
   function call(ref, m) {   // one small request from the page while it saves, file by file: begin, read, write, remove, end; unlock, stamps, checks, readCopy, dropCopy; presence, leave (as in the Mac app)
     var okPath = function (p) { return typeof p === 'string' && PIECE_OK.test(p); }, dir, xr;
     return need(ref).then(function (x) { xr = x; return storyDir(x); }).then(function (d) {
@@ -515,7 +523,7 @@
       if (!held) return { ok: false, lockLost: true };   // the save took so long that its turn lapsed: it starts again
       if (m.op === 'begin') {
         var paths = m.paths || [], bases = m.bases || {};
-        if (!Array.isArray(paths) || !paths.every(okPath)) return { ok: false, error: 'That is not a story file.' };
+        if (!Array.isArray(paths) || !paths.every(okPath) || typeof bases !== 'object' || Array.isArray(bases)) return { ok: false, error: 'That is not a story file.' };   // (as the local server checks)
         return takeLock(dir, ref, m.writer).then(function (lk) {
           if (lk.busy) return { ok: false, busy: lk.busy };
           var mine = lk.token;
@@ -551,16 +559,14 @@
           return pieceText(dir, m.path).then(function (cur) {
             if (typeof m.parent === 'string' && (cur == null ? null : fingerprint(cur)) !== m.parent) return { ok: false, conflict: true };
             return (cur == null ? Promise.resolve() : keepUnlogged(dir, m.path, cur).then(function (fp) { return logVersion(dir, m.path, TOMB, TOMB_FP, [fp]); }))
-              .then(function () { return at(dir, m.path, false); }).then(function (x) { return x[0].removeEntry(x[1], { permanent: true }); }).catch(function () {}).then(function () { return { ok: true }; });
+              .then(function () { return at(dir, m.path, false).then(function (x) { return x[0].removeEntry(x[1], { permanent: true }); }).catch(goneOk); }).then(function () { return { ok: true }; });   // keeping its version must work; only "already gone" is fine
           });
         });
       }
       if (m.op === 'end') {
         return (token ? dropLock(dir, token) : Promise.resolve()).then(function () {
-          var c = m.card || {}; if (typeof c.title === 'string' && Number.isInteger(c.chapters)) { var nowC = { title: c.title.trim() || 'Untitled story', chapters: c.chapters }, k = cardKnown[ref]; if (!k || k.title !== nowC.title || k.chapters !== nowC.chapters) { cardKnown[ref] = nowC; writeCard(dir, xr.folder, nowC.title, nowC.chapters); } }
-          if (!xr.root._drive && !oldCopyGone[ref]) { oldCopyGone[ref] = true; try { Promise.resolve(dir.removeEntry('story.html')).catch(function () {}); } catch (e) {} }
-          var t = new Date(), p2 = function (v) { return String(v).padStart(2, '0'); };
-          return { ok: true, time: p2(t.getHours()) + ':' + p2(t.getMinutes()) + ':' + p2(t.getSeconds()) };
+          afterSave(ref, dir, xr, m.card);
+          return { ok: true, time: clockNow() };
         });
       }
       if (m.op === 'unlock') return (token ? dropLock(dir, token) : Promise.resolve()).then(function () { return { ok: true }; });
@@ -607,14 +613,12 @@
           var chain = Promise.resolve();
           if (msg.fresh) OLD_PIECE_DIRS.forEach(function (f) { chain = chain.then(function () { return dir.removeEntry(f, { recursive: true, permanent: true }).catch(function () {}); }); });   // an older layout: nothing of it may stay
           order.forEach(function (n) { chain = chain.then(function () { return msg.fresh ? null : keepVersion(dir, n); }).then(function () { return at(dir, n, true); }).then(function (x) { return write(x[0], x[1], files[n]); }); });
-          removed.forEach(function (n) { chain = chain.then(function () { return keepVersion(dir, n); }).then(function () { return at(dir, n, false); }).then(function (x) { return x[0].removeEntry(x[1], { permanent: true }); }).catch(function () {}); });
+          removed.forEach(function (n) { chain = chain.then(function () { return keepVersion(dir, n); }).then(function () { return at(dir, n, false); }).then(function (x) { return x[0].removeEntry(x[1], { permanent: true }); }, goneOk); });   // only "already gone" is fine: a failed write before it still fails the save
           return chain;
         }).then(function () {
-          var c = msg.card || {}; if (typeof c.title === 'string' && Number.isInteger(c.chapters)) { var now = { title: c.title.trim() || 'Untitled story', chapters: c.chapters }, k = cardKnown[ref]; if (!k || k.title !== now.title || k.chapters !== now.chapters) { cardKnown[ref] = now; writeCard(dir, xr.folder, now.title, now.chapters); } }
-          if (!xr.root._drive && !oldCopyGone[ref]) { oldCopyGone[ref] = true; try { Promise.resolve(dir.removeEntry('story.html')).catch(function () {}); } catch (e) {} }
+          afterSave(ref, dir, xr, msg.card);
           var stamps = {}; return fnames.concat(removed).reduce(function (p, n) { return p.then(function () { return pieceStamp(dir, n).then(function (s) { stamps[n] = s; }); }); }, Promise.resolve()).then(function () {
-            var d = new Date(), p = function (v) { return String(v).padStart(2, '0'); };
-            return { ok: true, time: p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()), stamps: stamps };
+            return { ok: true, time: clockNow(), stamps: stamps };
           });
         });
       });

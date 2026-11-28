@@ -11,7 +11,7 @@ body.viz-root {
   --page: #f9f9f7; --surface-1: #fcfcfb; --card: #ffffff; --card-ring: #c9c8c0; --pop: #ffffff;
   --text-primary: #0b0b0b; --text-secondary: #52514e; --text-muted: #898781;
   --grid: #e1e0d9; --baseline: #c3c2b7; --ring: rgba(11,11,11,.10);
-  --critical: #d03b3b; --good: #006300; --blackout: #111111;
+  --critical: #d03b3b; --good: #006300; --blackout: #111111; --warn: #b45309;
   --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4; --s6: #008300; --s7: #6250d6; --s8: #e34948;
 }
 @media (prefers-color-scheme: dark) {
@@ -20,7 +20,7 @@ body.viz-root {
     --page: #0d0d0d; --surface-1: #1a1a19; --card: #282827; --card-ring: #43433f; --pop: #2b2b2a;
     --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #898781;
     --grid: #2c2c2a; --baseline: #383835; --ring: rgba(255,255,255,.10);
-    --critical: #ec6a6a; --good: #0ca30c; --blackout: #5d5c57;
+    --critical: #ec6a6a; --good: #0ca30c; --blackout: #5d5c57; --warn: #f59e0b;
     --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c; --s7: #9085e9; --s8: #e66767;
   }
 }
@@ -29,7 +29,7 @@ body.viz-root {
   --page: #0d0d0d; --surface-1: #1a1a19; --card: #282827; --card-ring: #43433f; --pop: #2b2b2a;
   --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #898781;
   --grid: #2c2c2a; --baseline: #383835; --ring: rgba(255,255,255,.10);
-  --critical: #ec6a6a; --good: #0ca30c; --blackout: #5d5c57;
+  --critical: #ec6a6a; --good: #0ca30c; --blackout: #5d5c57; --warn: #f59e0b;
   --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c; --s7: #9085e9; --s8: #e66767;
 }
 
@@ -75,11 +75,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .revlead { margin: 8px 0 4px; }
 .sugset { display: block; width: 100%; text-align: left; background: var(--surface-1); border: 1px solid var(--card-ring); border-radius: 10px; padding: 10px 14px; margin: 0 0 8px; cursor: pointer; color: var(--text-primary); font: inherit; }
 .sugset:hover { border-color: var(--s1); } .sugabout { display: block; margin-top: 4px; font-size: 13px; color: var(--text-secondary); }
-.sugq { border: 1px solid #b45309; border-radius: 10px; padding: 10px 14px; margin: 0 0 12px; font-size: 13.5px; } .sugq ul { margin: 6px 0; padding-left: 20px; }
+.sugq { border: 1px solid var(--warn); border-radius: 10px; padding: 10px 14px; margin: 0 0 12px; font-size: 13.5px; } .sugq ul { margin: 6px 0; padding-left: 20px; }
 .sughead { display: flex; align-items: center; gap: 6px; } .sugl { margin-bottom: 6px; }
 .sugrow { padding: 7px 12px; border-top: 1px solid var(--grid); font-size: 13.5px; line-height: 1.4; } .sugrow:first-child { border-top: 0; }
 .sugl1 { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; } .sugl1 input { margin-top: 3px; flex: 0 0 auto; }
-.sugrow.op-remove .sugl1 span { color: #c2410c; } .sugwarn { color: #b45309; font-size: 12.5px; margin: 4px 0; font-weight: 600; }
+.sugrow.op-remove .sugl1 span { color: #c2410c; } .sugwarn { color: var(--warn); font-size: 12.5px; margin: 4px 0; font-weight: 600; }
 .revlist { list-style: none; margin: 0; padding: 0; border: 1px solid var(--card-ring); border-radius: 10px; overflow: hidden; }
 .revlist li { padding: 7px 12px; border-top: 1px solid var(--grid); font-size: 13.5px; line-height: 1.4; }
 .revlist li:first-child { border-top: 0; }
@@ -113,21 +113,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .m3quick { grid-column: 1 / -1; display: flex; gap: 6px; justify-content: center; padding: 0 8px 6px; }
 .m3fold { display: block; width: 100%; text-align: center; border: 0; border-top: 1px solid var(--grid); background: transparent; color: var(--text-muted); font-size: 12px; padding: 4px; cursor: pointer; }
 .m3fold:hover { color: var(--text-primary); }
-.dlg-f .btn.on, .mopts .btn.on { background: var(--s1); border-color: var(--s1); color: #fff; }
-.mline { display: flex; gap: 10px; align-items: baseline; padding: 3px 8px; border-left: 3px solid transparent; font-size: 13.5px; }
-.mline.ctx { color: var(--text-muted); }
-.mline.mine { border-left-color: rgba(46,160,90,.8); background: rgba(46,160,90,.08); }
-.mline.theirs { border-left-color: rgba(70,130,220,.8); background: rgba(70,130,220,.08); }
-.mtag { flex: none; width: 64px; font-size: 11px; opacity: .75; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mhunk { margin: 6px 0; border-radius: 6px; overflow: hidden; border: 1px solid var(--card-ring); }
-.mopts { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 8px; }
-.medit { margin: 0 8px 8px; width: calc(100% - 16px); }
+.dlg-f .btn.on { background: var(--s1); border-color: var(--s1); color: #fff; }
 .pdiff { white-space: pre-wrap; line-height: 1.45; }
 .pdiff ins { background: rgba(46,160,90,.22); text-decoration: none; border-radius: 3px; }
 .pdiff del { background: rgba(214,64,64,.18); border-radius: 3px; }
 .pdiff ins.own-t { background: rgba(70,130,220,.28); }
-.confcols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-@media (max-width: 640px) { .confcols { grid-template-columns: 1fr; } }
 .revtext { border: 1px solid var(--card-ring); border-radius: 10px; padding: 8px 10px; margin: 0 0 10px; }
 .pdrow { display: flex; gap: 8px; align-items: baseline; padding: 4px 0; border-top: 1px dashed var(--card-ring); }
 .pdrow:first-child { border-top: 0; }
@@ -138,11 +128,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 #saveBtn:disabled { opacity: .55; cursor: default; }
 #saveBtn.dirty, #reviewSave.dirty, #confDone.dirty { background: var(--s1); border-color: var(--s1); color: #fff; font-weight: 650; }
 #presence { display: inline-flex; align-items: center; border: 0; background: none; padding: 0 2px; cursor: pointer; flex: 0 0 auto; }
-#presence[hidden] { display: none; }
 .pface { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; color: #fff; font: 600 10px/1 system-ui, sans-serif; border: 2px solid var(--surface-1); margin-left: -5px; flex: 0 0 auto; }
 #presence .pface:first-child { margin-left: 0; } .pface.more { background: var(--text-muted); }
 .prow { display: flex; gap: 8px; align-items: flex-start; padding: 5px 0; } .prow .pface { margin: 0; }
-.wp { display: block; color: #b45309; font-weight: 600; } @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .wp { color: #f59e0b; } } :root[data-theme="dark"] .wp { color: #f59e0b; }
+.wp { display: block; color: var(--warn); font-weight: 600; }
 .chip { display: inline-flex; align-items: center; gap: 7px; background: var(--surface-1); border: 1px solid var(--ring); border-radius: 999px; padding: 3px 10px 3px 8px; cursor: pointer; }
 .chip[aria-pressed="false"] { opacity: .45; }
 .chip .n { color: var(--text-muted); font-variant-numeric: tabular-nums; }
@@ -182,7 +171,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 #filters select { font-size: 11px; padding: 1px 4px; background: var(--surface-1); border: 1px solid var(--ring); border-radius: 5px; max-width: 170px; }
 .frow .pen:hover { color: var(--text-primary); }
 .tog { display: inline-flex; align-items: center; gap: 6px; color: var(--text-secondary); cursor: pointer; user-select: none; }
-.sep { width: 1px; height: 20px; background: var(--ring); margin: 0 3px; }
 
 #work { flex: 1; min-height: 0; display: flex; }
 #side { width: var(--sideW, 262px); display: flex; flex-direction: column; border-right: 1px solid var(--ring); border-bottom: 0; }
@@ -233,7 +221,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .ghead.dropin { outline: 2px solid var(--s1); border-radius: 6px; background: var(--grid); }
 .ghead .cnt { margin-left: auto; font-weight: 400; }
 .crow input.rn { flex: 1; min-width: 0; background: var(--surface-1); border: 1px solid var(--s1); border-radius: 6px; padding: 1px 5px; }
-.brk { flex-basis: 100%; height: 0; }
 .chip.cf[aria-pressed="false"] { opacity: 1; border-style: dashed; }
 .chip.cf[aria-pressed="true"] { border-color: var(--s1); background: var(--grid); font-weight: 600; }
 .chip .pen { background: none; border: 0; cursor: pointer; color: var(--text-muted); padding: 0 0 0 2px; }
@@ -242,14 +229,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .flist { max-height: 46vh; overflow: auto; border: 1px solid var(--grid); border-radius: 8px; padding: 4px 8px; margin-top: 8px; }
 .flist label { display: flex; align-items: center; gap: 8px; padding: 2px 0; cursor: pointer; }
 #colPop.menu { width: auto; min-width: 190px; max-width: 300px; padding: 5px; border-radius: 10px; }
-#colPop .menusep { height: 1px; background: var(--grid); margin: 5px 6px; }
 #colPop .msub { position: relative; }
 #colPop .mi.hassub { display: flex; align-items: center; } #colPop .mi.hassub .subarrow { margin-left: auto; padding-left: 14px; opacity: .6; font-size: 11px; }
 #colPop .msubp { display: none; position: fixed; z-index: 61; min-width: 210px; max-width: 320px; background: var(--surface-1); border: 1px solid var(--ring); border-radius: 10px; padding: 5px; box-shadow: 0 10px 34px rgba(0,0,0,.3); }
 #colPop .msubp.open { display: block; }
 #autoWarn { position: fixed; right: 16px; top: 58px; z-index: 72; max-width: 380px; display: flex; gap: 10px; align-items: flex-start; background: var(--surface-1); color: var(--text-primary); border: 1.5px solid #d97706; border-radius: 10px; padding: 8px 10px 8px 12px; font-size: 12.5px; line-height: 1.4; box-shadow: 0 8px 26px rgba(0,0,0,.25); }
-#autoWarn[hidden] { display: none; } #autoWarn .aw-t { flex: 1; } #autoWarn b { color: #b45309; } #autoWarn .btn { padding: 2px 9px; font-size: 12px; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #autoWarn b { color: #f59e0b; } } :root[data-theme="dark"] #autoWarn b { color: #f59e0b; }
+#autoWarn .aw-t { flex: 1; } #autoWarn b { color: var(--warn); } #autoWarn .btn { padding: 2px 9px; font-size: 12px; }
 #colPop .mi { display: block; width: 100%; text-align: left; background: none; border: 0; border-radius: 6px; padding: 6px 10px; cursor: pointer; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #colPop .mi:hover { background: var(--grid); }
 #colPop .mi.cur { font-weight: 600; }
@@ -268,7 +253,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 #colPop input[type=color] { width: 34px; height: 28px; padding: 0; border: 1px solid var(--ring); border-radius: 6px; background: none; cursor: pointer; }
 #colPop .small { font-size: 12px; color: var(--text-secondary); }
 #detail { width: var(--detailW, 410px); flex: none; display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--ring); background: var(--surface-1); }
-#detail[hidden] { display: none !important; }
 #dHead { padding: 10px 12px 4px; }
 #dHead .top { display: flex; align-items: center; gap: 8px; }
 #dHead h2 { font-size: 15px; margin: 0; flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -305,9 +289,7 @@ button.link:hover, button.chip-link:hover { text-decoration: underline; }
 button.chip-link { border: 1px solid var(--ring); border-radius: 999px; padding: 1px 9px; margin: 0 4px 4px 0; font-size: 12px; color: var(--text-secondary); }
 .appmk { background: color-mix(in srgb, var(--s3) 22%, transparent); border-bottom: 2px solid var(--s3); border-radius: 3px; cursor: pointer; }
 #boardView { flex: 1; min-width: 0; overflow: auto; padding: 12px 14px 20px; background: var(--page); }
-#boardView[hidden] { display: none; }
 #relView { flex: 1; min-width: 0; overflow: auto; background: var(--page); position: relative; }
-#relView[hidden] { display: none; }
 body.rel #side, body.rel #sideResize, body.rel #chartArea { display: none; }
 .rnode rect.wp { stroke-dasharray: 5 3; }
 .rbar { position: sticky; top: 0; left: 0; z-index: 3; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; background: var(--page); border-bottom: 1px solid var(--grid); }
@@ -334,7 +316,7 @@ body.board #side, body.board #sideResize, body.board #chartArea { display: none;
 .bhead .bn { color: var(--text-muted); font-weight: 400; font-size: 12px; margin-left: 6px; }
 .bhead .bw { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
 .bcards { display: flex; flex-direction: column; gap: 8px; min-height: 40px; }
-.bcard { background: var(--card); border: 1px solid var(--card-ring); border-left: 4px solid var(--text-muted); border-radius: 10px; padding: 8px 10px; cursor: grab; touch-action: none; user-select: none; box-shadow: 0 1px 6px rgba(0,0,0,.18); overflow-wrap: anywhere; }
+.bcard { background: var(--card); border: 1px solid var(--card-ring); border-left: 4px solid var(--text-muted); border-radius: 10px; padding: 7px 10px; cursor: grab; touch-action: none; user-select: none; box-shadow: 0 1px 6px rgba(0,0,0,.18); overflow-wrap: anywhere; }
 .bcard:hover { border-color: var(--s1); }
 .bflow { display: grid; grid-template-columns: repeat(5, 224px); gap: 10px; align-items: stretch; width: max-content; }   /* cards in a row are as tall as the tallest, and the build makes every closed card as tall as the tallest of all (--bh) */
 .bflow .bcard { width: auto; box-sizing: border-box; }
@@ -347,7 +329,6 @@ body.board #side, body.board #sideResize, body.board #chartArea { display: none;
 .btime { flex: none; margin-left: auto; font-size: 11px; font-weight: 500; color: var(--text-secondary); border: 1px solid var(--card-ring); border-radius: 999px; padding: 0 7px; white-space: nowrap; }
 .bflow .ssub { margin: 5px 0 0 2px; }
 .bcard.dragging { opacity: .35; }
-.bcard { padding: 7px 10px; }
 .bcard .bct { font-weight: 600; font-size: 13px; }
 .bcard .bcar { display: inline-block; width: 14px; color: var(--text-muted); font-size: 11px; }
 .bcard .bcs.open { display: -webkit-box; -webkit-line-clamp: 5; margin-top: 5px; }   /* a card opened on the board shows only the first few lines of the scene, ending with … when there is more (Open in the panel shows all of it) */
@@ -357,7 +338,6 @@ body.board #side, body.board #sideResize, body.board #chartArea { display: none;
 .bempty { color: var(--text-muted); font-size: 12px; padding: 10px 4px; text-align: center; border: 1px dashed var(--card-ring); border-radius: 8px; }
 .badd { margin-top: 8px; width: 100%; }
 #search { position: fixed; inset: 0; z-index: 80; background: rgba(0,0,0,.45); display: flex; justify-content: center; align-items: flex-start; padding-top: 10vh; }
-#search[hidden] { display: none; }
 .sbox { width: min(760px, 94vw); background: var(--pop); color: var(--text-primary); border: 2px solid var(--s1); border-radius: 14px; box-shadow: 0 24px 70px rgba(0,0,0,.55); padding: 10px; }
 #searchIn { width: 100%; font-size: 16px; padding: 9px 12px; background: var(--surface-1); border: 1px solid var(--card-ring); border-radius: 10px; color: var(--text-primary); }
 #searchRes { max-height: 56vh; overflow: auto; margin-top: 8px; }
@@ -375,7 +355,6 @@ body.board #side, body.board #sideResize, body.board #chartArea { display: none;
 #ask .btn:first-of-type { background: var(--s1); border-color: var(--s1); color: #fff; font-weight: 700; }
 #ask .btn:hover:not(:disabled) { background: var(--grid); }
 #ask .btn:first-of-type:hover:not(:disabled) { filter: brightness(1.1); background: var(--s1); }
-#ask[hidden] { display: none; }
 .arct { font-size: 11px; font-weight: 600; fill: var(--text-primary); pointer-events: none; }
 .arcspan { cursor: pointer; }
 .arcspan:hover rect { fill-opacity: .4; }
@@ -442,7 +421,6 @@ a.nlink.broken { color: var(--critical); }
 .sdot.sq { border-radius: 3px; }
 .dropcol { position: fixed; width: 4px; border-radius: 2px; background: var(--s1); z-index: 90; pointer-events: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--s1) 30%, transparent); }
 .dropline { position: fixed; height: 4px; border-radius: 2px; background: var(--s1); z-index: 90; pointer-events: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--s1) 30%, transparent); }
-.dropline[hidden] { display: none; }
 .ncard .rte, .ncard textarea { background: var(--surface-1); }
 .ncard.flash { outline: 2px solid var(--s1); }
 .ncard .nh { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-muted); margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--card-ring); }
@@ -517,7 +495,7 @@ body.writing #pScene { display: flex; flex-direction: column; width: var(--sideW
 #sceneBar select, #sceneBar input[type=number] { width: 100%; box-sizing: border-box; }
 #wrSide { display: none; }
 body.writing #wrSide:not([hidden]) { display: flex; flex-direction: column; width: 400px; flex: none; border-left: 1px solid var(--ring); background: var(--surface-1); min-height: 0; }
-#wrSideNav, .wrSideNav { display: inline-flex; gap: 4px; }
+.wrSideNav { display: inline-flex; gap: 4px; }
 #wrSideHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--ring); }
 #wrSideTabs { display: flex; gap: 2px; padding: 4px 8px 0; border-bottom: 1px solid var(--ring); flex-wrap: wrap; }
 #wrSideTabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 6px 8px; color: var(--text-secondary); cursor: pointer; font-size: 13px; }
@@ -526,7 +504,7 @@ body.writing #wrSide:not([hidden]) { display: flex; flex-direction: column; widt
 #colPop.wrjump { max-height: min(70vh, 560px); overflow-y: auto; min-width: 240px; }
 #colPop .mi.wjh { display: flex; align-items: center; gap: 6px; font-weight: 600; width: 100%; }
 #colPop .wjh .wjarrow { width: 12px; opacity: .6; font-size: 11px; flex: none; } #colPop .wjh .wjt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; } #colPop .wjh .wjn { opacity: .55; font-weight: 400; font-size: 11.5px; }
-#colPop .wjl { padding-left: 18px; } #colPop .wjl[hidden] { display: none; } #colPop .wje { cursor: default; }
+#colPop .wjl { padding-left: 18px; } #colPop .wje { cursor: default; }
 #writeBar select { background: var(--surface-1); border: 1px solid var(--ring); border-radius: 8px; padding: 3px 6px; font-size: 12px; }
 #writeBar { display: none; }
 body.writing #app { padding-top: 44px; box-sizing: border-box; }
@@ -598,7 +576,6 @@ svg .band { fill: var(--grid); opacity: .32; }
 svg .hl { fill: var(--grid); opacity: .5; pointer-events: none; }
 svg .rowhl { fill: var(--s1); opacity: .09; pointer-events: none; }
 svg .ghost { opacity: .55; pointer-events: none; }
-svg .stick { }
 
 #tip { position: fixed; z-index: 50; pointer-events: none; max-width: 330px; background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--ring); border-radius: 8px; padding: 7px 10px; box-shadow: 0 6px 24px rgba(0,0,0,.22); font-size: 12.5px; }
 #tip strong { display: block; font-size: 13.5px; }
@@ -903,16 +880,18 @@ function askReauth(msg) {   // Google Drive: the sign-in ran out (about an hour)
   bar.appendChild(b); document.body.appendChild(bar);
 }
 function toApp(msg) {   // everything the page asks of its host: save, pictures, files to keep, settings, going back to the stories
+  if (SERVER) {   // both browser versions: files are downloaded, settings kept by the browser
+    if (msg.type === 'export') { download(msg.name, msg.json, 'application/json'); return true; }
+    if (msg.type === 'exportText') { download(msg.name, msg.text, msg.ext === 'html' ? 'text/html' : 'text/markdown'); return true; }
+    if (msg.type === 'prefs') { try { localStorage.setItem('scriptorium:prefs:' + SERVER.story, msg.json); } catch (e) {} return true; }
+  }
   if (SERVER && SERVER.web) {   // the static web version: the story lives in a folder on the author's computer, read and written by webstore.js
     switch (msg.type) {
       case 'save': window.WS.ready().then(function () { return window.WS.save(SERVER.story, msg); }).then(function (j) { if (j.ok) { hideReauth(); window.__tlSaved(true, '', j.time, j); } else { window.__tlSaved(false, j.error || 'the story could not be saved', '', j); if (j.reauth) askReauth(msg); } }, function () { window.__tlSaved(false, 'the folder could not be used', ''); }); return true;
       case 'image': window.WS.ready().then(function () { return window.WS.addImage(SERVER.story, msg.ext, msg.data); }).then(function (j) { window.__tlImage(msg.token, !!j.ok, j.ok ? j.name : (j.error || 'failed')); }, function () { window.__tlImage(msg.token, false, 'the folder could not be used'); }); return true;
-      case 'export': download(msg.name, msg.json, 'application/json'); return true;
-      case 'exportText': download(msg.name, msg.text, msg.ext === 'html' ? 'text/html' : 'text/markdown'); return true;
       case 'versions': window.WS.versions(SERVER.story, msg.paths).then(function (l) { window.__tlVersions(msg.token, l); }, function () { window.__tlVersions(msg.token, []); }); return true;
       case 'version': window.WS.readVersion(SERVER.story, msg.path, msg.name).then(function (t) { window.__tlVersion(msg.token, t); }, function () { window.__tlVersion(msg.token, null); }); return true;
       case 'exportView': window.WS.viewableCopy(msg.json).then(function (html) { if (html) download(msg.name, html, 'text/html'); else toast('The viewable copy could not be made.'); }); return true;
-      case 'prefs': try { localStorage.setItem('scriptorium:prefs:' + SERVER.story, msg.json); } catch (e) {} return true;
       case 'home': confirmLeave(function () { location.href = location.pathname; }); return true;
       case 'resave': saveToApp(); return true;
       default: return true;
@@ -923,12 +902,9 @@ function toApp(msg) {   // everything the page asks of its host: save, pictures,
     switch (msg.type) {
       case 'save': serverApi('/api/save/' + enc, JSON.stringify(msg)).then(function (j) { if (j.ok) { window.__tlSaved(true, '', j.time, j); } else window.__tlSaved(false, j.error || 'the story could not be saved', '', j); }, function () { window.__tlSaved(false, 'the local server cannot be reached (is it still running?)', ''); }); return true;
       case 'image': serverApi('/api/image/' + enc, JSON.stringify({ ext: msg.ext, data: msg.data })).then(function (j) { window.__tlImage(msg.token, !!j.ok, j.ok ? j.name : (j.error || 'failed')); }, function () { window.__tlImage(msg.token, false, 'the local server cannot be reached'); }); return true;
-      case 'export': download(msg.name, msg.json, 'application/json'); return true;
-      case 'exportText': download(msg.name, msg.text, msg.ext === 'html' ? 'text/html' : 'text/markdown'); return true;
       case 'versions': serverApi('/api/versions/' + enc, JSON.stringify({ paths: msg.paths })).then(function (j) { window.__tlVersions(msg.token, j.versions || []); }, function () { window.__tlVersions(msg.token, []); }); return true;
       case 'version': serverApi('/api/version/' + enc, JSON.stringify({ path: msg.path, name: msg.name })).then(function (j) { window.__tlVersion(msg.token, typeof j.text === 'string' ? j.text : null); }, function () { window.__tlVersion(msg.token, null); }); return true;
       case 'exportView': fetch('/api/viewable/' + enc, { method: 'POST', credentials: 'same-origin', headers: { 'X-TL': '1', 'Content-Type': 'text/plain;charset=utf-8' }, body: msg.json }).then(function (r) { if (!r.ok) throw new Error('no'); return r.text(); }).then(function (html) { download(msg.name, html, 'text/html'); }, function () { toast('The viewable copy could not be made.'); }); return true;
-      case 'prefs': try { localStorage.setItem('scriptorium:prefs:' + SERVER.story, msg.json); } catch (e) {} return true;
       case 'home': confirmLeave(function () { location.href = '/'; }); return true;
       default: return true;
     }
@@ -952,6 +928,7 @@ function localISO() { var d = new Date(), p = function (n) { return String(n).pa
 function clock() { var d = new Date(), p = function (n) { return String(n).padStart(2, '0'); }; return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); }
 
 /* ---------- validation (version 4 of the data file; version 3 is upgraded) ---------- */
+var HEXRE = /^#[0-9a-f]{6}$/i;   // a colour as #rrggbb (used everywhere a colour is checked)
 var ID_RE = /^[A-Za-z0-9_-]{1,20}$/;
 var DEFAULT_TABS = {   // the "columns" of the details panel; the author can rename, reorder, remove and add more
   episode: [{ id: 'premise', label: 'Premise', type: 'text' }, { id: 'plot', label: 'Plot', type: 'plot' }, { id: 'appears', label: 'Appearances', type: 'appearances' }, { id: 'foreshadow', label: 'Callbacks', type: 'foreshadow' }, { id: 'sidenotes', label: 'Side notes', type: 'notes' }],
@@ -977,7 +954,7 @@ function cleanSpans(moments, arcs, subs) {   // keeps only well-formed groups: n
       if (!sp || typeof sp.id !== 'string' || !/^[A-Za-z0-9_-]{1,20}$/.test(sp.id) || seen[sp.id] || idx[sp.from] === undefined || idx[sp.to] === undefined) return;
       seen[sp.id] = 1; var a = idx[sp.from], b = idx[sp.to]; if (a > b) { var t = a; a = b; b = t; }
       var o = { id: sp.id, name: (typeof sp.name === 'string' ? sp.name : '').slice(0, 80), from: moments[a].id, to: moments[b].id, a: a, b: b };
-      if (typeof sp.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(sp.color)) o.color = sp.color.toLowerCase();
+      if (typeof sp.color === 'string' && HEXRE.test(sp.color)) o.color = sp.color.toLowerCase();
       if (typeof sp.desc === 'string' && sp.desc.trim()) o.desc = sp.desc.trim().slice(0, 400);
       out.push(o);
     });
@@ -1103,6 +1080,7 @@ function statusOf(k) { return STATUSES.filter(function (x) { return x.k === k; }
 function cleanAliases(raw, mids) {   // other names for something, each for a stretch of chapters: {m: first chapter, to: last chapter (optional), name}
   return (Array.isArray(raw) ? raw : []).filter(function (a) { return a && (a.m === undefined || mids[a.m]) && typeof a.name === 'string' && a.name.trim(); }).map(function (a) { var o = { name: a.name.trim().slice(0, 60) }; if (a.m !== undefined) { o.m = a.m; if (typeof a.to === 'string' && mids[a.to]) o.to = a.to; } return o; }).slice(0, 60);   // an alias without chapters is just another name for it (not shown on the chart)
 }
+function freeTabId(list, base) { var used = {}; list.forEach(function (x) { used[x.id] = 1; }); while (used[base]) base += 'x'; return base; }   // a column id not used yet in this list
 function validateData(d) {
   function bad(m) { throw new Error(m); }
   function str(v, f, n) { if (typeof v !== 'string') bad(f + ' must be text'); if (v.length > n) bad(f + ' is too long'); return v; }
@@ -1114,7 +1092,7 @@ function validateData(d) {
     if (!g || typeof g !== 'object') return;
     var gid = str(g.id, 'group id', 20); if (!ID_RE.test(gid) || gkind[gid]) bad('bad or duplicate group id');
     var kind = KINDS.indexOf(g.kind) >= 0 ? g.kind : 'char', slot = (typeof g.slot === 'number' && g.slot % 1 === 0 && g.slot >= 0 && g.slot <= 8) ? g.slot : 0;
-    var col = typeof g.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(g.color) ? g.color.toLowerCase() : '';
+    var col = typeof g.color === 'string' && HEXRE.test(g.color) ? g.color.toLowerCase() : '';
     var label = (typeof g.label === 'string' ? g.label : gid).trim().slice(0, 40) || gid, icon = typeof g.icon === 'string' && g.icon ? g.icon.slice(0, 24) : (typeof g.shape === 'string' ? g.shape.slice(0, 24) : 'circle');
     gkind[gid] = kind; groups.push({ id: gid, label: label, kind: kind, slot: slot, color: col, icon: icon });
   });
@@ -1130,16 +1108,16 @@ function validateData(d) {
   var plotlines = [], plIds = {};   // storylines you can put scenes on (like places or characters, a list of their own)
   (Array.isArray(d.plotlines) ? d.plotlines : []).slice(0, 80).forEach(function (pl, i) {
     if (!pl || typeof pl.id !== 'string' || !ID_RE.test(pl.id) || plIds[pl.id]) return; plIds[pl.id] = 1;
-    plotlines.push({ id: pl.id, name: (typeof pl.name === 'string' ? pl.name : pl.id).trim().slice(0, 60) || pl.id, color: typeof pl.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(pl.color) ? pl.color.toLowerCase() : ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#6250d6', '#e34948'][i % 8] });
+    plotlines.push({ id: pl.id, name: (typeof pl.name === 'string' ? pl.name : pl.id).trim().slice(0, 60) || pl.id, color: typeof pl.color === 'string' && HEXRE.test(pl.color) ? pl.color.toLowerCase() : ARC_COLORS[i % ARC_COLORS.length] });
     if (typeof pl.desc === 'string' && pl.desc.trim()) plotlines[plotlines.length - 1].desc = pl.desc.trim().slice(0, 400);
   });
   var names = {}, ents = [], armsRaw = {};
   d.entities.forEach(function (e) {
     var id = str(e && e.id, 'character name', 60).trim();
     if (!id || names[id]) bad('duplicate or empty character name ' + JSON.stringify(id));
-    var ecol = e.color == null ? '' : e.color; if (ecol !== '' && !/^#[0-9a-fA-F]{6}$/.test(ecol)) bad('bad colour for ' + id);
+    var ecol = e.color == null ? '' : e.color; if (ecol !== '' && !HEXRE.test(ecol)) bad('bad colour for ' + id);
     names[id] = true; var ne = { id: id, name: id, group: gkind[e.group] === 'char' ? e.group : firstChar, role: str(e.role == null ? '' : e.role, 'role', 120) }; if (ecol) ne.color = ecol.toLowerCase();
-    if (typeof e.mini === 'string' && /^[a-z0-9]{1,12}$/.test(e.mini)) ne.mini = e.mini; if (typeof e.miniColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(e.miniColor)) ne.miniColor = e.miniColor.toLowerCase();
+    if (typeof e.mini === 'string' && /^[a-z0-9]{1,12}$/.test(e.mini)) ne.mini = e.mini; if (typeof e.miniColor === 'string' && HEXRE.test(e.miniColor)) ne.miniColor = e.miniColor.toLowerCase();
     var al = cleanAliases(e.aliases, mids); armsRaw[id] = e.arms;
     if (al.length) ne.aliases = al; ents.push(ne);
   });
@@ -1156,7 +1134,7 @@ function validateData(d) {
     if (!wid || wids[wid]) bad('duplicate or empty belonging name ' + JSON.stringify(wid));
     if (names[wid]) bad('a belonging and a character are both called ' + JSON.stringify(wid));
     wids[wid] = true; var nw = { id: wid, note: str(w.note == null ? '' : w.note, 'note', 600), group: gkind[w.group] === 'weapon' ? w.group : '' };
-    if (typeof w.mini === 'string' && /^[a-z0-9]{1,12}$/.test(w.mini)) nw.mini = w.mini; if (typeof w.miniColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(w.miniColor)) nw.miniColor = w.miniColor.toLowerCase(); var wal = cleanAliases(w.aliases, mids); if (wal.length) nw.aliases = wal; weapons.push(nw);
+    if (typeof w.mini === 'string' && /^[a-z0-9]{1,12}$/.test(w.mini)) nw.mini = w.mini; if (typeof w.miniColor === 'string' && HEXRE.test(w.miniColor)) nw.miniColor = w.miniColor.toLowerCase(); var wal = cleanAliases(w.aliases, mids); if (wal.length) nw.aliases = wal; weapons.push(nw);
   });
   ents.forEach(function (e) {   // weapons a character carries, each for a stretch of chapters (several at once are fine)
     var seenA = {}, arms = [];
@@ -1196,7 +1174,7 @@ function validateData(d) {
     });
     tabs[k] = out.length ? out : DEFAULT_TABS[k].map(function (x) { return Object.assign({}, x); });
     if (!(d.tabsRev >= 2) && k !== 'episode' && !tabs[k].some(function (x) { return x.type === 'notes'; })) {   // files saved before side notes came to every kind: add the column once
-      var nid = 'sidenotes', used = {}; tabs[k].forEach(function (x) { used[x.id] = 1; }); while (used[nid]) nid += 'x';
+      var nid = freeTabId(tabs[k], 'sidenotes');
       var at = tabs[k].findIndex(function (x) { return x.type === 'images'; }); tabs[k].splice(at < 0 ? tabs[k].length : at, 0, { id: nid, label: 'Side notes', type: 'notes' });
     }
   });
@@ -1205,19 +1183,19 @@ function validateData(d) {
     var firstOf = {}; ['char', 'weapon', 'place', 'episode'].forEach(function (k) { tabs[k].forEach(function (x) { var f = firstOf[x.id]; if (!f) firstOf[x.id] = x; else if (f.type === x.type) x.label = f.label; }); });
   }
   if (!(d.tabsRev >= 4) && !tabs.episode.some(function (x) { return x.type === 'appearances'; })) {   // files saved before chapters had an Appearances column: add it once, after the plot
-    var ap = 'appears', usedA = {}; tabs.episode.forEach(function (x) { usedA[x.id] = 1; }); while (usedA[ap]) ap += 'x';
+    var ap = freeTabId(tabs.episode, 'appears');
     var pi2 = tabs.episode.findIndex(function (x) { return x.type === 'plot'; }); tabs.episode.splice(pi2 < 0 ? Math.min(1, tabs.episode.length) : pi2 + 1, 0, { id: ap, label: 'Appearances', type: 'appearances' });
   }
   if (!(d.tabsRev >= 7)) {   // an Aliases column for characters, weapons and places, after the premise
     ['char', 'weapon', 'place'].forEach(function (k) {
       if (tabs[k].some(function (x) { return x.type === 'aliases'; })) return;
-      var al2 = 'aliases', usedL = {}; tabs[k].forEach(function (x) { usedL[x.id] = 1; }); while (usedL[al2]) al2 += 'x';
+      var al2 = freeTabId(tabs[k], 'aliases');
       tabs[k].splice(Math.min(1, tabs[k].length), 0, { id: al2, label: 'Aliases', type: 'aliases' });
     });
   }
   if (!(d.tabsRev >= 8)) tabs.char.forEach(function (x) { if (x.id === 'abilities' && x.type === 'text') x.type = 'weapons'; });   // "Belongings & abilities" becomes a list of weapons by chapter (its text stays below it)
   if (!(d.tabsRev >= 10) && !tabs.episode.some(function (x) { return x.type === 'foreshadow'; })) {   // chapters get a Callbacks column (setup and payoff links), after Appearances
-    var fid = 'foreshadow', usedF = {}; tabs.episode.forEach(function (x) { usedF[x.id] = 1; }); while (usedF[fid]) fid += 'x';
+    var fid = freeTabId(tabs.episode, 'foreshadow');
     var ai = tabs.episode.findIndex(function (x) { return x.type === 'appearances'; }); if (ai < 0) ai = tabs.episode.findIndex(function (x) { return x.type === 'plot'; });
     tabs.episode.splice(ai < 0 ? tabs.episode.length : ai + 1, 0, { id: fid, label: 'Callbacks', type: 'foreshadow' });
   }
@@ -1363,11 +1341,11 @@ function hslToHex(hh, s, l) {
   function f(n) { var k = (n + hh * 12) % 12, a = s * Math.min(l, 1 - l), v = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); return Math.round(v * 255).toString(16).padStart(2, '0'); }
   return '#' + f(0) + f(8) + f(4);
 }
-function slotHex(slot, off) { var b = BASE[slot]; if (!/^#[0-9a-fA-F]{6}$/.test(b || '')) return null; var c = hexToHsl(b); return hslToHex(c[0], c[1], clamp(c[2] + off, 0.16, 0.84)); }
+function slotHex(slot, off) { var b = BASE[slot]; if (!HEXRE.test(b || '')) return null; var c = hexToHsl(b); return hslToHex(c[0], c[1], clamp(c[2] + off, 0.16, 0.84)); }
 function shadeFor(g, idx) {   // every character of a group gets its own lightness of the group's colour (stable: depends only on creation order)
   var v = 0, bit = 0.5, n = idx; while (n) { if (n & 1) v += bit; bit /= 2; n >>= 1; }   // 0, .5, .25, .75, .125 ...: spreads out evenly however many there are
   var u = ((v + 0.5) % 1) - 0.5, off = u < 0 ? u * 0.24 : u * 0.44;     // a little darker, a fair bit lighter than the group colour
-  var b = groupBase(g); if (!/^#[0-9a-fA-F]{6}$/.test(b || '')) return gcolor(g);
+  var b = groupBase(g); if (!HEXRE.test(b || '')) return gcolor(g);
   var c = hexToHsl(b), floor = Math.min(c[2], 0.3); return hslToHex(c[0], c[1], clamp(c[2] + off, floor, 0.8));
 }
 function colOf(e) {
@@ -1477,7 +1455,6 @@ function flatScenes() {   // every scene in reading order with the story time it
   });
   return out;
 }
-function newSceneTimeAt(mid, at) { return newSceneTime(mid, at); }
 function newSceneTime(mid, at) {   // the time for a scene about to be put into chapter mid at position `at`: between the scene before it and the scene after it in reading order
   var flat = flatScenes(), ci = CIDX[mid], before = null, after = null;
   flat.forEach(function (f) { if (f.ci < ci || (f.ci === ci && f.si < at)) before = f.t; else if (after === null) after = f.t; });
@@ -1503,11 +1480,11 @@ function buildCols() {   // the chart's columns: chapters, or (chronological ord
   var pf = pt && S.plotOn && S.plotOn.size ? S.plotOn : null, okSc = function (sc) { return !pf || (sc.plotlines || []).some(function (id) { return pf.has(id); }); };
   var byC = {}; if (SCENEV || pf) flatScenes().forEach(function (f) { (byC[f.ci] = byC[f.ci] || []).push(f); });
   if (SCENEV) {
-    var last = null, ord = 0;
+    var ord = 0;
     CH.forEach(function (m, ci) {
       var fs = byC[ci], nm = m.title || ('Chapter ' + (ci + 1));
       if (!fs) return;   // a chapter with no scenes has no column here: only scenes are shown
-      fs.forEach(function (f) { last = f.t; if (!okSc(f.sc)) return; var sn = f.sc.title || 'Scene ' + (f.si + 1); list.push({ id: m.id, ci: ci, sid: f.sc.id, si: f.si, t: f.t, ord: ord++, title: (ci + 1) + '.' + (f.si + 1) + ' ' + sn, chap: nm, full: nm + ' › ' + sn }); });
+      fs.forEach(function (f) { if (!okSc(f.sc)) return; var sn = f.sc.title || 'Scene ' + (f.si + 1); list.push({ id: m.id, ci: ci, sid: f.sc.id, si: f.si, t: f.t, ord: ord++, title: (ci + 1) + '.' + (f.si + 1) + ' ' + sn, chap: nm, full: nm + ' › ' + sn }); });
     });
     if (!SPLITV) list.sort(function (a, b) { return a.t - b.t || a.ord - b.ord; });   // chronological order sorts by time; split reading order keeps chapter, then scene
   } else CH.forEach(function (m, ci) { if (pf && !(byC[ci] || []).some(function (f) { return okSc(f.sc); })) return; list.push({ id: m.id, ci: ci, sid: null, title: m.title, full: m.title || ('Chapter ' + (ci + 1)) }); });
@@ -1555,7 +1532,7 @@ function layoutChart() {
 }
 function X(t) { return LEFT + t * G.colW + G.colW / 2; }
 function yOf(ri, id) { var b = BAND[ri], s = SLOT[ri][id]; return b.y0 + G.padY + (s === undefined ? (b.K - 1) / 2 : s) * G.slotH + G.slotH / 2; }
-var CELLM = {}, EXPLODED = new Set(), FANBOX = {}, tipExtra = '', fanTimer = null, fanTimerCk = '';   // EXPLODED: shared cells currently fanned out (while the pointer is on them)
+var CELLM = {}, EXPLODED = new Set(), FANBOX = {}, fanTimer = null, fanTimerCk = '';   // EXPLODED: shared cells currently fanned out (while the pointer is on them)
 var mctx = document.createElement('canvas').getContext('2d'), mcache = {};
 function textW(s, px) { var k = px + '|' + s; if (mcache[k] === undefined) { mctx.font = px + 'px system-ui, -apple-system, "Segoe UI", sans-serif'; mcache[k] = mctx.measureText(s).width; } return mcache[k]; }
 function hashOf(s) { var h0 = 7; for (var i = 0; i < s.length; i++) h0 = (h0 * 31 + s.charCodeAt(i)) >>> 0; return h0; }
@@ -1988,7 +1965,7 @@ function cdragEnd(ev, cancel) {
   try { svg.releasePointerCapture(ev.pointerId); } catch (e) {}
   moveHighlights(null); moveGhost(null);
   if (!d.moved) return;
-  suppressClick = true; setTimeout(function () { suppressClick = false; }, 60);
+  swallowClick();
   if (cancel) return;
   var pt = svgPoint(ev), cell = cellAt(pt); if (cell) d.ids.forEach(function (i) { var e = entOf(i); if (e) moveKey(e, d.t0, cell, pt); });
 }
@@ -2010,8 +1987,7 @@ svg.addEventListener('pointermove', function (ev) {
   if (kdEl && kdEl.hasAttribute('data-ents') && !EXPLODED.has(kcell)) {          // resting on a shared mark: fan everyone out (after a moment, so passing over it does nothing)
     if (fanTimerCk !== kcell) { clearTimeout(fanTimer); fanTimerCk = kcell; fanTimer = setTimeout(function () { fanTimerCk = ''; if (!cdrag && !drag) { EXPLODED.add(kcell); tip.hidden = true; render(); } }, 170); }
   } else if (fanTimerCk && kcell !== fanTimerCk) { clearTimeout(fanTimer); fanTimerCk = ''; }
-  tipExtra = '';
-  showTip(ev, cell, (ee && ee.hasAttribute('data-ents')) ? null : id, pt); tipExtra = '';
+  showTip(ev, cell, (ee && ee.hasAttribute('data-ents')) ? null : id, pt);
 });
 svg.addEventListener('pointerleave', function () {
   if (!cdrag && EXPLODED.size) collapseExploded(null); clearTimeout(fanTimer); fanTimerCk = ''; S.hover = null; S.hoverEnt = null; S.hoverIds = []; S.hoverKey = ''; moveHighlights(null); moveGhost(null); tip.hidden = true; applyFocus(); });
@@ -2056,12 +2032,12 @@ svg.addEventListener('pointermove', function (ev) { if (aedge) { var te = arcT(e
 function arcDragEnd(ev, cancel) {
   if (aedge) {
     var e = aedge; aedge = null; if (e.sel) e.sel.remove(); try { svg.releasePointerCapture(ev.pointerId); } catch (x) {} document.body.style.cursor = '';
-    suppressClick = true; setTimeout(function () { suppressClick = false; }, 60);
+    swallowClick();
     if (!cancel) { var r = edgeRange(e, e.t); if (r[0] !== e.a0 || r[1] !== e.b0) setSpanEnds(e.row, e.id, r[0], r[1]); }
     return;
   }
   if (!adrag) return; var d = adrag; adrag = null; if (d.sel) d.sel.remove(); try { svg.releasePointerCapture(ev.pointerId); } catch (e) {}
-  suppressClick = true; setTimeout(function () { suppressClick = false; }, 60);
+  swallowClick();
   if (!cancel) createSpan(d.row, Math.min(d.t0, d.t1), Math.max(d.t0, d.t1));
 }
 svg.addEventListener('pointerup', function (ev) { arcDragEnd(ev, false); }); svg.addEventListener('pointercancel', function (ev) { arcDragEnd(ev, true); });
@@ -2086,7 +2062,7 @@ svg.addEventListener('pointermove', function (ev) {
 });
 function chEnd(ev, cancel) {
   var d = chdrag; if (!d) return; chdrag = null; (d.els || []).forEach(function (e) { e.remove(); }); document.body.style.cursor = ''; try { svg.releasePointerCapture(ev.pointerId); } catch (e) {}
-  if (!d.moved) return; suppressClick = true; setTimeout(function () { suppressClick = false; }, 60); if (cancel) return; if (SPLITV) dropChapterBlock(d); else if (SCENEV) dropSceneColumn(d); else moveChapter(d.mid, d.ins);
+  if (!d.moved) return; swallowClick(); if (cancel) return; if (SPLITV) dropChapterBlock(d); else if (SCENEV) dropSceneColumn(d); else moveChapter(d.mid, d.ins);
 }
 svg.addEventListener('pointerup', function (ev) { chEnd(ev, false); }); svg.addEventListener('pointercancel', function (ev) { chEnd(ev, true); });
 function blockOf(mid) { var a = -1, b = -1; COLS.forEach(function (c, i) { if (c.id === mid) { if (a < 0) a = i; b = i; } }); return [a, b]; }   // the first and last column a chapter has
@@ -2116,7 +2092,7 @@ svg.addEventListener('pointermove', function (ev) {
   if (rz.axis === 'x') G.leftW = clamp(Math.round(ev.clientX - pr.left), 90, 520); else G.topH = clamp(Math.round(ev.clientY - pr.top - ARCH), 40, 320);
   if (!rzTimer) rzTimer = setTimeout(function () { rzTimer = 0; render(); }, 16);
 });
-function rzEnd(ev) { if (!rz) return; rz = null; document.body.style.cursor = ''; try { svg.releasePointerCapture(ev.pointerId); } catch (e) {} clearTimeout(rzTimer); rzTimer = 0; render(); suppressClick = true; setTimeout(function () { suppressClick = false; }, 60); persistPrefs(); }
+function rzEnd(ev) { if (!rz) return; rz = null; document.body.style.cursor = ''; try { svg.releasePointerCapture(ev.pointerId); } catch (e) {} clearTimeout(rzTimer); rzTimer = 0; render(); swallowClick(); persistPrefs(); }
 svg.addEventListener('pointerup', rzEnd); svg.addEventListener('pointercancel', rzEnd);
 svg.addEventListener('dblclick', function (ev) {   // double-click an edge: back to automatic size
   var r = ev.target.closest ? ev.target.closest('.rsz') : null; if (!r) return;
@@ -2218,7 +2194,6 @@ function showChapterTip(ev, mid, sid) {   // hovering a chapter name: its premis
   place(ev);
 }
 function place(ev) {
-  if (tipExtra) tip.appendChild(h('div', { 'class': 'muted', text: tipExtra }));
   tip.hidden = false;
   var w = tip.offsetWidth, hh = tip.offsetHeight, x = ev.clientX + 16, y = ev.clientY + 16;
   if (x + w > innerWidth - 8) x = ev.clientX - w - 16; if (y + hh > innerHeight - 8) y = ev.clientY - hh - 16;
@@ -2261,7 +2236,7 @@ function toPieces(doc, cache) {   // a whole story -> { path: object }. cache: p
     Object.keys(e.scenes || {}).forEach(function (tid) {
       m.scenes[tid] = (e.scenes[tid] || []).map(function (sc) {
         var o = {}; Object.keys(sc).forEach(function (f) { if (f !== 'text' && f !== 'snaps' && f !== 'words' && f !== 'preview') o[f] = sc[f]; });
-        if (cache) { var cv = unreadB && cc[tid] && cc[tid][sc.id]; o.words = cv ? cv.words : (stripLinks(sc.text || '').match(/\S+/g) || []).length; o.preview = cv ? cv.preview : sceneSnippet(sc).slice(0, 300); }
+        if (cache) { var cv = unreadB && cc[tid] && cc[tid][sc.id]; o.words = cv ? cv.words : wordCount(sc.text || ''); o.preview = cv ? cv.preview : sceneSnippet(sc).slice(0, 300); }
         (body.scenes[tid] = body.scenes[tid] || {})[sc.id] = paraList(sc.text || '', PARAS[k + '|s|' + tid + '|' + sc.id]); hasBody = true;
         if (sc.snaps && sc.snaps.length) { (sn.scenes[tid] = sn.scenes[tid] || {})[sc.id] = sc.snaps; hasSnaps = true; }
         return o;
@@ -2288,7 +2263,7 @@ function fromPieces(pcs) {   // { path: object } -> the whole story (the shape t
     var o = pcs[p]; if (typeof o.key !== 'string') return; var e = det[o.key] || (det[o.key] = {});
     if (p.indexOf('bodies/') === 0) {
       applyBody(e, o, o.key);
-    } else if (p.indexOf('snaps/') === 0) Object.keys(o.scenes || {}).forEach(function (tid) { ((e.scenes || {})[tid] || []).forEach(function (sc) { if (o.scenes[tid][sc.id]) sc.snaps = o.scenes[tid][sc.id]; }); });
+    } else if (p.indexOf('snaps/') === 0) applySnaps(e, o);
   });
   Object.keys(det).forEach(function (k) {
     var e = det[k], unread = BODY_LOADED[k] === false && !pcs['bodies/' + pieceName(k)];
@@ -2308,7 +2283,8 @@ function snap(prev) {   // the story now as pieces (text); a piece that did not 
 function snapDoc(sn) { return fromPieces(parsePieces(sn.files)); }
 function sameSnap(a, b) { var ka = Object.keys(a.files), kb = Object.keys(b.files); return ka.length === kb.length && ka.every(function (f) { return a.files[f] === b.files[f]; }); }
 var hist = [snap(null)], future = [], histTimer = null, renderTimer = null, saveTimer = null, dirty = false, editSeq = 0, sentSeq = -1;
-function setStatus(text, cls) { if (cls === 'err' && typeof AUTO === 'object' && AUTO.saving) { AUTO.saving = false; showAutoWarn(String(text).replace(/^NOT SAVED:\s*/, '')); } var s = $('#saveState'); s.textContent = text; s.title = text; if (typeof updateSaveBtn === 'function' && $('#saveBtn')) { var can = !!(APP && dirty && !saving); s.classList.toggle('canReview', can); if (can) s.title = text + ' (click to see them)'; } s.className = 'status' + (cls ? ' ' + cls : ''); }
+function setStatus(text, cls) { if (cls === 'err' && typeof AUTO === 'object' && AUTO.saving) { AUTO.saving = false; showAutoWarn(String(text).replace(/^NOT SAVED:\s*/, '')); } var s = $('#saveState'); s.textContent = text; s.className = 'status' + (cls ? ' ' + cls : ''); reviewHint(s); }
+function reviewHint(s) { var can = !!(APP && dirty && !saving); s.classList.toggle('canReview', can); s.title = s.textContent + (can ? ' (click to see them)' : ''); }   // "Unsaved changes ▸": a click shows them
 var HIST_BUDGET = 24000000;   // characters the undo history may hold (unchanged files are shared between steps, so this counts each step's own changes)
 function histSize() { var n = 0; hist.forEach(function (sn, i) { var prev = hist[i - 1]; Object.keys(sn.files).forEach(function (f) { if (!prev || prev.files[f] !== sn.files[f]) n += sn.files[f].length; }); }); return n; }
 function pushHistory() { var sn = snap(hist[hist.length - 1]); if (!sameSnap(hist[hist.length - 1], sn)) { hist.push(sn); if (hist.length > 100) hist.shift(); while (hist.length > 2 && histSize() > HIST_BUDGET) hist.shift(); future.length = 0; } updateUndo(); }
@@ -2338,19 +2314,20 @@ function scheduleSave() {   // a change was made: it waits for the person to pre
   if (!APP) return;
   dirty = true; editSeq++; setStatus('Unsaved changes', 'warn'); updateSaveBtn();
 }
-function updateSaveBtn() { var b = $('#saveBtn'); if (!b) return; b.disabled = !dirty; b.classList.toggle('dirty', !!dirty); var st = $('#saveState'); if (st) { var can = !!(APP && dirty && !saving); st.classList.toggle('canReview', can); if (can) st.title = 'See your changes before saving'; } }
+function updateSaveBtn() { var b = $('#saveBtn'); if (!b) return; b.disabled = !dirty; b.classList.toggle('dirty', !!dirty); var st = $('#saveState'); if (st) reviewHint(st); }
 /* What is on disk, as pieces: SAVED (text, without the _by/_at stamp), STAMPS (the host's stamp of each file, compared before writing) and WHO (who saved it, when).
    A story opened from an older layout has none: its first save writes every piece (and the host keeps it whole as a backup first). */
 var LOADED_SPLIT = !!PIECES_IN, LEGACY_DETAILS = !LOADED_SPLIT && !!(EMBEDDED.meta && (EMBEDDED.meta.layout === 2 || EMBEDDED.meta.layout === 3) || (EMBEDDED.details && Object.keys(EMBEDDED.details).length > 0));
-var SAVED = {}, STAMPS = {}, WHO = {}, FRESH = !LOADED_SPLIT, sessionBackedUp = false, forceBackup = false, pendingSave = null, WRITER = '';
+var SAVED = {}, STAMPS = {}, WHO = {}, FRESH = !LOADED_SPLIT, sessionBackedUp = false, forceBackup = false, WRITER = '';
 if (PIECES_IN) { Object.keys(PIECES_IN.stamps || {}).forEach(function (p) { if (!(p in PIECES_IN.files) && PATHKEY[p]) STAMPS[p] = PIECES_IN.stamps[p] || null; });   // files not read yet: their stamps, to check them when they are read, written or removed
   Object.keys(PIECES_IN.files).forEach(function (p) { try { var o = JSON.parse(PIECES_IN.files[p]); WHO[p] = { by: o._by || '', at: o._at || '' }; stripMeta(o); SAVED[p] = JSON.stringify(o, null, 1); STAMPS[p] = (PIECES_IN.stamps || {})[p] || null; } catch (e) {} }); PIECES_IN.files = null;
   try { var norm = toPieces(validateData(D), true); Object.keys(norm).forEach(function (p) { if (p in SAVED) SAVED[p] = JSON.stringify(norm[p], null, 1); }); } catch (e) {}   // compared as the page would write them, so a file written by an older version is not rewritten just to tidy it
 }
+function swallowClick() { suppressClick = true; setTimeout(function () { suppressClick = false; }, 60); }   // a drag just ended: the click it makes is not a click
+function knownWriter() { var n = String((SERVER && SERVER.writer) || window.__TL_WRITER || '').trim(); if (!n) { try { n = (localStorage.getItem('scriptorium:writer') || '').trim(); } catch (e) {} } return n.slice(0, 60); }   // the writer's name if known, never asking
 function writerName() {   // who is saving: the Mac's or the computer's user name, or (website) a name asked once and remembered in this browser
   if (WRITER) return WRITER;
-  WRITER = String((SERVER && SERVER.writer) || window.__TL_WRITER || '').trim().slice(0, 60);
-  if (!WRITER) { try { WRITER = (localStorage.getItem('scriptorium:writer') || '').trim(); } catch (e) {} }
+  WRITER = knownWriter();
   if (!WRITER && SERVER && SERVER.web) { var v = prompt('Your name, saved with your changes so that others who share this story can see who changed what:', ''); WRITER = String(v || '').trim().slice(0, 60); }
   WRITER = WRITER || 'Someone'; try { localStorage.setItem('scriptorium:writer', WRITER); } catch (e) {}
   return WRITER;
@@ -2371,7 +2348,10 @@ function hostCall(msg) {   // one small request to the host: the Mac app, the lo
   });
 }
 function readConflicts(paths) {   // someone else's current version of these files, to merge
-  var conf = {}; return paths.reduce(function (p, path) { return p.then(function () { return hostCall({ op: 'read', path: path }).then(function (r) { conf[path] = { text: r.text == null ? null : r.text, stamp: r.stamp || null, fp: r.fp || null }; }); }); }, Promise.resolve()).then(function () { return conf; });
+  var conf = {}; return paths.reduce(function (p, path) { return p.then(function () { return hostCall({ op: 'read', path: path }).then(function (r) {
+    if (!r || !r.ok) throw new Error((r && r.error) || 'a file could not be read to merge it');   // a failed read is not "they removed it": merging on it could drop your file
+    conf[path] = { text: r.text == null ? null : r.text, stamp: r.stamp || null, fp: r.fp || null };
+  }); }); }, Promise.resolve()).then(function () { return conf; });
 }
 function saveToApp() {
   if (saving) { saveAgainAfter = true; return; }
@@ -2387,6 +2367,7 @@ function saveToApp() {
   saving = true; sentSeq = editSeq; setStatus('Saving…'); var btn = $('#saveBtn'); if (btn) btn.disabled = true;
   var letGo = function () { var lk = LOCK; LOCK = null; return lk ? hostCall({ op: 'unlock', lock: lk }) : Promise.resolve(); };   // this save's turn ends early (someone else's change to merge first, or an error)
   var stop = function (msg) { letGo(); saving = false; afterSaved = []; setStatus('NOT SAVED: ' + msg, 'err'); updateSaveBtn(); }, merge = function (paths) { return letGo().then(function () { return readConflicts(paths); }).then(function (conf) { saving = false; mergeConflicts(conf); }); };
+  var reauth = function () { saving = false; askReauth({ type: 'resave' }); setStatus('NOT SAVED: your Google sign-in has run out.', 'err'); updateSaveBtn(); };   // Google Drive: sign in again, then the save goes on
   var wrote = [], found = [];
   hostCall({ op: 'begin', paths: writes.concat(removed), bases: bases, fresh: fresh, migrate: fresh && LEGACY_DETAILS, backup: !fresh && (!sessionBackedUp || forceBackup), writer: by }).then(function (r) {
     if (r.busy) {   // someone else is saving this story right now: saves take turns, so this one waits and tries again
@@ -2396,7 +2377,7 @@ function saveToApp() {
     }
     busyTries = 0;
     if (r.conflicts) return merge(Object.keys(r.conflicts));   // (the host already let go of the turn)
-    if (r.reauth) { saving = false; askReauth({ type: 'resave' }); setStatus('NOT SAVED: your Google sign-in has run out.', 'err'); updateSaveBtn(); return; }
+    if (r.reauth) return reauth();
     if (!r.ok) return stop(r.error || 'the story could not be saved');
     if (r.backedUp) { sessionBackedUp = true; forceBackup = false; }
     LOCK = r.lock || null;
@@ -2411,7 +2392,7 @@ function saveToApp() {
         return hostCall(msg).then(function (w) {
           if (w.lockLost) { LOCK = null; saving = false; retrySave(30); return; }   // this save took so long that its turn lapsed: it starts again (what is written stays written)
           if (w.conflict) return merge([p]);   // changed by someone else a moment ago: merge it, and the save starts again (what is already written stays written)
-          if (w.reauth) { saving = false; askReauth({ type: 'resave' }); setStatus('NOT SAVED: your Google sign-in has run out.', 'err'); updateSaveBtn(); return; }
+          if (w.reauth) return reauth();
           if (!w.ok) return stop(w.error || 'a file could not be written');
           if (op === 'write') {
             WROTE[p] = { fp: w.fp || fingerprint(msg.text), stamp: w.stamp || null, base: SAVED[p] === undefined ? null : SAVED[p] }; FP[p] = WROTE[p].fp; wrote.push(p);
@@ -2433,7 +2414,7 @@ function saveToApp() {
       });
     };
     return step(0);
-  });
+  }).catch(function (e) { stop((e && e.message) || 'something went wrong while saving'); });   // anything that goes wrong mid-way ends this save cleanly (never a Save button stuck on "Saving…")
 }
 function savedDone(time) {
   PRES.saved = new Date().toISOString(); if (PRES.timer) setTimeout(function () { presenceTick(); }, 300);   // others see the save soon
@@ -2472,7 +2453,7 @@ var FOUND_BUSY = false;
 /* ---------- who else has the story open: each window writes a small file in the story's .presence/ folder about every 45 seconds (who, what they have open,
    what they have changed and not saved yet, when they last saved), and reads everyone else's. Clashes become rarer because people can see them coming. ---------- */
 var PRES = { id: '', people: [], timer: 0, seen: {}, edits: {}, opens: {}, saved: null, first: true }, PRES_EVERY = 45000, PRES_FRESH = 150000;
-function presName() { if (WRITER) return WRITER; var n = String((SERVER && SERVER.writer) || window.__TL_WRITER || '').trim(); if (!n) { try { n = (localStorage.getItem('scriptorium:writer') || '').trim(); } catch (e) {} } return n.slice(0, 60) || 'Someone'; }   // never asks: the name is asked for on the first save
+function presName() { return WRITER || knownWriter() || 'Someone'; }   // never asks: the name is asked for on the first save
 function myEdits() {   // the entries this window has changed and not saved yet
   if (!dirty) return []; try { var now = toPieces(validateData(D), true), out = {}; Object.keys(now).forEach(function (p) { if ((p.indexOf('entries/') === 0 || p.indexOf('bodies/') === 0) && SAVED[p] !== JSON.stringify(now[p], null, 1)) { var k = now[p].key || PATHKEY[p]; if (k) out[k] = 1; } }); return Object.keys(out); } catch (e) { return []; }
 }
@@ -2557,9 +2538,8 @@ function mergeFound(list) {   // bring lost saves and copies back into the story
     if (who.by && names.indexOf(who.by) < 0) names.push(who.by);
   });
   var finish = function () {
-    var pcs = {}; Object.keys(now).forEach(function (p) { pcs[p] = now[p]; }); Object.keys(merged).forEach(function (p) { if (merged[p] === null) delete pcs[p]; else pcs[p] = merged[p]; });
     clearTimeout(histTimer); pushHistory();
-    D = fromPieces(JSON.parse(JSON.stringify(pcs))); derive(); renderAll(); renderArmed(); if (DT.kind) showDetail(); if (S.rel) buildRel(); pushHistory();
+    useStory(overlayPieces(now, merged)); pushHistory();
     if (noop) return;   // nothing to bring back after all (it is in the version in use already): only noted, and written with the next save
     dirty = true; editSeq++; setStatus('Unsaved changes', 'warn'); updateSaveBtn();
     var nl = list.filter(function (x) { return !x.copy; }).length, nc = list.length - nl, parts = [];
@@ -2601,10 +2581,14 @@ window.__tlWhole = function () { if (FRESH) return ''; try { return JSON.stringi
 function unread(k) { return !WHOLE_ON && !!(D.details && D.details[k]) && (BODY_LOADED[k] === false || SNAPS_LOADED[k] === false); }   // an entry that exists and still has text or snapshots to read
 function anyUnloaded() { return Object.keys(BODY_LOADED).concat(Object.keys(SNAPS_LOADED)).some(unread); }
 var loadingP = {};
+var READ_FAIL = {};   // entry -> when reading its text last failed: shown as such for a while, not retried in a loop
+function readFailed(k) { return !!READ_FAIL[k] && Date.now() - READ_FAIL[k] < 15000; }
 function loadOne(path, key) {
   if (loadingP[path]) return loadingP[path];
   return (loadingP[path] = hostCall({ op: 'read', path: path }).then(function (r) {
     delete loadingP[path];
+    if (!r || !r.ok) { READ_FAIL[key] = Date.now(); toast('Part of the story could not be read' + (r && r.error ? ': ' + r.error : '') + '.'); return; }
+    delete READ_FAIL[key];   // a failed read leaves it unread (never taken for empty, which a save would write over the real text)
     var isBody = path.indexOf('bodies/') === 0, e = D.details && D.details[key];
     if (isBody && e && e.text) delete e.text.__unloaded;
     if (r.text != null && e) {
@@ -2613,7 +2597,7 @@ function loadOne(path, key) {
         var who = { by: o._by || '', at: o._at || '' }; stripMeta(o); FP[path] = r.fp || fingerprint(r.text);
         if (isBody) {
           applyBody(e, o, key);
-        } else Object.keys(o.scenes || {}).forEach(function (tid) { ((e.scenes || {})[tid] || []).forEach(function (sc) { if (o.scenes[tid][sc.id]) sc.snaps = o.scenes[tid][sc.id]; }); });
+        } else applySnaps(e, o);
         if (isBody) BODY_LOADED[key] = true; else SNAPS_LOADED[key] = true;
         try { var vd = validateData(D); if (vd.details && vd.details[key]) D.details[key] = e = vd.details[key]; } catch (x) {}   // tidied the way the whole story is at opening, so undo and saving see no change that was not made
         var mini = {}; mini[key] = e; var pc = toPieces({ version: 4, meta: {}, details: mini }, true)[path];   // what is on disk, as the page would write it
@@ -2701,7 +2685,7 @@ function autosaveTick() {
   if (!AUTO.on || !APP || !dirty) { AUTO.since = 0; return; }
   var now = Date.now(); if (!AUTO.since) { AUTO.since = now; return; }
   if (now - AUTO.since < AUTOSAVE_MS || saving || FOUND_BUSY || document.querySelector('dialog[open]')) return;
-  if (SERVER && SERVER.web && !WRITER) { var nm = ''; try { nm = (localStorage.getItem('scriptorium:writer') || '').trim(); } catch (e) {} if (!nm) return; }   // the website asks for your name on the first save: that waits for a Save you press
+  if (SERVER && SERVER.web && !WRITER && !knownWriter()) return;   // the website asks for your name on the first save: that waits for a Save you press
   AUTO.since = 0; AUTO.saving = true; saveToApp();
 }
 setInterval(autosaveTick, 15000);
@@ -2729,7 +2713,7 @@ function readWhole() {
       return wantS ? hostCall({ op: 'read', path: 'snaps/' + nm }) : null;
     }).then(function (rs) {
       var o2 = null; try { o2 = rs && rs.text != null ? JSON.parse(rs.text) : null; } catch (x) {}
-      if (o2) Object.keys(o2.scenes || {}).forEach(function (tid) { ((e.scenes || {})[tid] || []).forEach(function (sc) { if (o2.scenes[tid][sc.id]) sc.snaps = o2.scenes[tid][sc.id]; }); });
+      if (o2) applySnaps(e, o2);
       det[k] = e; n++;
     });
   }); }, Promise.resolve()).then(function () {
@@ -2741,8 +2725,7 @@ function withWhole(fn) {   // runs fn (synchronously) with D standing for the wh
   return readWhole().then(function (full) { var keep = D; D = full; WHOLE_ON = true; try { return fn(); } finally { D = keep; WHOLE_ON = false; } });
 }
 function loadAll() { if (!anyUnloaded()) return Promise.resolve(false); toast('Reading the whole story…'); return loadPieces(Object.keys(D.details || {}), true); }
-function sceneWords(sc, key) { var c = BODY_LOADED[key] === false && SCACHE[key]; if (c) { for (var t in c) if (c[t][sc.id]) return c[t][sc.id].words || 0; } return (stripLinks(sc.text || '').match(/\S+/g) || []).length; }
-function scenePreview(sc, key) { var c = BODY_LOADED[key] === false && SCACHE[key]; if (c) { for (var t in c) if (c[t][sc.id]) return c[t][sc.id].preview || ''; } return sceneSnippet(sc); }
+function sceneWords(sc, key) { var c = BODY_LOADED[key] === false && SCACHE[key]; if (c) { for (var t in c) if (c[t][sc.id]) return c[t][sc.id].words || 0; } return wordCount(sc.text || ''); }
 /* ---------- who changed what: the last save of the open item, and its earlier versions ---------- */
 function entryPieces(kind, id) { var nm = pieceName(kind + ':' + id); return ['entries/' + nm, 'bodies/' + nm, 'snaps/' + nm]; }
 function whoOf(kind, id) { var best = null; entryPieces(kind, id).forEach(function (p) { var w = WHO[p]; if (w && w.at && (!best || w.at > best.at)) best = w; }); return best; }
@@ -2794,7 +2777,7 @@ function openVersionCompare(path, list, name, other, after) {   // a saved versi
           apply: function (res) {
             var clean; try { clean = validateData(D); } catch (e) { return; }
             clearTimeout(histTimer); pushHistory(); BODY_LOADED[key] = true;
-            var pcs = toPieces(clean, false); pcs[path] = res; D = fromPieces(JSON.parse(JSON.stringify(pcs))); derive(); renderAll(); if (DT.kind) showDetail(); scheduleSave(); pushHistory();
+            var pcs = toPieces(clean, false); pcs[path] = res; useStory(pcs); scheduleSave(); pushHistory();
             if (after) after(); toast('The text now has the lines you chose. Press Save to keep it, or ⌘Z to undo.');
           }
         });
@@ -2821,7 +2804,7 @@ function openHistory(kind, id) {   // the earlier versions of this item's files 
         var clean; try { clean = validateData(D); } catch (e) { return; }
         clearTimeout(histTimer); pushHistory();
         var vk = PATHKEY[v.path] || o.key; if (vk && v.path.indexOf('bodies/') === 0) BODY_LOADED[vk] = true; if (vk && v.path.indexOf('snaps/') === 0) SNAPS_LOADED[vk] = true;   // the brought-back text is in memory now
-        var pcs = toPieces(clean, false); pcs[v.path] = o; D = fromPieces(JSON.parse(JSON.stringify(pcs))); derive(); renderAll(); if (DT.kind) showDetail(); scheduleSave(); pushHistory();
+        var pcs = toPieces(clean, false); pcs[v.path] = o; useStory(pcs); scheduleSave(); pushHistory();
         d.close(); d.remove(); toast('The ' + what + ' saved by ' + (v.by || 'someone') + ' at ' + fmtWhen(v.at) + ' is back. Press Save to keep it, or ⌘Z to undo.');
       }); });
       box.appendChild(h('div', { 'class': 'hrow', style: 'display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--ring)' }, [h('span', { style: 'flex:1', text: fmtWhen(v.at) + ' · ' + (v.by || 'someone') + ' · ' + what }), cmpB, use].filter(Boolean)));
@@ -2908,6 +2891,7 @@ function recordParas(b) {   // remember a bodies/ file's paragraph ids, so the n
   Object.keys(b.scenes || {}).forEach(function (tid) { Object.keys(b.scenes[tid] || {}).forEach(function (sid) { if (Array.isArray(b.scenes[tid][sid])) PARAS[k + '|s|' + tid + '|' + sid] = b.scenes[tid][sid]; }); });
 }
 var PARA_FREEZE = false;   // set while putting together a version only to compare it, so its ids are not remembered
+function applySnaps(e, o) { Object.keys(o.scenes || {}).forEach(function (tid) { ((e.scenes || {})[tid] || []).forEach(function (sc) { if (o.scenes[tid][sc.id]) sc.snaps = o.scenes[tid][sc.id]; }); }); }   // a snaps/ file put into its entry's scenes
 function applyBody(e, o, k) {   // a bodies/ file (paragraphs or older plain text) put into its entry as plain text, the shape the page edits
   if (!PARA_FREEZE) recordParas(bodyUp(o));   // older plain text gets its word-made ids remembered too, so an edit keeps them
   var tx = {}; Object.keys(o.text || {}).forEach(function (tid) { tx[tid] = paraStr(o.text[tid]); }); e.text = tx;
@@ -3035,14 +3019,8 @@ function mergeConflicts(conf, why) {   // the host refused some files because so
     if (who.by && names.indexOf(who.by) < 0) names.push(who.by);
     rebaseHistory(p, base, theirs);
   });
-  var finish = function (both) {
-    var pcs = {}; Object.keys(now).forEach(function (p) { pcs[p] = now[p]; }); Object.keys(merged).forEach(function (p) { if (merged[p] === null) delete pcs[p]; else pcs[p] = merged[p]; });
-    D = fromPieces(JSON.parse(JSON.stringify(pcs)));
-    (both || []).forEach(function (iss) {   // "keep both": their text is kept as a snapshot of the scene
-      var key = merged[iss.piece] && merged[iss.piece].key, tid = iss.path[1], sid = (iss.path[2] || '').replace(/^#id:/, ''), en = key && D.details[key], sc = en && ((en.scenes || {})[tid] || []).filter(function (x) { return x.id === sid; })[0];
-      if (sc) { var l = sc.snaps || (sc.snaps = []); if (l.length >= 30) l.shift(); l.push({ id: nextId(l, 'q'), name: 'From ' + iss.by, at: snapNow(), title: sc.title || '', text: String(iss.theirs || '') }); }
-    });
-    derive(); renderAll(); renderArmed(); if (DT.kind) showDetail(); if (S.rel) buildRel(); dirty = true; editSeq++;
+  var finish = function () {
+    useStory(overlayPieces(now, merged)); dirty = true; editSeq++;
     toast((why === 'overwritten' ? (names.length ? names.join(', ') : 'Someone else') + ' saved at the same moment as you and replaced part of your save; both are merged now' : (names.length ? 'Merged changes saved by ' + names.join(', ') : 'Merged changes saved elsewhere')) + (issues.length ? '; ' + issues.length + ' settled by you.' : '.') + ' Saving again.');
     saveToApp();
   };
@@ -3050,6 +3028,8 @@ function mergeConflicts(conf, why) {   // the host refused some files because so
   setStatus('Merging…', 'warn'); $('#saveState').title = 'Merging: choose what to keep in the window';
   openConflicts(issues, merged, finish, trio);
 }
+function overlayPieces(now, merged) { var pcs = {}; Object.keys(now).forEach(function (p) { pcs[p] = now[p]; }); Object.keys(merged).forEach(function (p) { if (merged[p] === null) delete pcs[p]; else pcs[p] = merged[p]; }); return pcs; }   // the story's pieces with merged ones put in (null: that file is gone)
+function useStory(pcs) { D = fromPieces(JSON.parse(JSON.stringify(pcs))); derive(); renderAll(); renderArmed(); if (DT.kind) showDetail(); if (S.rel) buildRel(); }   // the story becomes these pieces, and every view shows it
 function getAt(obj, path) { var cur = obj; for (var i = 0; i < path.length && cur; i++) { var s = path[i]; cur = s.charAt(0) === '#' ? (Array.isArray(cur) ? cur.filter(function (y) { return itemId(y) === s.slice(1); })[0] : undefined) : cur[s]; } return cur; }
 function openConflicts(issues, merged, finish, trio, opts) {   // what both of you changed. A text is merged like in IntelliJ / git: yours | result | theirs, line by line; take any line from either side, add both, or edit the result
   trio = trio || {}; opts = opts || {};
@@ -3471,7 +3451,7 @@ function histDescribe(a, b, all) {   // all: list every position change on its o
   Object.keys(keys).forEach(function (key) {
     var m = /^(episode|char|weapon|place):([\s\S]+)$/.exec(key); if (!m) return; var dk = m[1], id = m[2], x = da[key], y = db[key];
     var who = dk === 'episode' ? 'chapter ' + chT(y ? b : a, id) : (dk === 'place' ? plN(b, id) : id), ar = function (o) { return Object.assign({ k: 'detail', dk: dk, id: id }, o); };
-    if (!x || !y) { var t0 = (y || x); if (!(dk === 'episode' && (addedM || am.indexOf(id) < 0 || bm.indexOf(id) < 0))) add((y ? 'Wrote' : 'Cleared') + ' the notes of ' + who, ar({})); return; }
+    if (!x || !y) { if (!(dk === 'episode' && (addedM || am.indexOf(id) < 0 || bm.indexOf(id) < 0))) add((y ? 'Wrote' : 'Cleared') + ' the notes of ' + who, ar({})); return; }
     Object.keys(Object.assign({}, x.text || {}, y.text || {})).forEach(function (t) { if (((x.text || {})[t] || '') !== ((y.text || {})[t] || '')) add('Edited the text of ' + who, ar({ tab: t })); });
     var sT = {}; Object.keys(x.scenes || {}).concat(Object.keys(y.scenes || {})).forEach(function (t) { sT[t] = 1; });
     Object.keys(sT).forEach(function (t) {
@@ -3538,8 +3518,7 @@ function rid() { var s = ''; while (s.length < 6) s += Math.floor(Math.random() 
 function newId(prefix) { var whole = JSON.stringify(D), id; do { id = prefix + rid(); } while (whole.indexOf('"' + id + '"') >= 0); return id; }
 function arm(id) {
   if (id) S.sel = id;
-  S.armed = id && S.armed !== id ? id : (id === S.armed ? S.armed : null);
-  if (id === null) S.armed = null;
+  S.armed = id || null;
   renderArmed(); applyFocus(); render(); updateHint(); buildCast();
 }
 function renderArmed() {
@@ -3602,17 +3581,25 @@ function addEntity(name, group) {
   if (D.entities.some(function (e) { return e.id.toLowerCase() === name.toLowerCase(); }) || D.weapons.some(function (w) { return w.id.toLowerCase() === name.toLowerCase(); })) { alert('There is already a character or belonging called “' + name + '”.'); return null; }
   D.entities.push({ id: name, name: name, group: group || FIRSTC, role: '' }); touch({ now: true }); return name;
 }
+function remapRefs(oldId, nm) {   // a character or belonging renamed: its relationships, place on the Connections page, filters and view settings follow it
+  (D.relations || []).forEach(function (r) { if (r.a === oldId) r.a = nm; if (r.b === oldId) r.b = nm; }); if (D.relpos && D.relpos[oldId]) { D.relpos[nm] = D.relpos[oldId]; delete D.relpos[oldId]; }
+  (D.filters || []).forEach(function (fl) { fl.members = fl.members.map(function (m) { return m === oldId ? nm : m; }); });
+  [S.follow, S.hiddenEnt, S.blackEnt, S.extra].forEach(function (set) { if (set.has(oldId)) { set.delete(oldId); set.add(nm); } });
+  if (S.armed === oldId) S.armed = nm; if (S.sel === oldId) S.sel = nm;
+}
+function dropRefs(id) {   // a character or belonging removed: the same, taken away
+  D.relations = (D.relations || []).filter(function (r) { return r.a !== id && r.b !== id; }); if (D.relpos) delete D.relpos[id];
+  (D.filters || []).forEach(function (fl) { fl.members = fl.members.filter(function (m) { return m !== id; }); });
+  [S.follow, S.hiddenEnt, S.blackEnt, S.extra].forEach(function (set) { set.delete(id); }); if (S.armed === id) S.armed = null;
+}
 function renameEntity(oldId, name) {
   name = (name || '').trim(); if (!name || name === oldId) return false;
   if (name.length > 60) { alert('Keep names under 60 characters.'); return false; }
   if (D.entities.some(function (e) { return e.id.toLowerCase() === name.toLowerCase() && e.id !== oldId; }) || D.weapons.some(function (w) { return w.id.toLowerCase() === name.toLowerCase(); })) { alert('That name is already used.'); return false; }
   D.entities.forEach(function (e) { if (e.id === oldId) { e.id = name; e.name = name; } }); moveDetails('char', oldId, name); setTimeout(function () { offerOldName('char', name, oldId); }, 250);
   D.keys.forEach(function (k) { if (k.e === oldId) k.e = name; });
-  (D.relations || []).forEach(function (r) { if (r.a === oldId) r.a = name; if (r.b === oldId) r.b = name; }); if (D.relpos && D.relpos[oldId]) { D.relpos[name] = D.relpos[oldId]; delete D.relpos[oldId]; }
   D.wkeys.forEach(function (k) { if (k.h === oldId) k.h = name; });
-  (D.filters || []).forEach(function (fl) { fl.members = fl.members.map(function (m) { return m === oldId ? name : m; }); });
-  if (S.follow.has(oldId)) { S.follow.delete(oldId); S.follow.add(name); } if (S.armed === oldId) S.armed = name; if (S.hiddenEnt.has(oldId)) { S.hiddenEnt.delete(oldId); S.hiddenEnt.add(name); } if (S.blackEnt.has(oldId)) { S.blackEnt.delete(oldId); S.blackEnt.add(name); }
-  if (S.sel === oldId) S.sel = name;
+  remapRefs(oldId, name);
   touch({ now: true }); renderArmed(); return true;
 }
 function removeEntity(id) {
@@ -3620,9 +3607,11 @@ function removeEntity(id) {
   if (!confirm('Remove “' + id + '”' + (n ? ' and its ' + n + ' position' + (n > 1 ? 's' : '') : '') + '? (Undo brings it back.)')) return false;
   D.entities = D.entities.filter(function (e) { return e.id !== id; }); dropDetails('char', id);
   D.keys = D.keys.filter(function (k) { return k.e !== id; }); D.wkeys = D.wkeys.filter(function (k) { return k.h !== id; });
-  D.relations = (D.relations || []).filter(function (r) { return r.a !== id && r.b !== id; }); if (D.relpos) delete D.relpos[id];
-  (D.filters || []).forEach(function (fl) { fl.members = fl.members.filter(function (m) { return m !== id; }); });
-  S.follow.delete(id); S.hiddenEnt.delete(id); S.blackEnt.delete(id); if (S.armed === id) S.armed = null; touch({ now: true }); return true;
+  dropRefs(id); touch({ now: true }); return true;
+}
+function removeWeapon(id) {   // (after asking) a belonging, its positions and everything that names it
+  D.weapons = D.weapons.filter(function (x) { return x.id !== id; }); dropDetails('weapon', id);
+  D.wkeys = D.wkeys.filter(function (k) { return k.w !== id; }); dropRefs(id); touch({ now: true });
 }
 function removePlace(id) {
   var used = D.keys.filter(function (k) { return k.p === id; }).length + D.wkeys.filter(function (k) { return k.p === id; }).length;
@@ -3663,8 +3652,7 @@ function renameWeapon(oldId, nm) {
   nm = (nm || '').trim(); if (!nm || nm === oldId) return false;
   if (nm.length > 80) { alert('Keep names under 80 characters.'); return false; }
   if (D.weapons.some(function (x) { return x.id !== oldId && x.id.toLowerCase() === nm.toLowerCase(); }) || D.entities.some(function (e) { return e.id.toLowerCase() === nm.toLowerCase(); })) { alert('That name is already used.'); return false; }
-  D.wkeys.forEach(function (k) { if (k.w === oldId) k.w = nm; }); (D.relations || []).forEach(function (r) { if (r.a === oldId) r.a = nm; if (r.b === oldId) r.b = nm; }); if (D.relpos && D.relpos[oldId]) { D.relpos[nm] = D.relpos[oldId]; delete D.relpos[oldId]; } (D.filters || []).forEach(function (fl) { fl.members = fl.members.map(function (m) { return m === oldId ? nm : m; }); });
-  if (S.armed === oldId) S.armed = nm; if (S.sel === oldId) S.sel = nm; [S.follow, S.hiddenEnt, S.blackEnt].forEach(function (set) { if (set.has(oldId)) { set.delete(oldId); set.add(nm); } });
+  D.wkeys.forEach(function (k) { if (k.w === oldId) k.w = nm; }); remapRefs(oldId, nm);
   D.weapons.forEach(function (w) { if (w.id === oldId) w.id = nm; }); moveDetails('weapon', oldId, nm); touch({ now: true }); setTimeout(function () { offerOldName('weapon', nm, oldId); }, 250); return true;
 }
 function swap(arr, i, j) { if (j < 0 || j >= arr.length) return false; var t = arr[i]; arr[i] = arr[j]; arr[j] = t; return true; }
@@ -3731,7 +3719,7 @@ function setColor(id, hex) {
 }
 function hexRow(pop, cur, apply) {
   var hexIn = h('input', { type: 'text', placeholder: '#rrggbb', maxlength: 7, 'aria-label': 'Colour as #rrggbb', value: cur || '' }), pick = h('input', { type: 'color', 'aria-label': 'Pick a colour', value: cur || '#888888' }), go = h('button', { 'class': 'btn small', type: 'button', text: 'Set' });
-  var run = function (v) { v = (v || '').trim(); if (v && v[0] !== '#') v = '#' + v; if (/^#[0-9a-fA-F]{6}$/.test(v)) apply(v.toLowerCase()); else hexIn.style.borderColor = 'var(--critical)'; };
+  var run = function (v) { v = (v || '').trim(); if (v && v[0] !== '#') v = '#' + v; if (HEXRE.test(v)) apply(v.toLowerCase()); else hexIn.style.borderColor = 'var(--critical)'; };
   go.addEventListener('click', function () { run(hexIn.value); }); hexIn.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') run(hexIn.value); }); pick.addEventListener('change', function () { run(pick.value); });
   pop.appendChild(h('div', { 'class': 'row' }, [hexIn, pick, go]));
 }
@@ -3765,7 +3753,7 @@ function openColorPop(id, anchor) {   // the icon beside a name: the character's
       box.appendChild(h('div', { 'class': 'small', text: chosen ? (chosen === 'none' ? 'No mini icon.' : 'You chose: ' + MINI[chosen] + '.') : 'Automatic: a dot (each member of a group gets its own colour instead).' }));
       var mg = h('div', { 'class': 'minis' }), baseCol = colOf(e), shape = iconOfEnt(e);
       MINI_ORDER.forEach(function (g) {
-        var b = h('button', { type: 'button', title: MINI[g], 'aria-label': MINI[g] }); if ((chosen || auto) === g && (chosen || g === auto)) b.className = 'cur';
+        var b = h('button', { type: 'button', title: MINI[g], 'aria-label': MINI[g] }); if ((chosen || auto) === g) b.className = 'cur';
         var prev = isW ? (function () { var sv0 = sv('svg', { width: 24, height: 24, viewBox: '0 0 24 24', 'aria-hidden': 'true' }), mm = marker(shape, 12, 12, 8, sv0, 'mk w'); mm.setAttribute('style', 'stroke:' + baseCol); drawMini(sv0, g === 'none' ? null : g, 12, 12, 8, miniColOf(e), e.name); return sv0; })() : keyIcon(shape, baseCol, 24, g === 'none' ? null : g, e.miniColor, e.name);
         b.appendChild(prev); b.addEventListener('click', function () { setItemField(id, 'mini', g); paint(); }); mg.appendChild(b);
       });
@@ -3817,7 +3805,7 @@ function moveEntityTo(id, groupId, beforeId) {   // the Cast list: rearrange, an
 }
 function startRename(r, e) {
   var nm = r.querySelector('.nm'); if (!nm || r.querySelector('input.rn')) return;
-  var inp = h('input', { type: 'text', 'class': 'rn', value: e.name, maxlength: 80, 'aria-label': 'New name for ' + e.name }), done = false;
+  var inp = h('input', { type: 'text', 'class': 'rn', value: e.name, maxlength: e.kind === 'weapon' ? 80 : 60, 'aria-label': 'New name for ' + e.name }), done = false;   // characters' names stop at 60, belongings' at 80, as their rename checks say
   var finish = function (ok) { if (done) return; done = true; var v = inp.value.trim(); if (ok && v && v !== e.name) { var res = e.kind === 'weapon' ? renameWeapon(e.id, v) : renameEntity(e.id, v); if (!res) buildCast(); } else buildCast(); };
   inp.addEventListener('keydown', function (ev) { ev.stopPropagation(); if (ev.key === 'Enter') finish(true); else if (ev.key === 'Escape') finish(false); });
   inp.addEventListener('click', function (ev) { ev.stopPropagation(); }); inp.addEventListener('dblclick', function (ev) { ev.stopPropagation(); });
@@ -3958,7 +3946,8 @@ function buildFilters() {   // the panel at the top: names in side-by-side colum
   act('Show everyone', '', 'Switch every group and filter back on', function () { S.extra.clear(); S.hidden.clear(); S.hiddenEnt.clear(); S.blackEnt.clear(); S.filterOn.clear(); S.plotOn.clear(); persistPrefs(); derive(); renderAll(); });
   act('Stop following', '', 'Let go of the lines you are following', function () { S.follow.clear(); render(); buildCast(); });
 }
-function openFilter(id) { fillFilter(id); var d = $('#dlgFilter'); if (!d.open) d.showModal(); }
+function showDlg(sel) { var d = $(sel); if (!d.open) d.showModal(); return d; }   // a dialog of the page, shown (once)
+function openFilter(id) { fillFilter(id); showDlg('#dlgFilter'); }
 function fillFilter(id) {
   var fl = (D.filters || []).filter(function (x) { return x.id === id; })[0]; if (!fl) return;
   var dlg = $('#dlgFilter'), sh = dlgShell(dlg, 'Custom filter'), body = sh.body;
@@ -4072,7 +4061,7 @@ function buildTable() {
     });
   });
   tb.appendChild(tbody); wrap.appendChild(tb);
-  wrap.appendChild(h('p', { 'class': 'muted', style: 'margin-top:10px', text: n ? n + ' of ' + total + ' items have “' + col.label + '” filled in. Click a row to open it.' : 'Nothing has “' + col.label + '” filled in yet. Open a ' + (col.kinds.length ? { char: 'character', weapon: 'weapon', place: 'place', chapter: 'episode' }[col.kinds[0]] : 'item') + ' from the chart and write it in its “' + col.label + '” column.' }));
+  wrap.appendChild(h('p', { 'class': 'muted', style: 'margin-top:10px', text: n ? n + ' of ' + total + ' items have “' + col.label + '” filled in. Click a row to open it.' : 'Nothing has “' + col.label + '” filled in yet. Open a ' + (col.kinds.length ? kindWord[col.kinds[0]].toLowerCase() : 'item') + ' from the chart and write it in its “' + col.label + '” column.' }));
 }
 
 /* ---------- dialogs ---------- */
@@ -4114,7 +4103,7 @@ function fillMoments() {
   bulkAdd('Add several at once (one name per line)', 'Prologue\nThe journey begins\n…', function (lines) { lines.forEach(function (l) { D.moments.push({ id: newId('m'), title: l.slice(0, 120) }); }); touch({ now: true }); fillMoments(); }).forEach(function (n) { body.appendChild(n); });
   sh.restore();
 }
-function openMoments() { fillMoments(); var d = $('#dlgMoments'); if (!d.open) d.showModal(); }
+function openMoments() { fillMoments(); showDlg('#dlgMoments'); }
 function groupSelect(kind, current, onChange, noneLabel) {
   var sel = h('select', { 'aria-label': 'Group' });
   if (kind !== 'char') sel.appendChild(h('option', { value: '', text: noneLabel || '(no group)' }));
@@ -4146,9 +4135,9 @@ function fillPlaces() {
   bulkAdd('Add several at once (one name per line)', 'The castle\nThe harbour\n…', function (lines) { lines.forEach(function (l) { if (l.length <= 80 && !D.places.some(function (p) { return p.name.toLowerCase() === l.toLowerCase(); })) D.places.push({ id: newId('p'), name: l, group: '' }); }); touch({ now: true }); fillPlaces(); }).forEach(function (n) { body.appendChild(n); });
   sh.restore();
 }
-function openPlaces() { fillPlaces(); var d = $('#dlgPlaces'); if (!d.open) d.showModal(); }
+function openPlaces() { fillPlaces(); showDlg('#dlgPlaces'); }
 function fillChars() {
-  var dlg = $('#dlgChars'), sh = dlg.querySelector('.dlg-b') ? dlgShell(dlg, 'Characters') : dlgShell(dlg, 'Characters'), body = sh.body;
+  var dlg = $('#dlgChars'), sh = dlgShell(dlg, 'Characters'), body = sh.body;
   body.appendChild(h('p', { 'class': 'muted', text: 'The main name is what the Cast list shows. “Names…” lets a character be called something else on the chart from an chapter onwards. Groups (colour and icon) are edited under Groups…' }));
   body.appendChild(h('h4', { text: 'Add a character' }));
   var nn = h('input', { type: 'text', placeholder: 'Name', maxlength: 60 }), ng = groupSelect('char', FIRSTC, function () {}), nr = h('input', { type: 'text', placeholder: 'Role (optional)', maxlength: 120 }), nb = h('button', { 'class': 'btn', type: 'button', text: 'Add' });
@@ -4169,8 +4158,8 @@ function fillChars() {
   });
   tb.appendChild(tbody); body.appendChild(tb); sh.restore();
 }
-function openChars() { fillChars(); var d = $('#dlgChars'); if (!d.open) d.showModal(); }
-function openAlias(id) { fillAlias(id); var d = $('#dlgAlias'); if (!d.open) d.showModal(); }
+function openChars() { fillChars(); showDlg('#dlgChars'); }
+function openAlias(id) { fillAlias(id); showDlg('#dlgAlias'); }
 function aliasSpanText(a) {
   var f = CIDX[a.m], to = a.to !== undefined && CIDX[a.to] !== undefined && CIDX[a.to] >= f ? CIDX[a.to] : null;
   return f === undefined ? 'any time' : (to === null ? 'chapter ' + (f + 1) + ' onwards' : (to === f ? 'chapter ' + (f + 1) : 'chapters ' + (f + 1) + '–' + (to + 1)));
@@ -4228,7 +4217,7 @@ function fillWeapons() {
     var gs = groupSelect('weapon', w.group, function (v) { w.group = v; touch({ now: true }); });
     var note = h('input', { type: 'text', value: w.note || '', maxlength: 600, 'aria-label': 'Note' }); note.addEventListener('input', function () { w.note = note.value; touch(); });
     var del = h('button', { 'class': 'btn small danger', type: 'button', text: 'Remove' }); del.addEventListener('click', function () {
-      if (confirm('Remove “' + w.id + '”' + (n ? ' and its ' + n + ' position' + (n > 1 ? 's' : '') : '') + '? (Undo brings it back.)')) { D.weapons = D.weapons.filter(function (x) { return x !== w; }); dropDetails('weapon', w.id); D.relations = (D.relations || []).filter(function (r) { return r.a !== w.id && r.b !== w.id; }); if (D.relpos) delete D.relpos[w.id]; D.wkeys = D.wkeys.filter(function (k) { return k.w !== w.id; }); (D.filters || []).forEach(function (fl) { fl.members = fl.members.filter(function (m) { return m !== w.id; }); }); S.follow.delete(w.id); if (S.armed === w.id) S.armed = null; touch({ now: true }); fillWeapons(); }
+      if (confirm('Remove “' + w.id + '”' + (n ? ' and its ' + n + ' position' + (n > 1 ? 's' : '') : '') + '? (Undo brings it back.)')) { removeWeapon(w.id); fillWeapons(); }
     });
     tr.appendChild(h('td', {}, [name])); tr.appendChild(h('td', {}, [gs])); tr.appendChild(h('td', {}, [note])); tr.appendChild(h('td', { 'class': 'muted', text: n ? String(n) : '' })); tr.appendChild(h('td', {}, [del]));
     tbody.appendChild(tr);
@@ -4243,8 +4232,8 @@ function fillWeapons() {
   nn.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') nb.click(); });
   body.appendChild(h('div', { 'class': 'addrow' }, [nn, nb])); sh.restore();
 }
-function openWeapons() { fillWeapons(); var d = $('#dlgWeap'); if (!d.open) d.showModal(); }
-function openGroups() { fillGroups(); var d = $('#dlgGroups'); if (!d.open) d.showModal(); }
+function openWeapons() { fillWeapons(); showDlg('#dlgWeap'); }
+function openGroups() { fillGroups(); showDlg('#dlgGroups'); }
 function membersCount(g) { return g.kind === 'char' ? D.entities.filter(function (e) { return e.group === g.id; }).length : g.kind === 'weapon' ? D.weapons.filter(function (w) { return w.group === g.id; }).length : D.places.filter(function (p) { return p.group === g.id; }).length; }
 var GR_OPEN = {};   // which sections of the Groups dialog are open
 function fillGroups() {
@@ -4333,9 +4322,8 @@ function buildDetailHead() {
   if (act && head.contains(act)) { var h2 = head.querySelector('h2'); if (h2) h2.textContent = info.name; return; }   // do not disturb typing
   head.replaceChildren();
   var top = h('div', { 'class': 'top' }); var bk = h('button', { 'class': 'btn small dback', type: 'button', title: 'Back to what this panel showed before (another tab, character, chapter…)', 'aria-label': 'Back', text: '◀' }), fw = h('button', { 'class': 'btn small dfwd', type: 'button', title: 'Forward again, after going back', 'aria-label': 'Forward', text: '▶' }); bk.disabled = !DHIST.length; fw.disabled = !DFWD.length; bk.addEventListener('click', dBack); fw.addEventListener('click', dForward); top.appendChild(bk); top.appendChild(fw); if (info.icon) top.appendChild(info.icon); var h2n = h('h2', { text: info.name, title: APP && DT.kind !== 'episode' ? info.name + ' (double-click to rename)' : info.name }); if (APP && DT.kind !== 'episode') h2n.addEventListener('dblclick', function () { renameInPlace(h2n); }); top.appendChild(h2n);
-  var cn = null;
   var x = h('button', { 'class': 'btn small', type: 'button', 'aria-label': 'Close details', title: 'Close', text: '✕' }); x.addEventListener('click', closeDetail);
-  if (cn) top.appendChild(cn); top.appendChild(x); head.appendChild(top); head.appendChild(h('div', { 'class': 'sub', text: info.sub }));
+  top.appendChild(x); head.appendChild(top); head.appendChild(h('div', { 'class': 'sub', text: info.sub }));
   if (!APP) return;
   { var who = h('div', { id: 'dWho', 'class': 'who' }, [h('span', { 'class': 'wt' })]), hb = h('button', { 'class': 'linkish', type: 'button', id: 'histBtn', text: 'History…', title: 'Earlier versions of this item: who saved each, and when' }); hb.addEventListener('click', function () { openHistory(DT.kind, DT.id); }); who.appendChild(hb); head.appendChild(who); buildWhoLine(); }
   var rec = info.rec, field = null;
@@ -4441,9 +4429,11 @@ var SIZE_BASE = 13.5, SIZE_DEFAULT = 12, SIZE_PRESETS = [9, 10, 11, 12, 13, 14, 
 var TEXT_COLORS = ['#e5484d', '#f08a24', '#d9a400', '#2f9e5f', '#1fa6a0', '#3b82f6', '#6366f1', '#9b5de5', '#e5539e', '#a0674a', '#8a8a8a', '#1b1b1b'];
 var HILITE_COLORS = ['#fff3a3', '#ffd6a5', '#ffc9c9', '#c9f0d4', '#c4e5ff', '#e3d4ff', '#f3c6e3', '#e0e0e0'];
 var AUTO_INK = '#1b1b1b';   // text on a highlight is dark unless you colour it, so it stays readable in dark mode
-var HEXRE = /^#[0-9a-f]{6}$/i;
+
 var TAG_SRC = '\\[([^\\[\\]\\n]{1,600})\\]\\(#([nf]):([A-Za-z0-9_-]{1,20})\\)|\\u27e6(\\/?)([a-z]+)(?::([^\\u27e7\\n]{0,80}))?\\u27e7';
 function linkRe() { return /\[([^\[\]\n]{1,600})\]\(#n:([A-Za-z0-9_-]{1,20})\)/g; }
+function placeTip(el) { var r = el.getBoundingClientRect(), w = tip.offsetWidth, hh = tip.offsetHeight; tip.style.left = clamp(r.left, 8, innerWidth - w - 8) + 'px'; tip.style.top = (r.bottom + 6 + hh > innerHeight - 8 ? Math.max(8, r.top - hh - 6) : r.bottom + 6) + 'px'; }   // the hover card under a word (above it near the bottom of the window)
+function wordCount(t) { return (stripLinks(t).match(/\S+/g) || []).length; }   // words in a text (links and formatting marks not counted)
 function stripLinks(s) { return String(s || '').replace(/(^|\n)\u27e6d:([^\u27e7\n]{1,80})\u27e7/g, '$1$2 :: ').replace(/(^|\n)\u27e6dn\u27e7([^\n]*?)\u27e6\/dn\u27e7/g, '$1$2 :: ').replace(/\[([^\[\]\n]{1,600})\]\(#[nf]:[A-Za-z0-9_-]{1,20}\)/g, '$1').replace(/⟦\/?[a-z]+(?::[^⟧\n]{0,80})?⟧/g, ''); }
 function tagStyle(stack) {
   var f = {}; stack.forEach(function (t) { f[t.t] = (t.t === 'b' || t.t === 'i' || t.t === 'u' || t.t === 's') ? true : t.v; });
@@ -4625,8 +4615,7 @@ function showNoteTip(el, nid, notes) {   // hovering words linked to a side note
   var bd = h('div', { style: 'margin-top:4px;white-space:pre-wrap;max-width:320px;max-height:260px;overflow:hidden' });
   if (n && n.text.trim()) markupInto(bd, n.text, { plain: true }); else bd.textContent = n ? '(this note is still empty)' : '(this side note no longer exists)';
   tip.appendChild(bd); if (n && n.comments && n.comments.length) tip.appendChild(h('div', { 'class': 'muted', style: 'margin-top:4px', text: '💬 ' + n.comments.length + ' comment' + (n.comments.length === 1 ? '' : 's') })); tip.hidden = false;
-  var r = el.getBoundingClientRect(), w = tip.offsetWidth, hh = tip.offsetHeight;
-  tip.style.left = clamp(r.left, 8, innerWidth - w - 8) + 'px'; tip.style.top = (r.bottom + 6 + hh > innerHeight - 8 ? Math.max(8, r.top - hh - 6) : r.bottom + 6) + 'px';
+  placeTip(el);
 }
 function hideNoteTip() { tip.hidden = true; }
 function linkChips(box, text, en) {   // the linked words of a piece of text, each leading to its side note
@@ -4911,6 +4900,7 @@ function jumpToRef(r) {
   selectTab(r.tab); if (r.scene) { DT.closed.delete(r.scene); DT.flashScene = r.scene; buildDetailBody(); } }
 function buildDetailBody() {
   var lk = DT.kind && dKey(DT.kind, DT.id); if (lk) touchUse([lk]);
+  if (lk && unread(lk) && readFailed(lk)) { var bd1 = $('#dBody'), tr = h('button', { 'class': 'btn small', type: 'button', text: 'Try again' }); tr.addEventListener('click', function () { delete READ_FAIL[lk]; buildDetailBody(); }); if (bd1) bd1.replaceChildren(h('div', { 'class': 'muted', style: 'padding:14px' }, [document.createTextNode('This could not be read just now. '), tr])); return; }
   if (lk && unread(lk)) { var bd0 = $('#dBody'); if (bd0) bd0.replaceChildren(h('div', { 'class': 'muted', style: 'padding:14px', text: 'Loading…' })); loadPieces([lk], true).then(function () { if (DT.kind && dKey(DT.kind, DT.id) === lk) buildDetailBody(); }); return; }
   var body = $('#dBody'); dropEditors(); body.replaceChildren(); body.classList.toggle('scriptAll', !!(WR && WR.all)); if (RBAR) RBAR.refresh();
   var tb = tabsFor(DT.kind).filter(function (x) { return x.id === DT.tab; })[0]; if (!tb) return;
@@ -4955,7 +4945,7 @@ function bodyText(body, tb, info) {
     return;
   }
   en = dEntry(kind, id, true); DT.editTab = tb.id;
-  var ed2 = richEditor(body, en, function () { return en.text[tb.id] || ''; }, function (v) { if (v) en.text[tb.id] = v; else delete en.text[tb.id]; touch({ noRender: true }); }, { placeholder: tb.label + ' of ' + info.name + '…', label: tb.label, links: true, mark: markOpt(), onChange: changeHook() });
+  var ed2 = richEditor(body, en, function () { return en.text[tb.id] || ''; }, function (v) { if (v) en.text[tb.id] = v; else delete en.text[tb.id]; touch({ noRender: true }); }, { placeholder: tb.label + ' of ' + info.name + '…', label: tb.label, links: true });
   var rd = h('button', { 'class': 'btn small', type: 'button', text: 'Read' }); rd.addEventListener('click', function () { DT.editTab = null; buildDetailBody(); }); ed2.ed.parentNode.insertBefore(h('div', { 'class': 'bar' }, [rd]), ed2.ed);
   if (DT.focusText) { DT.focusText = false; caretEnd(ed2.ed); }
 }
@@ -4985,7 +4975,7 @@ function showFsTip(el, lid) {
   tip.appendChild(h('div', { style: 'margin-top:4px;max-width:320px', text: endText(ot) })); if (l.note) tip.appendChild(h('div', { 'class': 'muted', style: 'margin-top:4px;max-width:320px;white-space:pre-wrap', text: l.note }));
   var ph = anchorPhrases(l, mine === 'a' ? 'b' : 'a'); if (ph.length) tip.appendChild(h('div', { style: 'margin-top:4px;max-width:320px;font-style:italic', text: '“' + ph[0].slice(0, 140) + '”' }));
   tip.appendChild(h('div', { 'class': 'muted', style: 'margin-top:4px', text: 'Click to go there' })); tip.hidden = false;
-  var r = el.getBoundingClientRect(), w = tip.offsetWidth, hh = tip.offsetHeight; tip.style.left = clamp(r.left, 8, innerWidth - w - 8) + 'px'; tip.style.top = (r.bottom + 6 + hh > innerHeight - 8 ? Math.max(8, r.top - hh - 6) : r.bottom + 6) + 'px';
+  placeTip(el);
 }
 function goFsAnchor(lid, el) {   // click on tied words: go to the other end (its scene, with the matching words lit)
   var l = (D.links || []).filter(function (x) { return x.id === lid; })[0]; if (!l) return;
@@ -5024,7 +5014,7 @@ function bodyForeshadow(body, tb, info) {
     if (APP) {
       var oc = h('select', { 'aria-label': 'The other chapter' }), os = h('select', { 'aria-label': 'Scene in the other chapter' }), ms = h('select', { 'aria-label': 'Scene in this chapter' });
       chapOpts2(oc, ot.m, true); sceneOpts(os, ot.m, ot.s); sceneOpts(ms, mid, me.s);
-      oc.addEventListener('change', function () { ot.m = oc.value; delete ot.s; if (ot.m === me.m && !me.s) { /* same chapter needs a scene somewhere */ } redo(); });
+      oc.addEventListener('change', function () { ot.m = oc.value; delete ot.s; redo(); });
       os.addEventListener('change', function () { if (os.value) ot.s = os.value; else delete ot.s; redo(); }); ms.addEventListener('change', function () { if (ms.value) me.s = ms.value; else delete me.s; redo(); });
       card.appendChild(h('div', { 'class': 'lkgrid' }, [h('span', { 'class': 'muted', text: side === 'out' ? 'Pays off in' : 'Set up in' }), oc, h('span', { 'class': 'muted', text: 'scene there' }), os, h('span', { 'class': 'muted', text: 'scene here' }), ms]));
       var nt = h('input', { type: 'text', value: l.note || '', maxlength: 600, placeholder: 'What is planted / what pays it off…', 'aria-label': 'Note on this link', style: 'width:100%;margin-top:6px;background:var(--surface-1);border:1px solid var(--ring);border-radius:8px;padding:4px 8px' });
@@ -5042,7 +5032,7 @@ function bodyForeshadow(body, tb, info) {
       var oc = h('select', { 'aria-label': 'The other chapter' }), os = h('select', { 'aria-label': 'Scene there' }), ms = h('select', { 'aria-label': 'Scene here' }), nt = h('input', { type: 'text', placeholder: 'Note (optional)', maxlength: 600, 'aria-label': 'Note' }), add = h('button', { 'class': 'btn small', type: 'button', text: 'Add the link' });
       chapOpts2(oc, '', true); sceneOpts(os, '', ''); sceneOpts(ms, mid, ''); oc.addEventListener('change', function () { sceneOpts(os, oc.value, ''); });
       add.addEventListener('click', function () {
-        var o = oc.value, os2 = os.value || undefined, ms2 = ms.value || undefined; if (o === mid && !os2 && !ms2) { toast('Pick two different scenes, or another chapter.'); return; }
+        var o = oc.value, os2 = os.value || undefined, ms2 = ms.value || undefined; if (o === mid && os2 === ms2) { toast('Pick two different scenes, or another chapter.'); return; }   // the same place at both ends (also the same scene twice)
         var l = { id: nextId(D.links, 'lk'), a: dir === 'out' ? { m: mid } : { m: o }, b: dir === 'out' ? { m: o } : { m: mid }, note: nt.value.trim().slice(0, 600) };
         if (dir === 'out') { if (ms2) l.a.s = ms2; if (os2) l.b.s = os2; } else { if (ms2) l.b.s = ms2; if (os2) l.a.s = os2; }
         D.links.push(l); DT.flashLink = l.id; redo();
@@ -5062,7 +5052,7 @@ function plotOf(id) { return (D.plotlines || []).filter(function (x) { return x.
 function statusEdge(sc) { var st = statusOf(sc.status); return st ? st.c : ''; }   // the colour of a scene's side edge: its status (none = plain grey)
 function showPlTip(el, pl) {   // hovering a storyline: its description
   if (!pl || !pl.desc) return; tip.replaceChildren(); tip.appendChild(h('strong', { text: pl.name })); tip.appendChild(h('div', { style: 'margin-top:4px;max-width:320px;white-space:pre-wrap', text: pl.desc })); tip.hidden = false;
-  var r = el.getBoundingClientRect(), w = tip.offsetWidth, hh = tip.offsetHeight; tip.style.left = clamp(r.left, 8, innerWidth - w - 8) + 'px'; tip.style.top = (r.bottom + 6 + hh > innerHeight - 8 ? Math.max(8, r.top - hh - 6) : r.bottom + 6) + 'px';
+  placeTip(el);
 }
 function plHover(el, pl) { el.addEventListener('mouseenter', function () { showPlTip(el, pl); }); el.addEventListener('mouseleave', hideNoteTip); return el; }
 function sceneSub(sc) {   // the subheading of a scene: where it happens and the storylines it is on
@@ -5149,7 +5139,7 @@ function openSnapshots(anchor, sc, after) {
           sc.text = sn.text; sc.title = sn.title; touch(SCENEV ? {} : { noRender: true }); closePop(); if (after) after(); toast('Restored “' + sn.name + '”. The scene as it was is saved as a snapshot, and ⌘Z undoes this.');
         });
         del.addEventListener('click', function () { sc.snaps = (sc.snaps || []).filter(function (z) { return z !== sn; }); if (!sc.snaps.length) delete sc.snaps; touch({ noRender: true }); paint(); if (after) after(); });
-        row.appendChild(h('div', { 'class': 'snm' }, [h('strong', { text: sn.name }), h('span', { 'class': 'muted', text: ' ' + sn.at + ' · ' + (stripLinks(sn.text).match(/\S+/g) || []).length + ' words' })])); row.appendChild(h('div', { 'class': 'snb' }, [cmp, rs, del])); list.appendChild(row);
+        row.appendChild(h('div', { 'class': 'snm' }, [h('strong', { text: sn.name }), h('span', { 'class': 'muted', text: ' ' + sn.at + ' · ' + wordCount(sn.text) + ' words' })])); row.appendChild(h('div', { 'class': 'snb' }, [cmp, rs, del])); list.appendChild(row);
       });
     };
     save.addEventListener('click', function () { if (saveSnap(sc, nm.value)) { nm.value = ''; paint(); if (after) after(); } }); nm.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') save.click(); });
@@ -5158,7 +5148,7 @@ function openSnapshots(anchor, sc, after) {
 }
 /* ---------- writing mode: one scene, everything else out of the way ---------- */
 var WR = null, wrTimer = 0;
-function wrUpdate() { var bar = $('#writeBar'); if (!WR || !bar) return; var sc = scenesOfChapter(WR.mid).filter(function (x) { return x.id === WR.sid; })[0]; if (!sc) return; var wel = $('#wrWords'); if (!wel) return; var n = (stripLinks(sc.text).match(/\S+/g) || []).length, txt = n + ' word' + (n === 1 ? '' : 's'); if (WR.all) { var tot = 0; flatScenes().forEach(function (f) { tot += (stripLinks(f.sc.text).match(/\S+/g) || []).length; }); txt += ' here · ' + tot + ' in the script'; } wel.textContent = txt; }
+function wrUpdate() { var bar = $('#writeBar'); if (!WR || !bar) return; var sc = scenesOfChapter(WR.mid).filter(function (x) { return x.id === WR.sid; })[0]; if (!sc) return; var wel = $('#wrWords'); if (!wel) return; var n = wordCount(sc.text), txt = n + ' word' + (n === 1 ? '' : 's'); if (WR.all) { var tot = 0; flatScenes().forEach(function (f) { tot += wordCount(f.sc.text); }); txt += ' here · ' + tot + ' in the script'; } wel.textContent = txt; }
 function viewName() { return WR ? 'Writing Desk' : S.rel ? 'Connections' : S.board ? 'Scene Board' : S.table ? 'Table View' : 'Timeline Chart'; }
 function updateViewBtn() { var b = $('#viewBtn'); if (b) b.textContent = 'View: ' + viewName() + ' ▾'; var cb = $('#capBar'); if (cb) cb.hidden = !!(WR || S.rel || S.board || S.table); scheduleViewUrl(); }   // “Legend and help” explains the chart's lines and marks, so only the timeline chart shows it
 /* ---------- each view has its own address in a browser: ?view=chart | scenes | connections | table | writing, so Back and Forward move between views ---------- */
@@ -5195,7 +5185,7 @@ function openFileMenu(anchor) {   // in a browser there is no menu bar: the File
     ['Compile', [['Compile to Manuscript (Reading Order)…', function () { compileManuscript('read'); }], ['Compile to Manuscript (Chronological Order)…', function () { compileManuscript('chrono'); }]]]];
   openPop(anchor, 'File', function (pop) {
     items.forEach(function (it) {
-      if (!it) { pop.appendChild(h('div', { 'class': 'menusep', role: 'separator' })); return; }
+      if (!it) { pop.appendChild(h('div', { 'class': 'msep', role: 'separator' })); return; }
       if (typeof it[1] === 'function') { pop.appendChild(menuItem(it[0], function () { closePop(); it[1](); })); return; }
       pop.appendChild(subMenuItem(it[0], it[1]));
     });
@@ -5227,12 +5217,11 @@ function openViewMenu(anchor) {
     [['chart', 'Timeline Chart', ''], ['scenes', 'Scene Board', '⌘J'], ['rel', 'Connections', ''], ['table', 'Table View', '⌘T'], ['write', 'Writing Desk', '⌥⌘W']].forEach(function (v) {
       var on = viewName() === v[1]; pop.appendChild(menuItem((on ? '✓  ' : '      ') + v[1] + (v[2] ? '    ' + v[2] : ''), function () { closePop(); goView(v[0]); }, { cur: on }));
     });
-    pop.appendChild(h('div', { 'class': 'menusep', role: 'separator' }));   // light or dark: also in the Mac app's View menu; a browser has only this one
+    pop.appendChild(h('div', { 'class': 'msep', role: 'separator' }));   // light or dark: also in the Mac app's View menu; a browser has only this one
     var cur = document.documentElement.getAttribute('data-theme') || 'system';
     pop.appendChild(subMenuItem('Appearance', [['system', 'Match System'], ['light', 'Light'], ['dark', 'Dark']].map(function (t) { return [(cur === t[0] ? '✓  ' : '      ') + t[1], function () { setTheme(t[0]); }]; })));
   }, false, true);
 }
-function buildWrJump() {}   // (the list is made each time it opens: openWrJump)
 function openWrJump(anchor) {   // every chapter as a section that opens to show its scenes (all closed at first); choosing a scene goes there
   openPop(anchor, 'Jump to', function (pop) {
     pop.classList.add('wrjump');
@@ -5303,7 +5292,7 @@ function wrEntity(body, ent) {   // a name clicked in the text: what the story s
 }
 function enterWriting(mid, sid, force) {
   if (S.wrAll && anyUnloaded()) { loadAll().then(function () { enterWriting(mid, sid, force); }); return; }
-  var wk = 'episode:' + (mid || (DT.kind === 'episode' ? DT.id : '')); if (mid && unread(wk)) { loadPieces([wk], true).then(function () { enterWriting(mid, sid, force); }); return; }
+  var wk = 'episode:' + (mid || (DT.kind === 'episode' ? DT.id : '')); if (mid && unread(wk)) { if (readFailed(wk)) return; loadPieces([wk], true).then(function () { enterWriting(mid, sid, force); }); return; }
   if (!APP) return; var pt = planTab(); if (!pt) { toast('Chapters have no Plot column, so there are no scenes to write.'); return; }
   if (!mid) {   // the chapter that is open (the scene you last worked in there, else its first); with nothing open, the first scene of the story
     mid = DT.kind === 'episode' ? DT.id : null; if (mid && !sid && DT.lastScene && DT.lastSceneMid === mid && scenesOfChapter(mid).some(function (x) { return x.id === DT.lastScene; })) sid = DT.lastScene;
@@ -5316,7 +5305,7 @@ function enterWriting(mid, sid, force) {
   if (!(WR && WR.all && S.wrAll)) WRE = null;
   WR = { mid: mid, sid: sid, all: !!S.wrAll }; document.body.classList.add('writing'); wrFree = true; openDetail('episode', mid); selectTab(pt.id); wrFree = false; DT.editPlot = true; DT.closed.delete(sid); DT.focusEditor = sid; buildDetailBody();
   applyWrZoom(); wrLabels(); $('#wrOrder').value = S.story ? 'chrono' : 'read'; $('#wrAll').checked = !!S.wrAll;
-  buildWrJump(); buildSceneBar(); updateViewBtn(); clearInterval(wrTimer); wrTimer = setInterval(wrUpdate, 500); wrUpdate();
+  buildSceneBar(); updateViewBtn(); clearInterval(wrTimer); wrTimer = setInterval(wrUpdate, 500); wrUpdate();
 }
 function wrLabels() {   // the chapter and scene named at the top of the writing bar
   var l = scenesOfChapter(WR.mid), ci = CIDX[WR.mid], sc = l.filter(function (x) { return x.id === WR.sid; })[0];
@@ -5374,7 +5363,7 @@ function fillPlotlines() {
   nb.addEventListener('click', function () { if (addPlotline(nn.value)) fillPlotlines(); }); nn.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') nb.click(); });
   body.appendChild(h('div', { 'class': 'addrow' }, [nn, nb])); sh.restore();
 }
-function openPlotlines() { if (!APP) return; fillPlotlines(); var d = $('#dlgPlotlines'); if (!d.open) d.showModal(); }
+function openPlotlines() { if (!APP) return; fillPlotlines(); showDlg('#dlgPlotlines'); }
 function startSceneDrag(ev, grip, sc, scenes, body) {   // drag a scene by its handle: a line shows where it will land
   if (ev.button !== 0) return; ev.preventDefault();
   var cards = Array.prototype.slice.call(body.querySelectorAll('.ncard.scene')), from = scenes.indexOf(sc), me = cards[from], line = h('div', { 'class': 'dropline' }), ins = from, moved = false, y0 = ev.clientY;
@@ -5433,7 +5422,7 @@ function scriptCard(f) {   // one scene of the whole script: read-only text with
   { var sb = sceneSub(sc); if (sb) card.appendChild(sb); }
   var enter = function () { if (WR && (WR.mid !== mid || WR.sid !== sc.id)) wrFocus(mid, sc.id, false); };
   card.addEventListener('mousedown', enter); card.addEventListener('focusin', enter);
-  if (editing) richEditor(card, en, function () { return sc.text; }, function (v) { sc.text = v; save(); }, { placeholder: 'What happens in this scene…', label: 'Scene text', links: true, sid: sc.id, mid: mid, small: true, dialog: true, mark: markOpt(), onChange: changeHook() });
+  if (editing) richEditor(card, en, function () { return sc.text; }, function (v) { sc.text = v; save(); }, { placeholder: 'What happens in this scene…', label: 'Scene text', links: true, sid: sc.id, mid: mid, small: true, dialog: true });
   else {
     var rb = h('div', { 'class': 'rich' }); richInto(rb, sc.text || '(empty scene)', en.notes, goNote, markOf(en)); card.appendChild(rb);
     rb.title = 'Double-click to edit this scene';
@@ -5486,7 +5475,7 @@ function bodyPlot(body, tb, info) {
     var tg = h('button', { 'class': 'btn small', type: 'button', text: editing && scenes.length ? 'Done' : 'Edit scenes' }); if (!scenes.length) tg.hidden = true;
     tg.addEventListener('click', function () { DT.editPlot = !DT.editPlot; buildDetailBody(); }); bar.appendChild(tg);
     var add = h('button', { 'class': 'btn small', type: 'button', text: '＋ Add a scene' });
-    add.addEventListener('click', function () { var sid = nextId(scenes, 's'); scenes.push({ id: sid, title: 'Scene ' + (scenes.length + 1), text: '', t: newSceneTimeAt(id, scenes.length) }); DT.editPlot = true; DT.focusScene = sid; saveS(); buildDetailBody(); }); bar.appendChild(add);
+    add.addEventListener('click', function () { var sid = nextId(scenes, 's'); scenes.push({ id: sid, title: 'Scene ' + (scenes.length + 1), text: '', t: newSceneTime(id, scenes.length) }); DT.editPlot = true; DT.focusScene = sid; saveS(); buildDetailBody(); }); bar.appendChild(add);
   }
   if (scenes.length > 1) {
     var allClosed = scenes.every(function (s) { return DT.closed.has(s.id); }), co = h('button', { 'class': 'btn small', type: 'button', text: allClosed ? 'Open all' : 'Close all' });
@@ -5517,7 +5506,7 @@ function bodyPlot(body, tb, info) {
     if (!editing) { var sub = sceneSub(sc); if (sub) card.appendChild(sub); }
     if (!closed) { var smeta = sceneMeta(sc, id, scenes, editing); if (smeta) card.appendChild(smeta); }
     if (!closed) {
-      if (editing) richEditor(card, en, function () { return sc.text; }, function (v) { sc.text = v; save(); }, { placeholder: 'What happens in this scene…', label: 'Scene text', links: true, sid: sc.id, mid: id, small: true, dialog: true, mark: markOpt(), onChange: changeHook() });
+      if (editing) richEditor(card, en, function () { return sc.text; }, function (v) { sc.text = v; save(); }, { placeholder: 'What happens in this scene…', label: 'Scene text', links: true, sid: sc.id, mid: id, small: true, dialog: true });
       else { var rb = h('div', { 'class': 'rich' }); richInto(rb, sc.text || '(empty scene)', en.notes, goNote, markOf(en)); card.appendChild(rb); if (APP) { rb.title = 'Double-click to edit this scene'; rb.addEventListener('dblclick', function (ev) {
         var dnR = ev.target.closest && ev.target.closest('.dn');
         if (dnR) return;   // the speaker of a line can be changed only while editing the scene
@@ -5532,7 +5521,7 @@ function bodyPlot(body, tb, info) {
   if (DT.flashScene) { var sc2 = body.querySelector('[data-sid="' + DT.flashScene + '"]'); DT.flashScene = null; if (sc2) { sc2.classList.add('flash'); sc2.scrollIntoView({ block: 'nearest' }); setTimeout(function () { sc2.classList.remove('flash'); }, 1600); } }
 }
 /* ---------- appearances: who and what appears in a chapter ---------- */
-var scanTimer = 0, APP_KINDS = [['char', 'Characters'], ['weapon', 'Belongings'], ['place', 'Locations']];
+var APP_KINDS = [['char', 'Characters'], ['weapon', 'Belongings'], ['place', 'Locations']];
 function appearInfo(k, id) {   // name and little icon of a character, weapon or place; null if it no longer exists
   if (k === 'char') { var e = ENT.get(id); return e ? { name: e.name, icon: iconFor(e, 14) } : null; }
   if (k === 'weapon') { var w = WEP.get(id); return w ? { name: w.name, icon: iconFor(w, 14) } : null; }
@@ -5552,8 +5541,6 @@ function markOf(en) {   // reading a chapter's text: the names of what is listed
   if (DT.kind !== 'episode' || !en || !en.appears || !en.appears.length) return null;
   var only = {}; en.appears.forEach(function (a) { only[a.k + ':' + a.id] = 1; }); return nameIndex(only);
 }
-function markOpt() { return null; }
-function changeHook() { return null; }
 function markNow(mid) {   // one press: whatever characters, weapons and places the chapter's text names are added to its Appearances (nothing is ever removed)
   var en = dEntry('episode', mid, true), ix = nameIndex(), found = {}, added = [];
   if (ix) textsOf(en).forEach(function (it) { var re = new RegExp(ix.re.source, 'giu'), m, t = stripLinks(it.text); while ((m = re.exec(t))) { var hit = ix.map[m[2].toLowerCase()]; if (hit) { var fk = hit.k + ':' + hit.id, fo = found[fk] || (found[fk] = { k: hit.k, id: hit.id, via: {} }); if (hit.alias) fo.via[hit.label] = 1; } } });
@@ -5966,7 +5953,7 @@ function bodyImages(body, tb, info) {
   }
 }
 var TAB_TYPE_WORDS = { text: 'Text', plot: 'Scenes (plot)', notes: 'Side notes', images: 'Pictures', appearances: 'Appearances (who and what is in it)', weapons: 'Belongings carried (by chapter)', owners: 'Owners (who carried it, by chapter)', foreshadow: 'Callbacks (setups and payoffs)', aliases: 'Aliases (other names, by chapter)' };
-function openTabsDialog(kind) { fillTabs(kind); var d = $('#dlgTabs'); if (!d.open) d.showModal(); }
+function openTabsDialog(kind) { fillTabs(kind); showDlg('#dlgTabs'); }
 function afterTabsChange(kind) {
   touch({ noRender: true });
   if (DT.kind === kind) { var tabs = D.tabs[kind]; if (!tabs.some(function (x) { return x.id === DT.tab; })) DT.tab = tabs[0].id; buildDetailTabs(); buildDetailBody(); }
@@ -6013,7 +6000,7 @@ function fillAllTabs() {   // Elements ▸ Columns…: every kind's columns, one
   });
   sh.restore();
 }
-function openAllColumns() { fillAllTabs(); var d = $('#dlgTabs'); if (!d.open) d.showModal(); }
+function openAllColumns() { fillAllTabs(); showDlg('#dlgTabs'); }
 
 /* ---------- copies in and out ---------- */
 function stampName() { var d = new Date(), p = function (n) { return String(n).padStart(2, '0'); }; return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()); }
@@ -6060,7 +6047,7 @@ function buildBible(o) {   // the document as blocks: {t: h1|h2|h3|p|dlg|li|meta
   var colsOf = function (kind, types) { return tabsFor(kind).filter(function (x) { return types.indexOf(x.type) >= 0; }); };
   if (!script && P.outline && (ARCI.length || SUBI.length)) {
     B.push({ t: 'h2', x: 'Outline' });
-    ARCI.concat(SUBI.length && !ARCI.length ? [] : []).forEach(function (ar, ai) {
+    ARCI.forEach(function (ar, ai) {
       B.push({ t: 'li', d: 0, x: '<arc>' + esc(spanLabel(0, ar, ai)) + ' (chapters ' + (ar.a + 1) + '–' + (ar.b + 1) + ')' });
       SUBI.forEach(function (sb, si) { if (sb.a >= ar.a && sb.b <= ar.b) B.push({ t: 'li', d: 1, x: esc(spanLabel(1, sb, si)) + ' (chapters ' + (sb.a + 1) + '–' + (sb.b + 1) + ')' }); });
     });
@@ -6115,7 +6102,7 @@ function compileManuscript(order) { if (anyUnloaded()) { var a_ = arguments; wit
   toApp({ type: 'exportText', name: fileBase() + '-manuscript-' + (chrono ? 'chronological' : 'reading') + '-' + stampName() + '.md', ext: 'md', text: renderBible(B, 'md', false) });
 }
 function renderBible(B, fmt, script) {
-  var html = fmt === 'html', out = [], plain = function (x) { return html ? x : x.replace(/<\/?b>/g, '**').replace(/<\/?i>/g, '*').replace(/<arc>/g, '').replace(/<[^>]+>/g, ''); };
+  var html = fmt === 'html', out = [], plain = function (x) { return html ? x : x.replace(/<\/?b>/g, '**').replace(/<\/?i>/g, '*').replace(/<arc>/g, '').replace(/<\/?(?:u|s|em|strong|small|br|sup|span)\b[^>]*>/g, ''); };   // only the page's own tags go: a writer's own <words> stay
   B.forEach(function (b) {
     var x = (b.x || '').replace('<arc>', '');
     if (html) {
@@ -6187,7 +6174,7 @@ function openHelp(tab) {   // Legend and help, and a guide for AI agents (how a 
   if (!d.open) d.showModal();
 }
 $('#capBtn').addEventListener('click', function () { openHelp(); });
-function openBible() { if (!APP) return; fillBible(); var d = $('#dlgBible'); if (!d.open) d.showModal(); }
+function openBible() { if (!APP) return; fillBible(); showDlg('#dlgBible'); }
 /* ---------- search everything ---------- */
 function searchDocs() {   // every piece of text in the story, with where it lives
   var docs = [], kw = { episode: 'Chapter', char: 'Character', weapon: 'Belonging', place: 'Location' };
@@ -6249,8 +6236,7 @@ function runSearch(q) {
   });
   if (found.length > 80) box.appendChild(h('div', { 'class': 'smore', text: found.length - 80 + ' more: add a word to narrow it down.' }));
 }
-function setActSearch(i) { var rows = qaAll('#searchRes .sres'); if (!rows.length) return; SEARCH.act = clamp(i, 0, rows.length - 1); rows.forEach(function (r, k) { r.classList.toggle('act', k === SEARCH.act); }); var a = rows[SEARCH.act]; if (a && a.scrollIntoView) a.scrollIntoView({ block: 'nearest' }); }
-function qaAll(sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); }
+function setActSearch(i) { var rows = qa('#searchRes .sres'); if (!rows.length) return; SEARCH.act = clamp(i, 0, rows.length - 1); rows.forEach(function (r, k) { r.classList.toggle('act', k === SEARCH.act); }); var a = rows[SEARCH.act]; if (a && a.scrollIntoView) a.scrollIntoView({ block: 'nearest' }); }
 function openSearch() { if (anyUnloaded()) { withWhole(function () { SEARCH.docs = searchDocs(); }).then(showSearch); return; }
   SEARCH.docs = searchDocs(); showSearch();
 }
@@ -6282,7 +6268,7 @@ $('#fileIn').addEventListener('change', function (ev) {
     try { clean = validateData(JSON.parse(rd.result)); } catch (e) { alert('That file cannot be used: ' + e.message); return; }
     if (!confirm('Replace everything with “' + file.name + '”? Undo brings your current version back.')) return;
     clearTimeout(histTimer); pushHistory();
-    clean.meta.id = EMBEDDED.meta.id || clean.meta.id; D = clean; BODY_LOADED = {}; SNAPS_LOADED = {}; SCACHE = {}; derive();   // the imported copy is all in memory S.armed = null; forceBackup = true;
+    clean.meta.id = EMBEDDED.meta.id || clean.meta.id; D = clean; BODY_LOADED = {}; SNAPS_LOADED = {}; SCACHE = {}; S.armed = null; forceBackup = true; derive();   // the imported copy is all in memory; its first save keeps a whole backup first
     pushHistory(); renderAll(); renderArmed(); scheduleSave();
   };
   rd.readAsText(file);
@@ -6310,7 +6296,7 @@ function planTab() { return tabsFor('episode').filter(function (x) { return x.ty
 function sceneSnippet(sc) { return stripLinks(sc.text || '').replace(/\s*\n\s*/g, '  ·  ').trim(); }
 function boardCardOpen(card, sc, mid) {   // a card clicked open: the scene's words, and a way to open it in the details panel
   if (BODY_LOADED['episode:' + mid] === false && unread('episode:' + mid)) { var ld = h('div', { 'class': 'bcs open muted', text: 'Loading…' }); card.appendChild(ld); loadPieces(['episode:' + mid]).then(function () { ld.remove(); var en2 = D.details['episode:' + mid], f2 = null; Object.keys((en2 && en2.scenes) || {}).forEach(function (t) { en2.scenes[t].forEach(function (x) { if (x.id === sc.id) f2 = x; }); }); boardCardOpen(card, f2 || sc, mid); }); return; }
-  var snip = sceneSnippet(sc), dl = (String(sc.text || '').match(/(^|\n)\u27e6dn?[:\u27e7]/g) || []).length, wd = (stripLinks(sc.text).match(/\S+/g) || []).length;
+  var snip = sceneSnippet(sc), dl = (String(sc.text || '').match(/(^|\n)\u27e6dn?[:\u27e7]/g) || []).length, wd = wordCount(sc.text);
   card.appendChild(h('div', { 'class': 'bcs open', text: snip ? (snip.length > 320 ? snip.slice(0, 320) + '…' : snip) : '(nothing written yet)' }));
   card.appendChild(h('div', { 'class': 'bcf', text: [dl ? dl + ' line' + (dl === 1 ? '' : 's') + ' of dialogue' : '', wd + ' words'].filter(Boolean).join(' · ') }));
   var ob = h('button', { 'class': 'btn small', type: 'button', style: 'margin-top:6px', text: 'Open in the panel ↗' }); ob.addEventListener('pointerdown', function (ev) { ev.stopPropagation(); }); ob.addEventListener('click', function (ev) { ev.stopPropagation(); openChapterScene(mid, sc.id); }); card.appendChild(ob);
@@ -6331,10 +6317,12 @@ function buildBoardFlow(host) {   // chronological order: every scene in one flo
   var mh = 0; flow.querySelectorAll('.bcard:not(.open)').forEach(function (c) { mh = Math.max(mh, c.offsetHeight); }); if (mh) flow.style.setProperty('--bh', mh + 'px');   // every closed card as tall as the tallest, so the flow is an even grid
   applyBoardZoom();
 }
+function toggleBoardCard(mid, sid) { var bk = mid + ':' + sid; if (BOARD_OPEN.has(bk)) BOARD_OPEN.delete(bk); else BOARD_OPEN.add(bk); buildBoard(); }   // a card on the scene board opens or closes
+function readOnlyCardClick(card, mid, sid) { if (card._tog) return; card._tog = true; card.addEventListener('click', function () { toggleBoardCard(mid, sid); }); }   // a copy that cannot edit: a click opens or closes the card (one listener per card, however many presses)
 function startBoardFlowDrag(ev, card, mid, sid) {   // drag a card to another place in the flow: its time becomes the mean of its new neighbours' times
   if (ev.button !== 0) return; var host = $('#boardView'), x0 = ev.clientX, y0 = ev.clientY, moved = false, ghost = null, line = null, slot = null, rect0 = card.getBoundingClientRect(), dx = x0 - rect0.left, dy = y0 - rect0.top;
-  var toggle = function () { var bk = mid + ':' + sid; if (BOARD_OPEN.has(bk)) BOARD_OPEN.delete(bk); else BOARD_OPEN.add(bk); buildBoard(); };
-  if (!APP) { card.addEventListener('click', toggle, { once: true }); return; }
+  var toggle = function () { toggleBoardCard(mid, sid); };
+  if (!APP) { readOnlyCardClick(card, mid, sid); return; }
   try { card.setPointerCapture(ev.pointerId); } catch (e) {}
   var locate = function (x, y) {   // the slot among the other cards: after every card that is above the pointer, or on its row and left of it
     var cs = Array.prototype.slice.call(host.querySelectorAll('.bflow .bcard')).filter(function (c) { return c !== card; }), n = 0;
@@ -6472,7 +6460,7 @@ function moveSceneTo(sid, fromMid, toMid, idx) {   // reorder within a chapter, 
 }
 function startBoardDrag(ev, card, sid, fromMid) {
   if (ev.button !== 0) return; var host = $('#boardView'), x0 = ev.clientX, y0 = ev.clientY, moved = false, ghost = null, line = null, target = null, rect0 = card.getBoundingClientRect(), dx = x0 - rect0.left, dy = y0 - rect0.top;
-  if (!APP) { card.addEventListener('click', function () { var bk = fromMid + ':' + sid; if (BOARD_OPEN.has(bk)) BOARD_OPEN.delete(bk); else BOARD_OPEN.add(bk); buildBoard(); }, { once: true }); return; }
+  if (!APP) { readOnlyCardClick(card, fromMid, sid); return; }
   try { card.setPointerCapture(ev.pointerId); } catch (e) {}
   var locate = function (x, y) {   // which chapter column the pointer is over, and the slot among its cards
     var cols = Array.prototype.slice.call(host.querySelectorAll('.bcol')), col = null;
@@ -6496,7 +6484,7 @@ function startBoardDrag(ev, card, sid, fromMid) {
     card.removeEventListener('pointermove', move); card.removeEventListener('pointerup', up); card.removeEventListener('pointercancel', cx);
     try { card.releasePointerCapture(ev.pointerId); } catch (x) {} document.body.style.cursor = ''; host.querySelectorAll('.bcol').forEach(function (c) { c.classList.remove('over'); });
     if (ghost) ghost.remove(); if (line) line.remove(); card.classList.remove('dragging');
-    if (!moved) { if (!cancel) { var bk = fromMid + ':' + sid; if (BOARD_OPEN.has(bk)) BOARD_OPEN.delete(bk); else BOARD_OPEN.add(bk); buildBoard(); } return; }
+    if (!moved) { if (!cancel) toggleBoardCard(fromMid, sid); return; }
     if (!cancel && target) {
       var ix = target.idx;
       if (BOARD_F.s || BOARD_F.p) {   // with a filter on, the slot counts the cards you can see: translate it into the full list
@@ -6573,7 +6561,7 @@ function buildRel() {
   addS.addEventListener('change', function () { if (addS.value) { relAdd(addS.value); touch({ noRender: true }); buildRel(); } });
   var grpS = h('select', { 'aria-label': 'Add a whole group', title: 'Put every character of a group on this page' }); grpS.appendChild(h('option', { value: '', text: '＋ Add a group…' }));
   CGROUPS.forEach(function (g) { var n = Array.from(ENT.values()).filter(function (e) { return e.group === g.id && !D.relpos[e.id]; }).length; if (n) grpS.appendChild(h('option', { value: g.id, text: g.label + ' (' + n + ')' })); });
-  grpS.addEventListener('change', function () { if (!grpS.value) return; var gid = grpS.value; Array.from(ENT.values()).filter(function (e) { return e.group === gid && !D.relpos[e.id]; }).forEach(function (e) { relAdd(e.id); }); relTidyIfNew(); });
+  grpS.addEventListener('change', function () { if (!grpS.value) return; var gid = grpS.value; Array.from(ENT.values()).filter(function (e) { return e.group === gid && !D.relpos[e.id]; }).forEach(function (e) { relAdd(e.id); }); relTidy(); });
   var bS = h('select', { 'aria-label': 'Add a belonging', title: 'Put a belonging on this page, to link it to the characters who have it' }); bS.appendChild(h('option', { value: '', text: '＋ Add a belonging…' }));
   WGROUPS.concat([{ id: '', label: 'Belongings (no group)' }]).forEach(function (g) { var og = h('optgroup', { label: g.label }); Array.from(WEP.values()).filter(function (w) { return (w.group || '') === g.id && !D.relpos[w.id]; }).forEach(function (w) { og.appendChild(h('option', { value: w.id, text: w.name })); }); if (og.childNodes.length) bS.appendChild(og); });
   bS.addEventListener('change', function () { if (bS.value) { relAdd(bS.value); touch({ noRender: true }); buildRel(); } });
@@ -6638,7 +6626,6 @@ function buildRel() {
   svg2.addEventListener('pointerup', function (ev) { endDrag(ev, false); }); svg2.addEventListener('pointercancel', function (ev) { endDrag(ev, true); });
   host.scrollLeft = keepL; host.scrollTop = keepT;
 }
-function relTidyIfNew() { relTidy(); }
 function relEdit(anchor, r) {
   relPicker(anchor, relEnt(r.a).name + ' → ' + relEnt(r.b).name, function (label, dir) { r.label = label; if (dir) delete r.dir; else r.dir = false; touch({ noRender: true }); buildRel(); }, r.label, (relEnt(r.a).kind === 'weapon') !== (relEnt(r.b).kind === 'weapon') ? BELONG_PRESETS : null);
   var pop = $('#colPop'); if (!pop) return; pop.appendChild(h('div', { 'class': 'msep' }));
@@ -6766,10 +6753,36 @@ if (SERVER) {   // the browser version: the File menu button, shortcuts that do 
   window.addEventListener('beforeunload', function (ev) { if (dirty && !leaveAllowed) { ev.preventDefault(); ev.returnValue = ''; } });   // the browser asks before leaving with unsaved changes; nothing is written on its own
   document.addEventListener('keydown', function (ev) { if ((ev.metaKey || ev.ctrlKey) && !ev.altKey && !ev.shiftKey && String(ev.key).toLowerCase() === 's') { ev.preventDefault(); saveNow(); } });   // ⌘S / Ctrl+S saves (instead of the browser's Save Page)
 }
+function viewZoom(f) {   // zoom in (f > 1), out (f < 1) or back to fit (f = 0), on whatever view is showing
+  if (WR) { if (f) wrZoomBy(f > 1 ? 1.1 : 1 / 1.1); else { S.wrZoom = 1; applyWrZoom(); persistPrefs(); } }
+  else if (S.rel) { if (f) relZoomBy(f); else relFit(); }
+  else if (S.board) { if (f) boardZoomBy(f); else boardFit(); }
+  else { if (f) zoomBy(f); else zoomFit(); }
+}
+function undoOrRedo(cmd) {   // in a text box: that box's own undo; elsewhere: the story's
+  var ae = document.activeElement;
+  if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable)) { document.execCommand(cmd); if (RTE_ACTIVE) RTE_ACTIVE.commit(); }
+  else if (APP) { if (cmd === 'undo') undo(); else redo(); }
+}
+var MENU_CMDS = {   // what each menu command does (the Mac app's menu bar, the browser's keys and the page's own menus send these)
+  blackout: function () { if (RTE_ACTIVE) RTE_ACTIVE.exec('bold'); else toggleBlackSelected(); },
+  hide: function () { toggleHideSelected(); },
+  edit: function () { if (S.board || S.rel || S.table || WR) toast('Edit works on the timeline chart: switch to it with View ▸ Timeline Chart.'); else setEdit(!S.edit); },
+  search: function () { openSearch(); }, rename: function () { renameStory(); },
+  board: function () { if (WR) goView('scenes'); else setBoard(!S.board); },   // from the writing desk: leave it first, as the View menu does
+  table: function () { if (WR) goView('table'); else setTable(!S.table); },
+  writing: function () { if (WR) leaveWriting(); else enterWriting(); },
+  bible: function () { openBible(); }, save: function () { saveNow(); }, review: function () { openReview(); }, suggestions: function () { openSuggestions(); },
+  export: function () { exportCopy(); }, exportview: function () { exportViewable(); }, import: function () { $('#fileIn').click(); },
+  undo: function () { undoOrRedo('undo'); }, redo: function () { undoOrRedo('redo'); },
+  focus: function () { setFocus(!UI.focus); },
+  zoomin: function () { viewZoom(1.15); }, zoomout: function () { viewZoom(1 / 1.15); }, zoomfit: function () { viewZoom(0); }
+};
 window.__tlMenu = function (cmd) {
-  if (cmd.indexOf('theme:') === 0) setTheme(cmd.slice(6)); else if (cmd === 'blackout') { if (RTE_ACTIVE) RTE_ACTIVE.exec('bold'); else toggleBlackSelected(); } else if (cmd === 'hide') toggleHideSelected(); else if (cmd === 'edit') { if (S.board || S.rel || S.table || WR) toast('Edit works on the timeline chart: switch to it with View ▸ Timeline Chart.'); else setEdit(!S.edit); } else if (cmd === 'search') openSearch(); else if (cmd === 'rename') renameStory(); else if (cmd === 'board') setBoard(!S.board); else if (cmd === 'writing') { if (WR) leaveWriting(); else enterWriting(); } else if (cmd === 'bible') openBible(); else if (cmd.indexOf('compile:') === 0) compileManuscript(cmd.slice(8)); else if (cmd === 'save') saveNow(); else if (cmd === 'review') openReview(); else if (cmd === 'suggestions') openSuggestions(); else if (cmd.indexOf('autosave') === 0) setAutosave(cmd === 'autosave' ? (AUTO.on ? 0 : 5) : autoMinutes(cmd.slice(9))); else if (cmd === 'export') exportCopy(); else if (cmd === 'exportview') exportViewable(); else if (cmd === 'import') $('#fileIn').click();
-  else if (cmd === 'undo' || cmd === 'redo') { var ae = document.activeElement; if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable)) { document.execCommand(cmd); if (RTE_ACTIVE) RTE_ACTIVE.commit(); } else if (APP) { if (cmd === 'undo') undo(); else redo(); } } else if (cmd === 'table') setTable(!S.table);
-  else if (cmd === 'focus') setFocus(!UI.focus); else if (cmd === 'zoomin') { if (WR) wrZoomBy(1.1); else if (S.rel) relZoomBy(1.15); else if (S.board) boardZoomBy(1.15); else zoomBy(1.15); } else if (cmd === 'zoomout') { if (WR) wrZoomBy(1 / 1.1); else if (S.rel) relZoomBy(1 / 1.15); else if (S.board) boardZoomBy(1 / 1.15); else zoomBy(1 / 1.15); } else if (cmd === 'zoomfit') { if (WR) { S.wrZoom = 1; applyWrZoom(); persistPrefs(); } else if (S.rel) relFit(); else if (S.board) boardFit(); else zoomFit(); }
+  if (cmd.indexOf('theme:') === 0) return setTheme(cmd.slice(6));
+  if (cmd.indexOf('compile:') === 0) return compileManuscript(cmd.slice(8));
+  if (cmd.indexOf('autosave') === 0) return setAutosave(cmd === 'autosave' ? (AUTO.on ? 0 : 5) : autoMinutes(cmd.slice(9)));
+  if (MENU_CMDS.hasOwnProperty(cmd)) MENU_CMDS[cmd]();
 };
 window.__tlTest = {   // read-only helpers for the build checks
   cell: function (t, ri) { var r = svg.getBoundingClientRect(); return { x: r.left + X(t), y: r.top + (ri === 'gone' ? GONE.y0 + GONE.h / 2 : BAND[ri].y0 + BAND[ri].h / 2) }; },

@@ -68,11 +68,12 @@ func friendly(_ error: Error) -> String {
 
 // MARK: - the data folder
 enum StoreError: LocalizedError {
-    case missing(String), tooLarge, notATimeline
+    case missing(String), tooLarge, notATimeline, noBackup
     var errorDescription: String? {
         switch self {
         case .missing(let p): return "There is no data.json at \(p)."
-        case .tooLarge: return "The story is larger than 2 MB, which looks wrong."
+        case .tooLarge: return "The story is larger than 60 MB, which looks wrong."
+        case .noBackup: return "The story as it is now could not be kept as a backup first, so nothing was changed."
         case .notATimeline: return "That is not a story file."
         }
     }
@@ -93,7 +94,6 @@ final class Store {
     }
 
     var detailsURL: URL { dir.appendingPathComponent("details", isDirectory: true) }
-    static func validPiece(_ n: String) -> Bool { n.range(of: "^(bodies|snaps)/[A-Za-z0-9][A-Za-z0-9%._-]{0,200}\\.json$", options: .regularExpression) != nil }
     private func pieceFiles(_ sub: String) -> [[String: Any]] {
         let d = dir.appendingPathComponent(sub, isDirectory: true)
         return ((try? fm.contentsOfDirectory(atPath: d.path)) ?? []).filter { $0.hasSuffix(".json") && !$0.hasPrefix(".") }.compactMap { f in
@@ -174,6 +174,7 @@ final class Store {
     /// The folders a story kept in pieces uses (layout 4), and the older layout's (details/).
     static let pieceDirs = ["index", "chart", "entries", "bodies", "snaps"]
     static let oldPieceDirs = ["details", "bodies", "snaps", "entries", "index", "chart"]
+    static func safeName(_ n: String) -> String { let c = n.components(separatedBy: CharacterSet(charactersIn: "/\\:")).joined(separator: "-"); return c.hasPrefix(".") ? "_" + c : c }   // a file name that stays in its folder
     static func validPath(_ p: String) -> Bool {
         p.range(of: "^(data\\.json|index/(chapters|cast|places|belongings|storylines|links)\\.json|chart/[A-Za-z0-9_-]{1,20}\\.json|(entries|bodies|snaps)/[A-Za-z0-9][A-Za-z0-9%._-]{0,200}\\.json)$", options: .regularExpression) != nil
     }
@@ -375,7 +376,7 @@ final class Store {
         let base = suggestURL.appendingPathComponent(name, isDirectory: true)
         guard fm.fileExists(atPath: base.appendingPathComponent("data.json").path) else { return nil }
         var rels = ["data.json", "about.json"], files = [String: String](), total = 0
-        for sub in ["index", "chart", "entries", "bodies", "snaps"] { rels += ((try? fm.contentsOfDirectory(atPath: base.appendingPathComponent(sub).path)) ?? []).sorted().filter { $0.hasSuffix(".json") }.map { "\(sub)/\($0)" } }
+        for sub in Store.pieceDirs { rels += ((try? fm.contentsOfDirectory(atPath: base.appendingPathComponent(sub).path)) ?? []).sorted().filter { $0.hasSuffix(".json") }.map { "\(sub)/\($0)" } }
         for rel in rels {
             guard let d = try? Data(contentsOf: base.appendingPathComponent(rel)) else { continue }
             total += d.count; if total > 60_000_000 { break }
@@ -435,6 +436,7 @@ final class Store {
         if (op == "write" || op == "remove"), let t = token, !holdLock(t) { return ["ok": false, "lockLost": true] }   // the save took so long that its turn lapsed: it starts again
         switch op {
         case "begin":
+            guard b["paths"] == nil || b["paths"] is [String], b["bases"] == nil || b["bases"] is [String: Any] else { return ["ok": false, "error": "That is not a story file."] }   // (as the local server checks)
             let paths = (b["paths"] as? [String]) ?? [], bases = (b["bases"] as? [String: Any]) ?? [:], fresh = (b["fresh"] as? Bool) ?? false
             guard paths.allSatisfy({ Store.validPath($0) }) else { return ["ok": false, "error": "That is not a story file."] }
             let (lock, busy) = takeLock((b["writer"] as? String) ?? "")
@@ -457,6 +459,7 @@ final class Store {
         case "read":
             guard let p = b["path"] as? String, Store.validPath(p) else { return ["ok": false, "error": "No such file."] }
             let d = bytes(p)
+            if let data = d, String(data: data, encoding: .utf8) == nil { return ["ok": false, "error": "The file \(p) is not readable text."] }   // never taken for "no such file"
             return ["ok": true, "text": d.flatMap { String(data: $0, encoding: .utf8) } as Any? ?? NSNull(), "stamp": stamp(p) as Any? ?? NSNull(), "fp": d.map { Store.fingerprint($0) } as Any? ?? NSNull()]
         case "write":
             guard let p = b["path"] as? String, Store.validPath(p), let t = b["text"] as? String, t.utf8.count <= 12_000_000,
@@ -482,6 +485,7 @@ final class Store {
             if let want = b["parent"] as? String, cur.map({ Store.fingerprint($0) }) != want { return ["ok": false, "conflict": true] }
             if let c = cur, let fp = keepUnlogged(p, c) { logVersion(p, Store.tomb, Store.tombFP, [fp]) }
             try? fm.removeItem(at: dir.appendingPathComponent(p))
+            if fm.fileExists(atPath: dir.appendingPathComponent(p).path) { return ["ok": false, "error": "The file \(p) could not be removed."] }   // never "gone" while it is still there
             return ["ok": true]
         case "end":
             if let t = token { dropLock(t) }
@@ -511,8 +515,12 @@ final class Store {
         case "readCopy", "dropCopy":
             guard let c = b["copy"] as? String, let rel = Store.copyOf(c) else { return ["ok": false, "error": "No such file."] }
             let d = bytes(c)
-            if op == "readCopy" { return ["ok": true, "text": d.flatMap { String(data: $0, encoding: .utf8) } as Any? ?? NSNull(), "path": rel] }
+            if op == "readCopy" {
+                if let data = d, String(data: data, encoding: .utf8) == nil { return ["ok": false, "error": "That copy is not readable text."] }
+                return ["ok": true, "text": d.flatMap { String(data: $0, encoding: .utf8) } as Any? ?? NSNull(), "path": rel]
+            }
             if let data = d { keepUnlogged(rel, data); try? fm.removeItem(at: dir.appendingPathComponent(c)) }   // kept with the file's versions before it goes
+            if fm.fileExists(atPath: dir.appendingPathComponent(c).path) { return ["ok": false, "error": "That copy could not be removed."] }
             return ["ok": true]
         default: return ["ok": false, "error": "Unknown request."]
         }
@@ -529,7 +537,8 @@ final class Store {
             guard Store.validPath(p), t.utf8.count <= 12_000_000, (try? JSONSerialization.jsonObject(with: Data(t.utf8))) as? [String: Any] != nil else { throw StoreError.notATimeline }
             total += t.utf8.count
         }
-        guard total <= 60_000_000, removed.allSatisfy({ Store.validPath($0) }) else { throw StoreError.tooLarge }
+        guard removed.allSatisfy({ Store.validPath($0) }) else { throw StoreError.notATimeline }
+        guard total <= 60_000_000 else { throw StoreError.tooLarge }
         if let d = files["data.json"], ((((try? JSONSerialization.jsonObject(with: Data(d.utf8))) as? [String: Any])?["version"] as? Int) ?? 0) < 3 { throw StoreError.notATimeline }
         if !fresh {
             var conflicts = [String: Any]()
@@ -550,7 +559,7 @@ final class Store {
         if let b = backup { try putBackup(b, "") }
         trimBackups()
         if fresh { for sub in Store.oldPieceDirs { try? fm.removeItem(at: dir.appendingPathComponent(sub, isDirectory: true)) } }   // an older layout: nothing of it may stay
-        for p in files.keys.sorted(by: { a, _ in a != "data.json" }) where p != "data.json" {
+        for p in files.keys.sorted() where p != "data.json" {   // data.json is written last, below
             try fm.createDirectory(at: dir.appendingPathComponent(p).deletingLastPathComponent(), withIntermediateDirectories: true)
             if !fresh { keepVersion(p) }
             try Data(files[p]!.utf8).write(to: dir.appendingPathComponent(p), options: .atomic)
@@ -1114,7 +1123,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
             let fm = FileManager.default
             do {
                 try fm.createDirectory(at: store.backupsURL, withIntermediateDirectories: true)
-                if store.layout() == 4 { store.snapshotBackup("-before-restore") }   // what is there now is kept first: a folder copy (kept in pieces) or one whole-story file (older layouts)
+                if store.layout() == 4 { guard store.snapshotBackup("-before-restore") != nil else { throw StoreError.noBackup } }   // what is there now is kept first (and if it cannot be, nothing is replaced): a folder copy (kept in pieces) or one whole-story file (older layouts)
                 else if let now = store.wholeStoryText(), !now.isEmpty {
                     let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyyMMdd-HHmmss"
                     var keep = store.backupsURL.appendingPathComponent("data-\(f.string(from: Date()))-before-restore.json"), n = 2
@@ -1186,7 +1195,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
         case "reveal": NSWorkspace.shared.open(libs.first.root)
         case "chooseLibrary": menuChooseFolder()
         case "addFolder":   // a checks script can name the folder; otherwise the author picks one
-            guard let u = (body["path"] as? String).map({ URL(fileURLWithPath: $0, isDirectory: true) }) ?? pickFolder() else { return }
+            guard let u = (opts.testMode ? (body["path"] as? String).map({ URL(fileURLWithPath: $0, isDirectory: true) }) : nil) ?? pickFolder() else { return }   // only a checks script may name the folder; the page itself never picks one
             if Store.hasData(u) {
                 if !opts.testMode { let a = NSAlert(); a.alertStyle = .warning; a.messageText = "That folder is one story."; a.informativeText = "Choose the folder that contains your story folders instead (for example this app\u{2019}s user-data folder), or an empty folder."; a.runModal() }
             } else if !libs.contains(path: u.path) {
@@ -1278,7 +1287,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
         case "export":
             guard let json = body["json"] as? String, let name = body["name"] as? String else { return }
             if opts.testMode {
-                if let store = store { try? Data(json.utf8).write(to: store.dir.appendingPathComponent("test-export-\(name)")) }
+                if let store = store { try? Data(json.utf8).write(to: store.dir.appendingPathComponent("test-export-" + Store.safeName(name))) }
                 return
             }
             let p = NSSavePanel()
@@ -1298,7 +1307,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
             guard let json = body["json"] as? String, let name = body["name"] as? String, json.utf8.count <= 40_000_000 else { return }
             let html = render(template: template, json: json)
             if opts.testMode {
-                if let store = store { try? Data(html.utf8).write(to: store.dir.appendingPathComponent("test-export-\(name)")) }
+                if let store = store { try? Data(html.utf8).write(to: store.dir.appendingPathComponent("test-export-" + Store.safeName(name))) }
                 return
             }
             let p = NSSavePanel()
@@ -1313,7 +1322,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
         case "exportText":   // the story bible / script: a Markdown or web-page file, saved wherever you choose
             guard let text = body["text"] as? String, let name = body["name"] as? String, let ext = body["ext"] as? String, ["md", "html"].contains(ext), text.utf8.count <= 40_000_000 else { return }
             if opts.testMode {
-                if let store = store { try? Data(text.utf8).write(to: store.dir.appendingPathComponent("test-export-\(name)")) }
+                if let store = store { try? Data(text.utf8).write(to: store.dir.appendingPathComponent("test-export-" + Store.safeName(name))) }
                 return
             }
             let p = NSSavePanel()

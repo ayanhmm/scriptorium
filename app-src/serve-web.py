@@ -61,6 +61,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return
         super().send_error(code, message, explain)
 
+    def list_directory(self, path):   # a folder with no index page is "not found", as on the real host (never a list of its files)
+        self.send_error(404)
+        return None
+
     def log_message(self, *a):
         pass
 

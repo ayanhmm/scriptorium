@@ -26,7 +26,6 @@ def step(msg):
 
 def check_css():
     """A stray or unclosed rule in the page's stylesheet silently breaks every rule after it (it once turned the chart black), so refuse to build one."""
-    import re
     tpl = open(f"{SRC}/template.html", encoding="utf-8").read()
     css = re.sub(r"/\*[\s\S]*?\*/", "", re.search(r"<style>([\s\S]*?)</style>", tpl).group(1))
     if css.count("{") != css.count("}"):
@@ -44,16 +43,7 @@ def embed_script():
     s = s.replace(marker, "# The editor page (HTML + CSS + JS). __TOKEN__ and __DATA__ are filled in when the page is written or served.\nPAGE = r\'\'\'" + tpl + "\'\'\'")
     s = s.replace("HOME = None  # __HOME__ (the stories screen, filled in when this script is packaged)", "HOME = r'''" + home + "'''").replace("DEMO = None  # __DEMO__ (the names-only example story, filled in when this script is packaged)", "DEMO = r'''" + demo + "'''")
     s = s.replace('PRODUCT_NAME = "Scriptorium"', f"PRODUCT_NAME = {PRODUCT!r}")
-    icon_b64 = ""
-    try:   # the icon, for the browser version's tab
-        sys.path.insert(0, SRC)
-        import icons, base64, io
-        from PIL import Image
-        master = icons.render()
-        if master is not None:
-            buf = io.BytesIO(); master.resize((192, 192), Image.LANCZOS).save(buf, "PNG"); icon_b64 = base64.b64encode(buf.getvalue()).decode()
-    except ImportError:
-        pass
+    icon_b64 = (icon_data_uri(192) or ",").split(",", 1)[1]   # the icon, for the browser version's tab
     s = s.replace("ICON = None  # __ICON__ (the app icon as base64 PNG, filled in when this script is packaged)", f'ICON = "{icon_b64}"')
     open(f"{TL}/scriptorium.py", "w", encoding="utf-8").write(s)
 
@@ -120,13 +110,27 @@ def ai_guide():
     return m.group(1).strip() + "\n"
 
 
+_MASTER = []
+
+
+def master_icon():
+    """The app's icon at full size (drawn once per build, from the design named in icon.txt; None without Pillow)."""
+    if not _MASTER:
+        sys.path.insert(0, SRC)
+        try:
+            import icons
+            _MASTER.append(icons.render())
+        except ImportError:
+            _MASTER.append(None)
+    return _MASTER[0]
+
+
 def icon_data_uri(px=96):
     """The app icon as a data: address, for pages with no icon file beside them (the Mac app and the local server)."""
     try:
-        sys.path.insert(0, SRC)
-        import icons, base64, io
+        import base64, io
         from PIL import Image
-        master = icons.render()
+        master = master_icon()
         if master is None:
             return None
         buf = io.BytesIO(); master.resize((px, px), Image.LANCZOS).save(buf, "PNG")
@@ -249,9 +253,7 @@ def build_web():
             shutil.copyfile(f.replace(".mp4", "-poster.webp"), f"{out}/video/{os.path.basename(f).replace('.mp4', '-poster.webp')}")
     else:
         print("  (no clips in docs/videos: run python3 tests/make-videos.py to record them)")
-    sys.path.insert(0, SRC)
-    import icons
-    master = icons.render()   # the same icon as the Mac app: tab icon and home-screen icons
+    master = master_icon()   # the same icon as the Mac app: tab icon and home-screen icons
     if master is not None:
         from PIL import Image
         for name, px in (("favicon.png", 64), ("apple-touch-icon.png", 180), ("icon-192.png", 192), ("icon-512.png", 512)):
@@ -265,9 +267,7 @@ def build_web():
 
 def make_icon(iconset):
     """The Mac app's icon, from the design named in icon.txt (see icons.py)."""
-    sys.path.insert(0, SRC)
-    import icons
-    master = icons.render()
+    master = master_icon()
     if master is None:
         return False
     from PIL import Image
