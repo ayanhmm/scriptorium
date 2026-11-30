@@ -1,10 +1,5 @@
-const wait = ms => new Promise(r => setTimeout(r, ms));
-const q = s => document.querySelector(s), qa = s => Array.from(document.querySelectorAll(s));
-const checks = {}, ck = (n, c) => { checks[n] = !!c; };
-const note = () => window.webkit.messageHandlers.tl.postMessage({ type: "testNote", text: JSON.stringify(checks) });
 const T = window.__tlTest;
 const saved = async () => { for (let i = 0; i < 40 && !(/^Saved /.test(q('#saveState').textContent) && !T.dirty()); i++) await wait(100); return /^Saved /.test(q('#saveState').textContent); };
-const until = async (f, ms) => { for (let i = 0; i < (ms || 6000) / 100 && !f(); i++) await wait(100); return f(); };
 
 await wait(300); await T.loadAll();
 const mira = () => T.data().details['char:Mira'];

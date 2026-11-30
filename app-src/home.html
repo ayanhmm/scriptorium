@@ -7,10 +7,10 @@
 <!--__BOOT__-->
 <script>document.documentElement.classList.add('look');   // the stories screen wears the website front page's look (light or dark), in the Mac app, the local server and the website</script>
 <style>
-/* Same palette as the story page: light and dark are separate selected steps. */
-:root { color-scheme: light; --page: #f9f9f7; --surface-1: #fcfcfb; --card: #ffffff; --card-ring: #c9c8c0; --text-primary: #0b0b0b; --text-secondary: #52514e; --text-muted: #898781; --grid: #e1e0d9; --ring: rgba(11,11,11,.10); --critical: #d03b3b; --s1: #2a78d6; --accent: #1a1a19; --accent-ink: #fcfcfb; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; --page: #0d0d0d; --surface-1: #1a1a19; --card: #1f1f1e; --card-ring: #43433f; --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #898781; --grid: #2c2c2a; --ring: rgba(255,255,255,.10); --critical: #ec6a6a; --s1: #3987e5; --accent: #f0efec; --accent-ink: #0d0d0d; } }
-:root[data-theme="dark"] { color-scheme: dark; --page: #0d0d0d; --surface-1: #1a1a19; --card: #1f1f1e; --card-ring: #43433f; --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #898781; --grid: #2c2c2a; --ring: rgba(255,255,255,.10); --critical: #ec6a6a; --s1: #3987e5; --accent: #f0efec; --accent-ink: #0d0d0d; }
+/* the colours are the look's (html.look, below); only the warning red is set here */
+:root { --critical: #d03b3b; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --critical: #ec6a6a; } }
+:root[data-theme="dark"] { --critical: #ec6a6a; }
 * { box-sizing: border-box; }
 html, body { height: 100%; }
 body { margin: 0; background: var(--page); color: var(--text-primary); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; overflow-y: auto; }
@@ -78,11 +78,11 @@ dialog input[type=text] { width: 100%; padding: 9px 11px; border: 1px solid var(
 .dnote { margin: 12px 0 0; font-size: 12.5px; color: var(--text-muted); }
 .permnote { margin: -8px 0 18px; padding: 9px 13px; border: 1px solid var(--card-ring); border-radius: 10px; background: var(--card); color: var(--text-secondary); font-size: 13px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 /* the stories screen: the website front page's look (its glow, the coloured story threads behind, glassy cards), light or dark, everywhere */
-html.look:not(#_) { color-scheme: light; --page: #f6f5fb; --surface-1: #ffffff; --card: rgba(255,255,255,.86); --card-ring: rgba(40,40,90,.14); --text-primary: #14141b; --text-secondary: #4d4c63; --text-muted: #7c7b92; --grid: rgba(20,20,60,.08); --ring: rgba(20,20,60,.10); --s1: #3d6fd6; --accent: #14141b; --accent-ink: #fbfbfd;
+html.look { color-scheme: light; --page: #f6f5fb; --surface-1: #ffffff; --card: rgba(255,255,255,.86); --card-ring: rgba(40,40,90,.14); --text-primary: #14141b; --text-secondary: #4d4c63; --text-muted: #7c7b92; --grid: rgba(20,20,60,.08); --ring: rgba(20,20,60,.10); --s1: #3d6fd6; --accent: #14141b; --accent-ink: #fbfbfd;
   --glow1: rgba(179,164,255,.38); --glow2: rgba(127,176,255,.30); --base: #f6f5fb; --title: linear-gradient(90deg, #14141b 0%, #5b4bd6 60%, #2a78d6 100%); --threads: .32; --dash: rgba(91,75,214,.45); --sep: rgba(20,20,60,.10); --hoverglow: rgba(76,96,200,.18); }
-html.look[data-theme="dark"]:not(#_) { color-scheme: dark; --page: #0b0b13; --surface-1: #15151f; --card: rgba(24,24,38,.84); --card-ring: rgba(255,255,255,.13); --text-primary: #f3f2ef; --text-secondary: #c3c3d6; --text-muted: #8f8fa6; --grid: rgba(255,255,255,.08); --ring: rgba(255,255,255,.10); --s1: #7fb0ff; --accent: #f3f2ef; --accent-ink: #0c0c14;
+html.look[data-theme="dark"] { color-scheme: dark; --page: #0b0b13; --surface-1: #15151f; --card: rgba(24,24,38,.84); --card-ring: rgba(255,255,255,.13); --text-primary: #f3f2ef; --text-secondary: #c3c3d6; --text-muted: #8f8fa6; --grid: rgba(255,255,255,.08); --ring: rgba(255,255,255,.10); --s1: #7fb0ff; --accent: #f3f2ef; --accent-ink: #0c0c14;
   --glow1: #2a2468; --glow2: #123a5a; --base: #0b0b13; --title: linear-gradient(90deg, #f3f2ef 0%, #b3a4ff 55%, #7fb0ff 100%); --threads: .34; --dash: rgba(179,164,255,.45); --sep: rgba(255,255,255,.10); --hoverglow: rgba(76,96,200,.28); }
-@media (prefers-color-scheme: dark) { html.look:not([data-theme="light"]):not(#_) { color-scheme: dark; --page: #0b0b13; --surface-1: #15151f; --card: rgba(24,24,38,.84); --card-ring: rgba(255,255,255,.13); --text-primary: #f3f2ef; --text-secondary: #c3c3d6; --text-muted: #8f8fa6; --grid: rgba(255,255,255,.08); --ring: rgba(255,255,255,.10); --s1: #7fb0ff; --accent: #f3f2ef; --accent-ink: #0c0c14;
+@media (prefers-color-scheme: dark) { html.look:not([data-theme="light"]) { color-scheme: dark; --page: #0b0b13; --surface-1: #15151f; --card: rgba(24,24,38,.84); --card-ring: rgba(255,255,255,.13); --text-primary: #f3f2ef; --text-secondary: #c3c3d6; --text-muted: #8f8fa6; --grid: rgba(255,255,255,.08); --ring: rgba(255,255,255,.10); --s1: #7fb0ff; --accent: #f3f2ef; --accent-ink: #0c0c14;
   --glow1: #2a2468; --glow2: #123a5a; --base: #0b0b13; --title: linear-gradient(90deg, #f3f2ef 0%, #b3a4ff 55%, #7fb0ff 100%); --threads: .34; --dash: rgba(179,164,255,.45); --sep: rgba(255,255,255,.10); --hoverglow: rgba(76,96,200,.28); } }
 html.look body { background: radial-gradient(1200px 640px at 80% -10%, var(--glow1) 0%, transparent 60%), radial-gradient(900px 560px at 0% 30%, var(--glow2) 0%, transparent 60%), var(--base); background-attachment: fixed; font-size: 15px; }
 .bgthreads { display: none; }
@@ -254,8 +254,8 @@ html.look .permnote { background: var(--card); }
   setTimeout(function () { Array.prototype.forEach.call(document.querySelectorAll('.bgthreads path'), function (p) { p.style.animation = 'none'; p.style.strokeDashoffset = '0'; }); }, 4400);   // the threads end drawn even where the browser held the drawing back (a window out of sight)
   $('#find').addEventListener('input', render);
   if (WEB) $('#backHome').hidden = false;   // the website's way back to its front page (the Mac app has no front page)
-  var fbu = window.SCRIPTORIUM_CONFIG && window.SCRIPTORIUM_CONFIG.feedbackUrl;   // a feedback form, if this copy's owner set one in config.js (the Mac app has no config, so no link)
-  if (fbu && /^https:\/\/[^\s"'<>]+$/.test(fbu)) { $('#feedback').href = fbu; $('#feedback').hidden = false; }
+  var cfg = window.SCRIPTORIUM_CONFIG, fbu = cfg && cfg.feedback ? cfg.feedback() : '';   // a feedback form, if this copy's owner set one in settings.txt (the Mac app has no config.js, so no link)
+  if (fbu) { $('#feedback').href = fbu; $('#feedback').hidden = false; }
   if (SRV) { $('#reveal').hidden = true; $('#choose').hidden = !WEB; }   // a browser cannot open Finder (the web version manages its folders)
   if (APP && MULTI) $('#reveal').hidden = true;   // "Show in Finder" is per folder now, inside the folders dialog
   function foldersNow() { return WEB ? window.WS.folders() : (LIB.folders || []); }

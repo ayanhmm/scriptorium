@@ -1,7 +1,3 @@
-const wait = ms => new Promise(r => setTimeout(r, ms));
-const q = s => document.querySelector(s), qa = s => Array.from(document.querySelectorAll(s));
-const checks = {}, ck = (n, c) => { checks[n] = !!c; };
-const note = () => window.webkit.messageHandlers.tl.postMessage({ type: "testNote", text: JSON.stringify(checks) });
 const sub = () => qa('#colPop .msub').find(w => /^Appearance/.test(w.querySelector('.mi').textContent.trim()));
 const item = re => sub() && Array.from(sub().querySelectorAll('.msubp .mi')).find(e => re.test(e.textContent));
 const openSub = async () => { q('#viewBtn').click(); await wait(200); sub().dispatchEvent(new MouseEvent('mouseenter')); await wait(80); };

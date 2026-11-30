@@ -9,7 +9,8 @@
  */
 (function (g) {
   'use strict';
-  var FOLDER_OK = /^[A-Za-z0-9][A-Za-z0-9 ._-]{0,80}$/, IMAGE_OK = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/;
+  var FOLDER_OK = /^[\p{L}\p{N}][\p{L}\p{N}\p{M} ._-]{0,80}$/u,   // a story's folder: letters (of any language, accents too) and digits, spaces, . _ - (no slashes); as in the Mac app
+      IMAGE_OK = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/;
   var TRASH = 'Deleted stories';   // a story the author deletes is moved here (inside their folder), never destroyed outright
   var MIMES = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' };
   var BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';   // shown for a picture until it has been read from the folder
@@ -125,10 +126,18 @@
   function notFound(e) { return e && (e.name === 'NotFoundError' || e.name === 'TypeMismatchError'); }
   function sub(dir, name, create) { return dir.getDirectoryHandle(name, { create: !!create }); }
   function has(dir, name) { return dir.getDirectoryHandle(name).then(function () { return true; }, function (e) { if (!notFound(e)) throw e; return dir.getFileHandle(name).then(function () { return true; }, function (e2) { if (!notFound(e2)) throw e2; return false; }); }); }   // only "not there" means no: a lost sign-in or permission is passed on
-  function readText(dir, name) { return dir.getFileHandle(name).then(function (fh) { return fh.getFile(); }).then(function (f) { return f.text(); }); }
-  function readBytes(dir, name) { return dir.getFileHandle(name).then(function (fh) { return fh.getFile(); }).then(function (f) { return f.arrayBuffer(); }); }
+  function fileOf(dir, name) { return dir.getFileHandle(name).then(function (fh) { return fh.getFile(); }); }   // a file in a folder, to read
+  function readText(dir, name) { return fileOf(dir, name).then(function (f) { return f.text(); }); }
+  function readBytes(dir, name) { return fileOf(dir, name).then(function (f) { return f.arrayBuffer(); }); }
   function write(dir, name, data) { return dir.getFileHandle(name, { create: true }).then(function (fh) { return fh.createWritable(); }).then(function (w) { return Promise.resolve(w.write(data)).then(function () { return w.close(); }).catch(function (e) { return Promise.resolve(w.abort && w.abort()).catch(function () {}).then(function () { throw e; }); }); }); }   // a write that fails is abandoned cleanly (no half-written temporary file left behind)
-  function fileInfo(dir, name) { return dir.getFileHandle(name).then(function (fh) { return fh.getFile(); }).then(function (f) { return { modified: f.lastModified, size: f.size }; }, function (e) { if (notFound(e)) return null; throw e; }); }
+  function fileInfo(dir, name) { return fileOf(dir, name).then(function (f) { return { modified: f.lastModified, size: f.size }; }, function (e) { if (notFound(e)) return null; throw e; }); }
+  function freeName(dir, first, nth) {   // the first name not taken in dir: first, else nth(2), nth(3)…
+    var n = 2; function pick(name) { return has(dir, name).then(function (y) { return y ? pick(nth(n++)) : name; }); } return pick(first);
+  }
+  function isJson(n) { return /\.json$/.test(n); }
+  function isBackup(n) { return n.indexOf('data-2') === 0; }   // a whole-story backup or folder copy (data-<time>…)
+  function dropOldest(dir, sortedNames, keep, folders) { return sortedNames.slice(0, -keep).reduce(function (p, old) { return p.then(function () { return dir.removeEntry(old, { recursive: !!folders, permanent: true }).catch(function () {}); }); }, Promise.resolve()); }   // all but the newest `keep` of these names go
+  function keepNewest(dir, kind, keep, pick) { return names(dir, kind).then(function (all) { return dropOldest(dir, all.filter(pick).sort(), keep, kind === 'directory'); }); }   // only the newest `keep` entries of one kind ('file' or 'directory') whose names pass pick stay
   function names(dir, kind) { var out = []; var it = dir.entries(); function next() { return it.next().then(function (r) { if (r.done) return out; if (!kind || r.value[1].kind === kind) out.push(r.value[0]); return next(); }); } return next(); }
   function copyTree(src, dst) {
     return names(src).then(function (list) {
@@ -213,9 +222,7 @@
   }
   function looksLikeStory() { return Promise.all(granted().map(function (r) { return r.kind === 'drive' ? false : has(r.handle, 'data.json'); })).then(function (a) { return a.length > 0 && a.every(Boolean); }); }   // every connected folder is itself a story's folder
   function unique(root, title) {
-    var base = slug(title), name = base, n = 2;
-    function next() { return has(root, name).then(function (x) { if (!x) return name; name = base + '-' + n++; return next(); }); }
-    return next();
+    var base = slug(title); return freeName(root, base, function (n) { return base + '-' + n; });
   }
   function create(title, demo, rootId) {   // in the folder rootId (the first connected one if none is named); answers the story's reference
     title = String(title || '').trim().slice(0, 120) || 'Untitled story';
@@ -254,8 +261,7 @@
   function trash(ref) {   // moves the story into "Deleted stories" (inside the same folder) so it can be put back by dragging it out again
     return need(ref).then(function (x) {
       return sub(x.root, TRASH, true).then(function (t) {
-        var dest = x.folder, n = 2;
-        function pick2() { return has(t, dest).then(function (y) { if (!y) return dest; dest = x.folder + ' ' + n++; return pick2(); }); }
+        var pick2 = function () { return freeName(t, x.folder, function (n) { return x.folder + ' ' + n; }); };
         if (x.root.moveEntry) return pick2().then(function (name) { return x.root.moveEntry(x.folder, t, name); }).then(function () { return true; });   // Google Drive: one call moves the whole story
         return pick2().then(function (name) { return Promise.all([storyDir(x), sub(t, name, true)]); }).then(function (r) { return copyTree(r[0], r[1]); }).then(function () { return x.root.removeEntry(x.folder, { recursive: true }); }).then(function () { return true; });
       });
@@ -303,13 +309,14 @@
   function wholeStoryText(d) {   // the single-file text a backup is kept in (no layout mark, so a restored backup is read as a whole story, never as an index); none for layout 4, which only the page puts together
     return readWholeText(d).then(function (t) { if (/^\{"__pieces":4/.test(t)) return null; try { var o = JSON.parse(t); if (o && o.meta) delete o.meta.layout; return JSON.stringify(o); } catch (e) { return t; } });
   }
-  function putBackup(bd, text, tag) { var base = 'data-' + stampName() + tag, n = 2, name = base + '.json'; function pick() { return has(bd, name).then(function (y) { if (!y) return name; name = base + '-' + n++ + '.json'; return pick(); }); } return pick().then(function (nm) { return write(bd, nm, text); }); }
+  function putBackup(bd, text, tag) { var base = 'data-' + stampName() + tag; return freeName(bd, base + '.json', function (n) { return base + '-' + n + '.json'; }).then(function (nm) { return write(bd, nm, text); }); }
   var PIECE_OK = /^(data\.json|index\/(chapters|cast|places|belongings|storylines|links)\.json|chart\/[A-Za-z0-9_-]{1,20}\.json|(entries|bodies|snaps)\/[A-Za-z0-9][A-Za-z0-9%._-]{0,200}\.json)$/, VERSION_OK = /^[0-9]{8}-[0-9]{6}(-[0-9]+|-[0-9a-f]{16}-(0|[0-9a-f]{16}(\+[0-9a-f]{16}){0,4}))?\.json$/;
   var LOGGED = /^([0-9]{8}-[0-9]{6})-([0-9a-f]{16})-(0|[0-9a-f]{16}(?:\+[0-9a-f]{16}){0,4})\.json$/, FP_OK = /^[0-9a-f]{16}$/, COPY_OF = /^(.+?)(?: \((?:[0-9]+|[^()]*conflict[^()]*)\)| [0-9]+)\.json$/i;
   var LOCK = '.saving', LOCK_MS = 20000, TOMB = '{"_removed":true}', tabLocks = {};
   /* ---------- fingerprints: the first 16 hex digits of the SHA-256 of a file's exact bytes (UTF-8), worked out the same way by the page and the other hosts ---------- */
+  /* fingerprint: begin (build.py copies this block into webstore.js: change it here only) */
   var K256 = [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2];
-  function fingerprint(str) {
+  function fingerprint(str) {   // a file's fingerprint: the first 16 hex digits of the SHA-256 of its exact bytes (UTF-8), the same as the hosts work out
     var m = new TextEncoder().encode(String(str)), l = m.length, n = ((l + 9 + 63) >> 6) << 6, b = new Uint8Array(n), w = new Int32Array(64), H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19], i, j;
     b.set(m); b[l] = 0x80; var lo = (l * 8) % 4294967296, hi = Math.floor(l / 536870912);
     b[n - 8] = hi >>> 24; b[n - 7] = hi >>> 16; b[n - 6] = hi >>> 8; b[n - 5] = hi; b[n - 4] = lo >>> 24; b[n - 3] = lo >>> 16; b[n - 2] = lo >>> 8; b[n - 1] = lo;
@@ -327,6 +334,7 @@
     var hx = function (v) { return ('0000000' + (v >>> 0).toString(16)).slice(-8); };
     return hx(H[0]) + hx(H[1]);
   }
+  /* fingerprint: end */
   var TOMB_FP = fingerprint(TOMB);
   function parentsOf(t) { var o; try { o = JSON.parse(t); } catch (e) { return []; } if (!o || typeof o !== 'object') return []; var out = typeof o._parent === 'string' && FP_OK.test(o._parent) ? [o._parent] : []; (Array.isArray(o._merged) ? o._merged : []).forEach(function (x) { if (typeof x === 'string' && FP_OK.test(x) && out.indexOf(x) < 0) out.push(x); }); return out.slice(0, 5); }
   function vdirOf(d, rel, create) { return rel.slice(0, -5).split('/').reduce(function (p, part) { return p.then(function (dd) { return create ? sub(dd, part, true) : dd.getDirectoryHandle(part); }); }, create ? sub(d, 'versions', true) : d.getDirectoryHandle('versions')); }
@@ -336,8 +344,8 @@
     return vdirOf(d, rel, true).then(function (vd) {
       var name = stampName() + '-' + fp + '-' + (parents.slice(0, 5).join('+') || '0') + '.json';
       return has(vd, name).then(function (y) { return y ? null : write(vd, name, text); }).then(function () { return names(vd, 'file'); }).then(function (all) {
-        var js = all.filter(function (x) { return /\.json$/.test(x); }).sort(), old = js.slice(0, -30);
-        return old.reduce(function (p, o) { return p.then(function () { return vd.removeEntry(o, { permanent: true }).catch(function () {}); }); }, Promise.resolve()).then(function () { return parseLogged(js.slice(-30)); });
+        var js = all.filter(isJson).sort();
+        return dropOldest(vd, js, 30, false).then(function () { return parseLogged(js.slice(-30)); });
       });
     });
   }
@@ -420,7 +428,7 @@
         var out = [];
         return list.filter(function (n) { return SUGGEST_OK.test(n); }).sort().reduce(function (p, n) { return p.then(function () {
           return sd.getDirectoryHandle(n).then(function (d) {
-            return d.getFileHandle('data.json').then(function (fh) { return fh.getFile(); }).then(function (f) {
+            return fileOf(d, 'data.json').then(function (f) {
               return f.text().then(function (t) {
                 var title = ''; try { title = String(((JSON.parse(t) || {}).meta || {}).title || '').slice(0, 120); } catch (e) {}
                 return readText(d, 'about.json').then(function (a) { try { return String((JSON.parse(a) || {}).summary || '').slice(0, 2000); } catch (e) { return ''; } }, function () { return ''; })
@@ -473,38 +481,31 @@
   function keepVersion(d, rel) {   // the file at rel is kept as an earlier version (versions/<path>/<time>.json, newest 30) before it is replaced or removed
     return pieceText(d, rel).then(function (t) {
       if (t == null) return;
-      return rel.slice(0, -5).split('/').reduce(function (p, part) { return p.then(function (dd) { return sub(dd, part, true); }); }, sub(d, 'versions', true)).then(function (vd) {
-        var base = stampName(), n = 2, name = base + '.json';
-        function pick() { return has(vd, name).then(function (y) { if (!y) return name; name = base + '-' + n++ + '.json'; return pick(); }); }
-        return pick().then(function (nm) { return write(vd, nm, t); }).then(function () { return names(vd, 'file'); }).then(function (all) {
-          return all.filter(function (x) { return /\.json$/.test(x); }).sort().slice(0, -30).reduce(function (p, old) { return p.then(function () { return vd.removeEntry(old, { permanent: true }).catch(function () {}); }); }, Promise.resolve());
-        });
+      return vdirOf(d, rel, true).then(function (vd) {
+        var base = stampName();
+        return freeName(vd, base + '.json', function (n) { return base + '-' + n + '.json'; }).then(function (nm) { return write(vd, nm, t); }).then(function () { return keepNewest(vd, 'file', 30, isJson); });
       });
     });
   }
-  function versionsDir(d, rel) { return rel.slice(0, -5).split('/').reduce(function (p, part) { return p.then(function (dd) { return dd.getDirectoryHandle(part); }); }, d.getDirectoryHandle('versions')); }
   function versions(ref, paths) {   // the earlier versions of some pieces, newest first: [{ path, name, by, at }]
     var out = [];
     return need(ref).then(storyDir).then(function (d) {
       return (paths || []).filter(function (p) { return typeof p === 'string' && PIECE_OK.test(p); }).reduce(function (pr, p) { return pr.then(function () {
-        return versionsDir(d, p).then(function (vd) { return names(vd, 'file').then(function (all) {
+        return vdirOf(d, p, false).then(function (vd) { return names(vd, 'file').then(function (all) {
           return all.filter(function (n) { var lm = LOGGED.exec(n); return VERSION_OK.test(n) && !(lm && lm[2] === TOMB_FP); }).reduce(function (q, n) { return q.then(function () { return readText(vd, n).then(function (t) { var o = {}, lm = LOGGED.exec(n); try { o = JSON.parse(t); } catch (e) {} out.push({ path: p, name: n, by: String(o._by || ''), at: String(o._at || ''), fp: lm ? lm[2] : null }); }); }); }, Promise.resolve());
         }); }, function () {});
       }); }, Promise.resolve());
     }).then(function () { return out.sort(function (a, b) { return (b.at + b.name) < (a.at + a.name) ? -1 : (b.at + b.name) > (a.at + a.name) ? 1 : 0; }); });
   }
-  function readVersion(ref, p, name) { if (!(PIECE_OK.test(p || '') && VERSION_OK.test(name || ''))) return Promise.resolve(null); return need(ref).then(storyDir).then(function (d) { return versionsDir(d, p); }).then(function (vd) { return readText(vd, name); }).catch(function () { return null; }); }
+  function readVersion(ref, p, name) { if (!(PIECE_OK.test(p || '') && VERSION_OK.test(name || ''))) return Promise.resolve(null); return need(ref).then(storyDir).then(function (d) { return vdirOf(d, p, false); }).then(function (vd) { return readText(vd, name); }).catch(function () { return null; }); }
   function snapshotBackup(dir) {   // a copy of the story as it is on disk now (data.json and every piece folder) in backups/data-<time>/: made here, so no whole story travels from the page
     return readText(dir, 'data.json').then(function (t) {
       var o; try { o = JSON.parse(t); } catch (e) { return false; } if (!o || !o.meta || o.meta.layout !== 4) return false;
       return sub(dir, 'backups', true).then(function (bd) {
-        var base = 'data-' + stampName(), n = 2, name = base;
-        function pick() { return has(bd, name).then(function (y) { if (!y) return name; name = base + '-' + n++; return pick(); }); }
-        return pick().then(function (nm) { return sub(bd, nm, true); }).then(function (dest) {
+        var base = 'data-' + stampName();
+        return freeName(bd, base, function (n) { return base + '-' + n; }).then(function (nm) { return sub(bd, nm, true); }).then(function (dest) {
           return write(dest, 'data.json', t).then(function () { return PIECE_DIRS.reduce(function (p, f) { return p.then(function () { return dir.getDirectoryHandle(f).then(function (src) { return sub(dest, f, true).then(function (dd) { return copyTree(src, dd); }); }, function () {}); }); }, Promise.resolve()); });
-        }).then(function () { return names(bd); }).then(function (all) {   // whole-story files and folder copies alike: the newest 60
-          return all.filter(function (x) { return x.indexOf('data-2') === 0; }).sort().slice(0, -60).reduce(function (p, old) { return p.then(function () { return bd.removeEntry(old, { recursive: true, permanent: true }).catch(function () {}); }); }, Promise.resolve());
-        }).then(function () { return true; });
+        }).then(function () { return keepNewest(bd, 'directory', 60, isBackup); }).then(function () { return true; });   // the newest 60 folder copies (whole-story files are trimmed on their own, by Save)
       });
     });
   }
@@ -514,6 +515,7 @@
     if (typeof c.title === 'string' && Number.isInteger(c.chapters)) { var now = { title: c.title.trim() || 'Untitled story', chapters: c.chapters }, k = cardKnown[ref]; if (!k || k.title !== now.title || k.chapters !== now.chapters) { cardKnown[ref] = now; writeCard(dir, xr.folder, now.title, now.chapters); } }
     if (!xr.root._drive && !oldCopyGone[ref]) { oldCopyGone[ref] = true; ['story.html', 'timeline.html'].forEach(function (n) { try { Promise.resolve(dir.removeEntry(n)).catch(function () {}); } catch (e) {} }); }
   }
+  function stampMoved(dir, m, check) { return check ? pieceStamp(dir, m.path).then(function (now) { return now !== (m.base == null ? null : m.base); }) : Promise.resolve(false); }   // the file is not as the page last saw it (m.base: its stamp then)
   function call(ref, m) {   // one small request from the page while it saves, file by file: begin, read, write, remove, end; unlock, stamps, checks, readCopy, dropCopy; presence, leave (as in the Mac app)
     var okPath = function (p) { return typeof p === 'string' && PIECE_OK.test(p); }, dir, xr;
     return need(ref).then(function (x) { xr = x; return storyDir(x); }).then(function (d) {
@@ -542,8 +544,8 @@
       if (m.op === 'write') {
         var o; try { o = typeof m.text === 'string' && m.text.length <= 12000000 ? JSON.parse(m.text) : null; } catch (e) { o = null; }
         if (!okPath(m.path) || !o || typeof o !== 'object' || Array.isArray(o) || (m.path === 'data.json' && !(Number.isInteger(o.version) && o.version >= 3))) return { ok: false, error: 'That is not a story file.' };
-        return (!m.fresh && 'base' in m ? pieceStamp(dir, m.path) : Promise.resolve(undefined)).then(function (now) {
-          if (now !== undefined && now !== (m.base == null ? null : m.base)) return { ok: false, conflict: true };
+        return stampMoved(dir, m, !m.fresh && 'base' in m).then(function (moved) {
+          if (moved) return { ok: false, conflict: true };
           return pieceText(dir, m.path).then(function (cur) {
             if (!m.fresh && 'parent' in m && (cur == null ? null : fingerprint(cur)) !== (m.parent == null ? null : m.parent)) return { ok: false, conflict: true };   // its words changed since it was read
             var fp = fingerprint(m.text), declared = 'parent' in m ? m.parent : (cur == null ? null : fingerprint(cur)), parents = [declared].concat(Array.isArray(m.merged) ? m.merged : []).filter(function (x) { return typeof x === 'string' && FP_OK.test(x); });   // a write that does not say what it was built on was built on what it replaced
@@ -554,8 +556,8 @@
       }
       if (m.op === 'remove') {
         if (!okPath(m.path)) return { ok: false, error: 'No such file.' };
-        return ('base' in m ? pieceStamp(dir, m.path) : Promise.resolve(undefined)).then(function (now) {
-          if (now !== undefined && now !== (m.base == null ? null : m.base)) return { ok: false, conflict: true };
+        return stampMoved(dir, m, 'base' in m).then(function (moved) {
+          if (moved) return { ok: false, conflict: true };
           return pieceText(dir, m.path).then(function (cur) {
             if (typeof m.parent === 'string' && (cur == null ? null : fingerprint(cur)) !== m.parent) return { ok: false, conflict: true };
             return (cur == null ? Promise.resolve() : keepUnlogged(dir, m.path, cur).then(function (fp) { return logVersion(dir, m.path, TOMB, TOMB_FP, [fp]); }))
@@ -608,7 +610,7 @@
         return sub(dir, 'backups', true).then(function (b) { bd = b;
           return msg.migrate ? wholeStoryText(dir).then(function (old) { return old ? putBackup(bd, old, '-before-split') : null; }, function () {}) : null;   // the story as it was, whole, whatever older layout it was in
         }).then(function () { return msg.backup ? putBackup(bd, msg.backup, '') : null; }).then(function () {
-          return names(bd, 'file').then(function (all) { return all.filter(function (n) { return n.indexOf('data-2') === 0 && /\.json$/.test(n); }).sort().slice(0, -60).reduce(function (p, old) { return p.then(function () { return bd.removeEntry(old, { permanent: true }).catch(function () {}); }); }, Promise.resolve()); });
+          return keepNewest(bd, 'file', 60, function (n) { return isBackup(n) && isJson(n); });   // the newest 60 whole-story files (folder copies are trimmed on their own)
         }).then(function () {
           var chain = Promise.resolve();
           if (msg.fresh) OLD_PIECE_DIRS.forEach(function (f) { chain = chain.then(function () { return dir.removeEntry(f, { recursive: true, permanent: true }).catch(function () {}); }); });   // an older layout: nothing of it may stay
@@ -648,7 +650,7 @@
     var x = resolve(ref);
     if (!x) { whenReady().then(function () { if (resolve(ref)) imgUrl(ref, name); }); return BLANK; }   // the page drew before the folders were found: ask again once they are
     pics[key] = BLANK;
-    storyDir(x).then(function (d) { return sub(d, 'images'); }).then(function (im) { return im.getFileHandle(name); }).then(function (fh) { return fh.getFile(); }).then(function (f) {
+    storyDir(x).then(function (d) { return sub(d, 'images'); }).then(function (im) { return fileOf(im, name); }).then(function (f) {
       var u = g.URL.createObjectURL(new g.Blob([f], { type: MIMES[name.split('.').pop().toLowerCase()] || 'application/octet-stream' }));
       pics[key] = u; Array.prototype.forEach.call(g.document.querySelectorAll('img[data-f]'), function (im2) { if (im2.getAttribute('data-f') === name) im2.src = u; });
     }).catch(function () { delete pics[key]; });

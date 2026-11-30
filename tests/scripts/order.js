@@ -1,7 +1,3 @@
-const wait = ms => new Promise(r => setTimeout(r, ms));
-const q = s => document.querySelector(s), qa = s => Array.from(document.querySelectorAll(s));
-const checks = {}, ck = (n, c) => { checks[n] = !!c; };
-const note = () => window.webkit.messageHandlers.tl.postMessage({ type: "testNote", text: JSON.stringify(checks) });
 const T = window.__tlTest;
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const boardOrder = () => qa('#boardView .bflow .bcard').map(c => c.getAttribute('data-mid') + ':' + c.getAttribute('data-sid'));

@@ -1,8 +1,4 @@
-const wait = ms => new Promise(r => setTimeout(r, ms));
-const q = s => document.querySelector(s);
 const T = window.__tlTest;
-const checks = {}, ck = (n, c) => { checks[n] = !!c; };
-const note = () => window.webkit.messageHandlers.tl.postMessage({ type: "testNote", text: JSON.stringify(checks) });
 const shown = () => { const b = q('#capBtn'); return !!(b && b.offsetParent !== null && b.getBoundingClientRect().height > 0); };
 
 await wait(300);

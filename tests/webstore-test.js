@@ -141,6 +141,14 @@ async function core(WS, root, ck, demo) {
   ck('a save that carries a backup adds one, whole and named by the time', r3.ok && (await entries(root, R(a), 'backups')).length === 2 && (await entries(root, R(a), 'backups')).some(n => /^data-2\d{7}-\d{6}\.json$/.test(n)));
   for (let i = 0; i < 70; i++) { skew += 61000; await WS.save(a, await S4(a, edText, { backup: edText })); }
   ck('only the newest 60 backups are kept', (await entries(root, R(a), 'backups')).length === 60);
+  {   // a folder copy (made when a save begins) trims only folder copies: the 60 whole-story files above stay, and the next save trims only those
+    skew += 61000; const st = await WS.pieceStampOf(a, 'data.json'), bg = await WS.call(a, { op: 'begin', paths: ['data.json'], bases: { 'data.json': st }, backup: true }); await WS.call(a, { op: 'end' });
+    const bk = await entries(root, R(a), 'backups'), files = bk.filter(n => /\.json$/.test(n)), dirs = bk.filter(n => !/\.json$/.test(n));
+    ck('a folder copy trims only older folder copies, never the whole-story backups (each kind keeps its newest 60)', bg.ok && bg.backedUp && files.length === 60 && dirs.length === 1);
+    skew += 61000; await WS.save(a, await S4(a, edText, { backup: edText }));
+    const bk2 = await entries(root, R(a), 'backups');
+    ck('a save with a backup trims only whole-story files, and leaves folder copies alone', bk2.filter(n => /\.json$/.test(n)).length === 60 && bk2.filter(n => !/\.json$/.test(n)).length === 1);
+  }
   ck('something that is not a save message is refused', !(await WS.save(a, 'nope')).ok && !(await WS.save(a, { index: 'nope' })).ok);
   ck('an index that is not a story is refused', !(await WS.save(a, { index: '{"version":4}' })).ok && !(await WS.save(a, { index: '[1]' })).ok);
   ck('a huge index is refused', !(await WS.save(a, { index: ' '.repeat(12000001) })).ok);
@@ -271,6 +279,13 @@ async function core(WS, root, ck, demo) {
     await put(od, 'data.json', ix2); await put(odd, 'episode--m1.json', { key: 'episode:m1', entry: { text: {}, notes: [], images: [], scenes: { plot: [{ id: 's1', title: 'Old', text: 'Old words' }] }, appears: [] } });
     const ref2 = R(c) === c ? 'older-layout' : c.split('/')[0] + '/older-layout', op2 = await WS.openStory(ref2), w2 = op2 && whole(op2.text);
     ck('a story in the layout before this one (details/) opens whole, and the page knows it must be converted', !!w2 && w2.meta.layout === 2 && w2.details['episode:m1'].scenes.plot[0].text === 'Old words');
+    for (const nm of ['Récit dété', 'Re\u0301cit']) {   // accented folder names (composed and decomposed, as macOS writes them) open, as in the Mac app
+      const ad = await root.getDirectoryHandle(nm, { create: true }), add = await ad.getDirectoryHandle('details', { create: true });
+      await put(ad, 'data.json', Object.assign({}, ix2, { meta: { title: 'Accented ' + nm, layout: 2 } })); await put(add, 'episode--m1.json', { key: 'episode:m1', entry: { text: {}, notes: [], images: [], scenes: { plot: [{ id: 's1', title: 'Old', text: 'Old words' }] }, appears: [] } });
+    }
+    const pre = R(c) === c ? '' : c.split('/')[0] + '/', lsA = await WS.list(), oa = await WS.openStory(pre + 'Récit dété'), ob = await WS.openStory(pre + 'Re\u0301cit');
+    ck('story folders with accented names are listed and open, as in the Mac app; a slash never passes', lsA.some(s => s.folder === pre + 'Récit dété') && lsA.some(s => s.folder === pre + 'Re\u0301cit') && !!oa && !!ob && (await WS.act({ type: 'delete', folder: 'a/b' })).error === 'No such story.');
+    for (const nm of ['Récit dété', 'Re\u0301cit']) await root.removeEntry(nm, { recursive: true, permanent: true });
     delete w2.meta.layout; const cv = await WS.save(ref2, await S4(ref2, JSON.stringify(w2), { fresh: true, migrate: true }));
     const bko = (await entries(root, 'older-layout', 'backups')).find(n => /before-split/.test(n));
     ck('its first save converts it: details/ is gone, bodies/ is written, and the story as it was is kept whole (before-split)', cv.ok && !(await exists(root, 'older-layout', 'details', 'episode--m1.json')) && (await exists(root, 'older-layout', 'bodies', 'episode--m1.json')) && JSON.parse(await text(root, 'older-layout', 'data.json')).meta.layout === 4 && !!bko && JSON.parse(await text(root, 'older-layout', 'backups', bko)).details['episode:m1'].scenes.plot[0].text === 'Old words');

@@ -182,6 +182,8 @@ def setup_pieces(tmp):   # a story already kept in pieces; one piece carries a m
     write_layout4(f"{tmp}/story", story())
     f = f"{tmp}/story/bodies/{detail_file('episode:m2')}"
     write_json(f, dict(json.load(open(f, encoding="utf-8")), marker="untouched"))
+    for i in range(60):   # 60 whole-story backups already there: the folder copy this visit's first save makes must not push any of them out
+        write_json(f"{tmp}/story/backups/data-2000{i:04d}-000000.json", {"version": 4})
 
 
 def verify_pieces(tmp):
@@ -193,13 +195,15 @@ def verify_pieces(tmp):
             return None
     body = lambda k: piece(f"bodies/{detail_file(k)}") or {}
     data = piece("data.json") or {}
-    bks = os.listdir(f"{st}/backups") if os.path.isdir(f"{st}/backups") else []
+    bks = [n for n in os.listdir(f"{st}/backups") if os.path.isdir(f"{st}/backups/{n}")] if os.path.isdir(f"{st}/backups") else []   # folder copies
     snap = f"{st}/backups/{bks[0]}" if len(bks) == 1 else ""
+    whole_bks = [n for n in os.listdir(f"{st}/backups") if n.endswith(".json")] if os.path.isdir(f"{st}/backups") else []
     mira_versions = sorted(os.listdir(f"{st}/versions/bodies/char--Mira")) if os.path.isdir(f"{st}/versions/bodies/char--Mira") else []
     kept_mira = [json.load(open(f"{st}/versions/bodies/char--Mira/{n}", encoding="utf-8")) for n in mira_versions]
     old_mira = next((v for v in kept_mira if v.get("_by") == "Someone"), {})
     new_mira = next((v for v in kept_mira if v.get("_by") == "Tester"), {})
     return {
+        "the folder copy trims only older folder copies: the 60 whole-story backups already there all stay": len(whole_bks) == 60 and len(bks) == 1,
         "a changed piece was rewritten, saying who saved it and when": pt(body("char:Mira").get("text", {}).get("premise")) == "Pieces premise" and body("char:Mira").get("_by") == "Tester" and bool(body("char:Mira").get("_at")),
         "a new piece was written (its description in entries/ and its text in bodies/)": pt(body("char:Tomas").get("text", {}).get("premise")) == "A new entry" and (piece(f"entries/{detail_file('char:Tomas')}") or {}).get("key") == "char:Tomas",
         "a piece that was deleted in the page is gone from disk, both its description and its text": piece(f"bodies/{detail_file('episode:m3')}") is None and piece(f"entries/{detail_file('episode:m3')}") is None,
@@ -207,7 +211,7 @@ def verify_pieces(tmp):
         "data.json holds only the title and settings (layout 4), and says the title changed": data.get("meta", {}).get("layout") == 4 and data["meta"].get("title") == "Pieces edited" and not any(k in data for k in ("moments", "entities", "places", "keys", "details")) and "saved" not in data["meta"] and "rev" not in data["meta"],
         "each replaced piece was kept as an earlier version, with who saved it then": bool(old_mira) and pt(old_mira.get("text", {}).get("premise")) != "Pieces premise",
         "every saved version is kept, the new one too, named by its fingerprint and the version it was built on": len(mira_versions) == 2 and pt(new_mira.get("text", {}).get("premise")) == "Pieces premise" and any(re.match(r"^[0-9]{8}-[0-9]{6}-[0-9a-f]{16}-[0-9a-f]{16}\.json$", n) for n in mira_versions) and new_mira.get("_parent") == hashlib.sha256(open(f"{st}/versions/bodies/char--Mira/" + next(n for n in mira_versions if json.load(open(f"{st}/versions/bodies/char--Mira/" + n, encoding="utf-8")).get("_by") == "Someone"), "rb").read()).hexdigest()[:16],
-        "the first save of a visit kept one copy of the story as it was on disk, made by the app as a folder of its files (nothing large sent from the page), and no before-split copy": bool(snap) and os.path.isdir(snap) and "before-split" not in bks[0] and json.load(open(f"{snap}/data.json", encoding="utf-8"))["meta"]["title"] == "The Salt Road" and os.path.exists(f"{snap}/bodies/{detail_file('episode:m3')}") and os.path.exists(f"{snap}/index/cast.json"),
+        "the first save of a visit kept one copy of the story as it was on disk, made by the app as a folder of its files (nothing large sent from the page), and no before-split copy": bool(snap) and os.path.isdir(snap) and "before-split" not in bks[0] and not any("before-split" in n for n in whole_bks) and json.load(open(f"{snap}/data.json", encoding="utf-8"))["meta"]["title"] == "The Salt Road" and os.path.exists(f"{snap}/bodies/{detail_file('episode:m3')}") and os.path.exists(f"{snap}/index/cast.json"),
     }
 
 
@@ -573,9 +577,17 @@ TESTS = [
 ]
 
 
+def with_prelude(tmp, name):
+    """A test script as the app runs it: the shared helpers (tests/prelude.js) first, then the script inside its own block (so it may define its own variant of a helper)."""
+    path = os.path.join(tmp, "run-" + name)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(open(f"{ROOT}/tests/prelude.js", encoding="utf-8").read() + "{\n" + open(f"{SCRIPTS}/{name}", encoding="utf-8").read() + "\n}\n")
+    return path
+
+
 def run_app(tmp, kind, scripts):
     args = ["--data-dir", f"{tmp}/story"] if kind == "story" else ["--library", f"{tmp}/lib"] + (["--extra-library", f"{tmp}/lib2"] if kind == "multi" else [])
-    cmd = [APP] + args + ["--test-script", ",".join(f"{SCRIPTS}/{s}" for s in scripts), "--size", "1300x800"]
+    cmd = [APP] + args + ["--test-script", ",".join(with_prelude(tmp, s) for s in scripts), "--size", "1300x800"]
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
     except subprocess.TimeoutExpired:
@@ -894,6 +906,19 @@ def server_checks():
         ck["duplicate adds a copy"] = any(os.path.isfile(f"{lib}/{d}/data.json") and json.load(open(f"{lib}/{d}/data.json", encoding="utf-8"))["meta"]["title"] == "Renamed Tale copy" for d in os.listdir(lib))
         api({"type": "delete", "folder": new["open"]})
         ck["delete moves the story to the Trash"] = not os.path.exists(f"{lib}/{new['open']}") and os.path.isdir(f"{tmp}/home/.Trash/{new['open']}")
+        import urllib.parse
+        AC = "Récit d’été"   # a story folder with accents (and a curly apostrophe is not a letter: refused), as the Mac app allows
+        shutil.copytree(f"{lib}/older3", f"{lib}/Récit dété")
+        st, _, pg = req("GET", "/story/" + urllib.parse.quote("Récit dété"))
+        ck["a story folder with an accented name opens, as in the Mac app"] = st == 200 and b"Silver compass" in pg and req("GET", "/story/" + urllib.parse.quote(AC))[0] == 404 and req("GET", "/story/" + urllib.parse.quote("a/b"))[0] == 404
+        BK, AQ = f"{lib}/Récit dété/backups", "/api/call/" + urllib.parse.quote("Récit dété")
+        os.makedirs(BK, exist_ok=True)
+        for i in range(60):
+            open(f"{BK}/data-2000{i:04d}-000000.json", "w").write("{}")
+        n_files = len([x for x in os.listdir(BK) if x.endswith(".json")])
+        r = json.loads(req("POST", AQ, json.dumps({"op": "begin", "paths": ["data.json"], "bases": {"data.json": disk_stamp(f"{lib}/Récit dété", "data.json")}, "backup": True}), {"X-TL": "1"})[2] or b"{}")
+        req("POST", AQ, json.dumps({"op": "end"}), {"X-TL": "1"})
+        ck["a folder copy trims only older folder copies, never the whole-story backups (each kind keeps its newest 60)"] = r.get("ok") and r.get("backedUp") and len([x for x in os.listdir(BK) if x.endswith(".json")]) == n_files >= 60 and len([x for x in os.listdir(BK) if os.path.isdir(f"{BK}/{x}")]) == 1
         return ck
     finally:
         if proc:
@@ -937,7 +962,7 @@ def web_checks():
         return re.findall(r'data-route="([\w-]+)"', t)
     hp, pp = routes(landing), routes(privacy)
     found["every section of the front page and the privacy page has its own address, a real file: /homepage/<section>, /privacy/<section>"] = len(hp) >= 10 and len(pp) >= 8 and all(os.path.isfile(f"{web}/homepage/{r}.html") for r in hp) and all(os.path.isfile(f"{web}/privacy/{r}.html") for r in pp) and os.path.isfile(f"{web}/homepage.html") and sorted(os.listdir(f"{web}/homepage")) == sorted(r + ".html" for r in hp) and sorted(os.listdir(f"{web}/privacy")) == sorted(r + ".html" for r in pp)
-    found["each section address is the same page, kept out of search so the page is listed once, and it finds its section by its own address"] = all(text(f"homepage/{r}.html").replace('<meta name="robots" content="noindex">\n', "") == landing for r in hp[:3]) and all('name="robots" content="noindex"' in text(f"privacy/{r}.html") for r in pp[:3]) and "PAGE = 'homepage'" in landing and "PAGE = 'privacy'" in privacy
+    found["each section address is the same page, kept out of search so the page is listed once, and it finds its section by its own address"] = all(text(f"homepage/{r}.html").replace('<meta name="robots" content="noindex">\n', "") == landing for r in hp[:3]) and all('name="robots" content="noindex"' in text(f"privacy/{r}.html") for r in pp[:3]) and "siteRoutes('homepage')" in landing and "siteRoutes('privacy')" in privacy and all('src="/site.js"' in x for x in (landing, privacy)) and "function siteRoutes(PAGE)" in text("site.js")
     found["the pages use addresses that work at any depth: no relative file path in the front page, the privacy page or the 404 page"] = not any(re.search(r'(?:src|href|poster)="(?!/|https?:|#|mailto:|data:)[^"]+', t) for t in (landing, privacy, text("404.html")))
     found["the old addresses are gone from the pages (no app.html, privacy.html or #features links)"] = not any(re.search(r'app\.html|privacy\.html|href="#(features|private)"', t) for t in (landing, privacy, text("404.html"), shell, text("home-page.html")))
     found["the stories screen and the shell's screens link back to the homepage"] = 'id="backHome"' in text("home-page.html") and 'Back to the homepage' in shell and "WEB) $('#backHome').hidden = false" in text("home-page.html")
@@ -958,7 +983,7 @@ def web_checks():
     home = text("home-page.html")
     cfgt = text("config.js")
     found["outside addresses are settings (settings.txt), not written into any page or script"] = "feedbackUrl" in cfgt and not re.search(r"(forms\.gle|docs\.google\.com/forms|googleapis\.com/(drive|upload)|accounts\.google\.com/gsi)", landing + privacy + home + shell + text("webstore.js") + text("webdrive.js"))
-    found["the front page, the stories screen and the privacy page show feedback only when it is set, and only for an https link"] = all("SCRIPTORIUM_CONFIG.feedbackUrl" in t and r"^https:" in t.replace("\\/", "") for t in (landing, privacy, home)) and 'id="feedback" data-route="feedback" hidden' in landing and 'id="feedback" href="#" target="_blank" rel="noopener noreferrer" hidden' in home and 'id="fb-s" hidden' in privacy and 'src="/config.js"' in landing and 'src="/config.js"' in privacy
+    found["the front page, the stories screen and the privacy page show feedback only when it is set, and only for an https link"] = all("cfg.feedback()" in t for t in (landing, privacy, home)) and "this.feedbackUrl" in cfgt and r"^https:" in cfgt.replace("\\/", "") and 'id="feedback" data-route="feedback" hidden' in landing and 'id="feedback" href="#" target="_blank" rel="noopener noreferrer" hidden' in home and 'id="fb-s" hidden' in privacy and 'src="/config.js"' in landing and 'src="/config.js"' in privacy
     found["the privacy page says what the feedback form collects and where it goes"] = all(k in privacy for k in ("Google Form", "optional", "do not paste your story"))
     import importlib.util
     spec = importlib.util.spec_from_file_location("scriptorium_build", f"{ROOT}/app-src/build.py"); bm = importlib.util.module_from_spec(spec); spec.loader.exec_module(bm)

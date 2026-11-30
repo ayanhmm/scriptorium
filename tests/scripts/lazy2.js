@@ -1,9 +1,4 @@
-const wait = ms => new Promise(r => setTimeout(r, ms));
-const q = s => document.querySelector(s);
-const checks = {}, ck = (n, c) => { checks[n] = !!c; };
-const note = () => window.webkit.messageHandlers.tl.postMessage({ type: "testNote", text: JSON.stringify(checks) });
 const T = window.__tlTest, M2 = 'bodies/episode--m2.json';
-const until = async (f, ms) => { for (let i = 0; i < (ms || 6000) / 100 && !f(); i++) await wait(100); return f(); };
 const saved = () => until(() => /^Saved /.test((q('#saveState') || {}).textContent || '') && !T.dirty(), 8000);
 const en = k => T.data().details[k], plot = k => Object.keys(en(k).scenes)[0];
 

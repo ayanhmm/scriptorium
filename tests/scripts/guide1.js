@@ -1,7 +1,3 @@
-const wait = ms => new Promise(r => setTimeout(r, ms));
-const q = s => document.querySelector(s), qa = s => Array.from(document.querySelectorAll(s));
-const checks = {}, ck = (n, c) => { checks[n] = !!c; };
-const note = () => window.webkit.messageHandlers.tl.postMessage({ type: "testNote", text: JSON.stringify(checks) });
 const T = window.__tlTest;
 await wait(400); await T.loadAll();
 const D = T.data(), e1 = D.details['episode:m1'] || {}, pl = ((e1.scenes || {}).plot || []);

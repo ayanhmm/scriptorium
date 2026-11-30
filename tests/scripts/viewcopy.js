@@ -1,6 +1,3 @@
-const wait = ms => new Promise(r => setTimeout(r, ms));
-const checks = {}, ck = (n, c) => { checks[n] = !!c; };
-const note = () => window.webkit.messageHandlers.tl.postMessage({ type: "testNote", text: JSON.stringify(checks) });
 const T = window.__tlTest;
 
 T.data().meta.title = 'Viewable copy test'; T.save(); await wait(1500);

@@ -1,9 +1,4 @@
-const wait = ms => new Promise(r => setTimeout(r, ms));
-const q = s => document.querySelector(s), qa = s => Array.from(document.querySelectorAll(s));
-const checks = {}, ck = (n, c) => { checks[n] = !!c; };
-const note = () => window.webkit.messageHandlers.tl.postMessage({ type: "testNote", text: JSON.stringify(checks) });
 const T = window.__tlTest, K = 'episode:m1';
-const until = async (f, ms) => { for (let i = 0; i < (ms || 6000) / 100 && !f(); i++) await wait(100); return f(); };
 const saved = async () => until(() => /^Saved /.test(q('#saveState').textContent) && !T.dirty(), 8000);
 const sc1 = () => { const e = T.data().details[K]; const tid = Object.keys(e.scenes)[0]; return e.scenes[tid][0]; };
 const editScenes = async () => { const b = qa('#dBody button').find(x => x.textContent === 'Edit scenes'); if (b) { b.click(); await wait(300); } const t = q('#dBody .ncard.scene .scenehead button[aria-expanded="false"]'); if (t) { t.click(); await wait(300); } };   // scenes start folded: open the first one

@@ -80,7 +80,9 @@ def config_js(cfg):
     """The runtime settings file the pages load: window.SCRIPTORIUM_CONFIG, written from settings.txt."""
     import json
     body = ",\n".join(f"  {k}: {json.dumps(cfg[k]).replace('<', chr(92) + 'u003c')}" for k in SETTING_KEYS)
-    return "/* Written by build.py from settings.txt. Edit settings.txt, not this file: a rebuild replaces it. */\nwindow.SCRIPTORIUM_CONFIG = {\n" + body + "\n};\n"
+    feedback = ("  // the feedback form's address, only if it is a plain https link ('' when none is set): the one check every page uses\n"
+                "  feedback: function () { var u = this.feedbackUrl; return typeof u === 'string' && /^https:\\/\\/[^\\s\"'\\u003c>]+$/.test(u) ? u : ''; }")
+    return "/* Written by build.py from settings.txt. Edit settings.txt, not this file: a rebuild replaces it. */\nwindow.SCRIPTORIUM_CONFIG = {\n" + body + ",\n" + feedback + "\n};\n"
 
 
 def make_section_pages(out):
@@ -218,16 +220,37 @@ def write_ai_guide(*dirs):
             f.write(g)
 
 
+def doc_page(name):
+    """A text page of the website (/privacy, /import) with the look they share (web-doc.css) put into its <style>."""
+    page = open(f"{SRC}/{name}", encoding="utf-8").read()
+    assert page.count("/*__DOC_CSS__*/") == 1, name
+    return page.replace("/*__DOC_CSS__*/\n", open(f"{SRC}/web-doc.css", encoding="utf-8").read().split("\n", 1)[1])
+
+
+FP_BEGIN, FP_END = "/* fingerprint: begin", "/* fingerprint: end */"
+
+
+def sync_fingerprint():
+    """The SHA-256 fingerprint code lives once, in template.html; the web store (webstore.js) gets a copy of that block, so the two always agree."""
+    tpl = open(f"{SRC}/template.html", encoding="utf-8").read()
+    i, j = tpl.index(FP_BEGIN), tpl.index(FP_END) + len(FP_END)
+    block = "".join("  " + ln if ln.strip() else ln for ln in tpl[i:j].splitlines(True))
+    ws = open(f"{SRC}/webstore.js", encoding="utf-8").read()
+    a, b = ws.index("  " + FP_BEGIN), ws.index(FP_END) + len(FP_END)
+    if ws[a:b] != block:
+        open(f"{SRC}/webstore.js", "w", encoding="utf-8").write(ws[:a] + block + ws[b:])
+        print("  webstore.js: fingerprint code brought in step with template.html")
+
+
 def build_web():
     """The static web version: a folder of plain files (no server) that can be put on any free static host. Stories are kept in a folder on the author's own computer."""
     out = os.path.join(TL, "web")
     os.makedirs(out, exist_ok=True)
-    for src, dst in (("web-landing.html", "index.html"), ("web-shell.html", "choose-story.html"), ("web-privacy.html", "privacy.html"), ("web-headers.txt", "_headers"), ("web-404.html", "404.html"), ("webstore.js", "webstore.js"), ("webdrive.js", "webdrive.js"), ("template.html", "story-page.html"), ("demo-story.json", "demo-story.json")):
+    for src, dst in (("web-landing.html", "index.html"), ("web-shell.html", "choose-story.html"), ("web-headers.txt", "_headers"), ("web-404.html", "404.html"), ("webstore.js", "webstore.js"), ("web-site.js", "site.js"), ("webdrive.js", "webdrive.js"), ("template.html", "story-page.html"), ("demo-story.json", "demo-story.json")):
         shutil.copyfile(f"{SRC}/{src}", f"{out}/{dst}")
     open(f"{out}/home-page.html", "w", encoding="utf-8").write(home_html())
-    imp = open(f"{SRC}/web-import.html", encoding="utf-8").read()
-    assert imp.count("<!--__GUIDE__-->") == 1
-    open(f"{out}/import.html", "w", encoding="utf-8").write(imp.replace("<!--__GUIDE__-->", md_html(ai_guide())))   # /import: how to bring a story in with an AI assistant, and the guide itself
+    open(f"{out}/privacy.html", "w", encoding="utf-8").write(doc_page("web-privacy.html"))
+    open(f"{out}/import.html", "w", encoding="utf-8").write(doc_page("web-import.html").replace("<!--__GUIDE__-->", md_html(ai_guide())))   # /import: how to bring a story in with an AI assistant, and the guide itself
     make_section_pages(out)
     write_ai_guide(out, TL)
     shots = {"chart": "22-chart", "connections": "18-relationships", "callbacks": "16-callbacks", "export": "13-export", "light": "15-light-theme"}
@@ -319,6 +342,7 @@ def build_app():
 
 
 if __name__ == "__main__":
+    sync_fingerprint()
     if "--web" in sys.argv:   # only the static web version (no app rebuild)
         check_css()
         build_web()

@@ -12,6 +12,7 @@ body.viz-root {
   --text-primary: #0b0b0b; --text-secondary: #52514e; --text-muted: #898781;
   --grid: #e1e0d9; --baseline: #c3c2b7; --ring: rgba(11,11,11,.10);
   --critical: #d03b3b; --good: #006300; --blackout: #111111; --warn: #b45309;
+  --mine: 46,160,90; --theirs: 70,130,220; --clash: 214,64,64;   /* merge and compare colours (r,g,b: used as rgba(var(--mine), .1)); the same in light and dark */
   --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4; --s6: #008300; --s7: #6250d6; --s8: #e34948;
 }
 @media (prefers-color-scheme: dark) {
@@ -96,14 +97,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .m3c { padding: 5px 10px; font-size: 13.5px; line-height: 1.45; min-height: 1.45em; display: flex; gap: 6px; align-items: flex-start; }
 .m3c .pdiff { flex: 1; white-space: pre-wrap; }
 .m3r.k-same .m3c { color: var(--text-muted); }
-.m3c.side-m.chg { background: rgba(46,160,90,.10); }
-.m3c.side-t.chg { background: rgba(70,130,220,.10); }
-.m3r.k-conflict .m3c.side-m, .m3r.k-conflict .m3c.side-t { background: rgba(214,64,64,.10); }
+.m3c.side-m.chg { background: rgba(var(--mine),.10); }
+.m3c.side-t.chg { background: rgba(var(--theirs),.10); }
+.m3r.k-conflict .m3c.side-m, .m3r.k-conflict .m3c.side-t { background: rgba(var(--clash),.10); }
 .cmpwith { display: flex; gap: 8px; align-items: center; margin: 0 0 10px; font-size: 13px; color: var(--text-secondary); } .cmpwith select { max-width: 60%; }
-.m3r.k-conflict.open { box-shadow: inset 3px 0 0 rgba(214,64,64,.9); }
+.m3r.k-conflict.open { box-shadow: inset 3px 0 0 rgba(var(--clash),.9); }
 .m3c.res { display: block; white-space: pre-wrap; outline: none; cursor: text; }
 .m3c.res.raw { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
-.m3c.res:focus { background: var(--surface-2, rgba(255,255,255,.04)); box-shadow: inset 0 0 0 1px var(--s1); }
+.m3c.res:focus { background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px var(--s1); }
 .m3c.res:empty::before { content: attr(data-ph); color: var(--text-muted); font-style: italic; opacity: .6; }
 .m3r.k-same .m3c.res:empty::before { content: ''; }
 .m3act { flex: none; display: flex; gap: 2px; }
@@ -115,9 +116,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .m3fold:hover { color: var(--text-primary); }
 .dlg-f .btn.on { background: var(--s1); border-color: var(--s1); color: #fff; }
 .pdiff { white-space: pre-wrap; line-height: 1.45; }
-.pdiff ins { background: rgba(46,160,90,.22); text-decoration: none; border-radius: 3px; }
-.pdiff del { background: rgba(214,64,64,.18); border-radius: 3px; }
-.pdiff ins.own-t { background: rgba(70,130,220,.28); }
+.pdiff ins { background: rgba(var(--mine),.22); text-decoration: none; border-radius: 3px; }
+.pdiff del { background: rgba(var(--clash),.18); border-radius: 3px; }
+.pdiff ins.own-t { background: rgba(var(--theirs),.28); }
 .revtext { border: 1px solid var(--card-ring); border-radius: 10px; padding: 8px 10px; margin: 0 0 10px; }
 .pdrow { display: flex; gap: 8px; align-items: baseline; padding: 4px 0; border-top: 1px dashed var(--card-ring); }
 .pdrow:first-child { border-top: 0; }
@@ -249,7 +250,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 #colPop .grid button { aspect-ratio: 1; border-radius: 5px; border: 1px solid var(--ring); cursor: pointer; padding: 0; }
 #colPop .grid button.cur { outline: 2px solid var(--text-primary); outline-offset: 1px; }
 #colPop .row { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
-#colPop input[type=text] { flex: 1; min-width: 0; background: var(--surface-1); border: 1px solid var(--ring); border-radius: 8px; padding: 4px 8px; font-family: ui-monospace, monospace; }
+#colPop input[type=text], #dHead input.q, .ed.alias input[type=text], .aadd input, .ncadd input { background: var(--surface-1); border: 1px solid var(--ring); border-radius: 8px; padding: 4px 8px; }   /* the small text boxes */
+#colPop input[type=text] { flex: 1; min-width: 0; font-family: ui-monospace, monospace; }
 #colPop input[type=color] { width: 34px; height: 28px; padding: 0; border: 1px solid var(--ring); border-radius: 6px; background: none; cursor: pointer; }
 #colPop .small { font-size: 12px; color: var(--text-secondary); }
 #detail { width: var(--detailW, 410px); flex: none; display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--ring); background: var(--surface-1); }
@@ -257,7 +259,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 #dHead .top { display: flex; align-items: center; gap: 8px; }
 #dHead h2 { font-size: 15px; margin: 0; flex: 1; min-width: 0; overflow-wrap: anywhere; }
 #dHead .sub { color: var(--text-muted); font-size: 12px; margin: 2px 0 6px; }
-#dHead input.q { width: 100%; background: var(--surface-1); border: 1px solid var(--ring); border-radius: 8px; padding: 4px 8px; margin-bottom: 4px; }
+#dHead input.q { width: 100%; margin-bottom: 4px; }
 #dTabs { display: flex; flex-wrap: wrap; gap: 0 2px; padding: 0 8px; border-bottom: 1px solid var(--grid); flex: none; }
 #dTabs button { border: 0; background: none; padding: 7px 10px; cursor: pointer; color: var(--text-secondary); border-bottom: 2px solid transparent; white-space: nowrap; font-size: 12.5px; }
 #dTabs button:hover { color: var(--text-primary); }
@@ -272,12 +274,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .ed.alias td { padding: 8px 8px; vertical-align: middle; background: var(--card); border-top: 1px solid var(--card-ring); border-bottom: 1px solid var(--card-ring); }
 .ed.alias td:first-child { border-left: 1px solid var(--card-ring); border-radius: 10px 0 0 10px; }
 .ed.alias td:last-child { border-right: 1px solid var(--card-ring); border-radius: 0 10px 10px 0; }
-.ed.alias input[type=text] { width: 100%; background: var(--surface-1); border: 1px solid var(--ring); border-radius: 8px; padding: 4px 8px; }
+.ed.alias input[type=text] { width: 100%; }
 .ed.alias select, .aadd select { max-width: 100%; min-width: 0; background: var(--surface-1); border: 1px solid var(--ring); border-radius: 8px; padding: 3px 6px; }
 .aspan { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .aspan select { flex: 1 1 110px; }
 .aadd { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
-.aadd input { background: var(--surface-1); border: 1px solid var(--ring); border-radius: 8px; padding: 4px 8px; }
 .aadd .btn { align-self: flex-start; }
 .arow { display: flex; align-items: center; gap: 8px; padding: 7px 10px; margin-bottom: 5px; background: var(--card); border: 1px solid var(--card-ring); border-radius: 9px; }
 .arow .sp { flex: 1; }
@@ -436,7 +437,7 @@ input.ntitle:focus { border-color: var(--s1); background: var(--surface-1); outl
 .ncomment .cmeta { font-size: 11px; }
 .ncomment .btn { position: absolute; top: 4px; right: 4px; padding: 0 6px; }
 .ncadd { display: flex; gap: 6px; }
-.ncadd input { flex: 1; min-width: 0; background: var(--surface-1); border: 1px solid var(--ring); border-radius: 8px; padding: 4px 8px; }
+.ncadd input { flex: 1; min-width: 0; }
 .ncard textarea { min-height: 90px !important; }
 .refs { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 0; }
 .refs button { border: 1px solid var(--ring); background: var(--surface-1); border-radius: 999px; padding: 1px 9px; cursor: pointer; font-size: 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -483,7 +484,7 @@ body.focus #bar, body.focus .panel, body.focus #detail, body.focus #capBar { dis
 .helpbox { font-size: 13px; line-height: 1.5; }
 .helptabs { display: flex; gap: 6px; margin: 2px 0 10px; }
 .helptabs .btn.on { background: var(--s1); border-color: var(--s1); color: #fff; }
-.aiguide { white-space: pre-wrap; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--surface-2, rgba(127,127,127,.08)); border: 1px solid var(--card-ring); border-radius: 8px; padding: 10px 12px; margin: 0; max-height: 52vh; overflow: auto; }
+.aiguide { white-space: pre-wrap; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: rgba(127,127,127,.08); border: 1px solid var(--card-ring); border-radius: 8px; padding: 10px 12px; margin: 0; max-height: 52vh; overflow: auto; }
 .helpbox > div { margin: 9px 0 !important; }
 #pScene { display: none; }
 body.writing #pScene { display: flex; flex-direction: column; width: var(--sideW, 262px); flex: none; border-right: 1px solid var(--ring); border-bottom: 0; }
@@ -865,8 +866,9 @@ var PREFS = {};
 if (SERVER) { try { PREFS = JSON.parse(localStorage.getItem('scriptorium:prefs:' + SERVER.story) || '{}') || {}; } catch (e) { PREFS = {}; } } else if (NATIVE) PREFS = window.__TL_PREFS || {};
 function imgUrl(f) { return SERVER ? (SERVER.web ? window.WS.imgUrl(SERVER.story, f) : SERVER.img + encodeURIComponent(f)) : 'tlimg://x/' + f; }
 function download(name, text, type) { var a = document.createElement('a'), u = URL.createObjectURL(new Blob([text], { type: type || 'text/plain' })); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); }
+function serverPost(url, body, headers) { return fetch(url, { method: 'POST', credentials: 'same-origin', headers: Object.assign({ 'X-TL': '1', 'Content-Type': 'text/plain;charset=utf-8' }, headers || {}), body: body }); }   // a request to the local server (its answer as it came)
 function serverApi(url, body, headers) {
-  return fetch(url, { method: 'POST', credentials: 'same-origin', headers: Object.assign({ 'X-TL': '1', 'Content-Type': 'text/plain;charset=utf-8' }, headers || {}), body: body })
+  return serverPost(url, body, headers)
     .then(function (r) { return r.json().catch(function () { return { error: 'The server answered with something unexpected.' }; }); });
 }
 function hideReauth() { var b = document.getElementById('reauthBar'); if (b) b.remove(); }
@@ -904,7 +906,7 @@ function toApp(msg) {   // everything the page asks of its host: save, pictures,
       case 'image': serverApi('/api/image/' + enc, JSON.stringify({ ext: msg.ext, data: msg.data })).then(function (j) { window.__tlImage(msg.token, !!j.ok, j.ok ? j.name : (j.error || 'failed')); }, function () { window.__tlImage(msg.token, false, 'the local server cannot be reached'); }); return true;
       case 'versions': serverApi('/api/versions/' + enc, JSON.stringify({ paths: msg.paths })).then(function (j) { window.__tlVersions(msg.token, j.versions || []); }, function () { window.__tlVersions(msg.token, []); }); return true;
       case 'version': serverApi('/api/version/' + enc, JSON.stringify({ path: msg.path, name: msg.name })).then(function (j) { window.__tlVersion(msg.token, typeof j.text === 'string' ? j.text : null); }, function () { window.__tlVersion(msg.token, null); }); return true;
-      case 'exportView': fetch('/api/viewable/' + enc, { method: 'POST', credentials: 'same-origin', headers: { 'X-TL': '1', 'Content-Type': 'text/plain;charset=utf-8' }, body: msg.json }).then(function (r) { if (!r.ok) throw new Error('no'); return r.text(); }).then(function (html) { download(msg.name, html, 'text/html'); }, function () { toast('The viewable copy could not be made.'); }); return true;
+      case 'exportView': serverPost('/api/viewable/' + enc, msg.json).then(function (r) { if (!r.ok) throw new Error('no'); return r.text(); }).then(function (html) { download(msg.name, html, 'text/html'); }, function () { toast('The viewable copy could not be made.'); }); return true;
       case 'home': confirmLeave(function () { location.href = '/'; }); return true;
       default: return true;
     }
@@ -928,7 +930,9 @@ function localISO() { var d = new Date(), p = function (n) { return String(n).pa
 function clock() { var d = new Date(), p = function (n) { return String(n).padStart(2, '0'); }; return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); }
 
 /* ---------- validation (version 4 of the data file; version 3 is upgraded) ---------- */
+var FIELD_CSS = 'background:var(--surface-1);border:1px solid var(--ring);border-radius:8px;padding:4px 8px';   // the look of a small text box made in code
 var HEXRE = /^#[0-9a-f]{6}$/i;   // a colour as #rrggbb (used everywhere a colour is checked)
+var DLRE = /^(?:\u27e6dn\u27e7([^\n]*?)\u27e6\/dn\u27e7|\u27e6d:([^\u27e7\n]{1,80})\u27e7)/;   // a dialogue line: ⟦dn⟧name⟦/dn⟧speech (the older ⟦d:Name⟧speech still reads)
 var ID_RE = /^[A-Za-z0-9_-]{1,20}$/;
 var DEFAULT_TABS = {   // the "columns" of the details panel; the author can rename, reorder, remove and add more
   episode: [{ id: 'premise', label: 'Premise', type: 'text' }, { id: 'plot', label: 'Plot', type: 'plot' }, { id: 'appears', label: 'Appearances', type: 'appearances' }, { id: 'foreshadow', label: 'Callbacks', type: 'foreshadow' }, { id: 'sidenotes', label: 'Side notes', type: 'notes' }],
@@ -1460,12 +1464,13 @@ function newSceneTime(mid, at) {   // the time for a scene about to be put into 
   flat.forEach(function (f) { if (f.ci < ci || (f.ci === ci && f.si < at)) before = f.t; else if (after === null) after = f.t; });
   return timeBetween(before, after);
 }
+function byTime(a, b) { return a.t - b.t || a.ci - b.ci || a.si - b.si; }   // chronological order of flat scenes; ties keep reading order
 function orderedScenes() {   // every scene in the order the story is set to be read in: reading order, or (Chronological order) by the time it happens. The chart, the scenes board and the writing desk all use this one setting.
-  var fl = flatScenes(); if (S.story) fl.sort(function (a, b) { return a.t - b.t || a.ci - b.ci || a.si - b.si; }); return fl;
+  var fl = flatScenes(); if (S.story) fl.sort(byTime); return fl;
 }
 function fmtT(t) { return String(Math.round(t * 10000) / 10000); }
 function renumberTimes() {   // the gaps got too small to halve again: keep the order, space everything out by one
-  var flat = flatScenes(); flat.sort(function (a, b) { return a.t - b.t || (a.ci - b.ci) || (a.si - b.si); });
+  var flat = flatScenes(); flat.sort(byTime);
   var pt = planTab(); flat.forEach(function (f, i) { var en = dEntry('episode', f.mid, true), l = scenesOf(en, pt, true), sc = l.filter(function (x) { return x.id === f.sc.id; })[0]; if (sc) sc.t = i + 1; });
 }
 function timeOfRef(r) { var f = flatScenes().filter(function (x) { return x.mid === r.mid && x.sc.id === r.sid; })[0]; return f ? f.t : null; }
@@ -1853,23 +1858,17 @@ function applySticky() {
   gTop.setAttribute('transform', 'translate(0,' + st + ')');
   gCorner.setAttribute('transform', 'translate(' + sl + ',' + st + ')');
 }
-(function () {   // the Cast column can be dragged wider or narrower
-  var bar = $('#sideResize'), drag0 = null;
+function panelResizer(bar, key, cssVar, dflt, widthAt) {   // a side panel's edge dragged wider or narrower: UI[key] in px (widthAt(x) from the pointer), shown through --cssVar; a double-click puts it back to dflt
+  var drag0 = null, put = function (w) { UI[key] = w; document.documentElement.style.setProperty(cssVar, w + 'px'); };
   bar.addEventListener('pointerdown', function (ev) { if (ev.button !== 0) return; ev.preventDefault(); drag0 = true; bar.classList.add('drag'); try { bar.setPointerCapture(ev.pointerId); } catch (e) {} document.body.style.cursor = 'col-resize'; });
-  bar.addEventListener('pointermove', function (ev) { if (!drag0) return; var l = $('#side').getBoundingClientRect().left; UI.sideW = clamp(Math.round(ev.clientX - l), 180, 600); document.documentElement.style.setProperty('--sideW', UI.sideW + 'px'); });
+  bar.addEventListener('pointermove', function (ev) { if (drag0) put(widthAt(ev.clientX)); });
   var end = function () { if (!drag0) return; drag0 = null; bar.classList.remove('drag'); document.body.style.cursor = ''; persistPrefs(); renderAll(); };
   bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', end);
-  bar.addEventListener('dblclick', function () { UI.sideW = 262; document.documentElement.style.setProperty('--sideW', '262px'); persistPrefs(); renderAll(); });
-})();
-(function () {   // the details panel on the right can be dragged wider or narrower too
-  var bar = $('#detailResize'), det = $('#detail'), drag0 = null;
-  new MutationObserver(function () { bar.hidden = det.hidden; }).observe(det, { attributes: true, attributeFilter: ['hidden'] });
-  bar.addEventListener('pointerdown', function (ev) { if (ev.button !== 0) return; ev.preventDefault(); drag0 = true; bar.classList.add('drag'); try { bar.setPointerCapture(ev.pointerId); } catch (e) {} document.body.style.cursor = 'col-resize'; });
-  bar.addEventListener('pointermove', function (ev) { if (!drag0) return; UI.detailW = clamp(Math.round(innerWidth - ev.clientX), 280, Math.max(300, Math.min(1000, innerWidth - 300))); document.documentElement.style.setProperty('--detailW', UI.detailW + 'px'); });
-  var end = function () { if (!drag0) return; drag0 = null; bar.classList.remove('drag'); document.body.style.cursor = ''; persistPrefs(); renderAll(); };
-  bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', end);
-  bar.addEventListener('dblclick', function () { UI.detailW = 410; document.documentElement.style.setProperty('--detailW', '410px'); persistPrefs(); renderAll(); });
-})();
+  bar.addEventListener('dblclick', function () { put(dflt); persistPrefs(); renderAll(); });
+}
+panelResizer($('#sideResize'), 'sideW', '--sideW', 262, function (x) { return clamp(Math.round(x - $('#side').getBoundingClientRect().left), 180, 600); });   // the Cast column
+panelResizer($('#detailResize'), 'detailW', '--detailW', 410, function (x) { return clamp(Math.round(innerWidth - x), 280, Math.max(300, Math.min(1000, innerWidth - 300))); });   // the details panel on the right
+(function () { var bar = $('#detailResize'), det = $('#detail'); new MutationObserver(function () { bar.hidden = det.hidden; }).observe(det, { attributes: true, attributeFilter: ['hidden'] }); })();   // its edge only while the panel is open
 var stickyQueued = false;
 plot.addEventListener('scroll', function () { if (stickyQueued) return; stickyQueued = true; requestAnimationFrame(function () { stickyQueued = false; applySticky(); }); });
 function updateEmpty() {
@@ -2185,7 +2184,7 @@ function showChapterTip(ev, mid, sid) {   // hovering a chapter name: its premis
       tip.appendChild(h('div', { 'class': 'muted', style: 'margin-top:4px', text: 'Click to open this scene' + (APP ? ' · drag to change when it happens' : '') })); place(ev); return;
     }
   }
-  tip.replaceChildren(); tip.appendChild(h('strong', { text: (i + 1) + '. ' + (CH[i].title || 'Chapter ' + (i + 1)) }));
+  tip.replaceChildren(); tip.appendChild(h('strong', { text: chapTitle(i, CH[i]) }));
   [ARCI, SUBI].forEach(function (l, r) { var g = l.filter(function (x) { return i >= x.a && i <= x.b; })[0]; if (g) tip.appendChild(h('div', { 'class': 'l', text: spanWord(r) + ': ' + spanLabel(r, g, l.indexOf(g)) })); });
   var en = D.details && D.details['episode:' + mid], pt = tabsFor('episode').filter(function (x) { return x.id === 'premise'; })[0], txt = pt && en && en.text ? stripLinks(en.text[pt.id]).trim() : '';
   if (txt) tip.appendChild(h('div', { style: 'margin-top:4px;white-space:pre-wrap;max-width:340px', text: txt.length > 520 ? txt.slice(0, 520).trim() + '…' : txt }));
@@ -2269,7 +2268,7 @@ function fromPieces(pcs) {   // { path: object } -> the whole story (the shape t
     var e = det[k], unread = BODY_LOADED[k] === false && !pcs['bodies/' + pieceName(k)];
     if (!e.text) e.text = {}; if (unread) e.text.__unloaded = 'x';   // not read yet: a marker, so it is never mistaken for an empty entry (it is never written)
     (e.notes || []).forEach(function (n) { if (typeof n.text !== 'string') n.text = ''; });
-    Object.keys(e.scenes || {}).forEach(function (tid) { e.scenes[tid].forEach(function (sc) { if (unread && typeof sc.words === 'number') ((SCACHE[k] = SCACHE[k] || {})[tid] = SCACHE[k][tid] || {})[sc.id] = { words: sc.words, preview: sc.preview || '' }; delete sc.words; delete sc.preview; if (typeof sc.text !== 'string') sc.text = ''; }); });
+    entryScenes(e, function (sc, tid) { if (unread && typeof sc.words === 'number') ((SCACHE[k] = SCACHE[k] || {})[tid] = SCACHE[k][tid] || {})[sc.id] = { words: sc.words, preview: sc.preview || '' }; delete sc.words; delete sc.preview; if (typeof sc.text !== 'string') sc.text = ''; });
   });
   doc.details = det; return doc;
 }
@@ -2560,11 +2559,11 @@ window.__tlSaved = function (ok, msg, time, info) {   // (the older one-request 
 var leaveAllowed = false;
 function confirmLeave(go) {   // a browser leaving the story by the page's own buttons with unsaved changes: Save, Don't Save or Cancel (closing the tab or reloading shows the browser's own warning)
   if (!dirty) { leaveAllowed = true; go(); return; }
-  var d = document.createElement('dialog'); d.id = 'dlgLeave'; d.setAttribute('aria-label', 'Unsaved changes');
+  var d = tempDialog('dlgLeave', 'Unsaved changes');
   d.appendChild(h('h3', { text: 'Save the changes to “' + (projectTitle() || 'this story') + '”?' }));
   d.appendChild(h('p', { 'class': 'muted', text: 'Your story has changes that have not been saved. If you don’t save them, they are lost.' }));
   var sv = h('button', { 'class': 'btn primary', type: 'button', id: 'leaveSave', text: 'Save' }), ds = h('button', { 'class': 'btn', type: 'button', id: 'leaveDiscard', text: 'Don’t Save' }), cn = h('button', { 'class': 'btn', type: 'button', id: 'leaveCancel', text: 'Cancel' });
-  var close = function () { d.close(); d.remove(); };
+  var close = function () { dropDlg(d); };
   sv.addEventListener('click', function () { close(); afterSaved.push(function () { leaveAllowed = true; go(); }); saveToApp(); });
   ds.addEventListener('click', function () { close(); leaveAllowed = true; go(); });
   cn.addEventListener('click', close); d.addEventListener('cancel', function (ev) { ev.preventDefault(); close(); });
@@ -2600,7 +2599,7 @@ function loadOne(path, key) {
         } else applySnaps(e, o);
         if (isBody) BODY_LOADED[key] = true; else SNAPS_LOADED[key] = true;
         try { var vd = validateData(D); if (vd.details && vd.details[key]) D.details[key] = e = vd.details[key]; } catch (x) {}   // tidied the way the whole story is at opening, so undo and saving see no change that was not made
-        var mini = {}; mini[key] = e; var pc = toPieces({ version: 4, meta: {}, details: mini }, true)[path];   // what is on disk, as the page would write it
+        var pc = piecesOfEntry(key, e)[path];   // what is on disk, as the page would write it
         if (pc) { SAVED[path] = JSON.stringify(pc, null, 1); WHO[path] = who; STAMPS[path] = r.stamp || STAMPS[path]; }
         if (DT.kind && dKey(DT.kind, DT.id) === key) buildWhoLine();   // the panel said who saved it before its text was read: now it knows
         [hist, future].forEach(function (list) { list.forEach(function (sn) { if (sn.files['entries/' + pieceName(key)] && sn.files[path] === undefined && SAVED[path]) sn.files[path] = SAVED[path]; }); });   // undo steps made before it was read get it too, so undo never empties it
@@ -2620,20 +2619,20 @@ function inUse(k) {
   if (WR && (WR.all ? k.indexOf('episode:') === 0 : 'episode:' + WR.mid === k)) return true;
   return false;
 }
+function piecesOfEntry(k, e) { var mini = {}; mini[k] = e; return toPieces({ version: 4, meta: {}, details: mini }, true); }   // the small files of one entry, as the page would write them
 function entryClean(k) {   // the entry's text and snapshots in memory are exactly what is saved
   var e = D.details && D.details[k]; if (!e) return false;
-  var mini = {}, nm = pieceName(k); mini[k] = e;
-  var pcs = toPieces({ version: 4, meta: {}, details: mini }, true);
+  var nm = pieceName(k), pcs = piecesOfEntry(k, e);
   return ['bodies/', 'snaps/'].every(function (d) { var p = d + nm, t = pcs[p] === undefined ? undefined : JSON.stringify(pcs[p], null, 1); return t === SAVED[p] && !MERGED[p] && !FORCE[p]; });
 }
 function letGoOf(k) {
   var e = D.details[k], nm = pieceName(k), bp = 'bodies/' + nm, sp = 'snaps/' + nm, cc = {};
-  var mini = {}; mini[k] = e; var ent = toPieces({ version: 4, meta: {}, details: mini }, true)['entries/' + nm] || {};
-  Object.keys(ent.scenes || {}).forEach(function (tid) { (ent.scenes[tid] || []).forEach(function (sc) { (cc[tid] = cc[tid] || {})[sc.id] = { words: sc.words || 0, preview: sc.preview || '' }; }); });   // what the board shows, kept
+  var ent = piecesOfEntry(k, e)['entries/' + nm] || {};
+  entryScenes(ent, function (sc, tid) { (cc[tid] = cc[tid] || {})[sc.id] = { words: sc.words || 0, preview: sc.preview || '' }; });   // what the board shows, kept
   [hist, future].forEach(function (list) { list.forEach(function (sn) { [bp, sp].forEach(function (p) { if (sn.files[p] !== undefined && sn.files[p] === SAVED[p]) delete sn.files[p]; }); }); });   // undo steps holding only the saved text forget it
   var hasB = STAMPS[bp] !== undefined, hasS = STAMPS[sp] !== undefined;
-  if (hasB) { SCACHE[k] = cc; e.text = { __unloaded: 'x' }; (e.notes || []).forEach(function (n) { n.text = ''; }); Object.keys(e.scenes || {}).forEach(function (tid) { e.scenes[tid].forEach(function (sc) { sc.text = ''; }); }); BODY_LOADED[k] = false; delete SAVED[bp]; }
-  if (hasS) { Object.keys(e.scenes || {}).forEach(function (tid) { e.scenes[tid].forEach(function (sc) { delete sc.snaps; }); }); SNAPS_LOADED[k] = false; delete SAVED[sp]; }
+  if (hasB) { SCACHE[k] = cc; e.text = { __unloaded: 'x' }; (e.notes || []).forEach(function (n) { n.text = ''; }); entryScenes(e, function (sc, tid) { sc.text = ''; }); BODY_LOADED[k] = false; delete SAVED[bp]; }
+  if (hasS) { entryScenes(e, function (sc, tid) { delete sc.snaps; }); SNAPS_LOADED[k] = false; delete SAVED[sp]; }
   Object.keys(PARAS).forEach(function (x) { if (x.indexOf(k + '|') === 0) delete PARAS[x]; });
 }
 function trimTexts() {
@@ -2789,7 +2788,7 @@ function openVersionCompare(path, list, name, other, after) {   // a saved versi
 }
 function openHistory(kind, id) {   // the earlier versions of this item's files (each save keeps the one it replaced): who saved each, and when; one can be brought back as an unsaved change
   var info = dInfo(); askVersions(entryPieces(kind, id), function (list) {
-    var d = document.createElement('dialog'); d.id = 'dlgHistory'; d.setAttribute('aria-label', 'History');
+    var d = tempDialog('dlgHistory', 'History');
     d.appendChild(h('h3', { text: 'History of ' + (info ? info.name : id) }));
     var w = whoOf(kind, id); d.appendChild(h('p', { 'class': 'muted', text: (w ? 'Last saved by ' + (w.by || 'someone') + ', ' + fmtWhen(w.at) + '. ' : '') + 'Every saved version is kept (the newest 30 of each file). Bringing one back changes only this item, as an unsaved change: press Save to keep it.' }));
     var box = h('div', { style: 'max-height:50vh;overflow:auto' });
@@ -2797,7 +2796,7 @@ function openHistory(kind, id) {   // the earlier versions of this item's files 
     list.forEach(function (v) {
       var what = /^bodies\//.test(v.path) ? 'text' : /^snaps\//.test(v.path) ? 'snapshots' : 'details';
       var inUse = !!v.fp && v.fp === FP[v.path], use = h('button', { 'class': 'btn small', type: 'button', text: inUse ? 'In use now' : 'Bring back' }); if (inUse) use.disabled = true;
-      var cmpB = null; if (what === 'text' && !inUse) { cmpB = h('button', { 'class': 'btn small', type: 'button', title: 'See this version next to the text now, line by line, and take lines from it', text: 'Compare' }); cmpB.addEventListener('click', function () { openVersionCompare(v.path, list, v.name, '', function () { d.close(); d.remove(); }); }); }
+      var cmpB = null; if (what === 'text' && !inUse) { cmpB = h('button', { 'class': 'btn small', type: 'button', title: 'See this version next to the text now, line by line, and take lines from it', text: 'Compare' }); cmpB.addEventListener('click', function () { openVersionCompare(v.path, list, v.name, '', function () { dropDlg(d); }); }); }
       use.addEventListener('click', function () { askVersion(v.path, v.name, function (txt) {
         if (txt == null) { toast('That version could not be read.'); return; }
         var o; try { o = JSON.parse(txt); } catch (e) { toast('That version could not be read.'); return; } stripMeta(o);
@@ -2805,18 +2804,19 @@ function openHistory(kind, id) {   // the earlier versions of this item's files 
         clearTimeout(histTimer); pushHistory();
         var vk = PATHKEY[v.path] || o.key; if (vk && v.path.indexOf('bodies/') === 0) BODY_LOADED[vk] = true; if (vk && v.path.indexOf('snaps/') === 0) SNAPS_LOADED[vk] = true;   // the brought-back text is in memory now
         var pcs = toPieces(clean, false); pcs[v.path] = o; useStory(pcs); scheduleSave(); pushHistory();
-        d.close(); d.remove(); toast('The ' + what + ' saved by ' + (v.by || 'someone') + ' at ' + fmtWhen(v.at) + ' is back. Press Save to keep it, or ⌘Z to undo.');
+        dropDlg(d); toast('The ' + what + ' saved by ' + (v.by || 'someone') + ' at ' + fmtWhen(v.at) + ' is back. Press Save to keep it, or ⌘Z to undo.');
       }); });
       box.appendChild(h('div', { 'class': 'hrow', style: 'display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--ring)' }, [h('span', { style: 'flex:1', text: fmtWhen(v.at) + ' · ' + (v.by || 'someone') + ' · ' + what }), cmpB, use].filter(Boolean)));
     });
     d.appendChild(box);
-    var cl = h('button', { 'class': 'btn', type: 'button', text: 'Close' }); cl.addEventListener('click', function () { d.close(); d.remove(); });
+    var cl = h('button', { 'class': 'btn', type: 'button', text: 'Close' }); cl.addEventListener('click', function () { dropDlg(d); });
     d.appendChild(h('div', { 'class': 'row', style: 'margin-top:10px' }, [cl])); document.body.appendChild(d); d.showModal();
   });
 }
 /* ---------- fingerprints: the first 16 hex digits of the SHA-256 of a file's exact bytes (UTF-8), worked out the same way by the page and the other hosts ---------- */
+/* fingerprint: begin (build.py copies this block into webstore.js: change it here only) */
+var K256 = [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2];
 function fingerprint(str) {   // a file's fingerprint: the first 16 hex digits of the SHA-256 of its exact bytes (UTF-8), the same as the hosts work out
-  var K256 = [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2];
   var m = new TextEncoder().encode(String(str)), l = m.length, n = ((l + 9 + 63) >> 6) << 6, b = new Uint8Array(n), w = new Int32Array(64), H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19], i, j;
   b.set(m); b[l] = 0x80; var lo = (l * 8) % 4294967296, hi = Math.floor(l / 536870912);
   b[n - 8] = hi >>> 24; b[n - 7] = hi >>> 16; b[n - 6] = hi >>> 8; b[n - 5] = hi; b[n - 4] = lo >>> 24; b[n - 3] = lo >>> 16; b[n - 2] = lo >>> 8; b[n - 1] = lo;
@@ -2834,6 +2834,7 @@ function fingerprint(str) {   // a file's fingerprint: the first 16 hex digits o
   var hx = function (v) { return ('0000000' + (v >>> 0).toString(16)).slice(-8); };
   return hx(H[0]) + hx(H[1]);
 }
+/* fingerprint: end */
 /* ---------- paragraphs: texts are kept as lists of paragraphs, each with an id ----------
    In bodies/ every text (an entry's columns, its side notes, its scenes) is a list [{ id, t }], one item per line. The ids let a merge, a review and a diff say for certain
    "this paragraph changed" instead of guessing: a paragraph keeps its id while it is edited, moved or added around. Older files keep plain text; they are read the same,
@@ -3033,8 +3034,8 @@ function useStory(pcs) { D = fromPieces(JSON.parse(JSON.stringify(pcs))); derive
 function getAt(obj, path) { var cur = obj; for (var i = 0; i < path.length && cur; i++) { var s = path[i]; cur = s.charAt(0) === '#' ? (Array.isArray(cur) ? cur.filter(function (y) { return itemId(y) === s.slice(1); })[0] : undefined) : cur[s]; } return cur; }
 function openConflicts(issues, merged, finish, trio, opts) {   // what both of you changed. A text is merged like in IntelliJ / git: yours | result | theirs, line by line; take any line from either side, add both, or edit the result
   trio = trio || {}; opts = opts || {};
-  var d = document.createElement('dialog'); d.id = 'dlgConflicts'; d.setAttribute('aria-label', 'Merge changes');
-  var sh = dlgShell(d, opts.title || 'Merge changes'), body = sh.body, box = d.querySelector('.dlg'); var hb = d.querySelector('.dlg-h .btn'); if (hb) hb.remove();
+  var d = tempDialog('dlgConflicts', 'Merge changes');
+  var sh = footShell(d, opts.title || 'Merge changes'), body = sh.body, box = sh.box;
   var names = []; issues.forEach(function (x) { if (x.by && names.indexOf(x.by) < 0) names.push(x.by); }); var who = names.join(', ') || 'Theirs';
   var lead = h('p', { 'class': 'muted revlead' }); body.appendChild(lead);
   var txt = function (v) { return isObj(v) && typeof v.t === 'string' ? v.t : typeof v === 'string' ? v : null; };
@@ -3113,7 +3114,7 @@ function openConflicts(issues, merged, finish, trio, opts) {   // what both of y
   if (opts.against) {   // what the left side is compared with: a choice that opens the window again
     var sel = h('select', { id: 'cmpAgainst', 'aria-label': opts.against.label });
     opts.against.options.forEach(function (o) { var op = h('option', { value: o[0], text: o[1] }); if (o[0] === opts.against.value) op.selected = true; sel.appendChild(op); });
-    sel.addEventListener('change', function () { d.close(); d.remove(); opts.against.onChange(sel.value); });
+    sel.addEventListener('change', function () { dropDlg(d); opts.against.onChange(sel.value); });
     body.insertBefore(h('label', { 'class': 'cmpwith' }, [document.createTextNode(opts.against.label + ' '), sel]), lead.nextSibling);
   }
   if (opts.compare && !groups.length) body.appendChild(h('p', { 'class': 'muted', text: 'No text differs.' }));
@@ -3125,9 +3126,9 @@ function openConflicts(issues, merged, finish, trio, opts) {   // what both of y
       g.rows.forEach(function (r) { r.r.forEach(function (t, k) { var id = k === 0 && !used[r.id] ? r.id : hashId(t), c = 1; while (used[id]) id = hashId(t + '#' + (c++)); used[id] = 1; out.push({ id: id, t: t }); }); });
       var parent = m; for (var q = 0; q < g.loc.length - 1 && parent; q++) { if (!isObj(parent[g.loc[q]])) parent[g.loc[q]] = {}; parent = parent[g.loc[q]]; } if (parent) parent[g.loc[g.loc.length - 1]] = out;
     });
-    d.close(); d.remove(); finish([]);
+    dropDlg(d); finish([]);
   };
-  var cancel = function () { d.close(); d.remove(); if (typeof opts.cancel === 'function') opts.cancel(); };
+  var cancel = function () { dropDlg(d); if (typeof opts.cancel === 'function') opts.cancel(); };
   done.addEventListener('click', close); d.addEventListener('cancel', function (ev) { ev.preventDefault(); if (opts.cancel) cancel(); else close(); });
   var foot = [h('span', { 'class': 'muted small', style: 'flex:1;align-self:center', text: '» or « puts that side’s line in the result; + adds it as well. Click a result line to edit it.' })];
   if (opts.cancel) { var cb = h('button', { 'class': 'btn', type: 'button', id: 'confCancel', text: 'Close without changes' }); cb.addEventListener('click', cancel); foot.push(cb); }
@@ -3274,7 +3275,7 @@ function openSuggestions() {
   if (!APP) return;
   hostCall({ op: 'suggestions' }).then(function (r) {
     var sets = (r && r.ok && r.sets) || [];
-    var d = document.createElement('dialog'); d.id = 'dlgSug'; d.setAttribute('aria-label', 'Agent suggestions');
+    var d = tempDialog('dlgSug', 'Agent suggestions');
     var sh = dlgShell(d, 'Import agent suggestions'), body = sh.body;
     if (!r || !r.ok) body.appendChild(h('p', { text: 'The suggestions could not be read: ' + ((r && r.error) || 'no answer') + '.' }));
     else if (!sets.length) {
@@ -3284,7 +3285,7 @@ function openSuggestions() {
       body.appendChild(h('p', { 'class': 'muted', text: 'Suggestions for this story (from agent-suggestions/' + (r.folder || '') + '/). Choose a set to look through. Nothing changes until you choose what to keep and press Apply.' }));
       sets.slice().sort(function (a, b) { return b.at - a.at; }).forEach(function (s) {
         var b = h('button', { 'class': 'sugset', type: 'button' }, [h('strong', { text: s.title || s.name }), h('span', { 'class': 'muted', text: '  ' + s.name + ' · ' + fmtWhen(new Date(s.at - new Date().getTimezoneOffset() * 60000).toISOString()) }), s.about ? h('span', { 'class': 'sugabout', text: s.about }) : null].filter(Boolean));
-        b.addEventListener('click', function () { d.close(); d.remove(); openSuggestionSet(s); });
+        b.addEventListener('click', function () { dropDlg(d); openSuggestionSet(s); });
         body.appendChild(b);
       });
     }
@@ -3301,8 +3302,8 @@ function openSuggestionSet(set) {
     now = toPieces(clean, false); sug = toPieces(agent, false);
     var units = sugUnits(now, sug);
     var look = { place: function (id) { var p = (agent.places || []).concat(clean.places || []).filter(function (x) { return x.id === id; })[0]; return p ? p.name : id; }, ch: function (id) { var i = (agent.moments || []).findIndex(function (m) { return m.id === id; }); return i >= 0 ? 'chapter ' + (i + 1) + ' “' + (agent.moments[i].title || '') + '”' : id || 'a chapter not chosen'; } };
-    var d = document.createElement('dialog'); d.id = 'dlgSugSet'; d.setAttribute('aria-label', 'Agent suggestions');
-    var sh = dlgShell(d, 'Suggestions: ' + (set.title || set.name)), body = sh.body, box = d.querySelector('.dlg'); var hb = d.querySelector('.dlg-h .btn'); if (hb) hb.remove();
+    var d = tempDialog('dlgSugSet', 'Agent suggestions');
+    var sh = footShell(d, 'Suggestions: ' + (set.title || set.name)), body = sh.body, box = sh.box;
     var count = h('span', { 'class': 'muted small', style: 'flex:1;align-self:center' }), apply = h('button', { 'class': 'btn primary', type: 'button', id: 'sugApply', text: 'Apply' });
     var upd = function () { var n = units.filter(function (u) { return u.keep; }).length; count.textContent = n + ' of ' + units.length + ' kept'; apply.textContent = n ? 'Apply ' + n : 'Apply'; apply.disabled = !n; };
     body.appendChild(h('p', { 'class': 'muted revlead', text: (set.about ? set.about + ' ' : '') + (units.length ? units.length + ' suggested change' + (units.length === 1 ? '' : 's') + '. Tick what to keep. Removals, new orders and changes to words you already wrote are not ticked: look at those first. Nothing changes in your story until you press Apply, and then only as an unsaved change (⌘Z undoes it).' : 'Nothing here differs from your story.') }));
@@ -3365,8 +3366,8 @@ function openSuggestionSet(set) {
 function openReview() {
   if (!APP) return; var old = $('#dlgReview'); if (old) { old.close(); old.remove(); }
   var ch; try { ch = unsavedChanges(); } catch (e) { toast('The changes cannot be shown: ' + e.message); return; }
-  var d = document.createElement('dialog'); d.id = 'dlgReview'; d.setAttribute('aria-label', 'Unsaved changes');
-  var sh = dlgShell(d, 'Unsaved changes'), body = sh.body, box = d.querySelector('.dlg'); var hb = d.querySelector('.dlg-h .btn'); if (hb) hb.remove();   // Close is in the footer
+  var d = tempDialog('dlgReview', 'Unsaved changes');
+  var sh = footShell(d, 'Unsaved changes'), body = sh.body, box = sh.box;   // Close is in the footer
   var lead = function (t) { body.appendChild(h('p', { 'class': 'muted revlead', text: t })); };
   if (FRESH) lead('This story has not been saved in its own files yet. The first Save writes all of it.');
   else if (!ch.files.length) lead('Nothing to save. Everything is as it was last saved.');
@@ -3395,7 +3396,7 @@ function openReview() {
     });
   }
   var save = h('button', { 'class': 'btn primary', type: 'button', id: 'reviewSave', text: 'Save' }), cl = h('button', { 'class': 'btn', type: 'button', text: 'Close' });
-  save.disabled = !dirty; save.classList.toggle('dirty', !!dirty); save.style.minWidth = '72px'; save.addEventListener('click', function () { d.close(); d.remove(); saveNow(); }); cl.addEventListener('click', function () { d.close(); d.remove(); });
+  save.disabled = !dirty; save.classList.toggle('dirty', !!dirty); save.style.minWidth = '72px'; save.addEventListener('click', function () { dropDlg(d); saveNow(); }); cl.addEventListener('click', function () { dropDlg(d); });
   box.appendChild(h('div', { 'class': 'dlg-f' }, [cl, save]));
   d.addEventListener('close', function () { d.remove(); });
   document.body.appendChild(d); d.showModal(); save.focus();
@@ -3615,7 +3616,7 @@ function removeWeapon(id) {   // (after asking) a belonging, its positions and e
 }
 function removePlace(id) {
   var used = D.keys.filter(function (k) { return k.p === id; }).length + D.wkeys.filter(function (k) { return k.p === id; }).length;
-  var nm = D.places.filter(function (p) { return p.id === id; })[0].name;
+  var nm = placeOf(id).name;
   if (!confirm('Remove the location “' + nm + '”' + (used ? ' and the ' + used + ' position' + (used > 1 ? 's' : '') + ' that use it' : '') + '? (Undo brings it back.)')) return false;
   D.places = D.places.filter(function (p) { return p.id !== id; }); dropDetails('place', id);
   D.keys = D.keys.filter(function (k) { return k.p !== id; }); D.wkeys = D.wkeys.filter(function (k) { return k.p !== id; });
@@ -3929,7 +3930,7 @@ function buildFilters() {   // the panel at the top: names in side-by-side colum
   if (D.plotlines.length) {
     col('story', 'Storylines', 'Storylines: show only these chapters / scenes');
     D.plotlines.forEach(function (pl) {
-      var n = 0; Object.keys(D.details || {}).forEach(function (k) { var en = D.details[k]; Object.keys(en.scenes || {}).forEach(function (t) { en.scenes[t].forEach(function (sc) { if ((sc.plotlines || []).indexOf(pl.id) >= 0) n++; }); }); });
+      var n = plotlineUses(pl.id);
       var r = row(pl.name, n, S.plotOn.has(pl.id), 'Show only the chapters and scenes on “' + pl.name + '” (click again to undo; several can be on together)' + (pl.desc ? '\n' + pl.desc : ''), function () { if (S.plotOn.has(pl.id)) S.plotOn.delete(pl.id); else S.plotOn.add(pl.id); persistPrefs(); derive(); renderAll(); });
       r.style.borderLeft = '3px solid ' + pl.color;
     });
@@ -3937,7 +3938,7 @@ function buildFilters() {   // the panel at the top: names in side-by-side colum
   col('chart', 'Chart');
   var fsel = h('select', { 'aria-label': 'Focus on a chapter', title: 'Show only what appears in one chapter (its Appearances list), and put the locations that go with it on top' });
   fsel.appendChild(h('option', { value: '', text: 'Chapter focus: off' })); fsel.appendChild(h('option', { value: '@open', text: 'Focus: the open chapter' }));
-  D.moments.forEach(function (m, i) { fsel.appendChild(h('option', { value: m.id, text: 'Focus: ' + (i + 1) + '. ' + (m.title || 'Chapter ' + (i + 1)) })); });
+  D.moments.forEach(function (m, i) { fsel.appendChild(h('option', { value: m.id, text: 'Focus: ' + chapTitle(i, m) })); });
   fsel.value = S.chapFocus || ''; if (fsel.value !== (S.chapFocus || '')) { S.chapFocus = ''; fsel.value = ''; }
   fsel.addEventListener('change', function () { S.chapFocus = fsel.value; S.lastFocus = null; persistPrefs(); derive(); renderAll(); });
   rows.appendChild(fsel);
@@ -4002,7 +4003,7 @@ function colItems(kind) {
   if (kind === 'char') return D.entities.map(function (e) { var en = ENT.get(e.id); return { id: e.id, name: e.id, sub: en ? GBY[en.group].label : '' }; });
   if (kind === 'weapon') return D.weapons.map(function (w) { var wg = w.group && GBY[w.group] ? GBY[w.group].label : ''; return { id: w.id, name: w.id, sub: wg || 'Belonging' }; });
   if (kind === 'place') return D.places.map(function (p) { return { id: p.id, name: p.name, sub: p.group && GBY[p.group] ? GBY[p.group].label : 'Location' }; });
-  return D.moments.map(function (m, i) { return { id: m.id, name: (i + 1) + '. ' + (m.title || 'Chapter ' + (i + 1)), sub: 'Chapter' }; });
+  return D.moments.map(function (m, i) { return { id: m.id, name: chapTitle(i, m), sub: 'Chapter' }; });
 }
 function colValue(kind, id, col, raw) {
   if (col.type === 'appearances') return appearsText(kind, id);
@@ -4031,9 +4032,9 @@ function buildTable() {
     var ce = h('input', { type: 'checkbox', checked: S.tableEmpty }); ce.addEventListener('change', function () { S.tableEmpty = ce.checked; buildTable(); }); bar.appendChild(h('label', { 'class': 'tog' }, [ce, 'also list items where it is empty']));
   }
   wrap.appendChild(bar);
-  var tb = h('table', { 'class': 'view' }), th = h('tr');
+  var tb = h('table', { 'class': 'view' });
   if (!col) {
-    ['#', 'Chapter', 'Where everyone is'].forEach(function (c) { th.appendChild(h('th', { text: c })); }); tb.appendChild(h('thead', {}, [th]));
+    tableHead(tb, ['#', 'Chapter', 'Where everyone is']);
     var body = h('tbody');
     CH.forEach(function (m, t) {
       var tr = h('tr'), parts = [];
@@ -4043,7 +4044,7 @@ function buildTable() {
     });
     tb.appendChild(body); wrap.appendChild(tb); return;
   }
-  ['Kind', 'Name', 'Group', col.label].forEach(function (c) { th.appendChild(h('th', { text: c })); }); tb.appendChild(h('thead', {}, [th]));
+  tableHead(tb, ['Kind', 'Name', 'Group', col.label]);
   var tbody = h('tbody'), n = 0, total = 0, kindWord = { char: 'Character', weapon: 'Belonging', place: 'Location', episode: 'Chapter' };
   col.kinds.forEach(function (k) {
     if (!S.tableKinds.has(k)) return;
@@ -4066,6 +4067,9 @@ function buildTable() {
 
 /* ---------- dialogs ---------- */
 function closeBtn(dlg) { var b = h('button', { 'class': 'btn', type: 'button', text: 'Done' }); b.addEventListener('click', function () { dlg.close(); }); return b; }
+function tempDialog(id, label) { var d = document.createElement('dialog'); d.id = id; d.setAttribute('aria-label', label); return d; }   // a dialog made for one use (dropDlg removes it)
+function dropDlg(d) { d.close(); d.remove(); }
+function footShell(d, title) { var sh = dlgShell(d, title), hb = d.querySelector('.dlg-h .btn'); if (hb) hb.remove(); sh.box = d.querySelector('.dlg'); return sh; }   // a dialog shell whose Close is in its footer, not its header
 function dlgShell(dlg, title) {
   var keep = dlg.querySelector('.dlg-b') ? dlg.querySelector('.dlg-b').scrollTop : 0;
   dlg.replaceChildren();
@@ -4087,13 +4091,13 @@ function bulkAdd(label, placeholder, onAdd) {
 function fillMoments() {
   var dlg = $('#dlgMoments'), sh = dlgShell(dlg, 'Chapters (the columns)'), body = sh.body;
   body.appendChild(h('p', { 'class': 'muted', text: 'Each chapter is a point in time: a column of the chart. Drag nothing: use the arrows to reorder.' }));
-  var tb = h('table', { 'class': 'ed' }), hr = h('tr'); ['#', 'Name', '', '', ''].forEach(function (c) { hr.appendChild(h('th', { text: c })); }); tb.appendChild(h('thead', {}, [hr]));
+  var tb = h('table', { 'class': 'ed' }); tableHead(tb, ['#', 'Name', '', '', '']);
   var tbody = h('tbody');
   D.moments.forEach(function (m, i) {
     var tr = h('tr'), inp = h('input', { type: 'text', value: m.title, maxlength: 120, 'aria-label': 'Name of chapter ' + (i + 1) });
     inp.addEventListener('input', function () { m.title = inp.value; touch(); });
     var after = h('button', { 'class': 'btn small', type: 'button', text: '＋ after', title: 'Add an chapter right after this one' }); after.addEventListener('click', function () { addMoment(i); fillMoments(); });
-    var del = h('button', { 'class': 'btn small danger', type: 'button', text: 'Remove' }); del.addEventListener('click', function () { if (removeMoment(m.id)) fillMoments(); });
+    var del = removeBtn(function () { if (removeMoment(m.id)) fillMoments(); });
     tr.appendChild(h('td', { text: String(i + 1) })); tr.appendChild(h('td', {}, [inp])); tr.appendChild(h('td', { style: 'white-space:nowrap' }, moveButtons(D.moments, i, fillMoments))); tr.appendChild(h('td', {}, [after])); tr.appendChild(h('td', {}, [del]));
     tbody.appendChild(tr);
   });
@@ -4113,7 +4117,7 @@ function groupSelect(kind, current, onChange, noneLabel) {
 function fillPlaces() {
   var dlg = $('#dlgPlaces'), sh = dlgShell(dlg, 'Locations (the rows)'), body = sh.body;
   body.appendChild(h('p', { 'class': 'muted', text: 'The order here is the order of the rows, top to bottom (you can also drag a location by its name on the chart). Groups (Groups…) give locations an icon and a colour.' }));
-  var tb = h('table', { 'class': 'ed' }), hr = h('tr'); ['Name', 'Group', '', 'Used', ''].forEach(function (c) { hr.appendChild(h('th', { text: c })); }); tb.appendChild(h('thead', {}, [hr]));
+  var tb = h('table', { 'class': 'ed' }); tableHead(tb, ['Name', 'Group', '', 'Used', '']);
   var tbody = h('tbody');
   D.places.forEach(function (p, i) {
     var tr = h('tr'), inp = h('input', { type: 'text', value: p.name, maxlength: 80, 'aria-label': 'Name of the location' });
@@ -4123,14 +4127,14 @@ function fillPlaces() {
       var oldP = p.name; p.name = v; touch({ now: true }); setTimeout(function () { offerOldName('place', p.id, oldP); }, 250);
     });
     var used = D.keys.filter(function (k) { return k.p === p.id; }).length + D.wkeys.filter(function (k) { return k.p === p.id; }).length;
-    var del = h('button', { 'class': 'btn small danger', type: 'button', text: 'Remove' }); del.addEventListener('click', function () { if (removePlace(p.id)) fillPlaces(); });
+    var del = removeBtn(function () { if (removePlace(p.id)) fillPlaces(); });
     var gs = groupSelect('place', p.group, function (v) { p.group = v; touch({ now: true }); });
     tr.appendChild(h('td', {}, [inp])); tr.appendChild(h('td', {}, [gs])); tr.appendChild(h('td', { style: 'white-space:nowrap' }, moveButtons(D.places, i, fillPlaces))); tr.appendChild(h('td', { 'class': 'muted', text: used ? String(used) : '' })); tr.appendChild(h('td', {}, [del]));
     tbody.appendChild(tr);
   });
   tb.appendChild(tbody); body.appendChild(tb);
   var nn = h('input', { type: 'text', placeholder: 'New location', maxlength: 80, 'aria-label': 'New location' }), nb = h('button', { 'class': 'btn', type: 'button', text: 'Add' });
-  nb.addEventListener('click', function () { if (addPlace(nn.value)) fillPlaces(); }); nn.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') nb.click(); });
+  addRow(nn, nb, function () { if (addPlace(nn.value)) fillPlaces(); });
   body.appendChild(h('div', { 'class': 'addrow' }, [nn, nb]));
   bulkAdd('Add several at once (one name per line)', 'The castle\nThe harbour\n…', function (lines) { lines.forEach(function (l) { if (l.length <= 80 && !D.places.some(function (p) { return p.name.toLowerCase() === l.toLowerCase(); })) D.places.push({ id: newId('p'), name: l, group: '' }); }); touch({ now: true }); fillPlaces(); }).forEach(function (n) { body.appendChild(n); });
   sh.restore();
@@ -4144,7 +4148,7 @@ function fillChars() {
   nb.addEventListener('click', function () { var id = addEntity(nn.value, ng.value); if (id) { if (nr.value.trim()) D.entities.filter(function (e) { return e.id === id; })[0].role = nr.value.trim(); touch({ now: true }); fillChars(); } });
   body.appendChild(h('div', { 'class': 'addrow' }, [nn, ng, nr, nb]));
   body.appendChild(h('h4', { text: 'Everyone (' + D.entities.length + ')' }));
-  var tb = h('table', { 'class': 'ed' }), hr = h('tr'); ['Main name', 'Group', 'Role', 'On the chart', 'Positions', ''].forEach(function (c) { hr.appendChild(h('th', { text: c })); }); tb.appendChild(h('thead', {}, [hr]));
+  var tb = h('table', { 'class': 'ed' }); tableHead(tb, ['Main name', 'Group', 'Role', 'On the chart', 'Positions', '']);
   var tbody = h('tbody');
   D.entities.slice().sort(function (a, b) { return CGROUPS.findIndex(function (g) { return g.id === a.group; }) - CGROUPS.findIndex(function (g) { return g.id === b.group; }); }).forEach(function (e) {
     var tr = h('tr'), n = (KEYS_C.get(e.id) || []).length;
@@ -4152,7 +4156,7 @@ function fillChars() {
     var grp = groupSelect('char', e.group, function (v) { e.group = v; touch({ now: true }); fillChars(); });
     var role = h('input', { type: 'text', value: e.role || '', maxlength: 120 }); role.addEventListener('change', function () { e.role = role.value; touch(); });
     var na = (e.aliases || []).length, al = h('button', { 'class': 'btn small', type: 'button', text: na ? 'Names… (' + na + ')' : 'Names…' }); al.addEventListener('click', function () { openAlias(e.id); });
-    var del = h('button', { 'class': 'btn small danger', type: 'button', text: 'Remove' }); del.addEventListener('click', function () { if (removeEntity(e.id)) fillChars(); });
+    var del = removeBtn(function () { if (removeEntity(e.id)) fillChars(); });
     tr.appendChild(h('td', {}, [name])); tr.appendChild(h('td', {}, [grp])); tr.appendChild(h('td', {}, [role])); tr.appendChild(h('td', {}, [al])); tr.appendChild(h('td', { 'class': 'muted', text: n ? String(n) : '' })); tr.appendChild(h('td', {}, [del]));
     tbody.appendChild(tr);
   });
@@ -4172,16 +4176,16 @@ function fillAlias(id) {
   al.sort(function (x, y) { return order(x) - order(y); });
   var epOpt = function (sel, from, allowEnd, cur) {
     sel.replaceChildren(); if (allowEnd) sel.appendChild(h('option', { value: '', text: 'to the end of the story' }));
-    D.moments.forEach(function (m, i) { if (from !== null && i < from) return; sel.appendChild(h('option', { value: m.id, text: (i + 1) + '. ' + (m.title || 'Chapter ' + (i + 1)) })); });
+    D.moments.forEach(function (m, i) { if (from !== null && i < from) return; sel.appendChild(h('option', { value: m.id, text: chapTitle(i, m) })); });
     sel.value = cur || ''; if (sel.value !== (cur || '')) sel.selectedIndex = 0;
   };
-  var tb = h('table', { 'class': 'ed' }), hr = h('tr'); ['From chapter', 'To chapter', 'Shown as', ''].forEach(function (c) { hr.appendChild(h('th', { text: c })); }); tb.appendChild(h('thead', {}, [hr]));
+  var tb = h('table', { 'class': 'ed' }); tableHead(tb, ['From chapter', 'To chapter', 'Shown as', '']);
   var tbody = h('tbody');
   tbody.appendChild(h('tr', {}, [h('td', { 'class': 'muted', text: 'any other time' }), h('td'), h('td', { 'class': 'muted', text: rec.id + ' (main name)' }), h('td')]));
   al.forEach(function (a, i) {
     if (!a.m) {
       var nmx = h('input', { type: 'text', value: a.name, maxlength: 60, 'aria-label': 'Alias' }); nmx.addEventListener('change', function () { var v = nmx.value.trim(); if (!v) { nmx.value = a.name; return; } a.name = v; touch({ now: true }); });
-      var delx = h('button', { 'class': 'btn small danger', type: 'button', text: 'Remove' }); delx.addEventListener('click', function () { al.splice(i, 1); if (!al.length) delete rec.aliases; touch({ now: true }); fillAlias(id); fillChars(); });
+      var delx = removeBtn(function () { al.splice(i, 1); if (!al.length) delete rec.aliases; touch({ now: true }); fillAlias(id); fillChars(); });
       tbody.appendChild(h('tr', {}, [h('td', { colspan: '2', 'class': 'muted', text: 'any time (just another name, not shown on the chart)' }), h('td', {}, [nmx]), h('td', {}, [delx])])); return;
     }
     var fs = h('select', { 'aria-label': 'From chapter' }), ts = h('select', { 'aria-label': 'To chapter' }), nm = h('input', { type: 'text', value: a.name, maxlength: 60, 'aria-label': 'Name shown on the chart' });
@@ -4189,7 +4193,7 @@ function fillAlias(id) {
     fs.addEventListener('change', function () { a.m = fs.value; if (a.to && CIDX[a.to] < CIDX[a.m]) delete a.to; touch({ now: true }); fillAlias(id); });
     ts.addEventListener('change', function () { if (ts.value) a.to = ts.value; else delete a.to; touch({ now: true }); fillAlias(id); });
     nm.addEventListener('change', function () { var v = nm.value.trim(); if (!v) { nm.value = a.name; return; } a.name = v; touch({ now: true }); });
-    var del = h('button', { 'class': 'btn small danger', type: 'button', text: 'Remove' }); del.addEventListener('click', function () { al.splice(i, 1); if (!al.length) delete rec.aliases; touch({ now: true }); fillAlias(id); fillChars(); });
+    var del = removeBtn(function () { al.splice(i, 1); if (!al.length) delete rec.aliases; touch({ now: true }); fillAlias(id); fillChars(); });
     tbody.appendChild(h('tr', {}, [h('td', {}, [fs]), h('td', {}, [ts]), h('td', {}, [nm]), h('td', {}, [del])]));
   });
   tb.appendChild(tbody); body.appendChild(tb);
@@ -4199,8 +4203,7 @@ function fillAlias(id) {
     var fs2 = h('select', { 'aria-label': 'From chapter' }), ts2 = h('select', { 'aria-label': 'To chapter' }), nn = h('input', { type: 'text', placeholder: 'Name for that stretch', maxlength: 60 }), ab = h('button', { 'class': 'btn', type: 'button', text: 'Add' });
     epOpt(fs2, null, false, D.moments[0].id); epOpt(ts2, 0, true, '');
     fs2.addEventListener('change', function () { epOpt(ts2, CIDX[fs2.value], true, ''); });
-    ab.addEventListener('click', function () { var v = nn.value.trim(); if (!v) { nn.focus(); return; } if (!rec.aliases) rec.aliases = []; var o = { m: fs2.value, name: v }; if (ts2.value) o.to = ts2.value; rec.aliases.push(o); touch({ now: true }); fillAlias(id); fillChars(); });
-    nn.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') ab.click(); });
+    addRow(nn, ab, function () { var v = nn.value.trim(); if (!v) { nn.focus(); return; } if (!rec.aliases) rec.aliases = []; var o = { m: fs2.value, name: v }; if (ts2.value) o.to = ts2.value; rec.aliases.push(o); touch({ now: true }); fillAlias(id); fillChars(); });
     body.appendChild(h('div', { 'class': 'addrow' }, [fs2, ts2, nn, ab]));
   }
   sh.restore();
@@ -4208,7 +4211,7 @@ function fillAlias(id) {
 function fillWeapons() {
   var dlg = $('#dlgWeap'), sh = dlgShell(dlg, 'Belongings'), body = sh.body;
   body.appendChild(h('p', { 'class': 'muted', text: 'A belonging is a dashed line on the chart. Place it like a character: where it was, or who held it. A belonging group (Groups…) gives it an icon and a colour.' }));
-  var tb = h('table', { 'class': 'ed' }), hr = h('tr'); ['Name', 'Group', 'Note', 'Positions', ''].forEach(function (c) { hr.appendChild(h('th', { text: c })); }); tb.appendChild(h('thead', {}, [hr]));
+  var tb = h('table', { 'class': 'ed' }); tableHead(tb, ['Name', 'Group', 'Note', 'Positions', '']);
   var tbody = h('tbody');
   D.weapons.forEach(function (w) {
     var tr = h('tr'), n = (KEYS_W.get(w.id) || []).length;
@@ -4216,7 +4219,7 @@ function fillWeapons() {
     name.addEventListener('change', function () { if (renameWeapon(w.id, name.value)) fillWeapons(); else name.value = w.id; });
     var gs = groupSelect('weapon', w.group, function (v) { w.group = v; touch({ now: true }); });
     var note = h('input', { type: 'text', value: w.note || '', maxlength: 600, 'aria-label': 'Note' }); note.addEventListener('input', function () { w.note = note.value; touch(); });
-    var del = h('button', { 'class': 'btn small danger', type: 'button', text: 'Remove' }); del.addEventListener('click', function () {
+    var del = removeBtn(function () {
       if (confirm('Remove “' + w.id + '”' + (n ? ' and its ' + n + ' position' + (n > 1 ? 's' : '') : '') + '? (Undo brings it back.)')) { removeWeapon(w.id); fillWeapons(); }
     });
     tr.appendChild(h('td', {}, [name])); tr.appendChild(h('td', {}, [gs])); tr.appendChild(h('td', {}, [note])); tr.appendChild(h('td', { 'class': 'muted', text: n ? String(n) : '' })); tr.appendChild(h('td', {}, [del]));
@@ -4224,12 +4227,11 @@ function fillWeapons() {
   });
   tb.appendChild(tbody); body.appendChild(tb);
   var nn = h('input', { type: 'text', placeholder: 'New belonging', maxlength: 80, 'aria-label': 'New belonging' }), nb = h('button', { 'class': 'btn', type: 'button', text: 'Add' });
-  nb.addEventListener('click', function () {
+  addRow(nn, nb, function () {
     var nm = nn.value.trim(); if (!nm) return;
     if (D.weapons.some(function (x) { return x.id.toLowerCase() === nm.toLowerCase(); }) || D.entities.some(function (e) { return e.id.toLowerCase() === nm.toLowerCase(); })) { alert('That name is already used.'); return; }
     D.weapons.push({ id: nm, note: '', group: '' }); touch({ now: true }); fillWeapons();
   });
-  nn.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') nb.click(); });
   body.appendChild(h('div', { 'class': 'addrow' }, [nn, nb])); sh.restore();
 }
 function openWeapons() { fillWeapons(); showDlg('#dlgWeap'); }
@@ -4241,7 +4243,7 @@ function fillGroups() {
   body.appendChild(h('p', { 'class': 'muted', text: 'Groups give characters, belongings and locations a colour and an icon, and keep the Cast list tidy. Rename them, pick their icon from the catalogue and their colour, add your own. Everything is saved in your timeline file.' }));
   [['char', 'Character groups', 'circle', 'Characters get a shade of the group colour each.'], ['weapon', 'Belonging groups', 'diamond', 'Belongings take the group colour and icon (still dashed lines).'], ['place', 'Location groups', 'square', 'Locations show the group icon and a colour stripe beside their name.']].forEach(function (spec) {
     var kind = spec[0], nGroups = D.groups.filter(function (x) { return x.kind === kind; }).length, det = h('details', { 'class': 'gsec' }, [h('summary', { text: spec[1] + ' · ' + nGroups })]); if (GR_OPEN[kind]) det.open = true; det.addEventListener('toggle', function () { GR_OPEN[kind] = det.open; }); body.appendChild(det); det.appendChild(h('div', { 'class': 'muted', style: 'font-size:12px;margin:6px 0 4px', text: spec[3] }));
-    var tb = h('table', { 'class': 'ed' }), hr = h('tr'); ['Icon', 'Colour', 'Name', 'Members', '', ''].forEach(function (c) { hr.appendChild(h('th', { text: c })); }); tb.appendChild(h('thead', {}, [hr]));
+    var tb = h('table', { 'class': 'ed' }); tableHead(tb, ['Icon', 'Colour', 'Name', 'Members', '', '']);
     var tbody = h('tbody'), mine = D.groups.filter(function (g) { return g.kind === kind; });
     mine.forEach(function (g) {
       var ib = h('button', { 'class': 'iconbtn', type: 'button', title: 'Choose an icon', 'aria-label': 'Choose an icon for ' + g.label }, [keyIcon(g.icon, gcolor(g), 20)]);
@@ -4252,7 +4254,7 @@ function fillGroups() {
       var up = h('button', { 'class': 'btn small', type: 'button', text: '▲', 'aria-label': 'Move up' }), dn = h('button', { 'class': 'btn small', type: 'button', text: '▼', 'aria-label': 'Move down' });
       var shift = function (dir) { var i = D.groups.indexOf(g), j = i + dir; while (j >= 0 && j < D.groups.length && D.groups[j].kind !== kind) j += dir; if (j >= 0 && j < D.groups.length) { swap(D.groups, i, j); touch({ now: true }); fillGroups(); } };
       up.addEventListener('click', function () { shift(-1); }); dn.addEventListener('click', function () { shift(1); });
-      var del = h('button', { 'class': 'btn small danger', type: 'button', text: 'Remove' });
+      var del = removeBtn();
       del.addEventListener('click', function () {
         if (kind === 'char' && mine.length < 2) { alert('Keep at least one character group.'); return; }
         var n = membersCount(g);
@@ -4378,6 +4380,7 @@ function allColumns() {   // every distinct column used anywhere (same id = same
   return out;
 }
 function addColumnTo(kind, col) { var tabs = D.tabs[kind]; if (tabs.some(function (x) { return x.id === col.id; })) return false; tabs.push({ id: col.id, label: col.label, type: col.type }); return true; }
+function tick(on) { return on ? '✓  ' : '      '; }   // the tick column of a menu line (the same width either way)
 function menuItem(text, fn, o) {   // one line of a dropdown menu
   o = o || {}; var b = h('button', { 'class': 'mi' + (o.cur ? ' cur' : ''), type: 'button', role: 'menuitem', text: text }); if (o.title) b.title = o.title; if (o.style) b.setAttribute('style', o.style);
   b.addEventListener('mousedown', function (ev) { ev.preventDefault(); }); b.addEventListener('click', fn); return b;
@@ -4393,7 +4396,7 @@ function openAddColumn(kind, anchor, done) {   // use a column that exists for o
     });
     pop.appendChild(h('div', { 'class': 'msep' }));
     var form = h('div', { 'class': 'mform' }); form.hidden = true;
-    var nn = h('input', { type: 'text', placeholder: 'Name, e.g. Voice, Allies, Map…', maxlength: 40, 'aria-label': 'New column name', style: 'width:100%;background:var(--surface-1);border:1px solid var(--ring);border-radius:8px;padding:4px 8px' });
+    var nn = h('input', { type: 'text', placeholder: 'Name, e.g. Voice, Allies, Map…', maxlength: 40, 'aria-label': 'New column name', style: 'width:100%;' + FIELD_CSS });
     var ty = h('select', { 'aria-label': 'Kind of column', style: 'margin-top:6px;width:100%' }, [h('option', { value: 'text', text: 'Text' }), h('option', { value: 'plot', text: 'Scenes (plot)' }), h('option', { value: 'notes', text: 'Side notes' }), h('option', { value: 'images', text: 'Pictures' })].concat(kind === 'episode' ? [h('option', { value: 'appearances', text: 'Appearances (who and what is in it)' })] : []));
     form.appendChild(nn); form.appendChild(ty);
     var also = h('div', { 'class': 'small', style: 'margin-top:8px' }, ['Also add it to: ']), boxes = {};
@@ -4486,7 +4489,6 @@ function markupInto(el, text, o) {   // draw formatted text; o: {notes, onClick,
     }
     if (last < s.length) emitRun(parent, s.slice(last), stack, o.edit, o.marks);
   }
-  var DLRE = /^(?:\u27e6dn\u27e7([^\n]*?)\u27e6\/dn\u27e7|\u27e6d:([^\u27e7\n]{1,80})\u27e7)/;   // a dialogue line: ⟦dn⟧name⟦/dn⟧speech (the older ⟦d:Name⟧speech still reads)
   function dlBlock(dm, speech) {   // a line of dialogue: the name and ::, then what they say in quotes, wrapped with a hanging indent
     var d = h('div', { 'class': 'dl' }), dn = h('span', { 'class': 'dn' }), dt = h('span', { 'class': 'dt' });
     if (dm[2] !== undefined) dn.textContent = dm[2]; else run(dn, dm[1] || '', []);
@@ -4643,7 +4645,7 @@ var RBAR = null;
 function openSpeakerPicker(anchor, title, onPick, topItems) {   // who is speaking: the characters of this chapter first, then everyone; or type any name
   openPop(anchor, title, function (pop) {
     if (topItems) { topItems.forEach(function (it) { pop.appendChild(it); }); pop.appendChild(h('div', { 'class': 'msep' })); }
-    var q = h('input', { type: 'text', placeholder: 'Who is speaking?', maxlength: 60, 'aria-label': 'Speaker', style: 'width:100%;background:var(--surface-1);border:1px solid var(--ring);border-radius:8px;padding:4px 8px;margin-bottom:4px' }), list = h('div', { style: 'max-height:46vh;overflow:auto' });
+    var q = h('input', { type: 'text', placeholder: 'Who is speaking?', maxlength: 60, 'aria-label': 'Speaker', style: 'width:100%;' + FIELD_CSS + ';margin-bottom:4px' }), list = h('div', { style: 'max-height:46vh;overflow:auto' });
     pop.appendChild(q); pop.appendChild(list);
     var inChapter = {}, names = []; if (DT.kind === 'episode') appearsList(DT.id).forEach(function (a) { if (a.k === 'char') inChapter[a.id] = 1; });
     var all = D.entities.map(function (e) { return e.id; }).sort(function (x, y) { x = x.toLowerCase(); y = y.toLowerCase(); return x < y ? -1 : x > y ? 1 : 0; });
@@ -4684,7 +4686,7 @@ function richBar() {
     var c = cur(); if (!c) return;
     var apply = function (n) { n = Math.round(+n); if (!isFinite(n) || n < 6 || n > 99) { toast('Choose a size between 6 and 99.'); return false; } closePop(); SIZE_PENDING = n; try { c.exec('fontSize', '7'); } finally { SIZE_PENDING = null; } return true; };
     openPop(b, 'Size', function (pop) {
-      var inp = h('input', { type: 'number', min: 6, max: 99, step: 1, value: SIZE_DEFAULT, 'aria-label': 'Font size', style: 'width:72px;background:var(--surface-1);border:1px solid var(--ring);border-radius:8px;padding:4px 8px' }), go = h('button', { 'class': 'btn small', type: 'button', text: 'Apply' });
+      var inp = h('input', { type: 'number', min: 6, max: 99, step: 1, value: SIZE_DEFAULT, 'aria-label': 'Font size', style: 'width:72px;' + FIELD_CSS }), go = h('button', { 'class': 'btn small', type: 'button', text: 'Apply' });
       go.addEventListener('mousedown', function (ev) { ev.preventDefault(); }); go.addEventListener('click', function () { apply(inp.value); }); inp.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); apply(inp.value); } });
       pop.appendChild(h('div', { 'class': 'row', style: 'align-items:center;gap:8px;margin-bottom:6px' }, [inp, h('span', { 'class': 'muted', text: 'px' }), go]));
       SIZE_PRESETS.forEach(function (n) { pop.appendChild(menuItem(n + (n === SIZE_DEFAULT ? '   (default)' : ''), function () { apply(n); }, { style: 'font-size:' + Math.min(n, 26) + 'px' })); });
@@ -4753,7 +4755,7 @@ function richEditor(parent, en, getVal, setVal, o) {
     frag.appendChild(document.createElement('br')); d.parentNode.replaceChild(frag, d); tidy(); commit();
   }
   function insertDialogue(name) {   // a new line of dialogue at the cursor: the name chip, then the cursor ready for the speech
-    name = String(name || '').replace(/[\u27e6\u27e7\n]+/g, ' ').replace(/::+/g, ':').trim().slice(0, 60); if (!name) return;
+    name = cleanSpeaker(String(name || '').replace(/::+/g, ':')); if (!name) return;
     restore(); var s0 = getSelection(), rg = s0.rangeCount ? s0.getRangeAt(0) : null, node = null, selFrag = null;
     if (rg && !rg.collapsed && ed.contains(rg.commonAncestorContainer) && (rg.toString() || '').trim()) {   // words are selected: they become what is said
       var sce = rg.startContainer.nodeType === 1 ? rg.startContainer : rg.startContainer.parentNode;
@@ -4807,8 +4809,7 @@ function richEditor(parent, en, getVal, setVal, o) {
       pop.appendChild(h('div', { 'class': 'row' }, [nb]));
       if (e2.notes.length) pop.appendChild(h('div', { 'class': 'small', style: 'margin-top:8px', text: 'or an existing one:' }));
       e2.notes.forEach(function (n, i) {
-        var b = h('button', { 'class': 'btn small', type: 'button', style: 'display:block;width:100%;text-align:left;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', text: (i + 1) + '. ' + (n.title || stripLinks(n.text).trim().slice(0, 46) || '(empty note)') });
-        b.addEventListener('click', function () { apply(n.id); closePop(); toast('Linked to side note ' + (i + 1) + '.'); }); pop.appendChild(b);
+        pop.appendChild(menuItem((i + 1) + '. ' + (n.title || stripLinks(n.text).trim().slice(0, 46) || '(empty note)'), function () { apply(n.id); closePop(); toast('Linked to side note ' + (i + 1) + '.'); }));
       });
     });
   }
@@ -4823,8 +4824,7 @@ function richEditor(parent, en, getVal, setVal, o) {
         pop.appendChild(h('div', { 'class': 'small', text: 'Tie these words to a link this scene already has:' }));
         mine.forEach(function (l) {
           var isA = l.a.m === mid && (!l.a.s || l.a.s === sid), ot = isA ? l.b : l.a;
-          var b = h('button', { 'class': 'btn small', type: 'button', style: 'display:block;width:100%;text-align:left;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', text: (isA ? '▶ sets up ' : '◀ pays off ') + endText(ot) });
-          b.addEventListener('click', function () { var me = isA ? l.a : l.b; if (!me.s && sid) me.s = sid; apply(l.id); closePop(); toast('These words are now tied to the link.'); }); pop.appendChild(b);
+          pop.appendChild(menuItem((isA ? '▶ sets up ' : '◀ pays off ') + endText(ot), function () { var me = isA ? l.a : l.b; if (!me.s && sid) me.s = sid; apply(l.id); closePop(); toast('These words are now tied to the link.'); }));
         });
         pop.appendChild(h('div', { 'class': 'small', style: 'margin-top:10px', text: 'or a new one:' }));
       }
@@ -4863,7 +4863,7 @@ function richEditor(parent, en, getVal, setVal, o) {
   ed.addEventListener('drop', function (ev) { ev.preventDefault(); });
   ed.addEventListener('dblclick', function (ev) {   // double-click the name of a line of dialogue to change who is speaking
     var dnE = ev.target.closest && ev.target.closest('.dn'); if (!dnE || !inEd(dnE)) return; ev.preventDefault();
-    openSpeakerPicker(dnE, 'Who is speaking?', function (nm) { nm = String(nm || '').replace(/[\u27e6\u27e7\n]+/g, ' ').trim().slice(0, 60); if (!nm) return; dnE.textContent = nm; tidy(); commit(); ed.focus(); });
+    openSpeakerPicker(dnE, 'Who is speaking?', function (nm) { nm = cleanSpeaker(nm); if (!nm) return; dnE.textContent = nm; tidy(); commit(); ed.focus(); });
   });
   ed.addEventListener('mouseover', function (ev) { var a = ev.target.closest && ev.target.closest('a'); if (!a || !inEd(a)) return; var mm = /#n:([A-Za-z0-9_-]{1,20})$/.exec(a.getAttribute('href') || ''); if (mm) showNoteTip(a, mm[1], en.notes); else { var mf = /#f:([A-Za-z0-9_-]{1,20})$/.exec(a.getAttribute('href') || ''); if (mf) showFsTip(a, mf[1]); } });
   ed.addEventListener('mouseout', function (ev) { var a = ev.target.closest && ev.target.closest('a'); if (a && inEd(a)) hideNoteTip(); });
@@ -4884,7 +4884,7 @@ function goNote(nid) {
 }
 function textsOf(en) {   // every piece of text that can hold links, with where it lives
   var out = []; Object.keys(en.text || {}).forEach(function (tid) { if (tid !== '__unloaded') out.push({ tab: tid, text: en.text[tid] }); });
-  Object.keys(en.scenes || {}).forEach(function (tid) { (en.scenes[tid] || []).forEach(function (sc) { out.push({ tab: tid, scene: sc.id, text: sc.text }); }); });
+  entryScenes(en, function (sc, tid) { out.push({ tab: tid, scene: sc.id, text: sc.text }); });
   return out;
 }
 function refsOf(en, nid) {
@@ -4929,9 +4929,9 @@ document.addEventListener('click', function () {
   setTimeout(function () { var st = editingState(); if (st === 'plot') { DT.editPlot = false; buildDetailBody(); } else if (st === 'text') { DT.editTab = null; buildDetailBody(); } }, 0);
 });
 function setSceneSpeaker(sc, idx, name) {   // change the speaker of the idx-th line of dialogue in a scene's saved text
-  name = String(name || '').replace(/[\u27e6\u27e7\n]+/g, ' ').trim().slice(0, 60); if (!name) return;
-  var lines = sc.text.split('\n'), k = -1, DL = /^(?:\u27e6dn\u27e7([^\n]*?)\u27e6\/dn\u27e7|\u27e6d:([^\u27e7\n]{1,80})\u27e7)/;
-  for (var i = 0; i < lines.length; i++) { var m = DL.exec(lines[i]); if (m) { k++; if (k === idx) { lines[i] = '\u27e6dn\u27e7' + name + '\u27e6/dn\u27e7' + lines[i].slice(m[0].length); break; } } }
+  name = cleanSpeaker(name); if (!name) return;
+  var lines = sc.text.split('\n'), k = -1;
+  for (var i = 0; i < lines.length; i++) { var m = DLRE.exec(lines[i]); if (m) { k++; if (k === idx) { lines[i] = '\u27e6dn\u27e7' + name + '\u27e6/dn\u27e7' + lines[i].slice(m[0].length); break; } } }
   sc.text = lines.join('\n');
 }
 function caretEnd(ed) { ed.focus(); var r = document.createRange(); r.selectNodeContents(ed); r.collapse(false); var s0 = getSelection(); s0.removeAllRanges(); s0.addRange(r); try { ed.scrollIntoView({ block: 'nearest' }); } catch (e) {} }
@@ -4962,7 +4962,7 @@ function fsTab() { return tabsFor('episode').filter(function (x) { return x.type
 function fsRe(lid) { return new RegExp('\\[([^\\[\\]\\n]{1,600})\\]\\(#f:' + lid + '\\)', 'g'); }
 function unwrapAnchors(lid) {   // a link was removed: the words that were tied to it go back to plain text
   if (anyUnloaded()) loadAll().then(function () { unwrapAnchors(lid); touch({ noRender: true }); });   // texts not read yet are read and cleaned too
-  Object.keys(D.details || {}).forEach(function (k) { var en = D.details[k]; Object.keys(en.text || {}).forEach(function (t) { en.text[t] = en.text[t].replace(fsRe(lid), '$1'); }); Object.keys(en.scenes || {}).forEach(function (t) { en.scenes[t].forEach(function (sc) { sc.text = String(sc.text || '').replace(fsRe(lid), '$1'); }); }); });
+  Object.keys(D.details || {}).forEach(function (k) { var en = D.details[k]; Object.keys(en.text || {}).forEach(function (t) { en.text[t] = en.text[t].replace(fsRe(lid), '$1'); }); entryScenes(en, function (sc, t) { sc.text = String(sc.text || '').replace(fsRe(lid), '$1'); }); });
 }
 function anchorPhrases(l, end) {   // the words tied to this link at its setup ('a') or payoff ('b') end
   var e = l[end], en = D.details && D.details['episode:' + e.m], out = []; if (!en) return out;
@@ -4986,7 +4986,7 @@ function goFsAnchor(lid, el) {   // click on tied words: go to the other end (it
 function goForeshadow(mid, lid) { if (WR) { openWrSide('fs', lid); return; } var t = fsTab(); openDetail('episode', mid); if (t) { DT.flashLink = lid || null; selectTab(t.id); } }
 function scenesOfChapter(mid) { var pt = planTab(), en = D.details && D.details['episode:' + mid]; return (pt && en && en.scenes && en.scenes[pt.id]) || []; }
 function sceneTitleOf(mid, sid) { var sc = scenesOfChapter(mid).filter(function (x) { return x.id === sid; })[0]; return sc ? (sc.title || 'Scene') : ''; }
-function chapLabel(mid) { if (!mid) return '(not specified yet)'; var i = CIDX[mid]; return i === undefined ? '?' : (i + 1) + '. ' + (CH[i].title || 'Chapter ' + (i + 1)); }
+function chapLabel(mid) { if (!mid) return '(not specified yet)'; var i = CIDX[mid]; return i === undefined ? '?' : chapTitle(i, CH[i]); }
 function endText(e) { return chapLabel(e.m) + (e.m && e.s ? ' › ' + sceneTitleOf(e.m, e.s) : ''); }
 function sceneLinkChips(row, mid, sid) {   // on a scene: where it sets up, or what it pays off
   (D.links || []).forEach(function (l) {
@@ -4996,7 +4996,7 @@ function sceneLinkChips(row, mid, sid) {   // on a scene: where it sets up, or w
   });
 }
 function sceneOpts(sel, mid, cur) { sel.replaceChildren(); sel.appendChild(h('option', { value: '', text: '(the whole chapter)' })); scenesOfChapter(mid).forEach(function (sc) { sel.appendChild(h('option', { value: sc.id, text: sc.title || 'Scene' })); }); sel.value = cur || ''; if (sel.value !== (cur || '')) sel.value = ''; }
-function chapOpts2(sel, cur, none) { sel.replaceChildren(); if (none) sel.appendChild(h('option', { value: '', text: '(not specified)' })); D.moments.forEach(function (m, i) { sel.appendChild(h('option', { value: m.id, text: (i + 1) + '. ' + (m.title || 'Chapter ' + (i + 1)) })); }); sel.value = cur; }
+function chapOpts2(sel, cur, none) { sel.replaceChildren(); if (none) sel.appendChild(h('option', { value: '', text: '(not specified)' })); D.moments.forEach(function (m, i) { sel.appendChild(h('option', { value: m.id, text: chapTitle(i, m) })); }); sel.value = cur; }
 function bodyForeshadow(body, tb, info) {
   if (DT.kind !== 'episode') { body.appendChild(h('div', { 'class': 'muted', text: 'Callbacks link chapters to each other, so they belong to chapters.' })); return; }
   var mid = DT.id, redo = function () { touch({ noRender: true }); buildDetailBody(); };
@@ -5008,7 +5008,7 @@ function bodyForeshadow(body, tb, info) {
     var go = h('button', { 'class': 'link', type: 'button', title: 'Open that chapter’s Callbacks', text: (side === 'out' ? '▶ pays off in  ' : '◀ set up in  ') + endText(ot) }); go.addEventListener('click', function () { if (ot.m) goForeshadow(ot.m, l.id); });
     head.appendChild(go); head.appendChild(h('span', { 'class': 'sp' }));
     if (warn) head.appendChild(h('span', { 'class': 'abadge', style: 'color:var(--critical);border-color:var(--critical)', title: 'In the chapter order the payoff comes before its setup', text: '⚠ payoff before setup' }));
-    if (APP) { var rm = h('button', { 'class': 'btn small danger', type: 'button', text: 'Remove', title: 'Remove the link from both chapters' }); rm.addEventListener('click', function () { D.links = D.links.filter(function (x) { return x !== l; }); unwrapAnchors(l.id); redo(); }); head.appendChild(rm); }
+    if (APP) { var rm = removeBtn(); rm.title = 'Remove the link from both chapters'; rm.addEventListener('click', function () { D.links = D.links.filter(function (x) { return x !== l; }); unwrapAnchors(l.id); redo(); }); head.appendChild(rm); }
     card.appendChild(head);
     { var mph = anchorPhrases(l, side === 'out' ? 'a' : 'b'), oph = anchorPhrases(l, side === 'out' ? 'b' : 'a'); if (mph.length) card.appendChild(h('div', { 'class': 'fsq', text: 'here: “' + mph[0].slice(0, 120) + '”' })); if (oph.length) card.appendChild(h('div', { 'class': 'fsq', text: 'there: “' + oph[0].slice(0, 120) + '”' })); }
     if (APP) {
@@ -5017,7 +5017,7 @@ function bodyForeshadow(body, tb, info) {
       oc.addEventListener('change', function () { ot.m = oc.value; delete ot.s; redo(); });
       os.addEventListener('change', function () { if (os.value) ot.s = os.value; else delete ot.s; redo(); }); ms.addEventListener('change', function () { if (ms.value) me.s = ms.value; else delete me.s; redo(); });
       card.appendChild(h('div', { 'class': 'lkgrid' }, [h('span', { 'class': 'muted', text: side === 'out' ? 'Pays off in' : 'Set up in' }), oc, h('span', { 'class': 'muted', text: 'scene there' }), os, h('span', { 'class': 'muted', text: 'scene here' }), ms]));
-      var nt = h('input', { type: 'text', value: l.note || '', maxlength: 600, placeholder: 'What is planted / what pays it off…', 'aria-label': 'Note on this link', style: 'width:100%;margin-top:6px;background:var(--surface-1);border:1px solid var(--ring);border-radius:8px;padding:4px 8px' });
+      var nt = h('input', { type: 'text', value: l.note || '', maxlength: 600, placeholder: 'What is planted / what pays it off…', 'aria-label': 'Note on this link', style: 'width:100%;margin-top:6px;' + FIELD_CSS });
       nt.addEventListener('input', function () { l.note = nt.value; touch({ noRender: true }); }); card.appendChild(nt);
     } else {
       if (me.s) card.appendChild(h('div', { 'class': 'muted', text: 'in this chapter: ' + sceneTitleOf(mid, me.s) })); if (l.note) card.appendChild(h('div', { text: l.note }));
@@ -5048,6 +5048,9 @@ function bodyForeshadow(body, tb, info) {
 }
 function foreshadowText(mid) { return D.links.map(function (l) { return l.a.m === mid ? 'Sets up ' + endText(l.b) + (l.note ? ': ' + l.note : '') : (l.b.m === mid ? 'Pays off ' + endText(l.a) + (l.note ? ': ' + l.note : '') : ''); }).filter(Boolean).join('\n'); }
 /* ---------- scene status, plotlines ---------- */
+function cleanSpeaker(nm) { return String(nm || '').replace(/[\u27e6\u27e7\n]+/g, ' ').trim().slice(0, 60); }   // a speaker's name as stored: no markup brackets or line breaks, at most 60 characters
+function blurActive() { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }   // let go of the typing focus (so an edit is committed first)
+function placeOf(id) { return id ? D.places.filter(function (x) { return x.id === id; })[0] || null : null; }   // a location's record by id
 function plotOf(id) { return (D.plotlines || []).filter(function (x) { return x.id === id; })[0] || null; }
 function statusEdge(sc) { var st = statusOf(sc.status); return st ? st.c : ''; }   // the colour of a scene's side edge: its status (none = plain grey)
 function showPlTip(el, pl) {   // hovering a storyline: its description
@@ -5056,7 +5059,7 @@ function showPlTip(el, pl) {   // hovering a storyline: its description
 }
 function plHover(el, pl) { el.addEventListener('mouseenter', function () { showPlTip(el, pl); }); el.addEventListener('mouseleave', hideNoteTip); return el; }
 function sceneSub(sc) {   // the subheading of a scene: where it happens and the storylines it is on
-  var pls = (sc.plotlines || []).map(plotOf).filter(Boolean), pi = sc.place ? D.places.filter(function (x) { return x.id === sc.place; })[0] : null; if (!pls.length && !pi) return null;
+  var pls = (sc.plotlines || []).map(plotOf).filter(Boolean), pi = placeOf(sc.place); if (!pls.length && !pi) return null;
   var w = h('div', { 'class': 'ssub' }), n = 0;
   if (pi) { w.appendChild(h('span', { 'class': 'plname', title: 'Where this scene happens' }, [document.createTextNode('📍 ' + pi.name)])); n++; }
   pls.forEach(function (pl) { if (n++) w.appendChild(document.createTextNode(' · ')); w.appendChild(plHover(h('span', { 'class': 'plname' }, [h('i', { style: 'background:' + pl.color }), document.createTextNode(pl.name)]), pl)); });
@@ -5068,13 +5071,13 @@ function openPlotPicker(anchor, sc, after) {   // which plotlines this scene is 
       pop.querySelectorAll('.pl-item').forEach(function (n) { n.remove(); });
       var ref = pop.querySelector('.msep');
       (D.plotlines || []).forEach(function (pl) {
-        var on = (sc.plotlines || []).indexOf(pl.id) >= 0, it = menuItem((on ? '✓  ' : '      ') + pl.name, function () {
+        var on = (sc.plotlines || []).indexOf(pl.id) >= 0, it = menuItem(tick(on) + pl.name, function () {
           var l = sc.plotlines || (sc.plotlines = []), i = l.indexOf(pl.id); if (i >= 0) l.splice(i, 1); else l.push(pl.id); if (!l.length) delete sc.plotlines; touch({ noRender: true }); paint(); if (after) after();
         }, { style: 'border-left:5px solid ' + pl.color }); plHover(it, pl); it.classList.add('pl-item'); pop.insertBefore(it, ref);
       });
     };
     pop.appendChild(h('div', { 'class': 'msep' }));
-    var nn = h('input', { type: 'text', placeholder: '＋ New storyline… (Enter)', maxlength: 60, 'aria-label': 'New storyline', style: 'width:100%;background:var(--surface-1);border:1px solid var(--ring);border-radius:8px;padding:4px 8px;margin:4px 0' });
+    var nn = h('input', { type: 'text', placeholder: '＋ New storyline… (Enter)', maxlength: 60, 'aria-label': 'New storyline', style: 'width:100%;' + FIELD_CSS + ';margin:4px 0' });
     nn.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && nn.value.trim()) { var pl = addPlotline(nn.value); nn.value = ''; if (pl) { (sc.plotlines || (sc.plotlines = [])).push(pl.id); touch({ noRender: true }); paint(); if (after) after(); } } });
     pop.appendChild(nn); pop.appendChild(menuItem('Manage storylines…', function () { closePop(); openPlotlines(); }));
     paint();
@@ -5126,7 +5129,7 @@ function openSnapDiff(sc, sn, other, after) {   // a snapshot (right) next to th
 }
 function openSnapshots(anchor, sc, after) {
   openPop(anchor, 'Snapshots of “' + (sc.title || 'this scene') + '”', function (pop) {
-    var list = h('div'), nm = h('input', { type: 'text', maxlength: 80, placeholder: 'Name, e.g. before the rewrite', 'aria-label': 'Name of the snapshot', style: 'width:100%;background:var(--surface-1);border:1px solid var(--ring);border-radius:8px;padding:4px 8px;margin-bottom:6px' });
+    var list = h('div'), nm = h('input', { type: 'text', maxlength: 80, placeholder: 'Name, e.g. before the rewrite', 'aria-label': 'Name of the snapshot', style: 'width:100%;' + FIELD_CSS + ';margin-bottom:6px' });
     var save = h('button', { 'class': 'btn small', type: 'button', text: '＋ Save a snapshot of the scene as it is now' });
     var paint = function () {
       list.replaceChildren(); var l = (sc.snaps || []).slice().reverse();
@@ -5175,7 +5178,7 @@ function goView(v) {   // one of the main views: chart, scenes board, relationsh
   updateViewBtn();
 }
 function openFileMenu(anchor) {   // in a browser there is no menu bar: the File menu lives here, grouped like the Mac app's (Export, Import, Compile and Autosave open to the side)
-  var autos = [[0, 'Off'], [2, 'Every 2 Minutes'], [5, 'Every 5 Minutes'], [10, 'Every 10 Minutes']].map(function (a) { return [(AUTO.min === a[0] ? '✓  ' : '      ') + a[1], function () { setAutosave(a[0]); }]; });
+  var autos = [[0, 'Off'], [2, 'Every 2 Minutes'], [5, 'Every 5 Minutes'], [10, 'Every 10 Minutes']].map(function (a) { return [tick(AUTO.min === a[0]) + a[1], function () { setAutosave(a[0]); }]; });
   var items = [['Review Unsaved Changes…', openReview],
     ['Autosave', autos],
     ['Rename Story…', renameStory],
@@ -5215,11 +5218,11 @@ function openToolsMenu(anchor) {   // the same tools as the editing bar, always 
 function openViewMenu(anchor) {
   openPop(anchor, 'View', function (pop) {
     [['chart', 'Timeline Chart', ''], ['scenes', 'Scene Board', '⌘J'], ['rel', 'Connections', ''], ['table', 'Table View', '⌘T'], ['write', 'Writing Desk', '⌥⌘W']].forEach(function (v) {
-      var on = viewName() === v[1]; pop.appendChild(menuItem((on ? '✓  ' : '      ') + v[1] + (v[2] ? '    ' + v[2] : ''), function () { closePop(); goView(v[0]); }, { cur: on }));
+      var on = viewName() === v[1]; pop.appendChild(menuItem(tick(on) + v[1] + (v[2] ? '    ' + v[2] : ''), function () { closePop(); goView(v[0]); }, { cur: on }));
     });
     pop.appendChild(h('div', { 'class': 'msep', role: 'separator' }));   // light or dark: also in the Mac app's View menu; a browser has only this one
     var cur = document.documentElement.getAttribute('data-theme') || 'system';
-    pop.appendChild(subMenuItem('Appearance', [['system', 'Match System'], ['light', 'Light'], ['dark', 'Dark']].map(function (t) { return [(cur === t[0] ? '✓  ' : '      ') + t[1], function () { setTheme(t[0]); }]; })));
+    pop.appendChild(subMenuItem('Appearance', [['system', 'Match System'], ['light', 'Light'], ['dark', 'Dark']].map(function (t) { return [tick(cur === t[0]) + t[1], function () { setTheme(t[0]); }]; })));
   }, false, true);
 }
 function openWrJump(anchor) {   // every chapter as a section that opens to show its scenes (all closed at first); choosing a scene goes there
@@ -5227,12 +5230,12 @@ function openWrJump(anchor) {   // every chapter as a section that opens to show
     pop.classList.add('wrjump');
     CH.forEach(function (m, ci) {
       var l = scenesOfChapter(m.id), here = WR && WR.mid === m.id;
-      var head = h('button', { 'class': 'mi wjh' + (here ? ' cur' : ''), type: 'button', 'aria-expanded': 'false', 'data-m': m.id }, [h('span', { 'class': 'wjarrow', text: '▸', 'aria-hidden': 'true' }), h('span', { 'class': 'wjt', text: (ci + 1) + '. ' + (m.title || 'Chapter ' + (ci + 1)) }), h('span', { 'class': 'wjn', text: l.length ? String(l.length) : '' })]);
+      var head = h('button', { 'class': 'mi wjh' + (here ? ' cur' : ''), type: 'button', 'aria-expanded': 'false', 'data-m': m.id }, [h('span', { 'class': 'wjarrow', text: '▸', 'aria-hidden': 'true' }), h('span', { 'class': 'wjt', text: chapTitle(ci, m) }), h('span', { 'class': 'wjn', text: l.length ? String(l.length) : '' })]);
       var list = h('div', { 'class': 'wjl', role: 'group', hidden: 'hidden' });
       if (!l.length) list.appendChild(h('div', { 'class': 'mi wje muted', text: '(no scenes yet)' }));
       l.forEach(function (sc, si) {
         var on = here && WR.sid === sc.id;
-        var b = menuItem((on ? '✓  ' : '') + (sc.title || 'Scene ' + (si + 1)), function () { closePop(); if (!WR) return; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); enterWriting(m.id, sc.id); }, { cur: on });
+        var b = menuItem(tick(on) + (sc.title || 'Scene ' + (si + 1)), function () { closePop(); if (!WR) return; blurActive(); enterWriting(m.id, sc.id); }, { cur: on });
         b.setAttribute('data-v', m.id + '|' + sc.id); list.appendChild(b);
       });
       head.addEventListener('mousedown', function (ev) { ev.preventDefault(); });
@@ -5283,7 +5286,7 @@ function buildWrSide() {
 function wrEntity(body, ent) {   // a name clicked in the text: what the story says about it, with a way to open its full details
   if (!ent) return; var inf = ent.k === 'episode' ? (CIDX[ent.id] !== undefined ? { name: chapName(CIDX[ent.id]), icon: null } : null) : appearInfo(ent.k, ent.id); if (!inf) { body.appendChild(h('div', { 'class': 'muted', text: 'That no longer exists.' })); return; }
   var top = h('div', { style: 'display:flex;gap:8px;align-items:center;margin-bottom:8px' }); if (inf.icon) top.appendChild(inf.icon); top.appendChild(h('strong', { style: 'font-size:16px', text: inf.name })); body.appendChild(top);
-  var rec = ent.k === 'char' ? D.entities.filter(function (x) { return x.id === ent.id; })[0] : ent.k === 'weapon' ? D.weapons.filter(function (x) { return x.id === ent.id; })[0] : null, sub = ent.k === 'char' && ENT.get(ent.id) ? [GBY[ENT.get(ent.id).group] ? GBY[ENT.get(ent.id).group].label : '', rec && rec.role || ''].filter(Boolean).join(' · ') : (ent.k === 'weapon' ? 'Belonging' + (WEP.get(ent.id) && WEP.get(ent.id).group && GBY[WEP.get(ent.id).group] ? ' · ' + GBY[WEP.get(ent.id).group].label : '') : (ent.k === 'place' ? 'Location' : ''));
+  var rec = ent.k === 'char' || ent.k === 'weapon' ? aliasRec(ent.k, ent.id) : null, sub = ent.k === 'char' && ENT.get(ent.id) ? [GBY[ENT.get(ent.id).group] ? GBY[ENT.get(ent.id).group].label : '', rec && rec.role || ''].filter(Boolean).join(' · ') : (ent.k === 'weapon' ? 'Belonging' + (WEP.get(ent.id) && WEP.get(ent.id).group && GBY[WEP.get(ent.id).group] ? ' · ' + GBY[WEP.get(ent.id).group].label : '') : (ent.k === 'place' ? 'Location' : ''));
   if (sub) body.appendChild(h('div', { 'class': 'muted', style: 'margin:-4px 0 8px;font-size:12px', text: sub }));
   if (rec && (rec.aliases || []).length) body.appendChild(h('div', { 'class': 'muted', style: 'margin-bottom:8px;font-size:12px', text: 'Also called: ' + rec.aliases.map(function (a) { return a.name; }).join(', ') }));
   var en = D.details && D.details[ent.k + ':' + ent.id], pt = tabsFor(ent.k).filter(function (x) { return x.id === 'premise'; })[0], txt = pt && en && en.text ? en.text[pt.id] : '';
@@ -5309,7 +5312,7 @@ function enterWriting(mid, sid, force) {
 }
 function wrLabels() {   // the chapter and scene named at the top of the writing bar
   var l = scenesOfChapter(WR.mid), ci = CIDX[WR.mid], sc = l.filter(function (x) { return x.id === WR.sid; })[0];
-  $('#wrChap').textContent = (ci + 1) + '. ' + (CH[ci].title || 'Chapter ' + (ci + 1)); $('#wrScene').textContent = (sc && sc.title) || 'Scene ' + (l.indexOf(sc) + 1);
+  $('#wrChap').textContent = chapTitle(ci, CH[ci]); $('#wrScene').textContent = (sc && sc.title) || 'Scene ' + (l.indexOf(sc) + 1);
 }
 function wrFocus(mid, sid, scroll) {   // whole-script mode: the scene being written changes without rebuilding the page, so the caret stays where it is
   if (!WR) return; if (scroll && WRE && WRE !== mid + '|' + sid) setScriptEdit(null);
@@ -5322,45 +5325,53 @@ function wrFocus(mid, sid, scroll) {   // whole-script mode: the scene being wri
 }
 function wrZ() { return S.wrZoom || 1; }
 function applyWrZoom() { $('#dBody').style.setProperty('--wrz', String(wrZ())); var l = $('#wrZoomLbl'); if (l) l.textContent = Math.round(wrZ() * 100) + '%'; }
+function pinchZoom(host, o) {   // pinch (Safari's gesture events) and ctrl + scroll zoom an area: o.get() the zoom now, o.set(z, ev) sets it, o.pow and o.k how fast, o.when() whether it is on now
+  var base = 1, wt = 0, on = o.when || function () { return true; };
+  host.addEventListener('gesturestart', function (ev) { if (!on()) return; ev.preventDefault(); base = o.get(); }, { passive: false });
+  host.addEventListener('gesturechange', function (ev) { if (!on()) return; ev.preventDefault(); o.set(base * Math.pow(ev.scale, o.pow), ev); }, { passive: false });
+  host.addEventListener('gestureend', function (ev) { if (!on()) return; ev.preventDefault(); persistPrefs(); }, { passive: false });
+  host.addEventListener('wheel', function (ev) { if (!on() || !ev.ctrlKey) return; ev.preventDefault(); o.set(o.get() * Math.exp(-ev.deltaY * o.k), ev); clearTimeout(wt); wt = setTimeout(persistPrefs, 200); }, { passive: false });
+}
+function zoomBtn(txt, title, fn) { var b = h('button', { 'class': 'btn small', type: 'button', title: title, 'aria-label': title, text: txt }); b.addEventListener('click', fn); return b; }   // a − / + button of a zoom control
 function wrZoomTo(z, cy) {   // text size of the writing desk (pinch, ⌘+ ⌘−, or the buttons), keeping the line under the fingers in place
   var body = $('#dBody'), z0 = wrZ(), r = body.getBoundingClientRect(), py = cy === undefined ? r.height / 2 : cy - r.top, uy = (body.scrollTop + py) / z0;
   S.wrZoom = clamp(z, 0.6, 2.6); applyWrZoom(); body.scrollTop = uy * wrZ() - py;
 }
 function wrZoomBy(f) { wrZoomTo(wrZ() * f); persistPrefs(); }
-function leaveWriting() { if (!WR) return; WRE = null; clearInterval(wrTimer); var w = WR; WR = null; WSIDE = null; WHIST = []; WFWD = []; buildWrSide(); document.body.classList.remove('writing'); buildSceneBar(); updateViewBtn(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); DT.flashScene = w.sid; buildDetailBody(); derive(); renderAll(); }
+function leaveWriting() { if (!WR) return; WRE = null; clearInterval(wrTimer); var w = WR; WR = null; WSIDE = null; WHIST = []; WFWD = []; buildWrSide(); document.body.classList.remove('writing'); buildSceneBar(); updateViewBtn(); blurActive(); DT.flashScene = w.sid; buildDetailBody(); derive(); renderAll(); }
 function writingStep(dir) {   // the next / previous scene, in reading order or in chronological order
   var fl = orderedScenes(); var i = fl.findIndex(function (f) { return f.mid === WR.mid && f.sc.id === WR.sid; }), t = fl[i + dir]; if (!t) { toast(dir > 0 ? 'That is the last scene' + (S.story ? ' in chronological order.' : '.') : 'That is the first scene' + (S.story ? ' in chronological order.' : '.')); return; }
-  if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); enterWriting(t.mid, t.sc.id);
+  blurActive(); enterWriting(t.mid, t.sc.id);
 }
 function addPlotline(name) {
   name = (name || '').trim().slice(0, 60); if (!name) return null; var ex = D.plotlines.filter(function (x) { return x.name.toLowerCase() === name.toLowerCase(); })[0]; if (ex) return ex;
   var pl = { id: newId('pl'), name: name, color: ARC_COLORS[D.plotlines.length % ARC_COLORS.length] }; D.plotlines.push(pl); touch({ now: true }); return pl;
 }
 function removePlotline(id) {
-  var used = 0; Object.keys(D.details || {}).forEach(function (k) { var en = D.details[k]; Object.keys(en.scenes || {}).forEach(function (t) { en.scenes[t].forEach(function (sc) { if ((sc.plotlines || []).indexOf(id) >= 0) used++; }); }); });
+  var used = plotlineUses(id);
   var pl = plotOf(id); if (!pl || (used && !confirm('Remove the storyline “' + pl.name + '”? It is on ' + used + ' scene' + (used > 1 ? 's' : '') + '; they stay, just without it. (Undo brings it back.)'))) return false;
   D.plotlines = D.plotlines.filter(function (x) { return x.id !== id; });
-  Object.keys(D.details || {}).forEach(function (k) { var en = D.details[k]; Object.keys(en.scenes || {}).forEach(function (t) { en.scenes[t].forEach(function (sc) { if (sc.plotlines) { sc.plotlines = sc.plotlines.filter(function (x) { return x !== id; }); if (!sc.plotlines.length) delete sc.plotlines; } }); }); });
+  eachScene(function (sc) { if (sc.plotlines) { sc.plotlines = sc.plotlines.filter(function (x) { return x !== id; }); if (!sc.plotlines.length) delete sc.plotlines; } });
   touch({ now: true }); return true;
 }
 function fillPlotlines() {
   var dlg = $('#dlgPlotlines'), sh = dlgShell(dlg, 'Storylines'), body = sh.body;
   body.appendChild(h('p', { 'class': 'muted', text: 'A storyline is a thread that runs through the story (“The main plot”, “A rivalry”…). Put a scene on one or several from the scene’s “＋ Storyline” button; the scenes board shows them as coloured edges and can show just one storyline.' }));
-  var tb = h('table', { 'class': 'ed' }), hr = h('tr'); ['Colour', 'Name', 'Description (shown when you hover the storyline)', '', 'Scenes', ''].forEach(function (c) { hr.appendChild(h('th', { text: c })); }); tb.appendChild(h('thead', {}, [hr]));
+  var tb = h('table', { 'class': 'ed' }); tableHead(tb, ['Colour', 'Name', 'Description (shown when you hover the storyline)', '', 'Scenes', '']);
   var tbody = h('tbody');
   D.plotlines.forEach(function (pl, i) {
-    var used = 0; Object.keys(D.details || {}).forEach(function (k) { var en = D.details[k]; Object.keys(en.scenes || {}).forEach(function (t) { en.scenes[t].forEach(function (sc) { if ((sc.plotlines || []).indexOf(pl.id) >= 0) used++; }); }); });
+    var used = plotlineUses(pl.id);
     var col = h('input', { type: 'color', value: pl.color, 'aria-label': 'Colour of ' + pl.name }), nm = h('input', { type: 'text', value: pl.name, maxlength: 60, 'aria-label': 'Storyline name' });
     col.addEventListener('change', function () { pl.color = col.value.toLowerCase(); touch({ now: true }); });
     nm.addEventListener('change', function () { var v = nm.value.trim(); if (!v) { nm.value = pl.name; return; } pl.name = v.slice(0, 60); touch({ now: true }); });
-    var del = h('button', { 'class': 'btn small danger', type: 'button', text: 'Remove' }); del.addEventListener('click', function () { if (removePlotline(pl.id)) fillPlotlines(); });
+    var del = removeBtn(function () { if (removePlotline(pl.id)) fillPlotlines(); });
     var dsc = h('input', { type: 'text', value: pl.desc || '', maxlength: 400, placeholder: 'What this storyline is about…', 'aria-label': 'Description of ' + pl.name, style: 'width:100%;min-width:180px' }); dsc.addEventListener('change', function () { var v = dsc.value.trim(); if (v) pl.desc = v.slice(0, 400); else delete pl.desc; touch({ now: true }); });
     tbody.appendChild(h('tr', {}, [h('td', {}, [col]), h('td', {}, [nm]), h('td', {}, [dsc]), h('td', { style: 'white-space:nowrap' }, moveButtons(D.plotlines, i, fillPlotlines)), h('td', { 'class': 'muted', text: used ? String(used) : '' }), h('td', {}, [del])]));
   });
   tb.appendChild(tbody); body.appendChild(tb);
   if (!D.plotlines.length) body.appendChild(h('p', { 'class': 'muted', text: 'No storylines yet.' }));
   var nn = h('input', { type: 'text', placeholder: 'New storyline', maxlength: 60, 'aria-label': 'New storyline' }), nb = h('button', { 'class': 'btn', type: 'button', text: 'Add' });
-  nb.addEventListener('click', function () { if (addPlotline(nn.value)) fillPlotlines(); }); nn.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') nb.click(); });
+  addRow(nn, nb, function () { if (addPlotline(nn.value)) fillPlotlines(); });
   body.appendChild(h('div', { 'class': 'addrow' }, [nn, nb])); sh.restore();
 }
 function openPlotlines() { if (!APP) return; fillPlotlines(); showDlg('#dlgPlotlines'); }
@@ -5386,7 +5397,7 @@ function startSceneDrag(ev, grip, sc, scenes, body) {   // drag a scene by its h
 }
 function allFolds(kind, id) {   // every scene and side note of an entry: they start folded shut (opening one, jumping to it or writing in it opens it)
   var out = new Set(), e = D.details && D.details[kind + ':' + id]; if (!e) return out;
-  Object.keys(e.scenes || {}).forEach(function (t) { (e.scenes[t] || []).forEach(function (sc) { out.add(sc.id); }); });
+  entryScenes(e, function (sc, t) { out.add(sc.id); });
   (e.notes || []).forEach(function (n) { out.add(n.id); });
   return out;
 }
@@ -5453,7 +5464,7 @@ function bodyScriptAll(body, tb) {   // the writing desk with "Show entire scrip
     if (f.mid !== lastM) {
       lastM = f.mid; grp = h('div', { 'class': 'wrChap', 'data-mid': f.mid }); gb = h('div', { 'class': 'wrChapBody' });
       var hd = h('div', { 'class': 'wrChapHead', title: 'Click to fold or open this chapter' }), ct = h('button', { 'class': 'btn small wrTog', type: 'button', 'aria-label': 'Fold or open this chapter', text: '▾' });
-      hd.appendChild(ct); hd.appendChild(h('span', { text: (f.ci + 1) + '. ' + (CH[f.ci].title || 'Chapter ' + (f.ci + 1)) }));
+      hd.appendChild(ct); hd.appendChild(h('span', { text: chapTitle(f.ci, CH[f.ci]) }));
       hd.addEventListener('click', function () { var m = f.mid; if (WRC.c.has(m)) WRC.c.delete(m); else { if (WRE && WRE.split('|')[0] === m) setScriptEdit(null); WRC.c.add(m); } wrApplyFolds(); });
       grp.appendChild(hd); grp.appendChild(gb); body.appendChild(grp);
     }
@@ -5493,7 +5504,7 @@ function bodyPlot(body, tb, info) {
     tgl.addEventListener('click', function () { if (DT.closed.has(sc.id)) DT.closed.delete(sc.id); else DT.closed.add(sc.id); buildDetailBody(); }); head.appendChild(tgl);
     if (editing) {
       var ti = h('input', { type: 'text', value: sc.title, maxlength: 120, placeholder: 'Scene ' + (i + 1) + ' heading', 'aria-label': 'Scene heading', style: 'flex:1;min-width:0;font-weight:600' }); ti.addEventListener('input', function () { sc.title = ti.value; saveS(); }); head.appendChild(ti);
-      var up = h('button', { 'class': 'btn small', type: 'button', text: '▲', 'aria-label': 'Move up' }), dn = h('button', { 'class': 'btn small', type: 'button', text: '▼', 'aria-label': 'Move down' }), rm = h('button', { 'class': 'btn small danger', type: 'button', text: '✕', 'aria-label': 'Remove this scene' });
+      var up = h('button', { 'class': 'btn small', type: 'button', text: '▲', 'aria-label': 'Move up' }), dn = h('button', { 'class': 'btn small', type: 'button', text: '▼', 'aria-label': 'Move down' }), rm = crossBtn('Remove this scene');
       up.addEventListener('click', function () { if (swap(scenes, i, i - 1)) { saveS(); buildDetailBody(); } }); dn.addEventListener('click', function () { if (swap(scenes, i, i + 1)) { saveS(); buildDetailBody(); } });
       rm.addEventListener('click', function () { if (sc.text.trim() && !confirm('Remove the scene “' + (sc.title || 'untitled') + '” and its text? (Undo brings it back.)')) return; (D.links || []).forEach(function (l) { ['a', 'b'].forEach(function (k) { if (l[k].m === id && l[k].s === sc.id) delete l[k].s; }); }); scenes.splice(i, 1); saveS(); buildDetailBody(); });
       head.appendChild(up); head.appendChild(dn); head.appendChild(rm);
@@ -5559,7 +5570,15 @@ function setAppear(mid, k, id, on) {
 }
 function appearsList(mid) { var en = D.details && D.details['episode:' + mid]; return en && en.appears ? en.appears.filter(function (a) { return appearInfo(a.k, a.id); }) : []; }
 function chaptersOf(k, id) { var out = []; CH.forEach(function (m, i) { if (appearsList(m.id).some(function (a) { return a.k === k && a.id === id; })) out.push({ id: m.id, i: i }); }); return out; }
-function chapName(i) { return (i + 1) + '. ' + (CH[i].title || 'Chapter ' + (i + 1)); }
+function entryScenes(e, fn) { Object.keys(e.scenes || {}).forEach(function (tid) { (e.scenes[tid] || []).forEach(function (sc) { fn(sc, tid); }); }); }   // every scene of one entry: fn(scene, tab id)
+function eachScene(fn) { Object.keys(D.details || {}).forEach(function (k) { var en = D.details[k]; entryScenes(en, function (sc, t) { fn(sc, en, t, k); }); }); }   // every scene in memory, of every entry
+function plotlineUses(id) { var n = 0; eachScene(function (sc) { if ((sc.plotlines || []).indexOf(id) >= 0) n++; }); return n; }   // how many scenes are on a storyline
+function removeBtn(fn) { var b = h('button', { 'class': 'btn small danger', type: 'button', text: 'Remove' }); if (fn) b.addEventListener('click', fn); return b; }   // the red Remove button of a list row
+function crossBtn(label, fn) { var b = h('button', { 'class': 'btn small danger', type: 'button', 'aria-label': label, text: '✕' }); if (fn) b.addEventListener('click', fn); return b; }   // its small ✕ form
+function addRow(input, btn, fn) { btn.addEventListener('click', fn); input.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') btn.click(); }); }   // a type-a-name-and-add row: the button adds, so does Enter
+function tableHead(tbl, cols) { var tr = h('tr'); cols.forEach(function (c) { tr.appendChild(h('th', { text: c })); }); tbl.appendChild(h('thead', {}, [tr])); }   // a table's header row from its column titles
+function chapTitle(i, m) { return (i + 1) + '. ' + (m.title || 'Chapter ' + (i + 1)); }   // "3. The harbour": a chapter's number and title (m: the chapter, from whichever list is being shown)
+function chapName(i) { return chapTitle(i, CH[i]); }
 function appearsText(kind, id) {   // the plain text of an Appearances column, for the table view
   if (kind === 'episode') return APP_KINDS.map(function (g) { var nm = appearsList(id).filter(function (a) { return a.k === g[0]; }).map(function (a) { return appearInfo(a.k, a.id).name + (a.via && a.via.length ? ' (as ' + a.via.join(', ') + ')' : ''); }); return nm.length ? g[1] + ': ' + nm.join(', ') : ''; }).filter(Boolean).join('\n');
   return chaptersOf(kind, id).map(function (c) { return chapName(c.i); }).join(', ');
@@ -5570,7 +5589,7 @@ function goChapterAppears(mid) {
 function openAppearPicker(anchor, mid) {
   openPop(anchor, 'Add to this chapter', function (pop) {
     pop.style.maxHeight = '80vh'; pop.style.overflow = 'auto';
-    var q = h('input', { type: 'text', placeholder: 'Find a character, belonging or location…', 'aria-label': 'Find', style: 'width:100%;background:var(--surface-1);border:1px solid var(--ring);border-radius:8px;padding:4px 8px' }), list = h('div');
+    var q = h('input', { type: 'text', placeholder: 'Find a character, belonging or location…', 'aria-label': 'Find', style: 'width:100%;' + FIELD_CSS }), list = h('div');
     pop.appendChild(q); pop.appendChild(list);
     var paint = function () {
       var term = q.value.trim().toLowerCase(), cur = {}; appearsList(mid).forEach(function (a) { cur[a.k + ':' + a.id] = 1; }); list.replaceChildren();
@@ -5666,17 +5685,36 @@ function purgeSceneKeys() {   // positions that belong to one scene go with it
 }
 function purgeScenePlaces() {   // a scene whose place was deleted just loses it
   var ok = {}; D.places.forEach(function (p) { ok[p.id] = 1; });
-  Object.keys(D.details || {}).forEach(function (k) { var en = D.details[k]; Object.keys(en.scenes || {}).forEach(function (t) { en.scenes[t].forEach(function (sc) { if (sc.place && !ok[sc.place]) delete sc.place; }); }); });
+  eachScene(function (sc) { if (sc.place && !ok[sc.place]) delete sc.place; });
 }
 function purgeAppears() {   // appearances that point at someone / something that was deleted
   var ok = { char: {}, weapon: {}, place: {} }; D.entities.forEach(function (e) { ok.char[e.id] = 1; }); D.weapons.forEach(function (w) { ok.weapon[w.id] = 1; }); D.places.forEach(function (p) { ok.place[p.id] = 1; });
   Object.keys(D.details || {}).forEach(function (k) { var en = D.details[k]; if (en.appears && en.appears.length) en.appears = en.appears.filter(function (a) { return ok[a.k] && ok[a.k][a.id]; }); });
 }
-function aliasRec(kind, id) { return kind === 'char' ? D.entities.filter(function (x) { return x.id === id; })[0] : kind === 'weapon' ? D.weapons.filter(function (x) { return x.id === id; })[0] : kind === 'place' ? D.places.filter(function (x) { return x.id === id; })[0] : null; }
+function aliasRec(kind, id) { return kind === 'char' ? D.entities.filter(function (x) { return x.id === id; })[0] : kind === 'weapon' ? D.weapons.filter(function (x) { return x.id === id; })[0] : kind === 'place' ? placeOf(id) || undefined : null; }
 function chapOpts(sel, from, allowEnd, cur) {
   sel.replaceChildren(); if (allowEnd) sel.appendChild(h('option', { value: '', text: 'to the end of the story' }));
-  D.moments.forEach(function (m, i) { if (from !== null && i < from) return; sel.appendChild(h('option', { value: m.id, text: (i + 1) + '. ' + (m.title || 'Chapter ' + (i + 1)) })); });
+  D.moments.forEach(function (m, i) { if (from !== null && i < from) return; sel.appendChild(h('option', { value: m.id, text: chapTitle(i, m) })); });
   sel.value = cur || ''; if (sel.value !== (cur || '')) sel.selectedIndex = 0;
+}
+function bySpan(x, y) { var o = function (a) { return CIDX[a.m] === undefined ? 1e9 : CIDX[a.m]; }; return o(x) - o(y); }   // stretches of chapters ({m, to}) in the order they start
+function spanPicker(a, redo) {   // "from chapter … to …" for a stretch a ({m, to}): a change goes straight into a, then redo()
+  var fs = h('select', { 'aria-label': 'From chapter' }), ts = h('select', { 'aria-label': 'To chapter' });
+  chapOpts(fs, null, false, a.m); chapOpts(ts, CIDX[a.m], true, a.to);
+  fs.addEventListener('change', function () { a.m = fs.value; if (a.to && CIDX[a.to] < CIDX[a.m]) delete a.to; redo(); });
+  ts.addEventListener('change', function () { if (ts.value) a.to = ts.value; else delete a.to; redo(); });
+  return h('div', { 'class': 'aspan' }, [fs, h('span', { 'class': 'muted', text: 'to' }), ts]);
+}
+function newSpan() {   // the same for a stretch being added: .el to show, .stretch(o) puts the chosen chapters into o (give o an m key where it belongs in the saved order)
+  var fs = h('select', { 'aria-label': 'From chapter' }), ts = h('select', { 'aria-label': 'To chapter' });
+  chapOpts(fs, null, false, D.moments[0].id); chapOpts(ts, 0, true, '');
+  fs.addEventListener('change', function () { chapOpts(ts, CIDX[fs.value], true, ''); });
+  return { el: h('div', { 'class': 'aspan' }, [fs, h('span', { 'class': 'muted', text: 'to' }), ts]), stretch: function (o) { o.m = fs.value; if (ts.value) o.to = ts.value; return o; } };
+}
+function spanAddForm(body, label, fields, focusEl) {   // "＋ Add … ▾": a button that opens a small form under it
+  var btn = h('button', { 'class': 'btn small', type: 'button', style: 'margin-top:12px', 'aria-expanded': 'false', text: '＋ ' + label + ' ▾' }), form = h('div', { 'class': 'aadd', style: 'margin-top:8px' }, fields);
+  form.hidden = true; body.appendChild(btn); body.appendChild(form);
+  btn.addEventListener('click', function () { form.hidden = !form.hidden; btn.textContent = '＋ ' + label + (form.hidden ? ' ▾' : ' ▴'); btn.setAttribute('aria-expanded', String(!form.hidden)); if (!form.hidden && focusEl) focusEl.focus(); });
 }
 function bodyAliases(body, tb, info) {   // other names of a character, weapon or place, each for a stretch of chapters
   var kind = DT.kind, id = DT.id, rec = aliasRec(kind, id); if (!rec) return;
@@ -5685,39 +5723,28 @@ function bodyAliases(body, tb, info) {   // other names of a character, weapon o
     : 'Other names for ' + info.name + ', and in which chapters. On the chart, the name shown at a chapter is the alias whose chapters cover it; outside every stretch the main name “' + info.name + '” is shown. If two stretches overlap, the one that starts later wins.';
   body.appendChild(h('div', { 'class': 'hintline', style: 'margin:0 0 8px', text: note }));
   if (!NCH) { body.appendChild(h('div', { 'class': 'muted', text: 'Add chapters first, then a name can apply to a stretch of them.' })); return; }
-  var order = function (a) { return CIDX[a.m] === undefined ? 1e9 : CIDX[a.m]; };
-  var tbl = h('table', { 'class': 'ed alias' }), hr = h('tr'); ['Name', 'Chapters', ''].forEach(function (c) { hr.appendChild(h('th', { text: c })); }); tbl.appendChild(h('thead', {}, [hr]));
+  var tbl = h('table', { 'class': 'ed alias' }); tableHead(tbl, ['Name', 'Chapters', '']);
   var tbody = h('tbody');
   tbody.appendChild(h('tr', {}, [h('td', {}, [h('strong', { text: info.name })]), h('td', { 'class': 'muted', text: 'main name, at any other time' }), h('td')]));
-  al.slice().sort(function (x, y) { return order(x) - order(y); }).forEach(function (a) {
+  al.slice().sort(bySpan).forEach(function (a) {
     if (!APP) { tbody.appendChild(h('tr', {}, [h('td', { text: a.name }), h('td', { 'class': 'muted', text: a.m ? aliasSpanText(a) : 'any time (just another name)' }), h('td')])); return; }
     if (!a.m) {   // no chapters: another name for it, not shown on the chart
       var nm0 = h('input', { type: 'text', value: a.name, maxlength: 60, 'aria-label': 'Alias' }); nm0.addEventListener('change', function () { var v = nm0.value.trim(); if (!v) { nm0.value = a.name; return; } a.name = v; touch({ now: true }); });
       var set0 = h('button', { 'class': 'btn small', type: 'button', title: 'Show this name on the chart for some chapters', text: 'Set chapters…' }); set0.addEventListener('click', function () { a.m = D.moments[0].id; redo(); });
-      var del0 = h('button', { 'class': 'btn small danger', type: 'button', 'aria-label': 'Remove alias', text: '✕' }); del0.addEventListener('click', function () { var i0 = rec.aliases.indexOf(a); if (i0 >= 0) rec.aliases.splice(i0, 1); if (!rec.aliases.length) delete rec.aliases; redo(); });
+      var del0 = crossBtn('Remove alias', function () { var i0 = rec.aliases.indexOf(a); if (i0 >= 0) rec.aliases.splice(i0, 1); if (!rec.aliases.length) delete rec.aliases; redo(); });
       tbody.appendChild(h('tr', {}, [h('td', {}, [nm0]), h('td', {}, [h('div', { 'class': 'muted', text: 'any time · not shown on the chart' }), set0]), h('td', {}, [del0])])); return;
     }
-    var nm = h('input', { type: 'text', value: a.name, maxlength: 60, 'aria-label': 'Alias' }), fs = h('select', { 'aria-label': 'From chapter' }), ts = h('select', { 'aria-label': 'To chapter' });
-    chapOpts(fs, null, false, a.m); chapOpts(ts, CIDX[a.m], true, a.to);
+    var nm = h('input', { type: 'text', value: a.name, maxlength: 60, 'aria-label': 'Alias' });
     nm.addEventListener('change', function () { var v = nm.value.trim(); if (!v) { nm.value = a.name; return; } a.name = v; touch({ now: true }); });
-    fs.addEventListener('change', function () { a.m = fs.value; if (a.to && CIDX[a.to] < CIDX[a.m]) delete a.to; redo(); });
-    ts.addEventListener('change', function () { if (ts.value) a.to = ts.value; else delete a.to; redo(); });
-    var del = h('button', { 'class': 'btn small danger', type: 'button', 'aria-label': 'Remove alias', text: '✕' }); del.addEventListener('click', function () { var i = rec.aliases.indexOf(a); if (i >= 0) rec.aliases.splice(i, 1); if (!rec.aliases.length) delete rec.aliases; redo(); });
-    var when = h('div', { 'class': 'aspan' }, [fs, h('span', { 'class': 'muted', text: 'to' }), ts]);
-    tbody.appendChild(h('tr', {}, [h('td', {}, [nm]), h('td', {}, [when]), h('td', {}, [del])]));
+    var del = crossBtn('Remove alias', function () { var i = rec.aliases.indexOf(a); if (i >= 0) rec.aliases.splice(i, 1); if (!rec.aliases.length) delete rec.aliases; redo(); });
+    tbody.appendChild(h('tr', {}, [h('td', {}, [nm]), h('td', {}, [spanPicker(a, redo)]), h('td', {}, [del])]));
   });
   tbl.appendChild(tbody); body.appendChild(tbl);
   if (!al.length) body.appendChild(h('div', { 'class': 'muted', style: 'margin-top:6px', text: 'No other names yet.' }));
   if (!APP) return;
-  var addBtn = h('button', { 'class': 'btn small', type: 'button', style: 'margin-top:12px', 'aria-expanded': 'false', text: '＋ Add an alias ▾' });
-  body.appendChild(addBtn);
-  var nn = h('input', { type: 'text', placeholder: 'Other name', maxlength: 60, 'aria-label': 'New alias' }), fs2 = h('select', { 'aria-label': 'From chapter' }), ts2 = h('select', { 'aria-label': 'To chapter' }), ab = h('button', { 'class': 'btn small', type: 'button', text: 'Add' });
-  chapOpts(fs2, null, false, D.moments[0].id); chapOpts(ts2, 0, true, '');
-  fs2.addEventListener('change', function () { chapOpts(ts2, CIDX[fs2.value], true, ''); });
-  ab.addEventListener('click', function () { var v = nn.value.trim(); if (!v) { nn.focus(); return; } if (!rec.aliases) rec.aliases = []; var o = { m: fs2.value, name: v }; if (ts2.value) o.to = ts2.value; rec.aliases.push(o); redo(); });
-  nn.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') ab.click(); });
-  var form = h('div', { 'class': 'aadd', style: 'margin-top:8px' }, [nn, h('div', { 'class': 'aspan' }, [fs2, h('span', { 'class': 'muted', text: 'to' }), ts2]), ab]); form.hidden = true; body.appendChild(form);
-  addBtn.addEventListener('click', function () { form.hidden = !form.hidden; addBtn.textContent = form.hidden ? '＋ Add an alias ▾' : '＋ Add an alias ▴'; addBtn.setAttribute('aria-expanded', String(!form.hidden)); if (!form.hidden) nn.focus(); });
+  var nn = h('input', { type: 'text', placeholder: 'Other name', maxlength: 60, 'aria-label': 'New alias' }), sp = newSpan(), ab = h('button', { 'class': 'btn small', type: 'button', text: 'Add' });
+  addRow(nn, ab, function () { var v = nn.value.trim(); if (!v) { nn.focus(); return; } if (!rec.aliases) rec.aliases = []; rec.aliases.push(sp.stretch({ m: '', name: v })); redo(); });
+  spanAddForm(body, 'Add an alias', [nn, sp.el, ab], nn);
 }
 function bodyWeapons(body, tb, info) {   // weapons a character carries, each for a stretch of chapters; the free text (abilities) stays underneath
   var kind = DT.kind, id = DT.id, rec = aliasRec(kind, id);
@@ -5728,29 +5755,21 @@ function bodyWeapons(body, tb, info) {   // weapons a character carries, each fo
   if (!D.weapons.length) body.appendChild(h('div', { 'class': 'muted', text: 'No belongings yet. Add some with Belongings… in the Edit bar, then give them to a character here.' }));
   else if (!NCH) body.appendChild(h('div', { 'class': 'muted', text: 'Add chapters first, then a belonging can be carried for a stretch of them.' }));
   else {
-    var order = function (a) { return CIDX[a.m] === undefined ? 1e9 : CIDX[a.m]; };
-    var tbl = h('table', { 'class': 'ed alias' }), hr = h('tr'); ['Belonging, and the chapters it was carried in', ''].forEach(function (c) { hr.appendChild(h('th', { text: c })); }); tbl.appendChild(h('thead', {}, [hr]));
+    var tbl = h('table', { 'class': 'ed alias' }); tableHead(tbl, ['Belonging, and the chapters it was carried in', '']);
     var tbody = h('tbody');
-    arms.slice().sort(function (x, y) { return order(x) - order(y); }).forEach(function (a) {
+    arms.slice().sort(bySpan).forEach(function (a) {
       if (!APP) { tbody.appendChild(h('tr', {}, [h('td', {}, [h('div', { text: a.w }), h('div', { 'class': 'muted', text: aliasSpanText(a) })]), h('td')])); return; }
-      var ws = h('select', { 'aria-label': 'Belonging', style: 'width:100%;margin-bottom:4px' }), fs = h('select', { 'aria-label': 'From chapter' }), ts = h('select', { 'aria-label': 'To chapter' });
-      wopt(ws, a.w); chapOpts(fs, null, false, a.m); chapOpts(ts, CIDX[a.m], true, a.to);
+      var ws = h('select', { 'aria-label': 'Belonging', style: 'width:100%;margin-bottom:4px' }); wopt(ws, a.w);
       ws.addEventListener('change', function () { a.w = ws.value; redo(); });
-      fs.addEventListener('change', function () { a.m = fs.value; if (a.to && CIDX[a.to] < CIDX[a.m]) delete a.to; redo(); });
-      ts.addEventListener('change', function () { if (ts.value) a.to = ts.value; else delete a.to; redo(); });
-      var del = h('button', { 'class': 'btn small danger', type: 'button', 'aria-label': 'Remove', text: '✕' }); del.addEventListener('click', function () { var i = rec.arms.indexOf(a); if (i >= 0) rec.arms.splice(i, 1); if (!rec.arms.length) delete rec.arms; redo(); });
-      tbody.appendChild(h('tr', {}, [h('td', {}, [ws, h('div', { 'class': 'aspan' }, [fs, h('span', { 'class': 'muted', text: 'to' }), ts])]), h('td', {}, [del])]));
+      var del = crossBtn('Remove', function () { var i = rec.arms.indexOf(a); if (i >= 0) rec.arms.splice(i, 1); if (!rec.arms.length) delete rec.arms; redo(); });
+      tbody.appendChild(h('tr', {}, [h('td', {}, [ws, spanPicker(a, redo)]), h('td', {}, [del])]));
     });
     tbl.appendChild(tbody); body.appendChild(tbl);
     if (!arms.length) body.appendChild(h('div', { 'class': 'muted', style: 'margin-top:6px', text: 'No belongings yet.' }));
     if (APP) {
-      var addBtn = h('button', { 'class': 'btn small', type: 'button', style: 'margin-top:12px', 'aria-expanded': 'false', text: '＋ Add a belonging ▾' }); body.appendChild(addBtn);
-      var ws2 = h('select', { 'aria-label': 'Belonging', style: 'width:100%' }), fs2 = h('select', { 'aria-label': 'From chapter' }), ts2 = h('select', { 'aria-label': 'To chapter' }), ab = h('button', { 'class': 'btn small', type: 'button', text: 'Add' });
-      wopt(ws2); chapOpts(fs2, null, false, D.moments[0].id); chapOpts(ts2, 0, true, '');
-      fs2.addEventListener('change', function () { chapOpts(ts2, CIDX[fs2.value], true, ''); });
-      ab.addEventListener('click', function () { if (!ws2.value) return; if (!rec.arms) rec.arms = []; var o = { w: ws2.value, m: fs2.value }; if (ts2.value) o.to = ts2.value; rec.arms.push(o); redo(); });
-      var form = h('div', { 'class': 'aadd', style: 'margin-top:8px' }, [ws2, h('div', { 'class': 'aspan' }, [fs2, h('span', { 'class': 'muted', text: 'to' }), ts2]), ab]); form.hidden = true; body.appendChild(form);
-      addBtn.addEventListener('click', function () { form.hidden = !form.hidden; addBtn.textContent = form.hidden ? '＋ Add a belonging ▾' : '＋ Add a belonging ▴'; addBtn.setAttribute('aria-expanded', String(!form.hidden)); });
+      var ws2 = h('select', { 'aria-label': 'Belonging', style: 'width:100%' }), sp = newSpan(), ab = h('button', { 'class': 'btn small', type: 'button', text: 'Add' }); wopt(ws2);
+      ab.addEventListener('click', function () { if (!ws2.value) return; if (!rec.arms) rec.arms = []; rec.arms.push(sp.stretch({ w: ws2.value, m: '' })); redo(); });
+      spanAddForm(body, 'Add a belonging', [ws2, sp.el, ab]);
     }
   }
   body.appendChild(h('div', { 'class': 'agroup', text: 'Abilities and notes' }));
@@ -5767,33 +5786,25 @@ function bodyOwners(body, tb, info) {   // the characters who carried this weapo
   if (!chars.length) body.appendChild(h('div', { 'class': 'muted', text: 'No characters yet.' }));
   else if (!NCH) body.appendChild(h('div', { 'class': 'muted', text: 'Add chapters first, then a character can carry it for a stretch of them.' }));
   else {
-    var order = function (r) { return CIDX[r.a.m] === undefined ? 1e9 : CIDX[r.a.m]; };
-    var tbl = h('table', { 'class': 'ed alias' }), hr = h('tr'); ['Owner, and the chapters they carried it in', ''].forEach(function (c) { hr.appendChild(h('th', { text: c })); }); tbl.appendChild(h('thead', {}, [hr]));
+    var tbl = h('table', { 'class': 'ed alias' }); tableHead(tbl, ['Owner, and the chapters they carried it in', '']);
     var tbody = h('tbody');
-    rows.sort(function (x, y) { return order(x) - order(y); }).forEach(function (r) {
+    rows.sort(function (x, y) { return bySpan(x.a, y.a); }).forEach(function (r) {
       var a = r.a;
       if (!APP) { tbody.appendChild(h('tr', {}, [h('td', {}, [h('div', { text: r.e.id }), h('div', { 'class': 'muted', text: aliasSpanText(a) })]), h('td')])); return; }
-      var cs = h('select', { 'aria-label': 'Owner', style: 'width:100%;margin-bottom:4px' }), fs = h('select', { 'aria-label': 'From chapter' }), ts = h('select', { 'aria-label': 'To chapter' });
-      copt(cs, r.e.id); chapOpts(fs, null, false, a.m); chapOpts(ts, CIDX[a.m], true, a.to);
+      var cs = h('select', { 'aria-label': 'Owner', style: 'width:100%;margin-bottom:4px' }); copt(cs, r.e.id);
       cs.addEventListener('change', function () {   // hand it to another character: the entry moves to that character's list
         var i = r.e.arms.indexOf(a); if (i >= 0) r.e.arms.splice(i, 1); if (!r.e.arms.length) delete r.e.arms;
         var ne = D.entities.filter(function (x) { return x.id === cs.value; })[0]; if (ne) { if (!ne.arms) ne.arms = []; ne.arms.push(a); } redo();
       });
-      fs.addEventListener('change', function () { a.m = fs.value; if (a.to && CIDX[a.to] < CIDX[a.m]) delete a.to; redo(); });
-      ts.addEventListener('change', function () { if (ts.value) a.to = ts.value; else delete a.to; redo(); });
-      var del = h('button', { 'class': 'btn small danger', type: 'button', 'aria-label': 'Remove', text: '✕' }); del.addEventListener('click', function () { var i = r.e.arms.indexOf(a); if (i >= 0) r.e.arms.splice(i, 1); if (!r.e.arms.length) delete r.e.arms; redo(); });
-      tbody.appendChild(h('tr', {}, [h('td', {}, [cs, h('div', { 'class': 'aspan' }, [fs, h('span', { 'class': 'muted', text: 'to' }), ts])]), h('td', {}, [del])]));
+      var del = crossBtn('Remove', function () { var i = r.e.arms.indexOf(a); if (i >= 0) r.e.arms.splice(i, 1); if (!r.e.arms.length) delete r.e.arms; redo(); });
+      tbody.appendChild(h('tr', {}, [h('td', {}, [cs, spanPicker(a, redo)]), h('td', {}, [del])]));
     });
     tbl.appendChild(tbody); body.appendChild(tbl);
     if (!rows.length) body.appendChild(h('div', { 'class': 'muted', style: 'margin-top:6px', text: 'No owners yet.' }));
     if (APP) {
-      var addBtn = h('button', { 'class': 'btn small', type: 'button', style: 'margin-top:12px', 'aria-expanded': 'false', text: '＋ Add an owner ▾' }); body.appendChild(addBtn);
-      var cs2 = h('select', { 'aria-label': 'Owner', style: 'width:100%' }), fs2 = h('select', { 'aria-label': 'From chapter' }), ts2 = h('select', { 'aria-label': 'To chapter' }), ab = h('button', { 'class': 'btn small', type: 'button', text: 'Add' });
-      copt(cs2); chapOpts(fs2, null, false, D.moments[0].id); chapOpts(ts2, 0, true, '');
-      fs2.addEventListener('change', function () { chapOpts(ts2, CIDX[fs2.value], true, ''); });
-      ab.addEventListener('click', function () { var ne = D.entities.filter(function (x) { return x.id === cs2.value; })[0]; if (!ne) return; if (!ne.arms) ne.arms = []; var o = { w: id, m: fs2.value }; if (ts2.value) o.to = ts2.value; ne.arms.push(o); redo(); });
-      var form = h('div', { 'class': 'aadd', style: 'margin-top:8px' }, [cs2, h('div', { 'class': 'aspan' }, [fs2, h('span', { 'class': 'muted', text: 'to' }), ts2]), ab]); form.hidden = true; body.appendChild(form);
-      addBtn.addEventListener('click', function () { form.hidden = !form.hidden; addBtn.textContent = form.hidden ? '＋ Add an owner ▾' : '＋ Add an owner ▴'; addBtn.setAttribute('aria-expanded', String(!form.hidden)); });
+      var cs2 = h('select', { 'aria-label': 'Owner', style: 'width:100%' }), sp = newSpan(), ab = h('button', { 'class': 'btn small', type: 'button', text: 'Add' }); copt(cs2);
+      ab.addEventListener('click', function () { var ne = aliasRec('char', cs2.value); if (!ne) return; if (!ne.arms) ne.arms = []; ne.arms.push(sp.stretch({ w: id, m: '' })); redo(); });
+      spanAddForm(body, 'Add an owner', [cs2, sp.el, ab]);
     }
   }
   body.appendChild(h('div', { 'class': 'agroup', text: 'History and notes' }));
@@ -5821,7 +5832,7 @@ function bodyNotes(body, tb, info) {
     if (APP) { var nt = h('input', { type: 'text', 'class': 'ntitle', value: n.title || '', maxlength: 120, placeholder: 'Side note ' + (i + 1) + ' — give it a name', 'aria-label': 'Name of side note ' + (i + 1) }); nt.addEventListener('input', function () { var v = nt.value.trim(); if (v) n.title = v.slice(0, 120); else delete n.title; touch({ noRender: true }); }); head.appendChild(nt); }
     else head.appendChild(h('strong', { 'class': 'ntitle', text: noteName(n, i) }));
     head.appendChild(h('span', { 'class': 'sp' }));
-    if (APP) { var rm = h('button', { 'class': 'btn small danger', type: 'button', text: 'Remove' }); rm.addEventListener('click', function () { removeNote(en, n); }); head.appendChild(rm); }
+    if (APP) { var rm = removeBtn(function () { removeNote(en, n); }); head.appendChild(rm); }
     card.appendChild(head);
     if (closedN) {   // folded: just the heading and the first words
       var pv = stripLinks(n.text || '').replace(/\s+/g, ' ').trim(); card.appendChild(h('div', { 'class': 'muted', style: 'font-size:12px;cursor:pointer', title: 'Open this note', text: pv ? (pv.length > 110 ? pv.slice(0, 110) + '…' : pv) : '(empty note)' }));
@@ -5876,7 +5887,7 @@ function removeNote(en, n) {
   en.notes = en.notes.filter(function (x) { return x !== n; });
   var re = new RegExp('\\[([^\\[\\]\\n]{1,600})\\]\\(#n:' + n.id + '\\)', 'g');
   Object.keys(en.text).forEach(function (tid) { en.text[tid] = en.text[tid].replace(re, '$1'); });
-  Object.keys(en.scenes || {}).forEach(function (tid) { en.scenes[tid].forEach(function (sc) { sc.text = sc.text.replace(re, '$1'); }); });
+  entryScenes(en, function (sc, tid) { sc.text = sc.text.replace(re, '$1'); });
   touch({ noRender: true }); buildDetailBody();
 }
 var pendingImg = {};
@@ -5961,13 +5972,13 @@ function afterTabsChange(kind) {
 function tabsSection(kind, body, refresh) {   // the columns of one kind (tabs of its details panel) in `body`
   var words = { episode: 'chapters', char: 'characters', weapon: 'belongings', place: 'locations' }, tabs = D.tabs[kind];
   body.appendChild(h('p', { 'class': 'muted', text: 'These are the tabs of the details panel for ' + words[kind] + '. Rename them, put them in a different order, remove the ones you do not need, or add your own.' }));
-  var tb = h('table', { 'class': 'ed' }), hr = h('tr'); ['Column', 'Kind', 'Also used for', '', ''].forEach(function (c) { hr.appendChild(h('th', { text: c })); }); tb.appendChild(h('thead', {}, [hr]));
+  var tb = h('table', { 'class': 'ed' }); tableHead(tb, ['Column', 'Kind', 'Also used for', '', '']);
   var tbody = h('tbody'), cat = allColumns();
   tabs.forEach(function (tab, i) {
     var nm = h('input', { type: 'text', value: tab.label, maxlength: 40, 'aria-label': 'Column name' }); nm.addEventListener('change', function () { var v = nm.value.trim(); if (v) { DKINDS.forEach(function (k) { D.tabs[k].forEach(function (x) { if (x.id === tab.id) x.label = v; }); }); afterTabsChange(kind); refresh(); } else nm.value = tab.label; });   // a column has one name everywhere
     var mv = [h('button', { 'class': 'btn small', type: 'button', text: '▲', 'aria-label': 'Move up' }), h('button', { 'class': 'btn small', type: 'button', text: '▼', 'aria-label': 'Move down' })];
     mv[0].addEventListener('click', function () { if (swap(tabs, i, i - 1)) { afterTabsChange(kind); refresh(); } }); mv[1].addEventListener('click', function () { if (swap(tabs, i, i + 1)) { afterTabsChange(kind); refresh(); } });
-    var del = h('button', { 'class': 'btn small danger', type: 'button', text: 'Remove' });
+    var del = removeBtn();
     del.addEventListener('click', function () {
       if (tabs.length < 2) { alert('Keep at least one column.'); return; }
       var used = Object.keys(D.details || {}).filter(function (k) { return k.indexOf(kind + ':') === 0 && (D.details[k].text[tab.id] || (D.details[k].scenes && D.details[k].scenes[tab.id])); }).length;
@@ -6022,9 +6033,9 @@ function inlineOut(text, fmt, notes) {   // the stored markup as Markdown or HTM
   return out;
 }
 function textBlocks(text, notes, fmt) {   // a scene or column of text as paragraphs and lines of dialogue
-  var DL = /^(?:⟦dn⟧([^\n]*?)⟦\/dn⟧|⟦d:([^⟧\n]{1,80})⟧)/, blocks = [];
+  var blocks = [];
   String(text || '').split('\n').forEach(function (ln) {
-    if (!ln.trim()) return; var dm = DL.exec(ln);
+    if (!ln.trim()) return; var dm = DLRE.exec(ln);
     if (dm) blocks.push({ t: 'dlg', name: dm[2] !== undefined ? inlineOut(dm[2], fmt, null) : inlineOut(dm[1], fmt, notes), say: inlineOut(ln.slice(dm[0].length), fmt, notes) });
     else blocks.push({ t: 'p', x: inlineOut(ln, fmt, notes) });
   });
@@ -6060,7 +6071,7 @@ function buildBible(o) {   // the document as blocks: {t: h1|h2|h3|p|dlg|li|meta
     if (!script && where.length) B.push({ t: 'meta', x: esc(where.join(' · ')) });
     if (!script && P.premise && en) colsOf('episode', ['text']).forEach(function (c) { if (en.text[c.id] && en.text[c.id].trim()) { B.push({ t: 'h3', x: esc(c.label) }); textBlocks(en.text[c.id], notes, fmt).forEach(function (b) { B.push(b); }); } });
     if (!script && P.appears) { var al = appearsList(m.id); if (al.length) { APP_KINDS.forEach(function (g) { var nm = al.filter(function (a) { return a.k === g[0]; }).map(function (a) { var ag = g[0] === 'char' ? ageText(a, function (sid) { return sceneTitleOf(m.id, sid) || sid; }) : ''; return esc(appearInfo(a.k, a.id).name + (a.via && a.via.length ? ' (as ' + a.via.join(', ') + ')' : '') + (ag ? ', age: ' + ag : '')); }); if (nm.length) B.push({ t: 'p', x: '<b>' + g[1] + ':</b> ' + nm.join(', ') }); }); } }
-    if ((script || P.scenes) && en) colsOf('episode', ['plot']).forEach(function (c) { (en.scenes && en.scenes[c.id] || []).forEach(function (sc) { B.push({ t: 'h3', x: esc(sc.title || 'Scene') }); if (!script) { var sm = [sc.place && D.places.some(function (x) { return x.id === sc.place; }) ? 'Location: ' + D.places.filter(function (x) { return x.id === sc.place; })[0].name : '', hasT(sc) ? 'Chronological order: ' + fmtT(sc.t) : '', statusOf(sc.status) ? 'Status: ' + statusOf(sc.status).label : '', (sc.plotlines || []).map(plotOf).filter(Boolean).length ? 'Storylines: ' + sc.plotlines.map(plotOf).filter(Boolean).map(function (p) { return p.name; }).join(', ') : ''].filter(Boolean); if (sm.length) B.push({ t: 'meta', x: esc(sm.join(' · ')) }); } textBlocks(sc.text, notes, fmt).forEach(function (b) { B.push(b); }); }); });
+    if ((script || P.scenes) && en) colsOf('episode', ['plot']).forEach(function (c) { (en.scenes && en.scenes[c.id] || []).forEach(function (sc) { B.push({ t: 'h3', x: esc(sc.title || 'Scene') }); if (!script) { var sm = [placeOf(sc.place) ? 'Location: ' + placeOf(sc.place).name : '', hasT(sc) ? 'Chronological order: ' + fmtT(sc.t) : '', statusOf(sc.status) ? 'Status: ' + statusOf(sc.status).label : '', (sc.plotlines || []).map(plotOf).filter(Boolean).length ? 'Storylines: ' + sc.plotlines.map(plotOf).filter(Boolean).map(function (p) { return p.name; }).join(', ') : ''].filter(Boolean); if (sm.length) B.push({ t: 'meta', x: esc(sm.join(' · ')) }); } textBlocks(sc.text, notes, fmt).forEach(function (b) { B.push(b); }); }); });
     if (!script && P.links) { var fl = D.links.filter(function (l) { return l.a.m === m.id || l.b.m === m.id; }); if (fl.length) { B.push({ t: 'h3', x: 'Callbacks' }); fl.forEach(function (l) { B.push({ t: 'li', d: 0, x: (l.a.m === m.id ? 'Sets up ' + esc(endText(l.b)) : 'Pays off ' + esc(endText(l.a)) + ' (set up there)') + (l.note ? ': ' + esc(l.note) : '') }); }); } }
     if (!script && P.notes && notes.length) { B.push({ t: 'h3', x: 'Side notes' }); notes.forEach(function (n, ni) { B.push({ t: 'p', x: '<b>' + esc(noteName(n, ni)) + '</b> [note ' + (ni + 1) + ']' }); textBlocks(n.text, null, fmt).forEach(function (b) { B.push(b); }); (n.comments || []).forEach(function (c) { B.push({ t: 'li', d: 1, x: '<i>comment:</i> ' + esc(c.text) }); }); }); }
   }
@@ -6085,8 +6096,8 @@ function buildBible(o) {   // the document as blocks: {t: h1|h2|h3|p|dlg|li|meta
 function compileManuscript(order) { if (anyUnloaded()) { var a_ = arguments; withWhole(function () { compileManuscript.apply(null, a_); }); return; }   // File menu only: the story itself as one Markdown file, scenes in the order chosen (no scene titles, a scene break between scenes)
   if (!APP) return; var pt = planTab(); if (!pt || !NCH) { toast('There are no scenes to compile yet.'); return; }
   var chrono = order === 'chrono', B = [{ t: 'h1', x: chrono ? 'Manuscript (in the order things happen)' : 'Manuscript' }], flat = flatScenes(), n = 0, lastC = -1, first = true;
-  if (chrono) flat.sort(function (a, b) { return a.t - b.t || a.ci - b.ci || a.si - b.si; });
-  var heading = function (ci) { B.push({ t: 'h2', x: (ci + 1) + '. ' + (CH[ci].title || 'Chapter ' + (ci + 1)) }); };
+  if (chrono) flat.sort(byTime);
+  var heading = function (ci) { B.push({ t: 'h2', x: chapTitle(ci, CH[ci]) }); };
   if (!chrono) {
     CH.forEach(function (m, ci) {
       var fs = flat.filter(function (f) { return f.ci === ci && String(f.sc.text || '').trim(); }); if (!fs.length) return; heading(ci);
@@ -6135,7 +6146,7 @@ function fillBible() {
   }
   body.appendChild(h('h4', { text: 'Chapters' }));
   var f = h('select', { 'aria-label': 'From chapter' }), t = h('select', { 'aria-label': 'To chapter' });
-  D.moments.forEach(function (m, i) { var lab = (i + 1) + '. ' + (m.title || 'Chapter ' + (i + 1)); f.appendChild(h('option', { value: String(i), text: lab })); t.appendChild(h('option', { value: String(i), text: lab })); });
+  D.moments.forEach(function (m, i) { var lab = chapTitle(i, m); f.appendChild(h('option', { value: String(i), text: lab })); t.appendChild(h('option', { value: String(i), text: lab })); });
   if (BIBLE.to < 0 || BIBLE.to >= NCH) BIBLE.to = Math.max(0, NCH - 1); if (BIBLE.from >= NCH) BIBLE.from = 0; f.value = String(BIBLE.from); t.value = String(BIBLE.to);
   f.addEventListener('change', function () { BIBLE.from = +f.value; }); t.addEventListener('change', function () { BIBLE.to = +t.value; });
   body.appendChild(h('div', { 'class': 'addrow' }, [f, h('span', { 'class': 'muted', text: 'to', style: 'align-self:center' }), t]));
@@ -6179,17 +6190,17 @@ function openBible() { if (!APP) return; fillBible(); showDlg('#dlgBible'); }
 function searchDocs() {   // every piece of text in the story, with where it lives
   var docs = [], kw = { episode: 'Chapter', char: 'Character', weapon: 'Belonging', place: 'Location' };
   function add(kind, id, title, where, text, extra, weight) { text = String(text || '').trim(); if (!text) return; var d = { kind: kind, id: id, title: title, where: where, text: text, weight: weight || 0 }; if (extra) Object.keys(extra).forEach(function (k) { d[k] = extra[k]; }); docs.push(d); }
-  D.moments.forEach(function (m, i) { add('episode', m.id, (i + 1) + '. ' + (m.title || 'Chapter ' + (i + 1)), 'name', m.title, null, 100); });
+  D.moments.forEach(function (m, i) { add('episode', m.id, chapTitle(i, m), 'name', m.title, null, 100); });
   D.entities.forEach(function (e) { add('char', e.id, e.id, 'name', e.id, null, 100); (e.aliases || []).forEach(function (a) { add('char', e.id, e.id, 'alias', a.name, null, 90); }); add('char', e.id, e.id, 'role', e.role, null, 40); });
   D.weapons.forEach(function (w) { add('weapon', w.id, w.id, 'name', w.id, null, 100); (w.aliases || []).forEach(function (a) { add('weapon', w.id, w.id, 'alias', a.name, null, 90); }); add('weapon', w.id, w.id, 'note', w.note, null, 40); });
   D.places.forEach(function (p) { add('place', p.id, p.name, 'name', p.name, null, 100); (p.aliases || []).forEach(function (a) { add('place', p.id, p.name, 'alias', a.name, null, 90); }); });
   Object.keys(D.details || {}).forEach(function (key) {
     var kind = key.slice(0, key.indexOf(':')), id = key.slice(kind.length + 1), en = D.details[key], title, tl = function (tid) { var x = tabsFor(kind).filter(function (z) { return z.id === tid; })[0]; return x ? x.label : tid; };
-    if (kind === 'episode') { var i = CIDX[id]; if (i === undefined) return; title = (i + 1) + '. ' + (CH[i].title || 'Chapter ' + (i + 1)); }
+    if (kind === 'episode') { var i = CIDX[id]; if (i === undefined) return; title = chapTitle(i, CH[i]); }
     else if (kind === 'char') { if (!ENT.has(id)) return; title = id; } else if (kind === 'weapon') { if (!WEP.has(id)) return; title = id; } else { if (PIDX[id] === undefined) return; title = D.places[D.places.findIndex(function (p) { return p.id === id; })].name; }
     var noteTab = (tabsFor(kind).filter(function (x) { return x.type === 'notes'; })[0] || {}).id;
     Object.keys(en.text || {}).forEach(function (tid) { add(kind, id, title, tl(tid), stripLinks(en.text[tid]), { tab: tid }, 20); });
-    Object.keys(en.scenes || {}).forEach(function (tid) { (en.scenes[tid] || []).forEach(function (sc) { add(kind, id, title, tl(tid) + ' › ' + (sc.title || 'scene'), (sc.title ? sc.title + '\n' : '') + stripLinks(sc.text) + (statusOf(sc.status) ? '\nstatus: ' + statusOf(sc.status).label : '') + (sc.place && D.places.some(function (x) { return x.id === sc.place; }) ? '\nlocation: ' + D.places.filter(function (x) { return x.id === sc.place; })[0].name : '') + ((sc.plotlines || []).map(plotOf).filter(Boolean).map(function (p) { return '\nstoryline: ' + p.name; }).join('')), { tab: tid, scene: sc.id }, 25); }); });
+    entryScenes(en, function (sc, tid) { add(kind, id, title, tl(tid) + ' › ' + (sc.title || 'scene'), (sc.title ? sc.title + '\n' : '') + stripLinks(sc.text) + (statusOf(sc.status) ? '\nstatus: ' + statusOf(sc.status).label : '') + (placeOf(sc.place) ? '\nlocation: ' + placeOf(sc.place).name : '') + ((sc.plotlines || []).map(plotOf).filter(Boolean).map(function (p) { return '\nstoryline: ' + p.name; }).join('')), { tab: tid, scene: sc.id }, 25); });
     (en.notes || []).forEach(function (n, ni) {
       var nm = noteName(n, ni); add(kind, id, title, 'Side note › ' + nm, (n.title ? n.title + '\n' : '') + stripLinks(n.text), { tab: noteTab, note: n.id }, 25);
       (n.comments || []).forEach(function (c) { add(kind, id, title, 'Comment on ' + nm, c.text, { tab: noteTab, note: n.id, comment: true }, 15); });
@@ -6320,32 +6331,43 @@ function buildBoardFlow(host) {   // chronological order: every scene in one flo
 function toggleBoardCard(mid, sid) { var bk = mid + ':' + sid; if (BOARD_OPEN.has(bk)) BOARD_OPEN.delete(bk); else BOARD_OPEN.add(bk); buildBoard(); }   // a card on the scene board opens or closes
 function readOnlyCardClick(card, mid, sid) { if (card._tog) return; card._tog = true; card.addEventListener('click', function () { toggleBoardCard(mid, sid); }); }   // a copy that cannot edit: a click opens or closes the card (one listener per card, however many presses)
 function startBoardFlowDrag(ev, card, mid, sid) {   // drag a card to another place in the flow: its time becomes the mean of its new neighbours' times
-  if (ev.button !== 0) return; var host = $('#boardView'), x0 = ev.clientX, y0 = ev.clientY, moved = false, ghost = null, line = null, slot = null, rect0 = card.getBoundingClientRect(), dx = x0 - rect0.left, dy = y0 - rect0.top;
-  var toggle = function () { toggleBoardCard(mid, sid); };
-  if (!APP) { readOnlyCardClick(card, mid, sid); return; }
-  try { card.setPointerCapture(ev.pointerId); } catch (e) {}
+  var host = $('#boardView'), slot = null;
   var locate = function (x, y) {   // the slot among the other cards: after every card that is above the pointer, or on its row and left of it
     var cs = Array.prototype.slice.call(host.querySelectorAll('.bflow .bcard')).filter(function (c) { return c !== card; }), n = 0;
     cs.forEach(function (c) { var r = c.getBoundingClientRect(); if (y > r.bottom || (y >= r.top && x > r.left + r.width / 2)) n++; }); return { n: n, cards: cs };
   };
+  cardDrag(ev, card, mid, sid, { vertical: true,
+    track: function (e, line) {
+      slot = locate(e.clientX, e.clientY); var cs = slot.cards; if (!cs.length) { line.hidden = true; return; }
+      var r = slot.n < cs.length ? cs[slot.n].getBoundingClientRect() : cs[cs.length - 1].getBoundingClientRect();
+      line.style.left = (slot.n < cs.length ? r.left - 7 : r.right + 3) + 'px'; line.style.top = r.top + 'px'; line.style.height = r.height + 'px'; line.style.width = '4px'; line.hidden = false;
+    },
+    drop: function () {
+      if (!slot || !slot.cards.length) return;
+      var ref = function (c) { return c ? { mid: c.getAttribute('data-mid'), sid: c.getAttribute('data-sid') } : null; };
+      setSceneTimeAt(mid, sid, ref(slot.n > 0 ? slot.cards[slot.n - 1] : null), ref(slot.n < slot.cards.length ? slot.cards[slot.n] : null));
+    } });
+}
+function cardDrag(ev, card, mid, sid, o) {   // drag a card of the scene board: a tilted copy follows the pointer and the board scrolls at its edges (o.vertical: up and down, else sideways); o.track(e, line) shows where it would land, o.drop() moves it, o.done() tidies up. A press without a drag opens or closes the card.
+  if (ev.button !== 0) return; var host = $('#boardView'), x0 = ev.clientX, y0 = ev.clientY, moved = false, ghost = null, line = null, rect0 = card.getBoundingClientRect(), dx = x0 - rect0.left, dy = y0 - rect0.top;
+  if (!APP) { readOnlyCardClick(card, mid, sid); return; }
+  try { card.setPointerCapture(ev.pointerId); } catch (e) {}
   var move = function (e) {
     if (!moved) { if (Math.hypot(e.clientX - x0, e.clientY - y0) < 5) return; moved = true; card.classList.add('dragging'); document.body.style.cursor = 'grabbing';
       ghost = card.cloneNode(true); ghost.classList.remove('dragging'); ghost.classList.add('bghost'); var zg = boardZ(); ghost.style.width = (rect0.width / zg) + 'px'; ghost.style.transformOrigin = '0 0'; ghost.style.transform = 'rotate(1.5deg) scale(' + zg + ')'; document.body.appendChild(ghost);
       line = h('div', { 'class': 'dropline' }); line.hidden = true; document.body.appendChild(line); }
     ghost.style.left = (e.clientX - dx) + 'px'; ghost.style.top = (e.clientY - dy) + 'px';
-    var hr = host.getBoundingClientRect(); if (e.clientY < hr.top + 50) host.scrollTop -= 18; else if (e.clientY > hr.bottom - 50) host.scrollTop += 18;
-    slot = locate(e.clientX, e.clientY); var cs = slot.cards; if (!cs.length) { line.hidden = true; return; }
-    var r = slot.n < cs.length ? cs[slot.n].getBoundingClientRect() : cs[cs.length - 1].getBoundingClientRect();
-    line.style.left = (slot.n < cs.length ? r.left - 7 : r.right + 3) + 'px'; line.style.top = r.top + 'px'; line.style.height = r.height + 'px'; line.style.width = '4px'; line.hidden = false;
+    var hr = host.getBoundingClientRect();
+    if (o.vertical) { if (e.clientY < hr.top + 50) host.scrollTop -= 18; else if (e.clientY > hr.bottom - 50) host.scrollTop += 18; }
+    else if (e.clientX < hr.left + 50) host.scrollLeft -= 18; else if (e.clientX > hr.right - 50) host.scrollLeft += 18;
+    o.track(e, line);
   };
   var end = function (e, cancel) {
     card.removeEventListener('pointermove', move); card.removeEventListener('pointerup', up); card.removeEventListener('pointercancel', cx);
-    try { card.releasePointerCapture(ev.pointerId); } catch (x) {} document.body.style.cursor = ''; if (ghost) ghost.remove(); if (line) line.remove(); card.classList.remove('dragging');
-    if (!moved) { if (!cancel) toggle(); return; }
-    if (!cancel && slot && slot.cards.length) {
-      var ref = function (c) { return c ? { mid: c.getAttribute('data-mid'), sid: c.getAttribute('data-sid') } : null; };
-      setSceneTimeAt(mid, sid, ref(slot.n > 0 ? slot.cards[slot.n - 1] : null), ref(slot.n < slot.cards.length ? slot.cards[slot.n] : null));
-    }
+    try { card.releasePointerCapture(ev.pointerId); } catch (x) {} document.body.style.cursor = ''; if (o.done) o.done();
+    if (ghost) ghost.remove(); if (line) line.remove(); card.classList.remove('dragging');
+    if (!moved) { if (!cancel) toggleBoardCard(mid, sid); return; }
+    if (!cancel) o.drop();
   };
   var up = function (e) { end(e, false); }, cx = function (e) { end(e, true); };
   card.addEventListener('pointermove', move); card.addEventListener('pointerup', up); card.addEventListener('pointercancel', cx);
@@ -6356,7 +6378,6 @@ function buildBoard() {
   if (!pt) { host.appendChild(h('div', { 'class': 'muted', text: 'Chapters have no Plot column, so there are no scenes to show. Add one with Columns… in a chapter’s details panel.' })); return; }
   if (!NCH) { host.appendChild(h('div', { 'class': 'muted', text: 'Add a chapter first; its scenes will appear here.' })); return; }
   var bbar = h('div', { 'class': 'bbar' }), zl = h('span', { 'class': 'bzl', text: Math.round(boardZ() * 100) + '%' });
-  var zb = function (txt, title, fn) { var b = h('button', { 'class': 'btn small', type: 'button', title: title, 'aria-label': title, text: txt }); b.addEventListener('click', fn); return b; };
   bbar.appendChild(h('span', { 'class': 'hintline', style: 'margin:0', text: S.story ? 'Every scene in the order things happen: the numbers run 1, 2, 3… from left to right, then down, and the number on the right of each card is when it happens. Drag a card to change when it happens. Click a card to read it.' : 'Every scene, chapter by chapter. Drag a card to reorder it, or onto another chapter to move it there. Click a card to read it.' }));
   var ob0 = h('button', { 'class': 'btn small', type: 'button', id: 'bOrder', 'aria-pressed': String(!!S.story), text: S.story ? 'Chronological order' : 'Reading order', title: S.story ? 'Scenes are in the order things happen (the same on the chart and the writing desk). Press for reading order: chapter by chapter.' : 'Scenes are chapter by chapter (the same on the chart and the writing desk). Press for chronological order: the order things happen.' });
   ob0.addEventListener('click', function () { setStory(!S.story); }); bbar.appendChild(ob0);
@@ -6365,7 +6386,7 @@ function buildBoard() {
   fsP.appendChild(h('option', { value: '', text: 'Any storyline' })); D.plotlines.forEach(function (pl) { fsP.appendChild(h('option', { value: pl.id, text: pl.name })); }); fsP.value = BOARD_F.p; if (fsP.value !== BOARD_F.p) { BOARD_F.p = ''; fsP.value = ''; }
   fsS.addEventListener('change', function () { BOARD_F.s = fsS.value; buildBoard(); }); fsP.addEventListener('change', function () { BOARD_F.p = fsP.value; buildBoard(); });
   bbar.appendChild(h('span', { 'class': 'bfilt' }, [fsS, fsP]));
-  bbar.appendChild(h('span', { 'class': 'bzoom' }, [zb('−', 'Zoom the board out (⌘−)', function () { boardZoomBy(1 / 1.15); }), zl, zb('+', 'Zoom the board in (⌘+)', function () { boardZoomBy(1.15); }), zb('Fit', 'Fit every chapter in the window (⌘0)', boardFit)]));
+  bbar.appendChild(h('span', { 'class': 'bzoom' }, [zoomBtn('−', 'Zoom the board out (⌘−)', function () { boardZoomBy(1 / 1.15); }), zl, zoomBtn('+', 'Zoom the board in (⌘+)', function () { boardZoomBy(1.15); }), zoomBtn('Fit', 'Fit every chapter in the window (⌘0)', boardFit)]));
   host.appendChild(bbar);
   if (S.story) { buildBoardFlow(host); host.scrollLeft = keepL; host.scrollTop = keepT; return; }
   var cols = h('div', { 'class': 'bcols' });
@@ -6374,7 +6395,7 @@ function buildBoard() {
     var allList = list, match = function (sc) { return (!BOARD_F.s || (BOARD_F.s === '-' ? !sc.status : sc.status === BOARD_F.s)) && (!BOARD_F.p || (sc.plotlines || []).indexOf(BOARD_F.p) >= 0); }; list = list.filter(match);
     var col = h('div', { 'class': 'bcol', 'data-mid': m.id }), head = h('div', { 'class': 'bhead' }), words = 0;
     list.forEach(function (sc) { words += sceneWords(sc, 'episode:' + m.id); });
-    var bt = h('span', { 'class': 'bt', title: 'Open this chapter (drag the heading to move the whole chapter)', text: (i + 1) + '. ' + (m.title || 'Chapter ' + (i + 1)) }); bt.addEventListener('click', function () { openDetail('episode', m.id); selectTab(pt.id); });
+    var bt = h('span', { 'class': 'bt', title: 'Open this chapter (drag the heading to move the whole chapter)', text: chapTitle(i, m) }); bt.addEventListener('click', function () { openDetail('episode', m.id); selectTab(pt.id); });
     if (APP && NCH > 1) head.addEventListener('pointerdown', function (ev) { startColDrag(ev, head, col, m.id); });
     head.appendChild(bt); head.appendChild(h('span', { 'class': 'bn', text: (list.length !== allList.length ? list.length + ' of ' + allList.length : list.length) + (allList.length === 1 ? ' scene' : ' scenes') }));
     var where = []; [ARCI, SUBI].forEach(function (l, r) { var g = l.filter(function (x) { return i >= x.a && i <= x.b; })[0]; if (g) where.push(spanLabel(r, g, l.indexOf(g))); });
@@ -6412,11 +6433,7 @@ function boardZoomTo(z, cx, cy) {   // zoom the board keeping the spot under (cx
 function boardZoomBy(f) { boardZoomTo(boardZ() * f); persistPrefs(); }
 function boardFit() { var host = $('#boardView'), cols = host.querySelector('.bcols'); if (!cols) return; boardZoomTo(clamp((host.clientWidth - 30) / cols.offsetWidth, 0.4, 1.25)); host.scrollLeft = 0; persistPrefs(); }
 (function () {   // pinch (and ctrl + scroll) zooms the board around the fingers
-  var host = $('#boardView'), base = 1;
-  host.addEventListener('gesturestart', function (ev) { ev.preventDefault(); base = boardZ(); }, { passive: false });
-  host.addEventListener('gesturechange', function (ev) { ev.preventDefault(); boardZoomTo(base * Math.pow(ev.scale, 2.2), ev.clientX, ev.clientY); }, { passive: false });
-  host.addEventListener('gestureend', function (ev) { ev.preventDefault(); persistPrefs(); }, { passive: false });
-  var wt = 0; host.addEventListener('wheel', function (ev) { if (!ev.ctrlKey) return; ev.preventDefault(); boardZoomTo(boardZ() * Math.exp(-ev.deltaY * 0.035), ev.clientX, ev.clientY); clearTimeout(wt); wt = setTimeout(persistPrefs, 200); }, { passive: false });
+  pinchZoom($('#boardView'), { get: boardZ, set: function (z, ev) { boardZoomTo(z, ev.clientX, ev.clientY); }, pow: 2.2, k: 0.035 });
 })();
 function startColDrag(ev, head, col, mid) {   // drag a chapter's heading along the board to move the whole chapter (the chart follows)
   if (ev.button !== 0) return; var host = $('#boardView'), x0 = ev.clientX, y0 = ev.clientY, moved = false, ghost = null, line = null, ins = CIDX[mid];
@@ -6458,43 +6475,31 @@ function moveSceneTo(sid, fromMid, toMid, idx) {   // reorder within a chapter, 
   }
   touch({ noRender: true }); buildBoard();
 }
-function startBoardDrag(ev, card, sid, fromMid) {
-  if (ev.button !== 0) return; var host = $('#boardView'), x0 = ev.clientX, y0 = ev.clientY, moved = false, ghost = null, line = null, target = null, rect0 = card.getBoundingClientRect(), dx = x0 - rect0.left, dy = y0 - rect0.top;
-  if (!APP) { readOnlyCardClick(card, fromMid, sid); return; }
-  try { card.setPointerCapture(ev.pointerId); } catch (e) {}
+function startBoardDrag(ev, card, sid, fromMid) {   // drag a card to another place in its chapter, or to another chapter
+  var host = $('#boardView'), target = null;
   var locate = function (x, y) {   // which chapter column the pointer is over, and the slot among its cards
     var cols = Array.prototype.slice.call(host.querySelectorAll('.bcol')), col = null;
     cols.forEach(function (c) { var r = c.getBoundingClientRect(); if (x >= r.left && x <= r.right) col = c; }); if (!col) return null;
     var cs = Array.prototype.slice.call(col.querySelectorAll('.bcard')), n = 0; cs.forEach(function (c) { var r = c.getBoundingClientRect(); if (r.top + r.height / 2 < y) n++; });
     return { col: col, mid: col.getAttribute('data-mid'), idx: n, cards: cs };
   };
-  var move = function (e) {
-    if (!moved) { if (Math.hypot(e.clientX - x0, e.clientY - y0) < 5) return; moved = true; card.classList.add('dragging'); document.body.style.cursor = 'grabbing';
-      ghost = card.cloneNode(true); ghost.classList.remove('dragging'); ghost.classList.add('bghost'); var zg = boardZ(); ghost.style.width = (rect0.width / zg) + 'px'; ghost.style.transformOrigin = '0 0'; ghost.style.transform = 'rotate(1.5deg) scale(' + zg + ')'; document.body.appendChild(ghost); line = h('div', { 'class': 'dropline' }); line.hidden = true; document.body.appendChild(line); }
-    ghost.style.left = (e.clientX - dx) + 'px'; ghost.style.top = (e.clientY - dy) + 'px';
-    var hr = host.getBoundingClientRect(); if (e.clientX < hr.left + 50) host.scrollLeft -= 18; else if (e.clientX > hr.right - 50) host.scrollLeft += 18;
-    target = locate(e.clientX, e.clientY); host.querySelectorAll('.bcol').forEach(function (c) { c.classList.toggle('over', !!target && c === target.col); });
-    if (target) {
-      var cs = target.cards, cr = target.col.querySelector('.bcards').getBoundingClientRect(), top;
-      if (!cs.length) top = cr.top + 4; else if (target.idx >= cs.length) top = cs[cs.length - 1].getBoundingClientRect().bottom + 3; else top = cs[target.idx].getBoundingClientRect().top - 5;
-      line.style.left = cr.left + 'px'; line.style.width = cr.width + 'px'; line.style.top = top + 'px'; line.hidden = false;
-    } else line.hidden = true;
-  };
-  var end = function (e, cancel) {
-    card.removeEventListener('pointermove', move); card.removeEventListener('pointerup', up); card.removeEventListener('pointercancel', cx);
-    try { card.releasePointerCapture(ev.pointerId); } catch (x) {} document.body.style.cursor = ''; host.querySelectorAll('.bcol').forEach(function (c) { c.classList.remove('over'); });
-    if (ghost) ghost.remove(); if (line) line.remove(); card.classList.remove('dragging');
-    if (!moved) { if (!cancel) toggleBoardCard(fromMid, sid); return; }
-    if (!cancel && target) {
-      var ix = target.idx;
+  cardDrag(ev, card, fromMid, sid, {
+    track: function (e, line) {
+      target = locate(e.clientX, e.clientY); host.querySelectorAll('.bcol').forEach(function (c) { c.classList.toggle('over', !!target && c === target.col); });
+      if (target) {
+        var cs = target.cards, cr = target.col.querySelector('.bcards').getBoundingClientRect(), top;
+        if (!cs.length) top = cr.top + 4; else if (target.idx >= cs.length) top = cs[cs.length - 1].getBoundingClientRect().bottom + 3; else top = cs[target.idx].getBoundingClientRect().top - 5;
+        line.style.left = cr.left + 'px'; line.style.width = cr.width + 'px'; line.style.top = top + 'px'; line.hidden = false;
+      } else line.hidden = true;
+    },
+    done: function () { host.querySelectorAll('.bcol').forEach(function (c) { c.classList.remove('over'); }); },
+    drop: function () {
+      if (!target) return; var ix = target.idx;
       if (BOARD_F.s || BOARD_F.p) {   // with a filter on, the slot counts the cards you can see: translate it into the full list
         var full = scenesOfChapter(target.mid), vis = target.cards; ix = ix < vis.length ? Math.max(0, full.findIndex(function (x) { return x.id === vis[ix].getAttribute('data-sid'); })) : full.length;
       }
       moveSceneTo(sid, fromMid, target.mid, ix);
-    }
-  };
-  var up = function (e) { end(e, false); }, cx = function (e) { end(e, true); };
-  card.addEventListener('pointermove', move); card.addEventListener('pointerup', up); card.addEventListener('pointercancel', cx);
+    } });
 }
 /* ---------- the Relationships page: characters as cards you can drag, and links between them ---------- */
 var REL_PRESETS = [['Parent of', 1], ['Child of', 1], ['Sibling', 0], ['Spouse', 0], ['Friend', 0], ['Ally', 0], ['Enemy', 0], ['Rival', 0], ['Mentor of', 1], ['Student of', 1], ['Serves', 1], ['Employs', 1]];
@@ -6512,11 +6517,7 @@ function relZoomTo(z, cx, cy) {   // zoom keeping the spot under (cx, cy) (viewp
 function relZoomBy(f) { relZoomTo(relZ() * f); persistPrefs(); }
 function relFit() { var host = $('#relView'), bar = host.querySelector('.rbar'); if (!REL) return; relZoomTo(clamp(Math.min((host.clientWidth - 24) / REL.W, (host.clientHeight - (bar ? bar.offsetHeight : 0) - 24) / REL.H), 0.3, 1.5)); host.scrollLeft = 0; host.scrollTop = 0; persistPrefs(); }
 (function () {   // pinch (and ctrl + scroll) zooms the Relationships page around the fingers
-  var host = $('#relView'), base = 1;
-  host.addEventListener('gesturestart', function (ev) { ev.preventDefault(); base = relZ(); }, { passive: false });
-  host.addEventListener('gesturechange', function (ev) { ev.preventDefault(); relZoomTo(base * Math.pow(ev.scale, 2.2), ev.clientX, ev.clientY); }, { passive: false });
-  host.addEventListener('gestureend', function (ev) { ev.preventDefault(); persistPrefs(); }, { passive: false });
-  var wt = 0; host.addEventListener('wheel', function (ev) { if (!ev.ctrlKey) return; ev.preventDefault(); relZoomTo(relZ() * Math.exp(-ev.deltaY * 0.035), ev.clientX, ev.clientY); clearTimeout(wt); wt = setTimeout(persistPrefs, 200); }, { passive: false });
+  pinchZoom($('#relView'), { get: relZ, set: function (z, ev) { relZoomTo(z, ev.clientX, ev.clientY); }, pow: 2.2, k: 0.035 });
 })();
 function relSize(e) { return { w: Math.max(60, textW(e.name, 12) + 40), h: 28 }; }
 function setRel(on) {
@@ -6546,9 +6547,9 @@ function relTidy() {   // spring layout: linked characters pull together, everyo
 function relPicker(anchor, title, onPick, cur, presets) {   // choose what the link says: a preset or your own words
   presets = presets || REL_PRESETS;
   openPop(anchor, title, function (pop) {
-    presets.forEach(function (pr) { pop.appendChild(menuItem((cur === pr[0] ? '✓  ' : '      ') + pr[0], function () { closePop(); onPick(pr[0], !!pr[1]); })); });
+    presets.forEach(function (pr) { pop.appendChild(menuItem(tick(cur === pr[0]) + pr[0], function () { closePop(); onPick(pr[0], !!pr[1]); })); });
     pop.appendChild(h('div', { 'class': 'msep' }));
-    var nn = h('input', { type: 'text', placeholder: 'or your own words (Enter)', maxlength: 60, 'aria-label': 'What the link says', style: 'width:100%;background:var(--surface-1);border:1px solid var(--ring);border-radius:8px;padding:4px 8px;margin:4px 0' }); if (cur && !presets.some(function (pr) { return pr[0] === cur; })) nn.value = cur;
+    var nn = h('input', { type: 'text', placeholder: 'or your own words (Enter)', maxlength: 60, 'aria-label': 'What the link says', style: 'width:100%;' + FIELD_CSS + ';margin:4px 0' }); if (cur && !presets.some(function (pr) { return pr[0] === cur; })) nn.value = cur;
     nn.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { closePop(); onPick(nn.value.trim().slice(0, 60), true); } }); pop.appendChild(nn); setTimeout(function () { nn.focus(); }, 0);
   }, false, true);
 }
@@ -6566,13 +6567,12 @@ function buildRel() {
   WGROUPS.concat([{ id: '', label: 'Belongings (no group)' }]).forEach(function (g) { var og = h('optgroup', { label: g.label }); Array.from(WEP.values()).filter(function (w) { return (w.group || '') === g.id && !D.relpos[w.id]; }).forEach(function (w) { og.appendChild(h('option', { value: w.id, text: w.name })); }); if (og.childNodes.length) bS.appendChild(og); });
   bS.addEventListener('change', function () { if (bS.value) { relAdd(bS.value); touch({ noRender: true }); buildRel(); } });
   var tb = h('button', { 'class': 'btn small', type: 'button', title: 'Arrange everything on the page: linked cards near each other', text: 'Tidy up' }); tb.addEventListener('click', relTidy);
-  var zb = function (txt, title, fn) { var b = h('button', { 'class': 'btn small', type: 'button', title: title, 'aria-label': title, text: txt }); b.addEventListener('click', fn); return b; };
   var belS = h('select', { 'aria-label': 'Belongings on this page', title: 'Show the belongings, grey them out so the characters stand out, or hide them' }); [['show', 'Belongings: shown'], ['grey', 'Belongings: greyed out'], ['hide', 'Belongings: hidden']].forEach(function (o2) { belS.appendChild(h('option', { value: o2[0], text: o2[1] })); }); belS.value = S.relBel || 'show';
   belS.addEventListener('change', function () { S.relBel = belS.value; persistPrefs(); buildRel(); });
   var ub = h('button', { 'class': 'btn small', type: 'button', title: 'Undo the last change (⌘Z)', text: '↶ Undo' }), rb2 = h('button', { 'class': 'btn small', type: 'button', title: 'Redo (⇧⌘Z)', text: '↷ Redo' }); ub.disabled = hist.length < 2; rb2.disabled = !future.length;
   ub.addEventListener('click', undo); rb2.addEventListener('click', redo);
   bar.appendChild(addS); bar.appendChild(bS); bar.appendChild(grpS); bar.appendChild(belS); bar.appendChild(tb); bar.appendChild(ub); bar.appendChild(rb2);
-  bar.appendChild(h('span', { 'class': 'bzoom' }, [zb('−', 'Zoom out (⌘−, or pinch)', function () { relZoomBy(1 / 1.15); }), h('span', { 'class': 'bzl rzl', text: Math.round(relZ() * 100) + '%' }), zb('+', 'Zoom in (⌘+, or pinch)', function () { relZoomBy(1.15); }), zb('Fit', 'Fit every card in the window (⌘0)', relFit)]));
+  bar.appendChild(h('span', { 'class': 'bzoom' }, [zoomBtn('−', 'Zoom out (⌘−, or pinch)', function () { relZoomBy(1 / 1.15); }), h('span', { 'class': 'bzl rzl', text: Math.round(relZ() * 100) + '%' }), zoomBtn('+', 'Zoom in (⌘+, or pinch)', function () { relZoomBy(1.15); }), zoomBtn('Fit', 'Fit every card in the window (⌘0)', relFit)]));
   host.appendChild(bar);
   var W = 1200, H = 700; ids.forEach(function (id) { var sz = relSize(relEnt(id)); W = Math.max(W, D.relpos[id].x + sz.w + 200); H = Math.max(H, D.relpos[id].y + 200); });
   var z0 = relZ(), svg2 = sv('svg', { width: W * z0, height: H * z0, viewBox: '0 0 ' + W + ' ' + H, 'aria-label': 'Relationships between characters and belongings' }), gE = sv('g', {}, svg2), gN = sv('g', {}, svg2), gT = sv('g', {}, svg2); host.appendChild(svg2); REL = { svg: svg2, W: W, H: H, ids: ids };
@@ -6670,11 +6670,7 @@ $('#rowsBtn').addEventListener('click', placesFirst);
 function updateRowsBtn() { var b = $('#rowsBtn'); if (!b) return; b.hidden = !APP; b.disabled = !rowsChapter(); }
 if (APP) $('#homeBtn').addEventListener('click', function () { toApp({ type: 'home' }); }); else { $('#homeBtn').classList.add('plain'); $('#homeBtn .chev').hidden = true; }   // a read-only copy has no stories screen: the name is just shown
 $('#wrExit').addEventListener('click', leaveWriting); $('#wrJump').addEventListener('click', function () { openWrJump(this); }); $('#wrSideClose').addEventListener('click', function () { WSIDE = null; WHIST = []; WFWD = []; buildWrSide(); }); $('#wrSideBack').addEventListener('click', wrBack); $('#wrSideFwd').addEventListener('click', wrForward); $('#wrOrder').addEventListener('change', function () { setStory($('#wrOrder').value === 'chrono'); }); (function () {   // pinch (and ctrl + scroll) changes the text size on the writing desk
-  var host = $('#detail'), base = 1, wt = 0;
-  host.addEventListener('gesturestart', function (ev) { if (!WR) return; ev.preventDefault(); base = wrZ(); }, { passive: false });
-  host.addEventListener('gesturechange', function (ev) { if (!WR) return; ev.preventDefault(); wrZoomTo(base * Math.pow(ev.scale, 1.6), ev.clientY); }, { passive: false });
-  host.addEventListener('gestureend', function (ev) { if (!WR) return; ev.preventDefault(); persistPrefs(); }, { passive: false });
-  host.addEventListener('wheel', function (ev) { if (!WR || !ev.ctrlKey) return; ev.preventDefault(); wrZoomTo(wrZ() * Math.exp(-ev.deltaY * 0.012), ev.clientY); clearTimeout(wt); wt = setTimeout(persistPrefs, 200); }, { passive: false });
+  pinchZoom($('#detail'), { get: wrZ, set: function (z, ev) { wrZoomTo(z, ev.clientY); }, pow: 1.6, k: 0.012, when: function () { return !!WR; } });
   $('#wrZoomIn').addEventListener('click', function () { wrZoomBy(1.1); }); $('#wrZoomOut').addEventListener('click', function () { wrZoomBy(1 / 1.1); });
   $('#wrZoomLbl').addEventListener('click', function () { S.wrZoom = 1; applyWrZoom(); persistPrefs(); });
   document.addEventListener('mousedown', function (ev) {   // whole script: pressing anywhere outside the scene being edited goes back to reading
@@ -6683,7 +6679,7 @@ $('#wrExit').addEventListener('click', leaveWriting); $('#wrJump').addEventListe
     setScriptEdit(null);
   }, true);
 })();
-$('#wrAll').addEventListener('change', function () { S.wrAll = $('#wrAll').checked; persistPrefs(); if (WR) { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); enterWriting(WR.mid, WR.sid, true); } });
+$('#wrAll').addEventListener('change', function () { S.wrAll = $('#wrAll').checked; persistPrefs(); if (WR) { blurActive(); enterWriting(WR.mid, WR.sid, true); } });
 $('#viewBtn').addEventListener('click', function () { openViewMenu($('#viewBtn')); });
 $('#toolsBtn').addEventListener('click', function () { openToolsMenu($('#toolsBtn')); }); $('#wrPrev').addEventListener('click', function () { writingStep(-1); }); $('#wrNext').addEventListener('click', function () { writingStep(1); });
 document.addEventListener('keydown', function (ev) { if (WR && ev.key === 'Escape' && !document.querySelector('#colPop, dialog[open]')) { ev.preventDefault(); leaveWriting(); } });

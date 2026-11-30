@@ -441,8 +441,8 @@ footer a { text-decoration: none; } footer a:hover { color: var(--text); text-de
 <script>
 (function () {
   // feedback: offered only when the site's owner has put a form link in config.js (feedbackUrl)
-  var fbu = window.SCRIPTORIUM_CONFIG && window.SCRIPTORIUM_CONFIG.feedbackUrl;
-  if (fbu && /^https:\/\/[^\s"'<>]+$/.test(fbu)) {
+  var cfg = window.SCRIPTORIUM_CONFIG, fbu = cfg && cfg.feedback ? cfg.feedback() : '';
+  if (fbu) {
     document.getElementById('fbBtn').href = fbu;
     document.getElementById('feedback').hidden = false; document.getElementById('fbFoot').hidden = false;
   }
@@ -466,22 +466,7 @@ footer a { text-decoration: none; } footer a:hover { color: var(--text); text-de
   });
 })();
 </script>
-<script>
-// named addresses: /homepage/<section> is this same page opened at that section; links to them scroll smoothly without reloading
-(function () {
-  var PAGE = 'homepage', calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function target(path) { var m = /^\/([a-z]+)\/([\w-]+)\/?$/.exec(path); return m && m[1] === PAGE ? document.getElementById(m[2]) : null; }
-  function go(el, smooth) { if (el && !el.hidden) el.scrollIntoView({ behavior: smooth && !calm ? 'smooth' : 'instant', block: 'start' }); }
-  var t0 = target(location.pathname);
-  if (t0) window.addEventListener('load', function () { go(t0); setTimeout(function () { go(t0); }, 600); });
-  document.addEventListener('click', function (ev) {
-    var a = ev.target.closest && ev.target.closest('a[href]'); if (!a || ev.defaultPrevented || ev.metaKey || ev.ctrlKey || ev.shiftKey || a.target) return;
-    var u = new URL(a.href, location.href); if (u.origin !== location.origin) return;
-    var el = target(u.pathname); if (!el) return;
-    ev.preventDefault(); history.pushState({}, '', u.pathname); go(el, true);
-  });
-  window.addEventListener('popstate', function () { var el = target(location.pathname); if (el) go(el, true); else window.scrollTo(0, 0); });
-})();
-</script>
+<script src="/site.js"></script>
+<script>siteRoutes('homepage');</script>
 </body>
 </html>

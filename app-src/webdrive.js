@@ -88,11 +88,18 @@
   };
   Dir.prototype._handle = function (name, kid) { if (!kid.obj) kid.obj = kid.kind === 'directory' ? new Dir(this._ctx, kid.id, name) : new FileH(this, name, kid); return kid.obj; };
   Dir.prototype._find = function (name) { var self = this, k = this._kids[name]; if (k) return Promise.resolve(k); return this._list().then(function () { return self._kids[name] || null; }); };
-  Dir.prototype.getDirectoryHandle = function (name, o) {
+  Dir.prototype._open = function (name, kind, o, make) {   // a child of this kind that is there, or (with { create: true }) make() a new one
     var self = this;
     return this._find(name).then(function (k) {
-      if (k) { if (k.kind !== 'directory') throw err('TypeMismatchError'); return self._handle(name, k); }
+      if (k) { if (k.kind !== kind) throw err('TypeMismatchError'); return self._handle(name, k); }
       if (!(o && o.create)) throw err('NotFoundError');
+      return make();
+    });
+  };
+  Dir.prototype._forget = function (name) { delete this._kids[name]; this._gone[name] = Date.now(); };   // it is gone from this folder (removed or moved away)
+  Dir.prototype.getDirectoryHandle = function (name, o) {
+    var self = this;
+    return this._open(name, 'directory', o, function () {
       if (self._making[name]) return self._making[name];   // two callers asking for the same new folder get the one folder
       var p = http(self._ctx, api() + 'files?fields=id', { method: 'POST', headers: JSON_H, body: JSON.stringify({ name: name, mimeType: FOLDER, parents: [self._id] }) }).then(jsonOf).then(function (j) {
         var kid = self._kids[name] = { id: j.id, kind: 'directory', t: Date.now(), obj: null }; delete self._gone[name]; delete self._making[name]; return self._handle(name, kid);
@@ -102,9 +109,7 @@
   };
   Dir.prototype.getFileHandle = function (name, o) {
     var self = this;
-    return this._find(name).then(function (k) {
-      if (k) { if (k.kind !== 'file') throw err('TypeMismatchError'); return self._handle(name, k); }
-      if (!(o && o.create)) throw err('NotFoundError');
+    return this._open(name, 'file', o, function () {
       delete self._gone[name];
       var kid = self._kids[name] = { id: null, kind: 'file', t: Date.now(), obj: null };   // really created on the first write
       return self._handle(name, kid);
@@ -114,7 +119,7 @@
     var self = this;
     return this._find(name).then(function (k) {
       if (!k) throw err('NotFoundError');
-      var done = function () { delete self._kids[name]; self._gone[name] = Date.now(); };
+      var done = function () { self._forget(name); };
       if (!k.id) { done(); return; }
       var p = o && o.permanent ? http(self._ctx, api() + 'files/' + k.id, { method: 'DELETE' }) : http(self._ctx, api() + 'files/' + k.id + '?fields=id', { method: 'PATCH', headers: JSON_H, body: '{"trashed":true}' });
       return p.then(done, function (e) { if (e.name === 'NotFoundError') { done(); return; } throw e; });
@@ -125,7 +130,7 @@
     return this._find(name).then(function (k) {
       if (!k || !k.id) throw err('NotFoundError');
       return http(self._ctx, api() + 'files/' + k.id + '?addParents=' + encodeURIComponent(dest._id) + '&removeParents=' + encodeURIComponent(self._id) + '&fields=id', { method: 'PATCH', headers: JSON_H, body: JSON.stringify({ name: newName }) }).then(function () {
-        delete self._kids[name]; self._gone[name] = Date.now(); dest._kids[newName] = { id: k.id, kind: k.kind, t: Date.now(), obj: null }; delete dest._gone[newName];
+        self._forget(name); dest._kids[newName] = { id: k.id, kind: k.kind, t: Date.now(), obj: null }; delete dest._gone[newName];
       });
     });
   };

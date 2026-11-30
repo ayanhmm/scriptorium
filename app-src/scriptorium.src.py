@@ -22,7 +22,7 @@ data.json is the story data. Nothing else is written automatically: a viewable c
 Data shape (version 4; version 3 files are upgraded when read): the chart is a set of time points ("moments", the columns) and locations (the rows). A key says where
 a character was at a moment; until their next key they stay there. A belonging key says where a belonging was, or who held it.
 """
-import argparse, datetime, glob, hashlib, json, os, re, secrets, shutil, sys, time
+import argparse, datetime, glob, hashlib, json, os, re, secrets, shutil, sys, time, unicodedata
 
 HERE = os.environ.get("TIMELINE_DIR") or os.path.dirname(os.path.abspath(__file__))
 PRODUCT_NAME = "Scriptorium"
@@ -583,9 +583,37 @@ def drop_old_copies(folder):
             pass
 
 
+def time_name():
+    """The time as backups and versions are named: yyyyMMdd-HHmmss (local time)."""
+    return time.strftime("%Y%m%d-%H%M%S")
+
+
+def free_path(first, nth):
+    """The first of first, nth(2), nth(3)… that nothing is using yet."""
+    p, n = first, 2
+    while os.path.exists(p):
+        p, n = nth(n), n + 1
+    return p
+
+
+def keep_newest(folder, keep, pick):
+    """Only the newest `keep` items in folder whose names pass pick stay (their names sort by time); older files and folders are removed."""
+    if not os.path.isdir(folder):
+        return
+    for old in sorted(x for x in os.listdir(folder) if pick(x))[:-keep]:
+        target = os.path.join(folder, old)
+        shutil.rmtree(target, ignore_errors=True) if os.path.isdir(target) else os.remove(target)
+
+
+def clear_old_pieces(path):
+    """An older layout's folders (and a story kept in pieces' own), all cleared: before a fresh save or a restore writes the story again."""
+    for sub in OLD_PIECE_DIRS:
+        shutil.rmtree(os.path.join(path, sub), ignore_errors=True)
+
+
 def keep_copy(label):
     os.makedirs(BACKUPS, exist_ok=True)
-    keep = f"{BACKUPS}/data-{label}-{time.strftime('%Y%m%d-%H%M%S')}.json"
+    keep = f"{BACKUPS}/data-{label}-{time_name()}.json"
     shutil.copy2(DATA, keep)
     return keep
 
@@ -722,13 +750,12 @@ def log_version(folder_path, rel, data, fp, parents):
     is never lost even when two land at the same moment, and the names say which version each was built on."""
     vdir = version_dir(folder_path, rel)
     os.makedirs(vdir, exist_ok=True)
-    name = f"{time.strftime('%Y%m%d-%H%M%S')}-{fp}-{'+'.join(parents[:5]) or '0'}.json"
+    name = f"{time_name()}-{fp}-{'+'.join(parents[:5]) or '0'}.json"
     if not os.path.exists(os.path.join(vdir, name)):
         with open(os.path.join(vdir, name) + ".tmp", "wb") as f:
             f.write(data)
         os.replace(os.path.join(vdir, name) + ".tmp", os.path.join(vdir, name))
-    for old in sorted(x for x in os.listdir(vdir) if x.endswith(".json"))[:-30]:
-        os.remove(os.path.join(vdir, old))
+    keep_newest(vdir, 30, lambda x: x.endswith(".json"))
 
 
 def keep_unlogged(folder_path, rel, data=None):
@@ -1030,15 +1057,11 @@ def keep_version(folder_path, rel):
     src = os.path.join(folder_path, rel)
     if not os.path.isfile(src):
         return
-    vdir = os.path.join(folder_path, "versions", rel[:-5])
+    vdir = version_dir(folder_path, rel)
     os.makedirs(vdir, exist_ok=True)
-    base, n = time.strftime("%Y%m%d-%H%M%S"), 2
-    name = base + ".json"
-    while os.path.exists(os.path.join(vdir, name)):
-        name, n = f"{base}-{n}.json", n + 1
-    shutil.copy2(src, os.path.join(vdir, name))
-    for old in sorted(x for x in os.listdir(vdir) if x.endswith(".json"))[:-30]:
-        os.remove(os.path.join(vdir, old))
+    base = time_name()
+    shutil.copy2(src, free_path(os.path.join(vdir, base + ".json"), lambda n: os.path.join(vdir, f"{base}-{n}.json")))
+    keep_newest(vdir, 30, lambda x: x.endswith(".json"))
 
 
 def whole_text(folder_path):
@@ -1086,20 +1109,18 @@ def adopt(path):
         os.remove(os.path.join(DATA_DIR, "card.json"))   # the story's title or chapters may differ now: the card is made again from it
     except OSError:
         pass
-    for sub in OLD_PIECE_DIRS:
-        shutil.rmtree(os.path.join(DATA_DIR, sub), ignore_errors=True)   # data.json is a whole story again (the old layout): the pieces of the story it replaces must not come back
+    clear_old_pieces(DATA_DIR)   # data.json is a whole story again (the old layout): the pieces of the story it replaces must not come back
     print(f"data.json now holds {path}: {len(new['moments'])} chapters, {len(new['entities'])} characters, {len(new['places'])} locations.")
 
 
 # ---- the browser version: a small server on this Mac (127.0.0.1 only) around the same pages and the same folders -----------
-FOLDER_OK = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._-]{0,80}$")
+FOLDER_OK = re.compile(r"^[^\W_][\w .-]{0,80}\Z")   # a story's folder: letters (of any language, accents too) and digits, spaces, . _ - (no slashes); as in the Mac app
 IMAGE_OK = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$")
 ICON_LINKS = '<link rel="icon" type="image/png" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">'
 MIMES = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "gif": "image/gif", "webp": "image/webp"}
 
 
 def slug(title):
-    import unicodedata
     s = unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode().lower()
     s = re.sub(r"[^a-z0-9]+", "-", s).strip("-")[:40].strip("-")
     return s or "story"
@@ -1116,13 +1137,11 @@ class Library:
         return os.path.join(self.root, folder)
 
     def is_story(self, folder):
-        return bool(FOLDER_OK.match(folder or "")) and os.path.isfile(os.path.join(self.root, folder, "data.json"))
+        return bool(FOLDER_OK.match(unicodedata.normalize("NFC", folder or ""))) and os.path.isfile(os.path.join(self.root, folder, "data.json"))
 
     def unique(self, title):
-        base, name, n = slug(title), slug(title), 2
-        while os.path.exists(self.path(name)):
-            name, n = f"{base}-{n}", n + 1
-        return name
+        base = slug(title)
+        return os.path.basename(free_path(self.path(base), lambda n: self.path(f"{base}-{n}")))
 
     def read_whole(self, folder):
         try:
@@ -1261,7 +1280,7 @@ class Library:
         os.makedirs(bdir, exist_ok=True)
         whole = whole_text(self.path(folder))
         if whole is not None:   # an older layout: the whole story, in one file
-            with open(os.path.join(bdir, f"data-{time.strftime('%Y%m%d-%H%M%S')}-before-rename.json"), "w", encoding="utf-8") as bf:
+            with open(os.path.join(bdir, f"data-{time_name()}-before-rename.json"), "w", encoding="utf-8") as bf:
                 bf.write(whole)
         keep_version(self.path(folder), "data.json")   # the title's earlier version
         o["meta"] = dict(o.get("meta") or {}, title=title)
@@ -1277,9 +1296,7 @@ class Library:
         trash = os.path.expanduser("~/.Trash")
         if not os.path.isdir(trash):
             return False
-        dest, n = os.path.join(trash, folder), 2
-        while os.path.exists(dest):
-            dest, n = os.path.join(trash, f"{folder} {n}"), n + 1
+        dest = free_path(os.path.join(trash, folder), lambda n: os.path.join(trash, f"{folder} {n}"))
         shutil.move(self.path(folder), dest)
         return True
 
@@ -1323,11 +1340,8 @@ class Library:
 
         def put_backup(txt, tag):
             os.makedirs(bdir, exist_ok=True)
-            base, n = f"data-{time.strftime('%Y%m%d-%H%M%S')}{tag}", 2
-            name = base + ".json"
-            while os.path.exists(os.path.join(bdir, name)):
-                name, n = f"{base}-{n}.json", n + 1
-            with open(os.path.join(bdir, name), "w", encoding="utf-8") as f:
+            base = f"data-{time_name()}{tag}"
+            with open(free_path(os.path.join(bdir, base + ".json"), lambda n: os.path.join(bdir, f"{base}-{n}.json")), "w", encoding="utf-8") as f:
                 f.write(txt)
 
         if m.get("migrate"):
@@ -1336,12 +1350,9 @@ class Library:
                 put_backup(whole, "-before-split")   # the story as it was, whole, whatever older layout it was in
         if backup:
             put_backup(backup, "")
-        if os.path.isdir(bdir):
-            for old in sorted(n for n in os.listdir(bdir) if n.startswith("data-2") and n.endswith(".json"))[:-60]:
-                os.remove(os.path.join(bdir, old))
+        keep_newest(bdir, 60, lambda n: n.startswith("data-2") and n.endswith(".json"))   # the newest 60 whole-story files (folder copies are trimmed on their own)
         if m.get("fresh"):   # an older layout: nothing of it may stay
-            for sub in OLD_PIECE_DIRS:
-                shutil.rmtree(os.path.join(path, sub), ignore_errors=True)
+            clear_old_pieces(path)
         for p in [x for x in files if x != "data.json"] + (["data.json"] if "data.json" in files else []):   # data.json last
             os.makedirs(os.path.dirname(os.path.join(path, p)), exist_ok=True)
             if not m.get("fresh"):
@@ -1366,18 +1377,14 @@ class Library:
         if layout_of(path) != 4:
             return False
         bdir = os.path.join(path, "backups")
-        base, n = f"data-{time.strftime('%Y%m%d-%H%M%S')}{tag}", 2
-        dest = os.path.join(bdir, base)
-        while os.path.exists(dest):
-            dest, n = os.path.join(bdir, f"{base}-{n}"), n + 1
+        base = f"data-{time_name()}{tag}"
+        dest = free_path(os.path.join(bdir, base), lambda n: os.path.join(bdir, f"{base}-{n}"))
         os.makedirs(dest)
         shutil.copy2(os.path.join(path, "data.json"), os.path.join(dest, "data.json"))
         for sub in PIECE_DIRS:
             if os.path.isdir(os.path.join(path, sub)):
                 shutil.copytree(os.path.join(path, sub), os.path.join(dest, sub))
-        for old in sorted(x for x in os.listdir(bdir) if x.startswith("data-2"))[:-60]:   # whole-story files and folder copies alike: the newest 60
-            target = os.path.join(bdir, old)
-            shutil.rmtree(target, ignore_errors=True) if os.path.isdir(target) else os.remove(target)
+        keep_newest(bdir, 60, lambda x: x.startswith("data-2") and os.path.isdir(os.path.join(bdir, x)))   # the newest 60 folder copies (whole-story files are trimmed on their own, by Save)
         return True
 
     def call(self, folder, m):
@@ -1398,12 +1405,11 @@ class Library:
             whole = whole_text(path)
             if whole is not None:
                 os.makedirs(os.path.join(path, "backups"), exist_ok=True)
-                with open(os.path.join(path, "backups", f"data-{time.strftime('%Y%m%d-%H%M%S')}-before-split.json"), "w", encoding="utf-8") as f:
+                with open(os.path.join(path, "backups", f"data-{time_name()}-before-split.json"), "w", encoding="utf-8") as f:
                     f.write(whole)
         backed = bool(m.get("backup")) and self.snapshot_backup(folder)
         if m.get("fresh"):   # an older layout: nothing of it may stay
-            for sub in OLD_PIECE_DIRS:
-                shutil.rmtree(os.path.join(path, sub), ignore_errors=True)
+            clear_old_pieces(path)
         return {"ok": True, "backedUp": backed, "lock": token}
 
     def _call(self, folder, m):
@@ -1529,7 +1535,7 @@ class Library:
         for p in paths or []:
             if not (isinstance(p, str) and PIECE_OK.match(p)):
                 continue
-            vdir = os.path.join(self.path(folder), "versions", p[:-5])
+            vdir = version_dir(self.path(folder), p)
             for n in (os.listdir(vdir) if os.path.isdir(vdir) else []):
                 if not VERSION_OK.match(n):
                     continue
@@ -1548,7 +1554,7 @@ class Library:
         if not (isinstance(p, str) and PIECE_OK.match(p) and isinstance(name, str) and VERSION_OK.match(name)):
             return None
         try:
-            with open(os.path.join(self.path(folder), "versions", p[:-5], name), encoding="utf-8") as f:
+            with open(os.path.join(version_dir(self.path(folder), p), name), encoding="utf-8") as f:
                 return f.read()
         except OSError:
             return None

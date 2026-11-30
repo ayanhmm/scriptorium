@@ -1,9 +1,4 @@
-const wait = ms => new Promise(r => setTimeout(r, ms));
-const q = s => document.querySelector(s), qa = s => Array.from(document.querySelectorAll(s));
-const checks = {}, ck = (n, c) => { checks[n] = !!c; };
-const note = () => window.webkit.messageHandlers.tl.postMessage({ type: "testNote", text: JSON.stringify(checks) });
 const T = window.__tlTest;
-const until = async (f, ms) => { for (let i = 0; i < (ms || 6000) / 100 && !f(); i++) await wait(100); return f(); };
 
 // Priya has the story open (changing chapter 1, saved two minutes ago); a window closed ten minutes ago left its file behind
 ck('the top bar shows who else has the story open, as a face with their initials', await until(() => q('#presence') && !q('#presence').hidden, 6000) && q('#presence').textContent === 'PN' && qa('#presence .pface').length === 1);

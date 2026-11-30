@@ -1,9 +1,4 @@
-const wait = ms => new Promise(r => setTimeout(r, ms));
-const q = s => document.querySelector(s), qa = s => Array.from(document.querySelectorAll(s));
-const checks = {}, ck = (n, c) => { checks[n] = !!c; };
-const note = () => window.webkit.messageHandlers.tl.postMessage({ type: "testNote", text: JSON.stringify(checks) });
 const T = window.__tlTest;
-const until = async (f, ms) => { for (let i = 0; i < (ms || 6000) / 100 && !f(); i++) await wait(100); return f(); };
 const rowOf = re => qa('#dlgSugSet .sugrow').find(r => re.test(r.textContent));
 const scene1 = () => { const e = T.data().details['episode:m1']; return e.scenes[Object.keys(e.scenes)[0]][0]; };
 try {
