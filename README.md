@@ -461,7 +461,7 @@ Press **⌘F** (or **Search** in the top bar, or Edit ▸ Find in Story…).
 
 ## 22. For the curious: rebuilding the app
 
-The app is one Swift file (`app-src/main.swift`) wrapped around two web pages (`app-src/template.html` for a story, `app-src/home.html` for the stories screen); `app-src/scriptorium.src.py` is the command-line helper (built into `scriptorium.py`). After editing either,
+The app is one Swift file (`app-src/main.swift`) wrapped around two web pages (the story page, kept in parts in `app-src/page/` that the build joins into one, and `app-src/home.html` for the stories screen); `app-src/scriptorium.src.py` is the command-line helper (built into `scriptorium.py`). After editing either,
 run `python3 app-src/build.py` from this folder (needs the Xcode command-line tools). It rebuilds and re-signs the app and leaves
 `user-data/` alone.
 

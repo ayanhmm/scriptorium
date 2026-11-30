@@ -53,6 +53,24 @@ func render(template: String, json: String, token: String = "") -> String {
     let blob = json.replacingOccurrences(of: "</", with: "<\\/")
     return template.replacingOccurrences(of: "__TOKEN__", with: token).replacingOccurrences(of: "__SERVER__", with: "null").replacingOccurrences(of: "__DATA__", with: blob)
 }
+// rules: begin (build.py writes this block from storage-rules.json: change the rules there, not here)
+enum Rules {
+    static let pieceDirs = ["index", "chart", "entries", "bodies", "snaps"]
+    static let oldPieceDirs = ["details", "bodies", "snaps", "entries", "index", "chart"]
+    static let piecePath = #"^(data\.json|index/(chapters|cast|places|belongings|storylines|links)\.json|chart/[A-Za-z0-9_-]{1,20}\.json|(entries|bodies|snaps)/[A-Za-z0-9][A-Za-z0-9%._-]{0,200}\.json)$"#
+    static let versionName = #"^[0-9]{8}-[0-9]{6}(-[0-9]+|-[0-9a-f]{16}-(0|[0-9a-f]{16}(\+[0-9a-f]{16}){0,4}))?\.json$"#
+    static let loggedVersion = #"^([0-9]{8}-[0-9]{6})-([0-9a-f]{16})-(0|[0-9a-f]{16}(?:\+[0-9a-f]{16}){0,4})\.json$"#
+    static let fingerprint = #"^[0-9a-f]{16}$"#
+    static let conflictedCopy = #"^(.+?)(?: \((?:[0-9]+|[^()]*conflict[^()]*)\)| [0-9]+)\.json$"#
+    static let suggestionSetName = #"^[A-Za-z0-9][A-Za-z0-9 ._-]{0,79}$"#
+    static let imageName = #"^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$"#
+    static let presenceId = #"^[A-Za-z0-9]{6,40}$"#
+    static let lockFile = ".saving", lockMs = 20000.0
+    static let removedMark = "{\"_removed\":true}"
+    static let suggestionsFolder = "agent-suggestions", presenceFolder = ".presence", presenceStaleSeconds = 3600.0
+    static let versionsKept = 30, backupsKept = 60, maxFileSize = 12000000, maxSaveSize = 60000000
+}
+// rules: end
 /// The time as backups and versions are named: "yyyyMMdd-HHmmss" (local time).
 func timeName(_ d: Date = Date()) -> String {
     let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyyMMdd-HHmmss"
@@ -188,11 +206,10 @@ final class Store {
     }
 
     /// The folders a story kept in pieces uses (layout 4), and the older layout's (details/).
-    static let pieceDirs = ["index", "chart", "entries", "bodies", "snaps"]
-    static let oldPieceDirs = ["details", "bodies", "snaps", "entries", "index", "chart"]
+    static let pieceDirs = Rules.pieceDirs, oldPieceDirs = Rules.oldPieceDirs
     static func safeName(_ n: String) -> String { let c = n.components(separatedBy: CharacterSet(charactersIn: "/\\:")).joined(separator: "-"); return c.hasPrefix(".") ? "_" + c : c }   // a file name that stays in its folder
     static func validPath(_ p: String) -> Bool {
-        p.range(of: "^(data\\.json|index/(chapters|cast|places|belongings|storylines|links)\\.json|chart/[A-Za-z0-9_-]{1,20}\\.json|(entries|bodies|snaps)/[A-Za-z0-9][A-Za-z0-9%._-]{0,200}\\.json)$", options: .regularExpression) != nil
+        p.range(of: Rules.piecePath, options: .regularExpression) != nil
     }
     /// A file's stamp: last-modified time in milliseconds and size ("ms:size"), compared before it is written so that a change someone else saved is never overwritten unseen.
     func stamp(_ rel: String) -> String? {
@@ -223,7 +240,7 @@ final class Store {
         try? fm.createDirectory(at: vdir, withIntermediateDirectories: true)
         let t = timeName(), u = uniqueURL { n in vdir.appendingPathComponent(n.map { "\(t)-\($0).json" } ?? "\(t).json") }
         try? data.write(to: u, options: .atomic)
-        keepNewest(vdir, 30) { $0.hasSuffix(".json") }
+        keepNewest(vdir, Rules.versionsKept) { $0.hasSuffix(".json") }
     }
     /// The earlier versions of some pieces, newest first: [{ path, name, by, at }].
     func versions(_ paths: [String]) -> [[String: Any]] {
@@ -244,15 +261,15 @@ final class Store {
     }
 
     /// Fingerprints, every saved version kept, and turns for saving: see the local server (scriptorium.src.py) for the same rules, which all three versions share.
-    static let versionRE = "^[0-9]{8}-[0-9]{6}(-[0-9]+|-[0-9a-f]{16}-(0|[0-9a-f]{16}(\\+[0-9a-f]{16}){0,4}))?\\.json$"
-    static let loggedRE = try! NSRegularExpression(pattern: "^([0-9]{8}-[0-9]{6})-([0-9a-f]{16})-(0|[0-9a-f]{16}(?:\\+[0-9a-f]{16}){0,4})\\.json$")
-    static let copyRE = try! NSRegularExpression(pattern: "^(.+?)(?: \\((?:[0-9]+|[^()]*conflict[^()]*)\\)| [0-9]+)\\.json$", options: [.caseInsensitive])
-    static let lockName = ".saving", lockMs = 20000.0
-    static let tomb = Data("{\"_removed\":true}".utf8)
+    static let versionRE = Rules.versionName
+    static let loggedRE = try! NSRegularExpression(pattern: Rules.loggedVersion)
+    static let copyRE = try! NSRegularExpression(pattern: Rules.conflictedCopy, options: [.caseInsensitive])
+    static let lockName = Rules.lockFile, lockMs = Rules.lockMs
+    static let tomb = Data(Rules.removedMark.utf8)
     /// A file's fingerprint: the first 16 hex digits of the SHA-256 of its exact bytes.
     static func fingerprint(_ d: Data) -> String { SHA256.hash(data: d).prefix(8).map { String(format: "%02x", $0) }.joined() }
     static let tombFP = fingerprint(tomb)
-    static func isFP(_ s: String) -> Bool { s.range(of: "^[0-9a-f]{16}$", options: .regularExpression) != nil }
+    static func isFP(_ s: String) -> Bool { s.range(of: Rules.fingerprint, options: .regularExpression) != nil }
     func bytes(_ rel: String) -> Data? { try? Data(contentsOf: dir.appendingPathComponent(rel)) }
     /// The versions a file says it was built on: its _parent and the lost saves it merged in (_merged).
     static func parents(_ d: Data) -> [String] {
@@ -274,7 +291,7 @@ final class Store {
         let vdir = versionDir(rel); try? fm.createDirectory(at: vdir, withIntermediateDirectories: true)
         let u = vdir.appendingPathComponent("\(timeName())-\(fp)-\(parents.isEmpty ? "0" : parents.prefix(5).joined(separator: "+")).json")
         if !fm.fileExists(atPath: u.path) { try? data.write(to: u, options: .atomic) }
-        keepNewest(vdir, 30) { $0.hasSuffix(".json") }
+        keepNewest(vdir, Rules.versionsKept) { $0.hasSuffix(".json") }
     }
     /// Before a file is replaced or removed: the version on disk is kept if it never was. Answers its fingerprint.
     @discardableResult func keepUnlogged(_ rel: String, _ data: Data? = nil) -> String? {
@@ -367,8 +384,8 @@ final class Store {
     /// me: {id, name, editing, saved} of the window asking; its own file is written (or, leave, removed). Answers everyone's files.
     /// What AI agents suggest for this story lives in <stories folder>/agent-suggestions/<this story's folder>/<set>/ (a data.json: a whole story, or the story's own
     /// small files), never in the story. Each story sees only its own sets.
-    var suggestURL: URL { dir.deletingLastPathComponent().appendingPathComponent("agent-suggestions", isDirectory: true).appendingPathComponent(dir.lastPathComponent, isDirectory: true) }
-    static func suggestNameOK(_ n: String) -> Bool { n.range(of: "^[A-Za-z0-9][A-Za-z0-9 ._-]{0,79}$", options: .regularExpression) != nil }
+    var suggestURL: URL { dir.deletingLastPathComponent().appendingPathComponent(Rules.suggestionsFolder, isDirectory: true).appendingPathComponent(dir.lastPathComponent, isDirectory: true) }
+    static func suggestNameOK(_ n: String) -> Bool { n.range(of: Rules.suggestionSetName, options: .regularExpression) != nil }
     func suggestionSets() -> [[String: Any]] {
         var out = [[String: Any]]()
         for n in ((try? fm.contentsOfDirectory(atPath: suggestURL.path)) ?? []).sorted() where Store.suggestNameOK(n) {
@@ -390,17 +407,17 @@ final class Store {
         for sub in Store.pieceDirs { rels += ((try? fm.contentsOfDirectory(atPath: base.appendingPathComponent(sub).path)) ?? []).sorted().filter { $0.hasSuffix(".json") }.map { "\(sub)/\($0)" } }
         for rel in rels {
             guard let d = try? Data(contentsOf: base.appendingPathComponent(rel)) else { continue }
-            total += d.count; if total > 60_000_000 { break }
+            total += d.count; if total > Rules.maxSaveSize { break }
             files[rel] = String(decoding: d, as: UTF8.self)
         }
         return files
     }
     var presenceId: String?   // this window's own file in .presence/, taken away when the story is closed
-    func leavePresence() { if let i = presenceId { try? fm.removeItem(at: dir.appendingPathComponent(".presence/" + i + ".json")); presenceId = nil } }
+    func leavePresence() { if let i = presenceId { try? fm.removeItem(at: dir.appendingPathComponent(Rules.presenceFolder + "/" + i + ".json")); presenceId = nil } }
     func presence(_ me: [String: Any]?, leave: Bool) -> [[String: Any]] {
-        let pd = dir.appendingPathComponent(".presence", isDirectory: true), now = Date()
+        let pd = dir.appendingPathComponent(Rules.presenceFolder, isDirectory: true), now = Date()
         var mid: String? = nil
-        if let i = me?["id"] as? String, i.range(of: "^[A-Za-z0-9]{6,40}$", options: .regularExpression) != nil { mid = i }
+        if let i = me?["id"] as? String, i.range(of: Rules.presenceId, options: .regularExpression) != nil { mid = i }
         if let i = mid, leave { try? fm.removeItem(at: pd.appendingPathComponent(i + ".json")); presenceId = nil; return [] }
         if let i = mid { presenceId = i }
         if let i = mid, let me = me {
@@ -413,7 +430,7 @@ final class Store {
         for n in ((try? fm.contentsOfDirectory(atPath: pd.path)) ?? []).sorted() where n.hasSuffix(".json") {
             let u = pd.appendingPathComponent(n)
             let mod = ((try? fm.attributesOfItem(atPath: u.path))?[.modificationDate] as? Date) ?? now
-            if now.timeIntervalSince(mod) > 3600 { try? fm.removeItem(at: u); continue }
+            if now.timeIntervalSince(mod) > Rules.presenceStaleSeconds { try? fm.removeItem(at: u); continue }
             if let d = try? Data(contentsOf: u), let o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any], o["t"] is NSNumber { out.append(o) }
         }
         return out
@@ -470,7 +487,7 @@ final class Store {
             if let data = d, String(data: data, encoding: .utf8) == nil { return ["ok": false, "error": "The file \(p) is not readable text."] }   // never taken for "no such file"
             return ["ok": true, "text": d.flatMap { String(data: $0, encoding: .utf8) } as Any? ?? NSNull(), "stamp": stamp(p) as Any? ?? NSNull(), "fp": d.map { Store.fingerprint($0) } as Any? ?? NSNull()]
         case "write":
-            guard let p = b["path"] as? String, Store.validPath(p), let t = b["text"] as? String, t.utf8.count <= 12_000_000,
+            guard let p = b["path"] as? String, Store.validPath(p), let t = b["text"] as? String, t.utf8.count <= Rules.maxFileSize,
                   let o = (try? JSONSerialization.jsonObject(with: Data(t.utf8))) as? [String: Any], p != "data.json" || ((o["version"] as? Int) ?? 0) >= 3 else { return ["ok": false, "error": "That is not a story file."] }
             let fresh = (b["fresh"] as? Bool) ?? false
             if !fresh && hasBase() && stamp(p) != b["base"] as? String { return ["ok": false, "conflict": true] }
@@ -542,11 +559,11 @@ final class Store {
     func save(files: [String: String], removed: [String], bases: [String: Any], backup: String?, fresh: Bool, migrate: Bool, card: [String: Any]?) throws -> SaveResult {
         var total = 0
         for (p, t) in files {
-            guard Store.validPath(p), t.utf8.count <= 12_000_000, (try? JSONSerialization.jsonObject(with: Data(t.utf8))) as? [String: Any] != nil else { throw StoreError.notATimeline }
+            guard Store.validPath(p), t.utf8.count <= Rules.maxFileSize, (try? JSONSerialization.jsonObject(with: Data(t.utf8))) as? [String: Any] != nil else { throw StoreError.notATimeline }
             total += t.utf8.count
         }
         guard removed.allSatisfy({ Store.validPath($0) }) else { throw StoreError.notATimeline }
-        guard total <= 60_000_000 else { throw StoreError.tooLarge }
+        guard total <= Rules.maxSaveSize else { throw StoreError.tooLarge }
         if let d = files["data.json"], ((((try? JSONSerialization.jsonObject(with: Data(d.utf8))) as? [String: Any])?["version"] as? Int) ?? 0) < 3 { throw StoreError.notATimeline }
         if !fresh {
             var conflicts = [String: Any]()
@@ -591,7 +608,7 @@ final class Store {
 
     /// The newest 60 of one kind of backup: folder copies (made when a save begins) or whole-story files (sent with a save). Each kind is trimmed on its own, so one never pushes out the other.
     private func trimBackups(folders: Bool) {
-        keepNewest(backupsURL, 60) { $0.hasPrefix("data-2") && $0.hasSuffix(".json") != folders }
+        keepNewest(backupsURL, Rules.backupsKept) { $0.hasPrefix("data-2") && $0.hasSuffix(".json") != folders }
     }
     /// An older layout's folders (and a story kept in pieces' own), all cleared: before a fresh save or a restore writes the story again.
     func clearOldPieces() { for sub in Store.oldPieceDirs { try? fm.removeItem(at: dir.appendingPathComponent(sub, isDirectory: true)) } }
@@ -820,7 +837,7 @@ final class ImageSchemeHandler: NSObject, WKURLSchemeHandler {
     func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
         guard let url = task.request.url, let base = dir() else { task.didFailWithError(URLError(.badURL)); return }
         let name = url.lastPathComponent
-        guard name.range(of: "^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$", options: .regularExpression) != nil else { task.didFailWithError(URLError(.badURL)); return }
+        guard name.range(of: Rules.imageName, options: .regularExpression) != nil else { task.didFailWithError(URLError(.badURL)); return }
         let file = base.appendingPathComponent("images", isDirectory: true).appendingPathComponent(name)
         guard let data = try? Data(contentsOf: file) else { task.didFailWithError(URLError(.fileDoesNotExist)); return }
         let mimes = ["png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "gif": "image/gif", "webp": "image/webp"]

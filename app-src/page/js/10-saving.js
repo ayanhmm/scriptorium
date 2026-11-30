@@ -1,0 +1,415 @@
+/* ---------- editing: history, saving ---------- */
+/* ---------- how a story is kept on disk (layout 4) ----------
+   A story is a set of small JSON files, each about one thing, so that several people sharing a story folder rarely touch the same file, and a save writes only what changed:
+   data.json (the title and settings); index/chapters.json, index/cast.json, index/places.json, index/belongings.json, index/storylines.json, index/links.json;
+   chart/<chapter>.json (the positions in one chapter); entries/<kind>--<id>.json (one chapter, character, belonging or location: its scenes' titles, status, place, storylines,
+   time, a word count and a preview; its notes' titles; pictures; appearances); bodies/<kind>--<id>.json (its text); snaps/<kind>--<id>.json (its scenes' snapshots).
+   Each file saved says who saved it and when (_by, _at). Before a file is written it is checked: if someone else changed it since it was read, the two changes are merged item by
+   item, and only a field you both changed is a conflict, which you settle. Undo history keeps the same pieces (sharing the text of every piece a step did not touch), and is
+   rebased when someone else's change is merged in, so undo takes back only your own changes. */
+function areas() { return [['index/chapters.json', ['moments', 'arcs', 'subarcs']], ['index/cast.json', ['groups', 'entities']], ['index/places.json', ['places']], ['index/belongings.json', ['weapons']], ['index/storylines.json', ['plotlines']], ['index/links.json', ['links', 'relations', 'relpos']]]; }
+function pieceName(key) {
+  var i = key.indexOf(':'), id = key.slice(i + 1);
+  return key.slice(0, i) + '--' + (/^[A-Za-z0-9_-]{1,20}$/.test(id) ? id : encodeURIComponent(id).replace(/[!'()*~.]/g, function (c) { return '%' + c.charCodeAt(0).toString(16).toUpperCase(); })) + '.json';
+}
+function toPieces(doc, cache) {   // a whole story -> { path: object }. cache: put each scene's word count and preview in its entries/ file (what is written to disk)
+  var out = {}, used = { details: 1, keys: 1, wkeys: 1, meta: 1, version: 1 }, m0 = doc.meta || {}, data = { version: doc.version, meta: { layout: 4 } };
+  ['id', 'title', 'source'].forEach(function (f) { if (m0[f] !== undefined && m0[f] !== '') data.meta[f] = m0[f]; });
+  areas().forEach(function (a) { var o = {}; a[1].forEach(function (f) { used[f] = 1; if (doc[f] !== undefined) o[f] = doc[f]; }); out[a[0]] = o; });
+  Object.keys(doc).forEach(function (f) { if (!used[f]) data[f] = doc[f]; });
+  out['data.json'] = data;
+  var ch = {}, chart = function (m) {
+    var p = 'chart/' + (typeof m === 'string' && /^[A-Za-z0-9_-]{1,20}$/.test(m) ? m : '_') + '.json';
+    return ch[p] || (ch[p] = { keys: [], wkeys: [] });
+  };
+  (doc.keys || []).forEach(function (k) { chart(k.m).keys.push(k); }); (doc.wkeys || []).forEach(function (k) { chart(k.m).wkeys.push(k); });
+  Object.keys(ch).forEach(function (p) { out[p] = ch[p]; });
+  var det = doc.details || {};
+  Object.keys(det).forEach(function (k) {
+    var e = det[k] || {}, m = { key: k }, txt = Object.assign({}, e.text || {}), body, sn = { key: k, scenes: {} }, hasBody, hasSnaps = false, nm = pieceName(k), unreadB = BODY_LOADED[k] === false, unreadS = SNAPS_LOADED[k] === false, cc = SCACHE[k] || {};
+    delete txt.__unloaded;
+    Object.keys(txt).forEach(function (tid) { txt[tid] = paraList(txt[tid], PARAS[k + '|t|' + tid]); });
+    body = { key: k, text: txt, notes: {}, scenes: {} };
+    hasBody = Object.keys(txt).length > 0;
+    Object.keys(e).forEach(function (f) { if (f !== 'text' && f !== 'notes' && f !== 'scenes') m[f] = e[f]; });
+    m.notes = (e.notes || []).map(function (n) {
+      var o = {};
+      Object.keys(n).forEach(function (f) { if (f !== 'text' && f !== 'comments') o[f] = n[f]; });
+      var nb = { text: paraList(n.text || '', PARAS[k + '|n|' + n.id]) };
+      if (n.comments) nb.comments = n.comments;
+      body.notes[n.id] = nb;
+      hasBody = true;
+      return o;
+    });
+    m.scenes = {};
+    Object.keys(e.scenes || {}).forEach(function (tid) {
+      m.scenes[tid] = (e.scenes[tid] || []).map(function (sc) {
+        var o = {}; Object.keys(sc).forEach(function (f) { if (f !== 'text' && f !== 'snaps' && f !== 'words' && f !== 'preview') o[f] = sc[f]; });
+        if (cache) {
+          var cv = unreadB && cc[tid] && cc[tid][sc.id];
+          o.words = cv ? cv.words : wordCount(sc.text || '');
+          o.preview = cv ? cv.preview : sceneSnippet(sc).slice(0, 300);
+        }
+        (body.scenes[tid] = body.scenes[tid] || {})[sc.id] = paraList(sc.text || '', PARAS[k + '|s|' + tid + '|' + sc.id]); hasBody = true;
+        if (sc.snaps && sc.snaps.length) { (sn.scenes[tid] = sn.scenes[tid] || {})[sc.id] = sc.snaps; hasSnaps = true; }
+        return o;
+      });
+    });
+    out['entries/' + nm] = m;
+    if (hasBody && !unreadB) out['bodies/' + nm] = body;   // not read yet: left as it is on disk
+    if (hasSnaps && !unreadS) out['snaps/' + nm] = sn;
+  });
+  return out;
+}
+function fromPieces(pcs) {   // { path: object } -> the whole story (the shape the page works on, and a backup is written in). The objects are used, not copied.
+  var data = pcs['data.json'] || {}, doc = {}, det = {};
+  Object.keys(data).forEach(function (f) { if (!META_F[f]) doc[f] = data[f]; });
+  doc.meta = Object.assign({}, data.meta || {}); delete doc.meta.layout;
+  areas().forEach(function (a) { var o = pcs[a[0]] || {}; a[1].forEach(function (f) { if (o[f] !== undefined) doc[f] = o[f]; }); });
+  ['moments', 'groups', 'entities', 'places', 'weapons', 'plotlines'].forEach(function (f) { if (!Array.isArray(doc[f])) doc[f] = []; });
+  var order = {}; doc.moments.forEach(function (m, i) { order['chart/' + m.id + '.json'] = i; });
+  doc.keys = []; doc.wkeys = [];
+  Object.keys(pcs).filter(function (p) { return p.indexOf('chart/') === 0; }).sort(function (a, b) {
+    var x = order[a] === undefined ? 1e9 : order[a], y = order[b] === undefined ? 1e9 : order[b];
+    return x - y || (a < b ? -1 : a > b ? 1 : 0);
+  })
+    .forEach(function (p) { doc.keys = doc.keys.concat(pcs[p].keys || []); doc.wkeys = doc.wkeys.concat(pcs[p].wkeys || []); });
+  Object.keys(pcs).forEach(function (p) {
+    if (p.indexOf('entries/') === 0 && typeof pcs[p].key === 'string') {
+      var e = {};
+      Object.keys(pcs[p]).forEach(function (f) { if (f !== 'key' && !META_F[f]) e[f] = pcs[p][f]; });
+      det[pcs[p].key] = e;
+    }
+  });
+  Object.keys(pcs).forEach(function (p) {
+    var o = pcs[p]; if (typeof o.key !== 'string') return; var e = det[o.key] || (det[o.key] = {});
+    if (p.indexOf('bodies/') === 0) {
+      applyBody(e, o, o.key);
+    } else if (p.indexOf('snaps/') === 0) applySnaps(e, o);
+  });
+  Object.keys(det).forEach(function (k) {
+    var e = det[k], unread = BODY_LOADED[k] === false && !pcs['bodies/' + pieceName(k)];
+    if (!e.text) e.text = {}; if (unread) e.text.__unloaded = 'x';   // not read yet: a marker, so it is never mistaken for an empty entry (it is never written)
+    (e.notes || []).forEach(function (n) { if (typeof n.text !== 'string') n.text = ''; });
+    entryScenes(e, function (sc, tid) {
+      if (unread && typeof sc.words === 'number') ((SCACHE[k] = SCACHE[k] || {})[tid] = SCACHE[k][tid] || {})[sc.id] = { words: sc.words, preview: sc.preview || '' };
+      delete sc.words;
+      delete sc.preview;
+      if (typeof sc.text !== 'string') sc.text = '';
+    });
+  });
+  doc.details = det; return doc;
+}
+function parsePieces(texts) { var o = {}; Object.keys(texts).forEach(function (p) { o[p] = JSON.parse(texts[p]); }); return o; }
+var snapN = 0;
+function snap(prev) {   // the story now as pieces (text); a piece that did not change shares the previous snapshot's text, so history costs only what changed
+  var pcs = toPieces(D, false), sn = { files: {}, n: ++snapN }; Object.keys(pcs).forEach(function (p) { if (p.indexOf('bodies/') === 0) recordParas(pcs[p]); });
+  Object.keys(pcs).forEach(function (p) { var t = JSON.stringify(pcs[p], null, 1); sn.files[p] = prev && prev.files[p] === t ? prev.files[p] : t; });
+  return sn;
+}
+function snapDoc(sn) { return fromPieces(parsePieces(sn.files)); }
+function sameSnap(a, b) {
+  var ka = Object.keys(a.files), kb = Object.keys(b.files);
+  return ka.length === kb.length && ka.every(function (f) { return a.files[f] === b.files[f]; });
+}
+var hist = [snap(null)], future = [], histTimer = null, renderTimer = null, saveTimer = null, dirty = false, editSeq = 0, sentSeq = -1;
+function setStatus(text, cls) {
+  if (cls === 'err' && typeof AUTO === 'object' && AUTO.saving) {
+    AUTO.saving = false;
+    showAutoWarn(String(text).replace(/^NOT SAVED:\s*/, ''));
+  } var s = $('#saveState');
+  s.textContent = text;
+  s.className = 'status' + (cls ? ' ' + cls : '');
+  reviewHint(s);
+}
+// "Unsaved changes ▸": a click shows them
+function reviewHint(s) {
+  var can = !!(APP && dirty && !saving);
+  s.classList.toggle('canReview', can);
+  s.title = s.textContent + (can ? ' (click to see them)' : '');
+}
+var HIST_BUDGET = 24000000;   // characters the undo history may hold (unchanged files are shared between steps, so this counts each step's own changes)
+function histSize() {
+  var n = 0;
+  hist.forEach(function (sn, i) {
+    var prev = hist[i - 1];
+    Object.keys(sn.files).forEach(function (f) { if (!prev || prev.files[f] !== sn.files[f]) n += sn.files[f].length; });
+  });
+  return n;
+}
+function pushHistory() {
+  var sn = snap(hist[hist.length - 1]);
+  if (!sameSnap(hist[hist.length - 1], sn)) {
+    hist.push(sn);
+    if (hist.length > 100) hist.shift();
+    while (hist.length > 2 && histSize() > HIST_BUDGET) hist.shift();
+    future.length = 0;
+  } updateUndo();
+}
+function updateUndo() { var u = $('#undoBtn'), r = $('#redoBtn'); if (u) u.disabled = hist.length < 2; if (r) r.disabled = !future.length; }
+function touch(o) {
+  o = o || {};
+  var sps = cleanSpans(D.moments, D.arcs, D.subarcs);
+  D.arcs = sps.arcs;
+  D.subarcs = sps.subarcs;
+  purgeAppears();
+  purgeArms();
+  purgeScenePlaces();
+  purgeSceneKeys();
+  if (!o.noRender) {
+    EXPLODED.clear();
+    derive();
+    clearTimeout(renderTimer);
+    renderTimer = setTimeout(function () { renderAll(); }, o.now ? 0 : 120);
+  }
+  clearTimeout(histTimer); histTimer = setTimeout(pushHistory, o.now ? 0 : 600);
+  scheduleSave();
+}
+function projectTitle() { return (D.meta && D.meta.title) || ''; }
+function fileBase() { var t = projectTitle().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40); return t || 'story'; }
+var lastTitleSent = null;
+function updateTitle() {   // the name of the story (a piece of your data) is the heading, the window title and the page title
+  var t = projectTitle(), h1 = $('#projTitle'); if (h1) { h1.textContent = t || 'Untitled story'; h1.classList.toggle('untitled', !t); }
+  document.title = (t ? t + ' · ' : '') + APP_NAME; if (APP && t !== lastTitleSent) { lastTitleSent = t; toApp({ type: 'state', title: t }); }
+}
+function renameStory() {
+  if (!APP) return;
+  var v = prompt('The name of your story:', projectTitle());
+  if (v === null) return;
+  D.meta.title = v.trim().slice(0, 120);
+  touch({ now: true });
+}
+function renderAll() {
+  updateTitle();
+  updateRowsBtn();
+  render();
+  buildCast();
+  buildFilters();
+  if (S.table) buildTable();
+  if (S.board) buildBoard();
+  updateHint();
+  if (DT.kind) {
+    if (!dInfo()) closeDetail();
+    else buildDetailHead();
+  }
+}
+function scheduleSave() {   // a change was made: it waits for the person to press Save (nothing is written on its own)
+  if (!APP) return;
+  dirty = true; editSeq++; setStatus('Unsaved changes', 'warn'); updateSaveBtn();
+}
+function updateSaveBtn() {
+  var b = $('#saveBtn');
+  if (!b) return;
+  b.disabled = !dirty;
+  b.classList.toggle('dirty', !!dirty);
+  var st = $('#saveState');
+  if (st) reviewHint(st);
+}
+/* What is on disk, as pieces: SAVED (text, without the _by/_at stamp), STAMPS (the host's stamp of each file, compared before writing) and WHO (who saved it, when).
+   A story opened from an older layout has none: its first save writes every piece (and the host keeps it whole as a backup first). */
+var LOADED_SPLIT = !!PIECES_IN, LEGACY_DETAILS = !LOADED_SPLIT && !!(EMBEDDED.meta && (EMBEDDED.meta.layout === 2 || EMBEDDED.meta.layout === 3) || (EMBEDDED.details && Object.keys(EMBEDDED.details).length > 0));
+var SAVED = {}, STAMPS = {}, WHO = {}, FRESH = !LOADED_SPLIT, sessionBackedUp = false, forceBackup = false, WRITER = '';
+// files not read yet: their stamps, to check them when they are read, written or removed
+if (PIECES_IN) {
+  Object.keys(PIECES_IN.stamps || {}).forEach(function (p) { if (!(p in PIECES_IN.files) && PATHKEY[p]) STAMPS[p] = PIECES_IN.stamps[p] || null; });
+  Object.keys(PIECES_IN.files).forEach(function (p) {
+    try {
+      var o = JSON.parse(PIECES_IN.files[p]);
+      WHO[p] = { by: o._by || '', at: o._at || '' };
+      stripMeta(o);
+      SAVED[p] = JSON.stringify(o, null, 1);
+      STAMPS[p] = (PIECES_IN.stamps || {})[p] || null;
+    } catch (e) {}
+  });
+  PIECES_IN.files = null;
+  // compared as the page would write them, so a file written by an older version is not rewritten just to tidy it
+  try {
+    var norm = toPieces(validateData(D), true);
+    Object.keys(norm).forEach(function (p) { if (p in SAVED) SAVED[p] = JSON.stringify(norm[p], null, 1); });
+  } catch (e) {}
+}
+// a drag just ended: the click it makes is not a click
+function swallowClick() {
+  suppressClick = true;
+  setTimeout(function () { suppressClick = false; }, 60);
+}
+// the writer's name if known, never asking
+function knownWriter() {
+  var n = String((SERVER && SERVER.writer) || window.__TL_WRITER || '').trim();
+  if (!n) {
+    try { n = (localStorage.getItem('scriptorium:writer') || '').trim(); } catch (e) {}
+  } return n.slice(0, 60);
+}
+function writerName() {   // who is saving: the Mac's or the computer's user name, or (website) a name asked once and remembered in this browser
+  if (WRITER) return WRITER;
+  WRITER = knownWriter();
+  if (!WRITER && SERVER && SERVER.web) {
+    var v = prompt('Your name, saved with your changes so that others who share this story can see who changed what:', '');
+    WRITER = String(v || '').trim().slice(0, 60);
+  }
+  WRITER = WRITER || 'Someone'; try { localStorage.setItem('scriptorium:writer', WRITER); } catch (e) {}
+  return WRITER;
+}
+function wholeOfSaved() { return fromPieces(parsePieces(SAVED)); }
+/* Saving goes file by file: one small request per changed file, so that no single request (over a network, to the local server or to Google Drive) is large.
+   begin checks every file's stamp first (nothing is written if someone else changed one: it is read, merged and the save starts again); then each changed file is
+   written (data.json last) and each gone file removed, each checked again; end updates the stories screen's card. */
+var hostSeq = 0, hostWait = {}, saving = false, saveAgainAfter = false, afterSaved = [], LOCK = null, busyTries = 0;
+function stripMeta(o) { if (o && typeof o === 'object') Object.keys(META_F).forEach(function (f) { delete o[f]; }); return o; }
+function parentsOfText(t) {
+  var o;
+  try { o = JSON.parse(t); } catch (e) { return []; } return o && typeof o === 'object' ? [o._parent].concat(Array.isArray(o._merged) ? o._merged : []).filter(function (x) { return typeof x === 'string'; }) : [];
+}
+window.__tlReply = function (token, res) { var cb = hostWait[token]; delete hostWait[token]; if (cb) cb(res || {}); };
+function hostCall(msg) {   // one small request to the host: the Mac app, the local server, or (website) the folder or Google Drive
+  return new Promise(function (res) {
+    if (SERVER && SERVER.web) {
+      window.WS.ready().then(function () { return window.WS.call(SERVER.story, msg); }).then(res, function (e) { res({ ok: false, error: (e && e.message) || 'the folder could not be used' }); });
+      return;
+    }
+    if (SERVER) {
+      serverApi('/api/call/' + encodeURIComponent(SERVER.story), JSON.stringify(msg)).then(res, function () { res({ ok: false, error: 'the local server cannot be reached (is it still running?)' }); });
+      return;
+    }
+    var t = 'h' + (++hostSeq);
+    hostWait[t] = res;
+    if (!toApp(Object.assign({ type: 'call', token: t }, msg))) {
+      delete hostWait[t];
+      res({ ok: false, error: 'the app could not be reached' });
+    }
+  });
+}
+function readConflicts(paths) {   // someone else's current version of these files, to merge
+  var conf = {}; return paths.reduce(function (p, path) { return p.then(function () { return hostCall({ op: 'read', path: path }).then(function (r) {
+    if (!r || !r.ok) throw new Error((r && r.error) || 'a file could not be read to merge it');   // a failed read is not "they removed it": merging on it could drop your file
+    conf[path] = { text: r.text == null ? null : r.text, stamp: r.stamp || null, fp: r.fp || null };
+  }); }); }, Promise.resolve()).then(function () { return conf; });
+}
+function saveToApp() {
+  if (saving) { saveAgainAfter = true; return; }
+  var clean; try { clean = validateData(D); } catch (e) { setStatus('NOT SAVED: ' + e.message, 'err'); return; }
+  clean.meta.id = clean.meta.id || EMBEDDED.meta.id || rand(16); D.meta.id = clean.meta.id;   // the story's identity is made once, not again on every save
+  var pcs = toPieces(clean, true), texts = {}, writes = [], removed = [], by = writerName(), at = localISO(), fresh = FRESH, bases = {};
+  Object.keys(pcs).forEach(function (p) { texts[p] = JSON.stringify(pcs[p], null, 1); if (fresh || texts[p] !== SAVED[p] || FORCE[p]) writes.push(p); });
+  if (!fresh) Object.keys(SAVED).forEach(function (p) { if (!(p in texts)) removed.push(p); });
+  // an entry deleted before its text was read: its files go too
+  if (!fresh) Object.keys(STAMPS).forEach(function (p) {
+    var k = PATHKEY[p];
+    if (k && !(p in texts) && !(p in SAVED) && !(clean.details || {})[k] && removed.indexOf(p) < 0) removed.push(p);
+  });
+  writes.sort(function (a, b) { return (a === 'data.json') - (b === 'data.json'); });
+  writes.concat(removed).forEach(function (p) { bases[p] = STAMPS[p] || null; });
+  var ops = writes.filter(function (p) { return p !== 'data.json'; }).map(function (p) { return ['write', p]; }).concat(removed.map(function (p) { return ['remove', p]; })).concat(writes.indexOf('data.json') >= 0 ? [['write', 'data.json']] : []);   // data.json last
+  saving = true; sentSeq = editSeq; setStatus('Saving…'); var btn = $('#saveBtn'); if (btn) btn.disabled = true;
+  // this save's turn ends early (someone else's change to merge first, or an error)
+  var letGo = function () {
+    var lk = LOCK;
+    LOCK = null;
+    return lk ? hostCall({ op: 'unlock', lock: lk }) : Promise.resolve();
+  };
+  var stop = function (msg) {
+    letGo();
+    saving = false;
+    afterSaved = [];
+    setStatus('NOT SAVED: ' + msg, 'err');
+    updateSaveBtn();
+  }, merge = function (paths) {
+    return letGo().then(function () { return readConflicts(paths); }).then(function (conf) {
+      saving = false;
+      mergeConflicts(conf);
+    });
+  };
+  // Google Drive: sign in again, then the save goes on
+  var reauth = function () {
+    saving = false;
+    askReauth({ type: 'resave' });
+    setStatus('NOT SAVED: your Google sign-in has run out.', 'err');
+    updateSaveBtn();
+  };
+  var wrote = [], found = [];
+  hostCall({ op: 'begin', paths: writes.concat(removed), bases: bases, fresh: fresh, migrate: fresh && LEGACY_DETAILS, backup: !fresh && (!sessionBackedUp || forceBackup), writer: by }).then(function (r) {
+    if (r.busy) {   // someone else is saving this story right now: saves take turns, so this one waits and tries again
+      saving = false; updateSaveBtn();
+      if (++busyTries > 45) {
+        busyTries = 0;
+        setStatus('NOT SAVED: ' + (r.busy.by || 'someone else') + ' is still saving. Press Save again in a moment.', 'err');
+        return;
+      }
+      setStatus('Waiting: ' + (r.busy.by || 'someone else') + ' is saving…', 'warn'); retrySave(700); return;
+    }
+    busyTries = 0;
+    if (r.conflicts) return merge(Object.keys(r.conflicts));   // (the host already let go of the turn)
+    if (r.reauth) return reauth();
+    if (!r.ok) return stop(r.error || 'the story could not be saved');
+    if (r.backedUp) { sessionBackedUp = true; forceBackup = false; }
+    LOCK = r.lock || null;
+    var step = function (i) {
+      if (i < ops.length) {
+        var op = ops[i][0], p = ops[i][1]; setStatus('Saving… ' + (i + 1) + ' of ' + ops.length);
+        // each file says which version it was built on, and which lost saves it brought back
+        var meta = { _by: by, _at: at };
+        if (!fresh && FP[p]) meta._parent = FP[p];
+        if (MERGED[p] && MERGED[p].length) meta._merged = MERGED[p].slice(0, 4);
+        var msg = op === 'write' ? { op: 'write', path: p, text: JSON.stringify(Object.assign({}, pcs[p], meta), null, 1), fresh: fresh } : { op: 'remove', path: p };
+        if (meta._merged) msg.merged = meta._merged;
+        if (LOCK) msg.lock = LOCK;
+        if (!fresh) { msg.base = STAMPS[p] || null; msg.parent = FP[p] === undefined ? null : FP[p]; }
+        return hostCall(msg).then(function (w) {
+          // this save took so long that its turn lapsed: it starts again (what is written stays written)
+          if (w.lockLost) {
+            LOCK = null;
+            saving = false;
+            retrySave(30);
+            return;
+          }
+          if (w.conflict) return merge([p]);   // changed by someone else a moment ago: merge it, and the save starts again (what is already written stays written)
+          if (w.reauth) return reauth();
+          if (!w.ok) return stop(w.error || 'a file could not be written');
+          if (op === 'write') {
+            WROTE[p] = { fp: w.fp || fingerprint(msg.text), stamp: w.stamp || null, base: SAVED[p] === undefined ? null : SAVED[p] };
+            FP[p] = WROTE[p].fp;
+            wrote.push(p);
+            SAVED[p] = texts[p];
+            STAMPS[p] = w.stamp || null;
+            WHO[p] = { by: by, at: at };
+            delete MERGED[p];
+            delete FORCE[p];
+            if (p.indexOf('bodies/') === 0) recordParas(pcs[p]);
+            (w.lost || []).forEach(function (x) { found.push(x); });   // a save of this file that no later save was built on: brought back after this save
+          } else { delete SAVED[p]; delete STAMPS[p]; delete WHO[p]; delete FP[p]; delete MERGED[p]; delete FORCE[p]; }
+          return step(i + 1);
+        });
+      }
+      var endMsg = { op: 'end', card: { title: clean.meta.title || '', chapters: clean.moments.length }, writer: by };
+      if (LOCK) endMsg.lock = LOCK;
+      LOCK = null;
+      return hostCall(endMsg).then(function (e) {
+        saving = false; FRESH = false; hideReauth();
+        if (!e.ok) return stop(e.error || 'the story could not be saved');
+        savedDone(e.time || clock());
+        if (DROPS.length) dropCopies();
+        if (found.length) setTimeout(function () { handleFound(found, []); }, 200);
+        scheduleVerify(wrote);
+        if (saveAgainAfter) { saveAgainAfter = false; if (dirty) saveToApp(); }
+      });
+    };
+    return step(0);
+  }).catch(function (e) { stop((e && e.message) || 'something went wrong while saving'); });   // anything that goes wrong mid-way ends this save cleanly (never a Save button stuck on "Saving…")
+}
+function savedDone(time) {
+  PRES.saved = new Date().toISOString(); if (PRES.timer) setTimeout(function () { presenceTick(); }, 300);   // others see the save soon
+  // changed again while it was being saved: still waiting for Save
+  if (sentSeq === editSeq) {
+    dirty = false;
+    setStatus('Saved ' + time + (AUTO.saving ? ' (autosave)' : ''), 'ok');
+  } else setStatus('Unsaved changes', 'warn');
+  AUTO.saving = false;
+  if ($('#autoWarn')) $('#autoWarn').hidden = true;
+  updateSaveBtn(); if (DT.kind) buildWhoLine(); setTimeout(trimTexts, 0);
+  if (!dirty) { var l = afterSaved; afterSaved = []; l.forEach(function (cb) { cb(); }); }
+}
+function saveNow() { if (APP && dirty) saveToApp(); }   // the Save button, ⌘S and File ▸ Save
+// the same save, pressed by the person, going on after waiting its turn (never a save on its own)
+function retrySave(ms) {
+  setTimeout(function () { if (dirty || Object.keys(FORCE).length) saveToApp(); }, ms);
+}

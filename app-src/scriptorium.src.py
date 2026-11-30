@@ -683,15 +683,22 @@ def read_whole(folder_path):
     return o
 
 
-PIECE_DIRS = ("index", "chart", "entries", "bodies", "snaps")
-OLD_PIECE_DIRS = ("details", "bodies", "snaps", "entries", "index", "chart")
+# rules: begin (build.py writes this block from storage-rules.json: change the rules there, not here)
+PIECE_DIRS = ('index', 'chart', 'entries', 'bodies', 'snaps')
+OLD_PIECE_DIRS = ('details', 'bodies', 'snaps', 'entries', 'index', 'chart')
 PIECE_OK = re.compile(r"^(data\.json|index/(chapters|cast|places|belongings|storylines|links)\.json|chart/[A-Za-z0-9_-]{1,20}\.json|(entries|bodies|snaps)/[A-Za-z0-9][A-Za-z0-9%._-]{0,200}\.json)$")
 VERSION_OK = re.compile(r"^[0-9]{8}-[0-9]{6}(-[0-9]+|-[0-9a-f]{16}-(0|[0-9a-f]{16}(\+[0-9a-f]{16}){0,4}))?\.json$")
-LOGGED = re.compile(r"^([0-9]{8}-[0-9]{6})-([0-9a-f]{16})-(0|[0-9a-f]{16}(?:\+[0-9a-f]{16}){0,4})\.json$")   # a kept version: <time>-<its fingerprint>-<the fingerprints it was built on>.json
+LOGGED = re.compile(r"^([0-9]{8}-[0-9]{6})-([0-9a-f]{16})-(0|[0-9a-f]{16}(?:\+[0-9a-f]{16}){0,4})\.json$")
 FP_OK = re.compile(r"^[0-9a-f]{16}$")
-COPY_OF = re.compile(r"^(.+?)(?: \((?:[0-9]+|[^()]*conflict[^()]*)\)| [0-9]+)\.json$", re.I)   # a syncing service's conflicted copy: "x 2.json" (iCloud), "x (… conflicted copy …).json" (Dropbox), "x (1).json" (Google Drive)
-LOCK_NAME, LOCK_MS = ".saving", 20000
-TOMB = b'{"_removed":true}'   # kept as the last version of a removed file, so its earlier versions are history, not lost saves
+COPY_OF = re.compile(r"^(.+?)(?: \((?:[0-9]+|[^()]*conflict[^()]*)\)| [0-9]+)\.json$", re.I)
+SUGGEST_OK = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._-]{0,79}$")
+IMAGE_OK = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$")
+PRESENCE_ID = re.compile(r"^[A-Za-z0-9]{6,40}$")
+LOCK_NAME, LOCK_MS = '.saving', 20000
+TOMB = b'{"_removed":true}'
+SUGGEST_DIR, PRESENCE_DIR, PRESENCE_OLD = 'agent-suggestions', '.presence', 3600
+VERSIONS_KEPT, BACKUPS_KEPT, MAX_FILE, MAX_SAVE = 30, 60, 12000000, 60000000
+# rules: end
 
 
 def fingerprint(data):
@@ -755,7 +762,7 @@ def log_version(folder_path, rel, data, fp, parents):
         with open(os.path.join(vdir, name) + ".tmp", "wb") as f:
             f.write(data)
         os.replace(os.path.join(vdir, name) + ".tmp", os.path.join(vdir, name))
-    keep_newest(vdir, 30, lambda x: x.endswith(".json"))
+    keep_newest(vdir, VERSIONS_KEPT, lambda x: x.endswith(".json"))
 
 
 def keep_unlogged(folder_path, rel, data=None):
@@ -839,8 +846,6 @@ def read_lock(folder_path):
         return {}
 
 
-SUGGEST_DIR = "agent-suggestions"   # in a stories folder: what an AI agent suggests, one folder per story (agent-suggestions/<story folder>/<set>/), never the story itself (File ▸ Import Agent Suggestions… shows it as changes to choose from)
-SUGGEST_OK = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._-]{0,79}$")
 SUGGEST_SUBS = PIECE_DIRS   # a set of suggestions may hold the same piece folders as a story
 
 
@@ -890,14 +895,12 @@ def suggestion_files(story_path, name):
         if data is None:
             continue
         total += len(data)
-        if total > 60_000_000:
+        if total > MAX_SAVE:
             break
         files[rel] = data.decode("utf-8", "replace")
     return files
 
 
-PRESENCE_DIR, PRESENCE_OLD = ".presence", 3600   # who has a story open: one small file per open window, refreshed every minute or so; files an hour old are cleared away
-PRESENCE_ID = re.compile(r"^[A-Za-z0-9]{6,40}$")
 
 
 def presence(folder_path, me, leave=False):
@@ -1061,7 +1064,7 @@ def keep_version(folder_path, rel):
     os.makedirs(vdir, exist_ok=True)
     base = time_name()
     shutil.copy2(src, free_path(os.path.join(vdir, base + ".json"), lambda n: os.path.join(vdir, f"{base}-{n}.json")))
-    keep_newest(vdir, 30, lambda x: x.endswith(".json"))
+    keep_newest(vdir, VERSIONS_KEPT, lambda x: x.endswith(".json"))
 
 
 def whole_text(folder_path):
@@ -1115,7 +1118,6 @@ def adopt(path):
 
 # ---- the browser version: a small server on this Mac (127.0.0.1 only) around the same pages and the same folders -----------
 FOLDER_OK = re.compile(r"^[^\W_][\w .-]{0,80}\Z")   # a story's folder: letters (of any language, accents too) and digits, spaces, . _ - (no slashes); as in the Mac app
-IMAGE_OK = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$")
 ICON_LINKS = '<link rel="icon" type="image/png" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">'
 MIMES = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "gif": "image/gif", "webp": "image/webp"}
 
@@ -1305,7 +1307,7 @@ class Library:
         is written and the current files go back to be merged (409). Otherwise each file replaced or removed is kept as an earlier version, the new files are written (data.json
         last), and the new stamps go back. fresh: an older layout, so its piece folders are cleared first; migrate: the story as it was is kept whole as a backup first;
         backup: a whole-story copy from the page (once a visit), kept in backups/ (newest 60). Returns (status, answer)."""
-        if len(text) > 60_000_000:
+        if len(text) > MAX_SAVE:
             return 413, {"error": "The story is larger than 60 MB, which looks wrong."}
         bad = (400, {"error": "That is not a story file."})
         try:
@@ -1320,7 +1322,7 @@ class Library:
                 j = json.loads(t)
             except (ValueError, TypeError):
                 return bad
-            if not (isinstance(t, str) and len(t) <= 12_000_000 and isinstance(j, dict)) or (p == "data.json" and not (isinstance(j.get("version"), int) and j["version"] >= 3)):
+            if not (isinstance(t, str) and len(t) <= MAX_FILE and isinstance(j, dict)) or (p == "data.json" and not (isinstance(j.get("version"), int) and j["version"] >= 3)):
                 return bad
         path = self.path(folder)
         if not m.get("fresh"):
@@ -1350,7 +1352,7 @@ class Library:
                 put_backup(whole, "-before-split")   # the story as it was, whole, whatever older layout it was in
         if backup:
             put_backup(backup, "")
-        keep_newest(bdir, 60, lambda n: n.startswith("data-2") and n.endswith(".json"))   # the newest 60 whole-story files (folder copies are trimmed on their own)
+        keep_newest(bdir, BACKUPS_KEPT, lambda n: n.startswith("data-2") and n.endswith(".json"))   # the newest 60 whole-story files (folder copies are trimmed on their own)
         if m.get("fresh"):   # an older layout: nothing of it may stay
             clear_old_pieces(path)
         for p in [x for x in files if x != "data.json"] + (["data.json"] if "data.json" in files else []):   # data.json last
@@ -1384,7 +1386,7 @@ class Library:
         for sub in PIECE_DIRS:
             if os.path.isdir(os.path.join(path, sub)):
                 shutil.copytree(os.path.join(path, sub), os.path.join(dest, sub))
-        keep_newest(bdir, 60, lambda x: x.startswith("data-2") and os.path.isdir(os.path.join(bdir, x)))   # the newest 60 folder copies (whole-story files are trimmed on their own, by Save)
+        keep_newest(bdir, BACKUPS_KEPT, lambda x: x.startswith("data-2") and os.path.isdir(os.path.join(bdir, x)))   # the newest 60 folder copies (whole-story files are trimmed on their own, by Save)
         return True
 
     def call(self, folder, m):
@@ -1444,7 +1446,7 @@ class Library:
         if op == "write":
             p, t = m.get("path"), m.get("text")
             try:
-                o = json.loads(t) if isinstance(t, str) and len(t.encode("utf-8")) <= 12_000_000 else None   # (bytes, as the Mac app counts)
+                o = json.loads(t) if isinstance(t, str) and len(t.encode("utf-8")) <= MAX_FILE else None   # (bytes, as the Mac app counts)
             except ValueError:
                 o = None
             if not ok_path(p) or not isinstance(o, dict) or (p == "data.json" and not (isinstance(o.get("version"), int) and o["version"] >= 3)):

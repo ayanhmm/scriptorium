@@ -158,7 +158,7 @@ def verify_viewcopy(tmp):
         "a save left no story.html or timeline.html, and removed the old ones": not os.path.exists(f"{tmp}/story/story.html") and not os.path.exists(f"{tmp}/story/timeline.html"),
         "the save changed the title, so it wrote the story's card (version, folder, title, chapters)": (lambda c: c == {"v": 1, "folder": "story", "title": "Viewable copy test", "chapters": 8})(json.load(open(f"{tmp}/story/card.json", encoding="utf-8")) if os.path.exists(f"{tmp}/story/card.json") else {}),
         "the save itself reached data.json": json.load(open(f"{tmp}/story/data.json", encoding="utf-8"))["meta"]["title"] == "Viewable copy test",
-        "the Mac File menu has the item, and the page has no button for it": '"Export a Viewable Application Copy…", #selector(menuExportView)' in swift and 'id="viewable"' not in open(f"{ROOT}/app-src/template.html", encoding="utf-8").read(),
+        "the Mac File menu has the item, and the page has no button for it": '"Export a Viewable Application Copy…", #selector(menuExportView)' in swift and 'id="viewable"' not in open(f"{APPS[0]}/Contents/Resources/template.html", encoding="utf-8").read(),
     }
 
 
@@ -954,7 +954,8 @@ def web_checks():
     found["the Drive code asks only for the narrow drive.file permission"] = drive.count("auth/drive") == 1 and "auth/drive.file" in drive and "auth/drive'" not in drive
     sp = text("story-page.html")
     found["each view has its own address in the browser (?view=...), with Back and Forward following it"] = all(k in sp for k in ("history.pushState", "'popstate'", "applyViewAddress", "VIEW_KEYS", "if (!SERVER || NAV) return"))
-    found["the browser versions save only on request: a Save button and cmd-S, a warning before leaving, no timer, no save when the tab is hidden"] = 'id="saveBtn"' in sp and "saveTimer = setTimeout" not in sp and "visibilitychange" not in sp and "setTimeout(saveToApp" not in sp and "'beforeunload', function (ev) { if (dirty && !leaveAllowed) { ev.preventDefault()" in sp and "confirmLeave(function () { location.href" in sp and "saveNow(); } });" in sp
+    spn = re.sub(r"\s+", " ", sp)   # the page's code with line breaks and indents as single spaces (long statements are split over lines)
+    found["the browser versions save only on request: a Save button and cmd-S, a warning before leaving, no timer, no save when the tab is hidden"] = 'id="saveBtn"' in sp and "saveTimer = setTimeout" not in sp and "visibilitychange" not in sp and "setTimeout(saveToApp" not in sp and "'beforeunload', function (ev) { if (dirty && !leaveAllowed) { ev.preventDefault()" in spn and "confirmLeave(function () { location.href" in spn and "saveNow(); } });" in spn
     found["the shell and the viewable copy ask the server again for the pages they load, so a rebuilt page is never an old copy from the browser's cache"] = "{ cache: 'no-cache' }" in shell and "{ cache: 'no-cache' }" in text("webstore.js") and 'send_header("Cache-Control", "no-cache")' in open(f"{ROOT}/app-src/serve-web.py", encoding="utf-8").read()
     found["the browser versions' File menu offers the viewable application copy, and nothing writes story.html"] = "Export a Viewable Application Copy…" in sp and "exportView" in sp and "'story.html', html" not in text("webstore.js") and not re.search(r"write\([^)]*'story\.html'", text("webstore.js"))
     landing, privacy = text("index.html"), text("privacy.html")
@@ -987,6 +988,10 @@ def web_checks():
     found["the privacy page says what the feedback form collects and where it goes"] = all(k in privacy for k in ("Google Form", "optional", "do not paste your story"))
     import importlib.util
     spec = importlib.util.spec_from_file_location("scriptorium_build", f"{ROOT}/app-src/build.py"); bm = importlib.util.module_from_spec(spec); spec.loader.exec_module(bm)
+    rules = json.load(open(f"{ROOT}/app-src/storage-rules.json", encoding="utf-8"))
+    found["the storage rules are one file (storage-rules.json), written into the Mac app, the local server and the web store, all three in step"] = bm.sync_rules(check=True) == [] and all(f"{rules['versionsKept']}" in bm.rules_blocks()[k] and rules["lockFile"] in bm.rules_blocks()[k] for k in ("main.swift", "scriptorium.src.py", "webstore.js"))
+    built_page = open(f"{APPS[0]}/Contents/Resources/template.html", encoding="utf-8").read() if APPS else ""
+    found["the story page is built from its parts in app-src/page/ (every part included, in order), the same page in the app and on the website"] = built_page == bm.page_html() == text("story-page.html") and built_page.count("<script>") == 1 and "<!--#include" not in built_page
     with tempfile.TemporaryDirectory() as td:
         f = f"{td}/settings.txt"
         open(f, "w", encoding="utf-8").write("# a note\n\ngoogleClientId = 12-ab.apps.googleusercontent.com\nfeedbackUrl = https://example.org/form?a=1&b=2\ncontactEmail = not an email\nunknownThing = 1\ngoogleDriveApi = http://insecure.example/\nthis line has no equals\n")

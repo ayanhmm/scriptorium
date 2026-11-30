@@ -28,7 +28,11 @@
   /* ---------- the sign-in token (kept for this browser tab only) ---------- */
   var mem = {};
   function tkey(id) { return 'scriptorium:gtoken:' + id; }
-  function setToken(id, token, secs) { var t = { token: token, exp: Date.now() + secs * 1000 }; mem[id] = t; try { g.sessionStorage.setItem(tkey(id), JSON.stringify(t)); } catch (e) {} }
+  function setToken(id, token, secs) {
+    var t = { token: token, exp: Date.now() + secs * 1000 };
+    mem[id] = t;
+    try { g.sessionStorage.setItem(tkey(id), JSON.stringify(t)); } catch (e) {}
+  }
   function getToken(id) {
     var t = mem[id];
     if (!t) { try { t = JSON.parse(g.sessionStorage.getItem(tkey(id)) || 'null'); } catch (e) { t = null; } if (t) mem[id] = t; }
@@ -47,7 +51,13 @@
     var f = X.testFetch || g.fetch.bind(g);
     init = Object.assign({}, init); init.headers = Object.assign({ Authorization: 'Bearer ' + tok }, init.headers || {});
     return slot().then(function () {
-      return f(url, init).then(function (r) { release(); return r; }, function () { release(); throw err('NetworkError', 'Google Drive cannot be reached. Are you online?'); });
+      return f(url, init).then(function (r) {
+        release();
+        return r;
+      }, function () {
+        release();
+        throw err('NetworkError', 'Google Drive cannot be reached. Are you online?');
+      });
     }).then(function (r) {
       if (r.ok) return r;
       if (r.status === 401) throw err('AuthExpired', 'Your Google sign-in has expired.');
@@ -71,10 +81,24 @@
   /* ---------- a folder in Drive ---------- */
   // _kids remembers what is in it (name -> { id, kind, t }) because Google's listings can lag a few seconds behind what was just
   // created or removed; entries made or removed in the last two minutes are trusted over the listing.
-  function Dir(ctx, id, name) { this.kind = 'directory'; this.name = name; this._drive = true; this._ctx = ctx; this._id = id; this._kids = {}; this._gone = {}; this._making = {}; }
+  function Dir(ctx, id, name) {
+    this.kind = 'directory';
+    this.name = name;
+    this._drive = true;
+    this._ctx = ctx;
+    this._id = id;
+    this._kids = {};
+    this._gone = {};
+    this._making = {};
+  }
   Dir.prototype._list = function () {
     var self = this, base = api() + 'files?q=' + encodeURIComponent("'" + self._id + "' in parents and trashed=false") + '&fields=' + encodeURIComponent('nextPageToken,files(id,name,mimeType)') + '&pageSize=1000';
-    function page(tok, acc) { return http(self._ctx, base + (tok ? '&pageToken=' + encodeURIComponent(tok) : '')).then(jsonOf).then(function (j) { acc = acc.concat(j.files || []); return j.nextPageToken ? page(j.nextPageToken, acc) : acc; }); }
+    function page(tok, acc) {
+      return http(self._ctx, base + (tok ? '&pageToken=' + encodeURIComponent(tok) : '')).then(jsonOf).then(function (j) {
+        acc = acc.concat(j.files || []);
+        return j.nextPageToken ? page(j.nextPageToken, acc) : acc;
+      });
+    }
     return page('', []).then(function (files) {
       var now = Date.now(), seen = {};
       files.forEach(function (f) {
@@ -86,8 +110,15 @@
       return Object.keys(self._kids).map(function (n) { return [n, self._kids[n]]; });
     });
   };
-  Dir.prototype._handle = function (name, kid) { if (!kid.obj) kid.obj = kid.kind === 'directory' ? new Dir(this._ctx, kid.id, name) : new FileH(this, name, kid); return kid.obj; };
-  Dir.prototype._find = function (name) { var self = this, k = this._kids[name]; if (k) return Promise.resolve(k); return this._list().then(function () { return self._kids[name] || null; }); };
+  Dir.prototype._handle = function (name, kid) {
+    if (!kid.obj) kid.obj = kid.kind === 'directory' ? new Dir(this._ctx, kid.id, name) : new FileH(this, name, kid);
+    return kid.obj;
+  };
+  Dir.prototype._find = function (name) {
+    var self = this, k = this._kids[name];
+    if (k) return Promise.resolve(k);
+    return this._list().then(function () { return self._kids[name] || null; });
+  };
   Dir.prototype._open = function (name, kind, o, make) {   // a child of this kind that is there, or (with { create: true }) make() a new one
     var self = this;
     return this._find(name).then(function (k) {
@@ -102,7 +133,10 @@
     return this._open(name, 'directory', o, function () {
       if (self._making[name]) return self._making[name];   // two callers asking for the same new folder get the one folder
       var p = http(self._ctx, api() + 'files?fields=id', { method: 'POST', headers: JSON_H, body: JSON.stringify({ name: name, mimeType: FOLDER, parents: [self._id] }) }).then(jsonOf).then(function (j) {
-        var kid = self._kids[name] = { id: j.id, kind: 'directory', t: Date.now(), obj: null }; delete self._gone[name]; delete self._making[name]; return self._handle(name, kid);
+        var kid = self._kids[name] = { id: j.id, kind: 'directory', t: Date.now(), obj: null };
+        delete self._gone[name];
+        delete self._making[name];
+        return self._handle(name, kid);
       }, function (e) { delete self._making[name]; throw e; });
       self._making[name] = p; return p;
     });
@@ -148,7 +182,11 @@
     var self = this, items = null, i = 0;
     var it = { next: function () {
       var go = items ? Promise.resolve() : self._list().then(function (l) { items = l; });
-      return go.then(function () { if (i >= items.length) return { done: true, value: undefined }; var e = items[i++]; return { done: false, value: [e[0], self._handle(e[0], e[1])] }; });
+      return go.then(function () {
+        if (i >= items.length) return { done: true, value: undefined };
+        var e = items[i++];
+        return { done: false, value: [e[0], self._handle(e[0], e[1])] };
+      });
     } };
     if (typeof Symbol !== 'undefined' && Symbol.asyncIterator) it[Symbol.asyncIterator] = function () { return it; };
     return it;
@@ -162,7 +200,13 @@
     return http(ctx, api() + 'files/' + kid.id + '?fields=modifiedTime,size,trashed').then(jsonOf).then(function (m) {
       if (m.trashed) throw err('NotFoundError');
       var body = function () { return http(ctx, api() + 'files/' + kid.id + '?alt=media'); };
-      return { lastModified: Date.parse(m.modifiedTime) || 0, size: Number(m.size) || 0, text: function () { return body().then(function (r) { return r.text(); }); }, arrayBuffer: function () { return body().then(function (r) { return r.arrayBuffer(); }); } };
+      return {
+        lastModified: Date.parse(m.modifiedTime) || 0, size: Number(m.size) || 0, text: function () {
+          return body().then(function (r) { return r.text(); });
+        }, arrayBuffer: function () {
+          return body().then(function (r) { return r.arrayBuffer(); });
+        }
+      };
     });
   };
   FileH.prototype.createWritable = function () {
@@ -174,7 +218,10 @@
     if (kid.id) return http(ctx, up() + 'files/' + kid.id + '?uploadType=media&fields=id', { method: 'PATCH', headers: { 'Content-Type': mime }, body: body }).then(function () {});
     var b = 'scriptorium' + Math.random().toString(36).slice(2);
     var head = '--' + b + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify({ name: name, parents: [parent] }) + '\r\n--' + b + '\r\nContent-Type: ' + mime + '\r\n\r\n';
-    return http(ctx, up() + 'files?uploadType=multipart&fields=id', { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + b }, body: new Blob([head, body, '\r\n--' + b + '--']) }).then(jsonOf).then(function (j) { kid.id = j.id; kid.t = Date.now(); });
+    return http(ctx, up() + 'files?uploadType=multipart&fields=id', { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + b }, body: new Blob([head, body, '\r\n--' + b + '--']) }).then(jsonOf).then(function (j) {
+      kid.id = j.id;
+      kid.t = Date.now();
+    });
   };
 
   /* ---------- signing in ---------- */

@@ -1,0 +1,23 @@
+{
+  "_about": "The storage rules every version of Scriptorium follows (the Mac app's main.swift, the local server's scriptorium.src.py, the website's webstore.js). Change them here only: app-src/build.py writes them into each of the three, between the '// rules: begin' and '// rules: end' lines ('# rules:' in Python). The tests check all three are in step.",
+  "pieceDirs": ["index", "chart", "entries", "bodies", "snaps"],
+  "oldPieceDirs": ["details", "bodies", "snaps", "entries", "index", "chart"],
+  "piecePath": "^(data\\.json|index/(chapters|cast|places|belongings|storylines|links)\\.json|chart/[A-Za-z0-9_-]{1,20}\\.json|(entries|bodies|snaps)/[A-Za-z0-9][A-Za-z0-9%._-]{0,200}\\.json)$",
+  "versionName": "^[0-9]{8}-[0-9]{6}(-[0-9]+|-[0-9a-f]{16}-(0|[0-9a-f]{16}(\\+[0-9a-f]{16}){0,4}))?\\.json$",
+  "loggedVersion": "^([0-9]{8}-[0-9]{6})-([0-9a-f]{16})-(0|[0-9a-f]{16}(?:\\+[0-9a-f]{16}){0,4})\\.json$",
+  "fingerprint": "^[0-9a-f]{16}$",
+  "conflictedCopy": "^(.+?)(?: \\((?:[0-9]+|[^()]*conflict[^()]*)\\)| [0-9]+)\\.json$",
+  "suggestionSetName": "^[A-Za-z0-9][A-Za-z0-9 ._-]{0,79}$",
+  "imageName": "^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$",
+  "presenceId": "^[A-Za-z0-9]{6,40}$",
+  "lockFile": ".saving",
+  "lockMs": 20000,
+  "removedMark": "{\"_removed\":true}",
+  "suggestionsFolder": "agent-suggestions",
+  "presenceFolder": ".presence",
+  "presenceStaleSeconds": 3600,
+  "versionsKept": 30,
+  "backupsKept": 60,
+  "maxFileSize": 12000000,
+  "maxSaveSize": 60000000
+}

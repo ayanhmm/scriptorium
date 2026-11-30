@@ -5,17 +5,40 @@
     web/                                    the static web version (plain files, no server; stories live in a folder on the author's computer)
     <Product name>.app                   the app (a window around the page, saving straight into user-data/data.json)
 
-The product name is APP_NAME in template.html; the name of the story is data (meta.title in user-data/data.json).
+The product name is APP_NAME in the page (page/js/00-opening.js); the name of the story is data (meta.title in user-data/data.json).
 Your own files (data.json, backups/, images/) live in user-data/; this script never touches them.
 
 Run:  python3 app-src/build.py        (needs the Xcode command line tools: swiftc, codesign, iconutil)
-Sources: template.html (the page), main.swift (the app), scriptorium.src.py (the command-line tool).
+Sources: page/ (the page: page.html joins style.css, ai-guide.md and js/*.js in order), main.swift (the app), scriptorium.src.py (the command-line tool).
 """
 import glob, math, os, plistlib, re, shutil, subprocess, sys, tempfile
 
 SRC = os.path.dirname(os.path.abspath(__file__))
 TL = os.path.dirname(SRC)                                   # the Scriptorium folder
-PRODUCT = re.search(r"var APP_NAME = '([^']+)'", open(f"{SRC}/template.html", encoding="utf-8").read()).group(1)   # the product's name lives in the page
+PAGE_DIR = os.path.join(SRC, "page")
+INCLUDE = re.compile(r"<!--#include ([\w./-]+)-->\n")
+
+
+def page_html():
+    """The story page, one file as every version serves it: page/page.html with each <!--#include part--> line replaced by that part
+    (style.css, ai-guide.md, js/NN-*.js). The parts are small files to edit; the page they make is the same single page as before."""
+    def part(m):
+        f = os.path.join(PAGE_DIR, m.group(1))
+        if not os.path.isfile(f) or os.path.dirname(os.path.abspath(f)).find(PAGE_DIR) != 0:
+            raise SystemExit(f"page/page.html includes {m.group(1)}, which is not a file in page/")
+        text = open(f, encoding="utf-8").read()
+        if not text.endswith("\n"):
+            raise SystemExit(f"page/{m.group(1)} must end with a line break")
+        return text
+    html = INCLUDE.sub(part, open(os.path.join(PAGE_DIR, "page.html"), encoding="utf-8").read())
+    listed = set(INCLUDE.findall(open(os.path.join(PAGE_DIR, "page.html"), encoding="utf-8").read()))
+    stray = [f for f in sorted(glob.glob(os.path.join(PAGE_DIR, "js", "*.js"))) if os.path.relpath(f, PAGE_DIR) not in listed]
+    if stray:   # a part that is not in the page would silently do nothing
+        raise SystemExit("These files in page/js/ are not included by page/page.html: " + ", ".join(os.path.basename(f) for f in stray))
+    return html
+
+
+PRODUCT = re.search(r"var APP_NAME = '([^']+)'", page_html()).group(1)   # the product's name lives in the page
 APP = os.path.join(TL, PRODUCT + ".app")
 NAME = re.sub(r"[^A-Za-z0-9]", "", PRODUCT) or "Scriptorium"
 
@@ -26,15 +49,14 @@ def step(msg):
 
 def check_css():
     """A stray or unclosed rule in the page's stylesheet silently breaks every rule after it (it once turned the chart black), so refuse to build one."""
-    tpl = open(f"{SRC}/template.html", encoding="utf-8").read()
-    css = re.sub(r"/\*[\s\S]*?\*/", "", re.search(r"<style>([\s\S]*?)</style>", tpl).group(1))
+    css = re.sub(r"/\*[\s\S]*?\*/", "", open(os.path.join(PAGE_DIR, "style.css"), encoding="utf-8").read())
     if css.count("{") != css.count("}"):
         raise SystemExit("CSS problem: the braces of the page's stylesheet do not balance (a rule is left open or closed twice)")
 
 
 def embed_script():
     s = open(f"{SRC}/scriptorium.src.py", encoding="utf-8").read()
-    tpl = open(f"{SRC}/template.html", encoding="utf-8").read()
+    tpl = page_html()
     marker = "PAGE = None  # __PAGE__ (filled in when this script is packaged)"
     home = home_html(inline_icon=True)
     demo = open(f"{SRC}/demo-story.json", encoding="utf-8").read()
@@ -105,11 +127,8 @@ def make_section_pages(out):
 
 
 def ai_guide():
-    """The guide for AI agents, as Markdown (it lives in template.html, which shows it under Legend and help)."""
-    m = re.search(r'<script id="aiGuide" type="text/plain">\n(.*?)\n</script>', open(f"{SRC}/template.html", encoding="utf-8").read(), re.S)
-    if not m:
-        raise SystemExit("template.html has no aiGuide block")
-    return m.group(1).strip() + "\n"
+    """The guide for AI agents, as Markdown (page/ai-guide.md; the page shows it under Legend and help)."""
+    return open(os.path.join(PAGE_DIR, "ai-guide.md"), encoding="utf-8").read().strip() + "\n"
 
 
 _MASTER = []
@@ -227,27 +246,90 @@ def doc_page(name):
     return page.replace("/*__DOC_CSS__*/\n", open(f"{SRC}/web-doc.css", encoding="utf-8").read().split("\n", 1)[1])
 
 
+RULES_BEGIN, RULES_END = "rules: begin", "rules: end"
+RULE_REGEXES = ("piecePath", "versionName", "loggedVersion", "fingerprint", "conflictedCopy", "suggestionSetName", "imageName", "presenceId")
+
+
+def rules_blocks():
+    """The storage rules (storage-rules.json) as each engine writes them: Python, JavaScript (the web store) and Swift (the Mac app)."""
+    import json
+    r = json.load(open(f"{SRC}/storage-rules.json", encoding="utf-8"))
+    for k in RULE_REGEXES:
+        assert '"' not in r[k] and "#" not in r[k], k   # safe inside a Python r"…" and a Swift #"…"# string
+    icase = {"conflictedCopy"}
+    py_names = {"piecePath": "PIECE_OK", "versionName": "VERSION_OK", "loggedVersion": "LOGGED", "fingerprint": "FP_OK", "conflictedCopy": "COPY_OF", "suggestionSetName": "SUGGEST_OK", "imageName": "IMAGE_OK", "presenceId": "PRESENCE_ID"}
+    head = "{c} " + RULES_BEGIN + " (build.py writes this block from storage-rules.json: change the rules there, not here)"
+    py = [head.format(c="#"),
+          f"PIECE_DIRS = {tuple(r['pieceDirs'])!r}",
+          f"OLD_PIECE_DIRS = {tuple(r['oldPieceDirs'])!r}"]
+    py += [f'{py_names[k]} = re.compile(r"{r[k]}"' + (", re.I)" if k in icase else ")") for k in RULE_REGEXES]
+    py += [f"LOCK_NAME, LOCK_MS = {r['lockFile']!r}, {r['lockMs']}",
+           f"TOMB = {r['removedMark'].encode()!r}",
+           f"SUGGEST_DIR, PRESENCE_DIR, PRESENCE_OLD = {r['suggestionsFolder']!r}, {r['presenceFolder']!r}, {r['presenceStaleSeconds']}",
+           f"VERSIONS_KEPT, BACKUPS_KEPT, MAX_FILE, MAX_SAVE = {r['versionsKept']}, {r['backupsKept']}, {r['maxFileSize']}, {r['maxSaveSize']}",
+           "# " + RULES_END]
+    q = lambda s: "'" + s.replace("\\", "\\\\").replace("'", "\\'") + "'"
+    lit = lambda k: "/" + r[k].replace("/", "\\/") + "/" + ("i" if k in icase else "")
+    js = ["  " + head.format(c="//"),
+          "  var PIECE_DIRS = [" + ", ".join(q(x) for x in r["pieceDirs"]) + "], OLD_PIECE_DIRS = [" + ", ".join(q(x) for x in r["oldPieceDirs"]) + "];"]
+    js += [f"  var {py_names[k]} = {lit(k)};" for k in RULE_REGEXES]
+    js += [f"  var LOCK = {q(r['lockFile'])}, LOCK_MS = {r['lockMs']}, TOMB = {q(r['removedMark'])};",
+           f"  var SUGGEST_DIR = {q(r['suggestionsFolder'])}, PRESENCE_DIR = {q(r['presenceFolder'])}, PRESENCE_OLD_MS = {r['presenceStaleSeconds'] * 1000};",
+           f"  var VERSIONS_KEPT = {r['versionsKept']}, BACKUPS_KEPT = {r['backupsKept']}, MAX_FILE = {r['maxFileSize']}, MAX_SAVE = {r['maxSaveSize']};",
+           "  // " + RULES_END]
+    sw_names = {"piecePath": "piecePath", "versionName": "versionName", "loggedVersion": "loggedVersion", "fingerprint": "fingerprint", "conflictedCopy": "conflictedCopy", "suggestionSetName": "suggestionSetName", "imageName": "imageName", "presenceId": "presenceId"}
+    sq = lambda s: '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    sw = [head.format(c="//"),
+          "enum Rules {",
+          "    static let pieceDirs = [" + ", ".join(sq(x) for x in r["pieceDirs"]) + "]",
+          "    static let oldPieceDirs = [" + ", ".join(sq(x) for x in r["oldPieceDirs"]) + "]"]
+    sw += [f'    static let {sw_names[k]} = #"{r[k]}"#' for k in RULE_REGEXES]
+    sw += [f"    static let lockFile = {sq(r['lockFile'])}, lockMs = {float(r['lockMs'])}",
+           f"    static let removedMark = {sq(r['removedMark'])}",
+           f"    static let suggestionsFolder = {sq(r['suggestionsFolder'])}, presenceFolder = {sq(r['presenceFolder'])}, presenceStaleSeconds = {float(r['presenceStaleSeconds'])}",
+           f"    static let versionsKept = {r['versionsKept']}, backupsKept = {r['backupsKept']}, maxFileSize = {r['maxFileSize']}, maxSaveSize = {r['maxSaveSize']}",
+           "}",
+           "// " + RULES_END]
+    return {"scriptorium.src.py": "\n".join(py), "webstore.js": "\n".join(js), "main.swift": "\n".join(sw)}
+
+
+def sync_rules(check=False):
+    """Writes the storage rules into the three engines (between their 'rules: begin' and 'rules: end' lines). check: only answer which are out of step."""
+    stale = []
+    for name, block in rules_blocks().items():
+        text = open(f"{SRC}/{name}", encoding="utf-8").read()
+        a = text.index(RULES_BEGIN); a = text.rindex("\n", 0, a) + 1
+        b = text.index(RULES_END, a); b = text.index("\n", b)
+        if text[a:b] != block:
+            stale.append(name)
+            if not check:
+                open(f"{SRC}/{name}", "w", encoding="utf-8").write(text[:a] + block + text[b:])
+                print(f"  {name}: storage rules brought in step with storage-rules.json")
+    return stale
+
+
 FP_BEGIN, FP_END = "/* fingerprint: begin", "/* fingerprint: end */"
 
 
 def sync_fingerprint():
-    """The SHA-256 fingerprint code lives once, in template.html; the web store (webstore.js) gets a copy of that block, so the two always agree."""
-    tpl = open(f"{SRC}/template.html", encoding="utf-8").read()
+    """The SHA-256 fingerprint code lives once, in the page (page/js/16-fingerprints.js); the web store (webstore.js) gets a copy of that block, so the two always agree."""
+    tpl = page_html()
     i, j = tpl.index(FP_BEGIN), tpl.index(FP_END) + len(FP_END)
     block = "".join("  " + ln if ln.strip() else ln for ln in tpl[i:j].splitlines(True))
     ws = open(f"{SRC}/webstore.js", encoding="utf-8").read()
     a, b = ws.index("  " + FP_BEGIN), ws.index(FP_END) + len(FP_END)
     if ws[a:b] != block:
         open(f"{SRC}/webstore.js", "w", encoding="utf-8").write(ws[:a] + block + ws[b:])
-        print("  webstore.js: fingerprint code brought in step with template.html")
+        print("  webstore.js: fingerprint code brought in step with the page")
 
 
 def build_web():
     """The static web version: a folder of plain files (no server) that can be put on any free static host. Stories are kept in a folder on the author's own computer."""
     out = os.path.join(TL, "web")
     os.makedirs(out, exist_ok=True)
-    for src, dst in (("web-landing.html", "index.html"), ("web-shell.html", "choose-story.html"), ("web-headers.txt", "_headers"), ("web-404.html", "404.html"), ("webstore.js", "webstore.js"), ("web-site.js", "site.js"), ("webdrive.js", "webdrive.js"), ("template.html", "story-page.html"), ("demo-story.json", "demo-story.json")):
+    for src, dst in (("web-landing.html", "index.html"), ("web-shell.html", "choose-story.html"), ("web-headers.txt", "_headers"), ("web-404.html", "404.html"), ("webstore.js", "webstore.js"), ("web-site.js", "site.js"), ("webdrive.js", "webdrive.js"), ("demo-story.json", "demo-story.json")):
         shutil.copyfile(f"{SRC}/{src}", f"{out}/{dst}")
+    open(f"{out}/story-page.html", "w", encoding="utf-8").write(page_html())
     open(f"{out}/home-page.html", "w", encoding="utf-8").write(home_html())
     open(f"{out}/privacy.html", "w", encoding="utf-8").write(doc_page("web-privacy.html"))
     open(f"{out}/import.html", "w", encoding="utf-8").write(doc_page("web-import.html").replace("<!--__GUIDE__-->", md_html(ai_guide())))   # /import: how to bring a story in with an AI assistant, and the guide itself
@@ -314,7 +396,7 @@ def build_app():
     os.makedirs(f"{APP}/Contents/MacOS")
     os.makedirs(f"{APP}/Contents/Resources")
     shutil.copy2(f"{work}/{NAME}", f"{APP}/Contents/MacOS/{NAME}")
-    shutil.copy2(f"{SRC}/template.html", f"{APP}/Contents/Resources/template.html")
+    open(f"{APP}/Contents/Resources/template.html", "w", encoding="utf-8").write(page_html())
     open(f"{APP}/Contents/Resources/home.html", "w", encoding="utf-8").write(home_html(inline_icon=True))
     shutil.copy2(f"{SRC}/demo-story.json", f"{APP}/Contents/Resources/demo-story.json")   # the example story offered by "New story"
     plist = {
@@ -342,6 +424,7 @@ def build_app():
 
 
 if __name__ == "__main__":
+    sync_rules()
     sync_fingerprint()
     if "--web" in sys.argv:   # only the static web version (no app rebuild)
         check_css()
