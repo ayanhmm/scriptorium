@@ -378,6 +378,43 @@ async function core(WS, root, ck, demo) {
     const won = await sd._electOne('.saving'), left = [...fake.files.values()].filter(f => f.name === '.saving' && f.parents.includes(sd._id) && !f.trashed);
     ckD('two lock files made at the same instant: the earliest made wins, and the other is taken away', won === false && left.length === 1 && left[0].id === 'early' && (await sd._electOne('.saving')) === true);
   }
+  {   // Drive file ids this page remembered go stale when someone else removes a file (or removes it and makes it again): Drive is asked again, never stuck until a reload
+    const ref = await WS.create('Stale ids', null), sid = [...fake.files.values()].find(f => f.name === 'stale-ids' && !f.trashed).id;
+    const put = (id, name, text) => fake.files.set(id, { id, name, mimeType: 'application/json', parents: [sid], trashed: false, content: Buffer.from(text), modified: Date.now(), created: Date.now() });
+    put('lockB', '.saving', JSON.stringify({ token: 'b', by: 'B', until: Date.now() + 20000 }));   // B is saving while this page opens the story
+    await WS.openStory(ref);
+    const busy = await WS.call(ref, { op: 'begin', paths: [], bases: {}, writer: 'A' });
+    fake.files.delete('lockB');   // B is done, and its lock file is gone for good
+    const b2 = await WS.call(ref, { op: 'begin', paths: [], bases: {}, writer: 'A' });
+    ckD('a lock file someone else took away after it was seen here: the next save takes its turn (no "cannot be found" until a reload)', !!busy.busy && b2.ok === true && !!b2.lock);
+    if (b2.lock) await WS.call(ref, { op: 'end', lock: b2.lock });
+    const rd0 = await WS.call(ref, { op: 'read', path: 'data.json' }), old = [...fake.files.values()].find(f => f.name === 'data.json' && f.parents.includes(sid) && !f.trashed);
+    old.trashed = true; put('dataB', 'data.json', JSON.stringify({ version: 4, meta: { title: 'Made again by B', layout: 4 } }));   // B removes data.json and makes it again
+    const rd1 = await WS.call(ref, { op: 'read', path: 'data.json' });
+    ckD('a file someone else removed and made again is read from its new copy, not taken for missing', rd0.ok && rd1.ok && /Made again by B/.test(rd1.text || ''));
+    const b3 = await WS.call(ref, { op: 'begin', paths: ['data.json'], bases: { 'data.json': rd1.stamp }, writer: 'A' });
+    const t2 = JSON.stringify({ version: 4, meta: { title: 'Written by A', layout: 4 } });
+    const w2 = await WS.call(ref, { op: 'write', path: 'data.json', text: t2, base: rd1.stamp, parent: rd1.fp, lock: b3.lock }); await WS.call(ref, { op: 'end', lock: b3.lock });
+    ckD('a write after that goes to the new copy, never into the trash', w2.ok && fake.files.get('dataB').content.toString() === t2 && !/Written by A/.test(old.content.toString()));
+    // one failed step while taking the turn lets go of this tab's turn too (with the browser's Web Locks, as in a real browser)
+    const nav = Object.getOwnPropertyDescriptor(globalThis, 'navigator'), held = {}, queue = {};
+    Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { locks: { request(name, opts, cb) {
+      return new Promise(res => {
+        const run = () => { held[name] = true; Promise.resolve(cb()).then(v => { held[name] = false; const nx = (queue[name] || []).shift(); if (nx) nx(); res(v); }); };
+        if (!held[name]) run(); else { (queue[name] = queue[name] || []).push(run); if (opts.signal) opts.signal.addEventListener('abort', () => { queue[name] = queue[name].filter(f => f !== run); }); }
+      });
+    } } } });
+    const realFetch = WD.testFetch; let failOnce = true;
+    WD.testFetch = (url, init) => { if (failOnce && /uploadType=multipart/.test(String(url))) { failOnce = false; return Promise.reject(new TypeError('Failed to fetch')); } return realFetch(url, init); };
+    failOnce = false; const story2 = await WS.create('Tab turn', null); await WS.openStory(story2);
+    failOnce = true; const f1 = await WS.call(story2, { op: 'begin', paths: [], bases: {}, writer: 'A' }).catch(e => ({ thrown: e.message }));
+    WD.testFetch = realFetch;
+    const f2 = await WS.call(story2, { op: 'begin', paths: [], bases: {}, writer: 'A' });
+    ckD('a turn that failed half way (Drive out of reach) does not block every later save in this tab', !(f1 && f1.ok) && f2.ok === true && !(f2.busy && f2.busy.by === 'another tab'));
+    if (f2.lock) await WS.call(story2, { op: 'end', lock: f2.lock });
+    if (nav) Object.defineProperty(globalThis, 'navigator', nav); else delete globalThis.navigator;
+    fake.files.delete(old.id);   // (B's trashed file: the check below counts what is in the trash)
+  }
   const trashedStories = [...fake.files.values()].filter(f => f.trashed).length;
   ckD('a story deleted from Drive is moved, not destroyed', [...fake.files.values()].some(f => f.name === 'salt-copy' && !f.trashed && f.parents.some(p => fake.files.get(p) && fake.files.get(p).name === WS.TRASH)) && trashedStories === 0);
   ckD('backups beyond the newest 60 are removed for good', [...fake.files.values()].filter(f => /^data-2.*\.json$/.test(f.name) && !/before/.test(f.name) && f.parents.some(p => fake.files.get(p) && fake.files.get(p).name === 'backups' && fake.files.get(fake.files.get(p).parents[0]).name === R(r.a))).length === 60);

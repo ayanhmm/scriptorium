@@ -9,7 +9,7 @@
  * the page talks straight to Google, with a sign-in that lives in the person's own browser (about an hour at a time; there is no
  * server to hold a longer one, so the page asks them to sign in again when it runs out).
  *
- * Google's own scripts and servers are only contacted after the person asks to use Drive.
+ * Google's own scripts and servers are only contacted when the person reaches for Drive (points at, tabs to or presses "Add Google Drive…") or uses a Drive folder they added.
  */
 (function (g) {
   'use strict';
@@ -127,6 +127,13 @@
       return make();
     });
   };
+  // what this folder holds under this name now, asked of Drive again: the file remembered may have been removed, or removed and made again (another id), by someone else
+  Dir.prototype._refresh = function (name) {
+    var self = this;
+    if (this._kids[name] && !this._kids[name].id) return Promise.resolve(this._kids[name]);   // made here and not written yet: nothing in Drive to ask about
+    delete this._kids[name];
+    return this._list().then(function () { return self._kids[name] || null; });
+  };
   Dir.prototype._forget = function (name) { delete this._kids[name]; this._gone[name] = Date.now(); };   // it is gone from this folder (removed or moved away)
   Dir.prototype.getDirectoryHandle = function (name, o) {
     var self = this;
@@ -194,8 +201,17 @@
 
   /* ---------- a file in Drive ---------- */
   function FileH(dir, name, kid) { this.kind = 'file'; this.name = name; this._dir = dir; this._kid = kid; }
-  FileH.prototype.getFile = function () {   // the answer is fresh from Google each time: the "changed elsewhere" check depends on it
-    var ctx = this._dir._ctx, kid = this._kid;
+  // this file's id is gone (removed, or removed and made again by someone else): look in the folder again, once. Answers whether it is there now
+  FileH.prototype._again = function () {
+    var self = this;
+    return this._dir._refresh(this.name).then(function (k) {
+      if (k && k.kind === 'file' && k.id) { k.obj = self; self._kid = k; return true; }
+      self._kid = self._dir._kids[self.name] = { id: null, kind: 'file', t: Date.now(), obj: self };   // not there: written again, it is made new
+      return false;
+    });
+  };
+  FileH.prototype.getFile = function (again) {   // the answer is fresh from Google each time: the "changed elsewhere" check depends on it
+    var self = this, ctx = this._dir._ctx, kid = this._kid;
     if (!kid.id) return Promise.reject(err('NotFoundError'));
     return http(ctx, api() + 'files/' + kid.id + '?fields=modifiedTime,size,trashed').then(jsonOf).then(function (m) {
       if (m.trashed) throw err('NotFoundError');
@@ -207,15 +223,26 @@
           return body().then(function (r) { return r.arrayBuffer(); });
         }
       };
+    }).catch(function (e) {
+      if (e.name !== 'NotFoundError' || again) throw e;
+      return self._again().then(function (there) { if (!there) throw e; return self.getFile(true); });
     });
   };
   FileH.prototype.createWritable = function () {
     var self = this, buf = null;
     return Promise.resolve({ write: function (d) { buf = d; return Promise.resolve(); }, close: function () { return self._put(buf === null ? '' : buf); } });
   };
-  FileH.prototype._put = function (data) {
-    var ctx = this._dir._ctx, kid = this._kid, name = this.name, parent = this._dir._id, mime = mimeOf(name), body = new Blob([data], { type: mime });
-    if (kid.id) return http(ctx, up() + 'files/' + kid.id + '?uploadType=media&fields=id', { method: 'PATCH', headers: { 'Content-Type': mime }, body: body }).then(function () {});
+  FileH.prototype._put = function (data, again) {
+    var self = this, ctx = this._dir._ctx, kid = this._kid, name = this.name, parent = this._dir._id, mime = mimeOf(name), body = new Blob([data], { type: mime });
+    // written over the file it was: if that is gone (or only in the trash, where Drive still takes it), it is looked for again, or made new
+    if (kid.id) {
+      return http(ctx, up() + 'files/' + kid.id + '?uploadType=media&fields=id,trashed', { method: 'PATCH', headers: { 'Content-Type': mime }, body: body }).then(jsonOf).then(function (j) {
+        if (j && j.trashed) throw err('NotFoundError');
+      }).catch(function (e) {
+        if (e.name !== 'NotFoundError' || again) throw e;
+        return self._again().then(function () { return self._put(data, true); });
+      });
+    }
     var b = 'scriptorium' + Math.random().toString(36).slice(2);
     var head = '--' + b + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify({ name: name, parents: [parent] }) + '\r\n--' + b + '\r\nContent-Type: ' + mime + '\r\n\r\n';
     return http(ctx, up() + 'files?uploadType=multipart&fields=id', { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + b }, body: new Blob([head, body, '\r\n--' + b + '--']) }).then(jsonOf).then(function (j) {
@@ -225,13 +252,15 @@
   };
 
   /* ---------- signing in ---------- */
-  function loadGis() {   // Google's sign-in script, fetched only when the person asks for Drive
-    return new Promise(function (res, rej) {
-      if (g.google && g.google.accounts && g.google.accounts.oauth2) return res();
+  var gisLoading = null;
+  // Google's sign-in script, fetched only when the person reaches for Drive (points at, tabs to or presses "Add Google Drive…") or already uses it; fetched once
+  function loadGis() {
+    if (g.google && g.google.accounts && g.google.accounts.oauth2) return Promise.resolve();
+    return gisLoading || (gisLoading = new Promise(function (res, rej) {
       var s = g.document.createElement('script'); s.src = cfg().googleSignInScript; s.async = true;
-      s.onload = function () { res(); }; s.onerror = function () { rej(err('NetworkError', 'Google sign-in could not be loaded. Are you online?')); };
+      s.onload = function () { res(); }; s.onerror = function () { gisLoading = null; rej(err('NetworkError', 'Google sign-in could not be loaded. Are you online?')); };
       g.document.head.appendChild(s);
-    });
+    }));
   }
   function requestToken(o) {   // must run from a click, or the browser blocks Google's sign-in window
     return loadGis().then(function () {

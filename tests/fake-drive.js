@@ -40,7 +40,7 @@ module.exports = function fakeDrive() {
       files.set(f.id, f); return res(200, { id: f.id });
     }
     let m = /^\/upload\/drive\/v3\/files\/([^/]+)$/.exec(p);
-    if (m && method === 'PATCH') { const f = files.get(m[1]); if (!f || f.trashed) return res(404, {}); f.content = await bodyBuf(init.body); f.modified = stamp(); return res(200, { id: f.id }); }
+    if (m && method === 'PATCH') { const f = files.get(m[1]); if (!f) return res(404, {}); f.content = await bodyBuf(init.body); f.modified = stamp(); return res(200, { id: f.id, trashed: f.trashed }); }   // as Drive does: a file in the trash still takes a new content
     m = /^\/drive\/v3\/files\/([^/]+)$/.exec(p);
     if (m) {
       const f = files.get(m[1]); if (!f) return res(404, { error: { message: 'File not found' } });

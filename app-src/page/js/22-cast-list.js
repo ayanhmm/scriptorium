@@ -209,7 +209,7 @@ function startRename(r, e) {
     done = true;
     var v = inp.value.trim();
     if (ok && v && v !== e.name) {
-      var res = e.kind === 'weapon' ? renameWeapon(e.id, v) : renameEntity(e.id, v);
+      var res = e.kind === 'weapon' ? renameWeapon(e.id, v, buildCast) : renameEntity(e.id, v, buildCast);
       if (!res) buildCast();
     } else buildCast();
   };

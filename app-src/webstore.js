@@ -105,16 +105,17 @@
     var D = g.WSDrive;
     return { id: id, kind: 'drive', rec: rec, handle: D ? D.dir(rec, id) : null, name: D ? D.label(rec) : 'Google Drive', perm: D && D.hasToken(id) ? 'granted' : 'prompt' };
   }
-  function needDrive() {   // the Drive code is only fetched when it is wanted
+  var driveLoading = null;
+  function needDrive() {   // the Drive code is only fetched when it is wanted (once, however often it is asked for)
     if (g.WSDrive) return Promise.resolve();
-    return new Promise(function (res, rej) {
+    return driveLoading || (driveLoading = new Promise(function (res, rej) {
       if (!g.document) return rej(new Error('Google Drive is not available here.'));
       var sc = g.document.createElement('script');
       sc.src = 'webdrive.js';
       sc.onload = function () { res(); };
-      sc.onerror = function () { rej(new Error('Google Drive support could not be loaded.')); };
+      sc.onerror = function () { driveLoading = null; rej(new Error('Google Drive support could not be loaded.')); };
       g.document.head.appendChild(sc);
-    });
+    }));
   }
   // the client id and Google's addresses all come from the settings
   function driveAvailable() {
@@ -748,7 +749,7 @@
               return { token: token };
             } return fail({ by: String((now && now.by) || ''), until: (now && now.until) || Date.now() + 1500 });
           });
-      });
+      }).catch(function (e) { release(); throw e; });   // any step that fails (Drive out of reach, a sign-in that ran out) lets go of this tab's turn too, or no save here could ever start again
     });
   }
   function holdLock(d, token) {   // still this save's turn? then it is kept a while longer

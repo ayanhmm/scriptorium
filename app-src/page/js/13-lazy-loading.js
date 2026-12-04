@@ -11,12 +11,18 @@ function loadOne(path, key) {
   if (loadingP[path]) return loadingP[path];
   return (loadingP[path] = hostCall({ op: 'read', path: path }).then(function (r) {
     delete loadingP[path];
-    if (!r || !r.ok) { READ_FAIL[key] = Date.now(); toast('Part of the story could not be read' + (r && r.error ? ': ' + r.error : '') + '.'); return; }
-    delete READ_FAIL[key];   // a failed read leaves it unread (never taken for empty, which a save would write over the real text)
-    var isBody = path.indexOf('bodies/') === 0, e = D.details && D.details[key];
+    // a failed read leaves it unread (never taken for empty, which a save would write over the real text)
+    var failed = function (why) { READ_FAIL[key] = Date.now(); toast('Part of the story could not be read' + (why ? ': ' + why : '') + '.'); };
+    if (!r || !r.ok) { failed(r && r.error); return; }
+    var isBody = path.indexOf('bodies/') === 0, e = D.details && D.details[key], o = null;
+    if (r.text != null) {
+      try { o = JSON.parse(r.text); } catch (x) { o = null; }
+      // there, but damaged (cut short by a syncing service, or edited by hand): unread too, so the next save leaves the file as it is
+      if (!o || typeof o !== 'object' || Array.isArray(o)) { failed(path + ' is damaged (it is not a story file Scriptorium can read); it was left as it is'); return; }
+    }
+    delete READ_FAIL[key];
     if (isBody && e && e.text) delete e.text.__unloaded;
     if (r.text != null && e) {
-      var o; try { o = JSON.parse(r.text); } catch (x) { o = null; }
       if (o) {
         var who = { by: o._by || '', at: o._at || '' }; stripMeta(o); FP[path] = r.fp || fingerprint(r.text);
         if (isBody) {

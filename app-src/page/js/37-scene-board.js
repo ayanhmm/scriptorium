@@ -201,6 +201,7 @@ function buildBoard() {
       var add = h('button', { 'class': 'btn small badd', type: 'button', text: '＋ Scene' });
       add.addEventListener('click', function () {
         var e2 = dEntry('episode', m.id, true), arr = scenesOf(e2, pt, true);
+        if (!roomForScene(arr)) return;
         var nsc = { id: nextId(arr, 's'), title: 'Scene ' + (arr.length + 1), text: '', t: newSceneTime(m.id, arr.length) };
         arr.push(nsc);
         touch({ noRender: true });
@@ -308,6 +309,7 @@ function moveSceneTo(sid, fromMid, toMid, idx) {   // reorder within a chapter, 
   var sl = scenesOf(src, pt, true), from = sl.findIndex(function (x) { return x.id === sid; }); if (from < 0) return; var sc = sl[from];
   if (fromMid === toMid) { var to = idx > from ? idx - 1 : idx; if (to === from) return; sl.splice(from, 1); sl.splice(to, 0, sc); }
   else {
+    if (!roomForScene(scenesOf(dst, pt, true))) return;
     sl.splice(from, 1); var dl = scenesOf(dst, pt, true), oldSid = sc.id; if (dl.some(function (x) { return x.id === sc.id; })) sc.id = nextId(dl, 's');
     // links to this scene follow it
     (D.links || []).forEach(function (l) {

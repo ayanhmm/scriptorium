@@ -175,7 +175,7 @@ function renameInPlace(h2n) {   // double-click the name at the top of the detai
   var done = false, finish = function (save) {
     if (done) return; done = true; var v = inp.value.trim(); if (inp.isConnected) inp.replaceWith(h2n);
     if (!save || !v || v === (kind === 'place' ? rec.name : id)) { buildDetailHead(); return; }
-    if (kind === 'char') renameEntity(id, v); else if (kind === 'weapon') renameWeapon(id, v);
+    if (kind === 'char') renameEntity(id, v, buildDetailHead); else if (kind === 'weapon') renameWeapon(id, v, buildDetailHead);
     else if (D.places.some(function (x) { return x !== rec && x.name.toLowerCase() === v.toLowerCase(); })) alert('There is already a location called “' + v + '”.');
     else {
       var oldP2 = rec.name;

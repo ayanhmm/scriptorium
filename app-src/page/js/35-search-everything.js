@@ -180,18 +180,29 @@ $('#fileIn').addEventListener('change', function (ev) {
     var clean;
     try { clean = validateData(JSON.parse(rd.result)); } catch (e) { alert('That file cannot be used: ' + e.message); return; }
     if (!confirm('Replace everything with “' + file.name + '”? Undo brings your current version back.')) return;
-    clearTimeout(histTimer); pushHistory();
-    // the imported copy is all in memory; its first save keeps a whole backup first
-    clean.meta.id = EMBEDDED.meta.id || clean.meta.id;
-    D = clean;
-    BODY_LOADED = {};
-    SNAPS_LOADED = {};
-    SCACHE = {};
-    S.armed = null;
-    forceBackup = true;
-    derive();
-    pushHistory(); renderAll(); renderArmed(); scheduleSave();
+    importCopy(clean);
   };
   rd.readAsText(file);
 });
+// the whole story is read first, so the undo step taken now holds every text (a text never read would come back empty). Answers whether it was imported
+function importCopy(clean) {
+  return (anyUnloaded() ? loadAll() : Promise.resolve()).then(function () {
+    if (anyUnloaded()) { alert('Part of the story could not be read just now, so nothing was imported (undo could not have brought it back). Try again in a moment.'); return false; }
+    importNow(clean);
+    return true;
+  });
+}
+function importNow(clean) {
+  clearTimeout(histTimer); pushHistory();
+  // the imported copy is all in memory; its first save keeps a whole backup first
+  clean.meta.id = EMBEDDED.meta.id || clean.meta.id;
+  D = clean;
+  BODY_LOADED = {};
+  SNAPS_LOADED = {};
+  SCACHE = {};
+  S.armed = null;
+  forceBackup = true;
+  derive();
+  pushHistory(); renderAll(); renderArmed(); scheduleSave();
+}
 

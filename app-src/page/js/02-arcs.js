@@ -1,4 +1,7 @@
 /* ---------- arcs: runs of consecutive chapters grouped into sub-arcs, and sub-arcs grouped into arcs ---------- */
+// rules: begin (build.py writes this block from storage-rules.json: change the rules there, not here)
+var MAX_SCENES = 60, MAX_TEXT = 400000, MAX_NOTES = 200, MAX_NOTE = 100000;   // how much a story may hold: never cut, a save past one is refused
+// rules: end
 var ARC_H = 22, ARCH = 0, ARCI = [], SUBI = [], adrag = null;
 var ARC_COLORS = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#6250d6', '#e34948'];
 function cleanSpans(moments, arcs, subs) {   // keeps only well-formed groups: no overlaps in a row, and a sub-arc never crosses the edge of an arc
@@ -435,10 +438,10 @@ function validateData(d) {
     var o = { text: {}, notes: [], images: [], scenes: {} };
     if (v.scenes && typeof v.scenes === 'object') Object.keys(v.scenes).forEach(function (tid) {
       if (!ID_RE.test(tid) || !Array.isArray(v.scenes[tid])) return; var list = [], sid = {};
-      v.scenes[tid].slice(0, 60).forEach(function (sc) {
+      v.scenes[tid].slice(0, MAX_SCENES).forEach(function (sc) {
         if (sc && typeof sc.id === 'string' && ID_RE.test(sc.id) && !sid[sc.id] && typeof sc.text === 'string') {
           sid[sc.id] = 1;
-          var ns = { id: sc.id, title: (typeof sc.title === 'string' ? sc.title : '').slice(0, 120), text: sc.text.slice(0, 60000) };
+          var ns = { id: sc.id, title: (typeof sc.title === 'string' ? sc.title : '').slice(0, 120), text: sc.text.slice(0, MAX_TEXT) };
           if (statusOf(sc.status)) ns.status = sc.status;
           if (typeof sc.place === 'string' && pids[sc.place]) ns.place = sc.place;
           if (typeof sc.t === 'number' && isFinite(sc.t) && Math.abs(sc.t) < 1e9) ns.t = sc.t;
@@ -447,16 +450,16 @@ function validateData(d) {
         if (pls.length) ns.plotlines = pls;
           var sn = [];
           (Array.isArray(sc.snaps) ? sc.snaps : []).slice(0, 30).forEach(function (q) {
-            if (q && typeof q.id === 'string' && ID_RE.test(q.id) && !sn.some(function (z) { return z.id === q.id; }) && typeof q.text === 'string') sn.push({ id: q.id, name: (typeof q.name === 'string' ? q.name : '').slice(0, 80), at: (typeof q.at === 'string' ? q.at : '').slice(0, 40), title: (typeof q.title === 'string' ? q.title : '').slice(0, 120), text: q.text.slice(0, 60000) });
+            if (q && typeof q.id === 'string' && ID_RE.test(q.id) && !sn.some(function (z) { return z.id === q.id; }) && typeof q.text === 'string') sn.push({ id: q.id, name: (typeof q.name === 'string' ? q.name : '').slice(0, 80), at: (typeof q.at === 'string' ? q.at : '').slice(0, 40), title: (typeof q.title === 'string' ? q.title : '').slice(0, 120), text: q.text.slice(0, MAX_TEXT) });
           });
           if (sn.length) ns.snaps = sn;
           list.push(ns); } });
       if (list.length) o.scenes[tid] = list;
     });
-    if (v.text && typeof v.text === 'object') Object.keys(v.text).forEach(function (tid) { if (ID_RE.test(tid) && typeof v.text[tid] === 'string' && v.text[tid].trim()) o.text[tid] = v.text[tid].slice(0, 60000); });
-    (Array.isArray(v.notes) ? v.notes : []).slice(0, 200).forEach(function (n) {
+    if (v.text && typeof v.text === 'object') Object.keys(v.text).forEach(function (tid) { if (ID_RE.test(tid) && typeof v.text[tid] === 'string' && v.text[tid].trim()) o.text[tid] = v.text[tid].slice(0, MAX_TEXT); });
+    (Array.isArray(v.notes) ? v.notes : []).slice(0, MAX_NOTES).forEach(function (n) {
       if (n && typeof n.id === 'string' && ID_RE.test(n.id) && typeof n.text === 'string') {
-        var on = { id: n.id, text: n.text.slice(0, 24000) };
+        var on = { id: n.id, text: n.text.slice(0, MAX_NOTE) };
         if (typeof n.title === 'string' && n.title.trim()) on.title = n.title.trim().slice(0, 120);
       var cm = [];
       (Array.isArray(n.comments) ? n.comments : []).slice(0, 100).forEach(function (c) {
@@ -547,6 +550,35 @@ function validateData(d) {
   }
   return { version: 4, meta: { nextId: nxt, saved: String(meta.saved || '').slice(0, 40), source: String(meta.source || '').slice(0, 120), id: String(meta.id || '').slice(0, 40), rev: String(meta.rev || '').slice(0, 40), title: String(meta.title || '').trim().slice(0, 120) },
     groups: groups, places: places, entities: ents, weapons: weapons, moments: moments, arcs: spans.arcs, subarcs: spans.subarcs, keys: keys, wkeys: wkeys, filters: filters, tabs: tabs, tabsRev: 12, placesRev: 1, plotlines: plotlines, links: links, relations: relations, relpos: relpos, details: details };
+}
+// What a save would have to cut (the limits above): [plain sentence], empty when everything fits. The editors say so as the limit comes; this makes sure nothing is ever lost
+function textCuts(doc) {
+  var out = [], det = (doc && doc.details) || {}, n = function (x) { return x.toLocaleString('en'); };
+  Object.keys(det).forEach(function (k) {
+    var e = det[k] || {}, who = keyName(k).trim();
+    Object.keys(e.scenes || {}).forEach(function (tid) {
+      var list = Array.isArray(e.scenes[tid]) ? e.scenes[tid] : [];
+      if (list.length > MAX_SCENES) out.push(who + ' has ' + list.length + ' scenes (at most ' + MAX_SCENES + ')');
+      list.forEach(function (sc) {
+        if (sc && typeof sc.text === 'string' && sc.text.length > MAX_TEXT) out.push('the scene “' + (sc.title || 'untitled') + '” in ' + who + ' is ' + n(sc.text.length) + ' characters long (at most ' + n(MAX_TEXT) + ')');
+      });
+    });
+    Object.keys(e.text || {}).forEach(function (tid) {
+      if (typeof e.text[tid] === 'string' && e.text[tid].length > MAX_TEXT) out.push('a text of ' + who + ' is ' + n(e.text[tid].length) + ' characters long (at most ' + n(MAX_TEXT) + ')');
+    });
+    var notes = Array.isArray(e.notes) ? e.notes : [];
+    if (notes.length > MAX_NOTES) out.push(who + ' has ' + notes.length + ' side notes (at most ' + MAX_NOTES + ')');
+    notes.forEach(function (nt, i) {
+      if (nt && typeof nt.text === 'string' && nt.text.length > MAX_NOTE) out.push('the side note “' + noteName(nt, i) + '” of ' + who + ' is ' + n(nt.text.length) + ' characters long (at most ' + n(MAX_NOTE) + ')');
+    });
+  });
+  return out;
+}
+// room for one more scene in this list? Says so when there is not
+function roomForScene(list) {
+  if ((list || []).length < MAX_SCENES) return true;
+  toast('A chapter holds at most ' + MAX_SCENES + ' scenes. Join two, or move some to another chapter.');
+  return false;
 }
 var KINDS = ['char', 'weapon', 'place'];
 

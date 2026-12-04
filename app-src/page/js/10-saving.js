@@ -285,18 +285,33 @@ function readConflicts(paths) {   // someone else's current version of these fil
     conf[path] = { text: r.text == null ? null : r.text, stamp: r.stamp || null, fp: r.fp || null };
   }); }); }, Promise.resolve()).then(function () { return conf; });
 }
+// the files of entries deleted before their text was read: a save takes them away too (and Review Unsaved Changes lists them)
+function goneUnread(clean, have) {
+  var out = [];
+  if (!FRESH) Object.keys(STAMPS).forEach(function (p) {
+    var k = PATHKEY[p];
+    if (k && !(p in have) && !(p in SAVED) && !(clean.details || {})[k]) out.push(p);
+  });
+  return out;
+}
+// a save that did not go through: said in the top bar, and told to the Mac app, which may be waiting on it to quit or close the window
+var SAVE_FAIL_NOW = null;   // why the save just asked for could not start (read by the Mac app's __tlFlush)
+function saveFailed(msg) {
+  SAVE_FAIL_NOW = msg || '';
+  setStatus('NOT SAVED: ' + msg, 'err');
+  if (NATIVE) toApp({ type: 'saveEnded', ok: false, msg: msg });
+}
 function saveToApp() {
   if (saving) { saveAgainAfter = true; return; }
-  var clean; try { clean = validateData(D); } catch (e) { setStatus('NOT SAVED: ' + e.message, 'err'); return; }
+  var clean; try { clean = validateData(D); } catch (e) { saveFailed(e.message); return; }
+  var cuts = textCuts(D);   // never a save that quietly leaves out the end of a text, or a scene
+  if (cuts.length) { saveFailed(cuts[0] + (cuts.length > 1 ? ' (and ' + (cuts.length - 1) + ' more)' : '') + '. Nothing was saved; shorten or split it, then save'); return; }
   clean.meta.id = clean.meta.id || EMBEDDED.meta.id || rand(16); D.meta.id = clean.meta.id;   // the story's identity is made once, not again on every save
   var pcs = toPieces(clean, true), texts = {}, writes = [], removed = [], by = writerName(), at = localISO(), fresh = FRESH, bases = {};
   Object.keys(pcs).forEach(function (p) { texts[p] = JSON.stringify(pcs[p], null, 1); if (fresh || texts[p] !== SAVED[p] || FORCE[p]) writes.push(p); });
   if (!fresh) Object.keys(SAVED).forEach(function (p) { if (!(p in texts)) removed.push(p); });
   // an entry deleted before its text was read: its files go too
-  if (!fresh) Object.keys(STAMPS).forEach(function (p) {
-    var k = PATHKEY[p];
-    if (k && !(p in texts) && !(p in SAVED) && !(clean.details || {})[k] && removed.indexOf(p) < 0) removed.push(p);
-  });
+  goneUnread(clean, texts).forEach(function (p) { if (removed.indexOf(p) < 0) removed.push(p); });
   writes.sort(function (a, b) { return (a === 'data.json') - (b === 'data.json'); });
   writes.concat(removed).forEach(function (p) { bases[p] = STAMPS[p] || null; });
   var ops = writes.filter(function (p) { return p !== 'data.json'; }).map(function (p) { return ['write', p]; }).concat(removed.map(function (p) { return ['remove', p]; })).concat(writes.indexOf('data.json') >= 0 ? [['write', 'data.json']] : []);   // data.json last
@@ -311,9 +326,10 @@ function saveToApp() {
     letGo();
     saving = false;
     afterSaved = [];
-    setStatus('NOT SAVED: ' + msg, 'err');
+    saveFailed(msg);
     updateSaveBtn();
   }, merge = function (paths) {
+    if (NATIVE) toApp({ type: 'saveEnded', ok: false, merging: true, msg: 'someone else changed the same part of the story a moment ago. Merge the two, then save' });
     return letGo().then(function () { return readConflicts(paths); }).then(function (conf) {
       saving = false;
       mergeConflicts(conf);
@@ -332,7 +348,7 @@ function saveToApp() {
       saving = false; updateSaveBtn();
       if (++busyTries > 45) {
         busyTries = 0;
-        setStatus('NOT SAVED: ' + (r.busy.by || 'someone else') + ' is still saving. Press Save again in a moment.', 'err');
+        saveFailed((r.busy.by || 'someone else') + ' is still saving. Press Save again in a moment.');
         return;
       }
       setStatus('Waiting: ' + (r.busy.by || 'someone else') + ' is saving…', 'warn'); retrySave(700); return;

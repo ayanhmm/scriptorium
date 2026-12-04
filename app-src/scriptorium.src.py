@@ -402,10 +402,10 @@ def validate(d):
         for tid, lst in (v.get("scenes") or {}).items():
             if isinstance(tid, str) and ID.match(tid) and isinstance(lst, list):
                 out_s, sids = [], set()
-                for sc in lst[:60]:
+                for sc in lst[:MAX_SCENES]:
                     if isinstance(sc, dict) and isinstance(sc.get("id"), str) and ID.match(sc["id"]) and sc["id"] not in sids and isinstance(sc.get("text"), str):
                         sids.add(sc["id"])
-                        ns = {"id": sc["id"], "title": str(sc.get("title") or "")[:120], "text": sc["text"][:60000]}
+                        ns = {"id": sc["id"], "title": str(sc.get("title") or "")[:120], "text": sc["text"][:MAX_TEXT]}
                         if sc.get("status") in STATUSES:
                             ns["status"] = sc["status"]
                         if isinstance(sc.get("place"), str) and sc["place"] in pids:
@@ -421,7 +421,7 @@ def validate(d):
                         sn = []
                         for q in (sc.get("snaps") if isinstance(sc.get("snaps"), list) else [])[:30]:
                             if isinstance(q, dict) and isinstance(q.get("id"), str) and ID.match(q["id"]) and not any(z["id"] == q["id"] for z in sn) and isinstance(q.get("text"), str):
-                                sn.append({"id": q["id"], "name": (q.get("name") if isinstance(q.get("name"), str) else "")[:80], "at": (q.get("at") if isinstance(q.get("at"), str) else "")[:40], "title": (q.get("title") if isinstance(q.get("title"), str) else "")[:120], "text": q["text"][:60000]})
+                                sn.append({"id": q["id"], "name": (q.get("name") if isinstance(q.get("name"), str) else "")[:80], "at": (q.get("at") if isinstance(q.get("at"), str) else "")[:40], "title": (q.get("title") if isinstance(q.get("title"), str) else "")[:120], "text": q["text"][:MAX_TEXT]})
                         if sn:
                             ns["snaps"] = sn
                         out_s.append(ns)
@@ -429,10 +429,10 @@ def validate(d):
                     o["scenes"][tid] = out_s
         for tid, txt in (v.get("text") or {}).items():
             if isinstance(tid, str) and ID.match(tid) and isinstance(txt, str) and txt.strip():
-                o["text"][tid] = txt[:60000]
-        for n in (v.get("notes") or [])[:200]:
+                o["text"][tid] = txt[:MAX_TEXT]
+        for n in (v.get("notes") or [])[:MAX_NOTES]:
             if isinstance(n, dict) and isinstance(n.get("id"), str) and ID.match(n["id"]) and isinstance(n.get("text"), str):
-                on = {"id": n["id"], "text": n["text"][:24000]}
+                on = {"id": n["id"], "text": n["text"][:MAX_NOTE]}
                 if isinstance(n.get("title"), str) and n["title"].strip():
                     on["title"] = n["title"].strip()[:120]
                 cms = []
@@ -698,6 +698,7 @@ LOCK_NAME, LOCK_MS = '.saving', 20000
 TOMB = b'{"_removed":true}'
 SUGGEST_DIR, PRESENCE_DIR, PRESENCE_OLD = 'agent-suggestions', '.presence', 3600
 VERSIONS_KEPT, BACKUPS_KEPT, MAX_FILE, MAX_SAVE = 30, 60, 12000000, 60000000
+MAX_SCENES, MAX_TEXT, MAX_NOTES, MAX_NOTE = 60, 400000, 200, 100000
 # rules: end
 
 

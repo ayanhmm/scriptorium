@@ -392,7 +392,8 @@ html.look .permnote { background: var(--card); }
       var drv = window.WS.driveAvailable(), fs = window.WS.supported();
       $('#driveAdd').disabled = !drv;
       $('#foldersAdd').disabled = !fs;
-      if (drv) window.WS.prepareDrive();
+      // Google's sign-in is made ready only for someone already using Drive; anyone else first reaches for the button (below), so Google hears nothing until they do
+      if (drv && (LIB.folders || []).some(function (f) { return f.kind === 'drive'; })) window.WS.prepareDrive();
       note = !drv ? 'Google Drive is not switched on in this copy of Scriptorium. Whoever runs it can turn it on (see docs/google-drive-setup.md).' : (!fs ? 'This browser cannot use folders on your computer (Chrome, Edge, Brave and Opera can). Google Drive works in any browser.' : '');
     } else { $('#driveAdd').hidden = true; note = 'To keep stories in Google Drive on this Mac, install Google Drive for desktop and add its folder here.'; }
     $('#driveNote').hidden = !note; $('#driveNote').textContent = note;
@@ -420,6 +421,8 @@ html.look .permnote { background: var(--card); }
     $('#foldersClose').addEventListener('click', function () { $('#dlgFolders').close(); });
     if (APP) $('#dlgFolders > p').textContent = 'Your stories are kept in the folders below. Adding a folder shows the stories in it; removing one only stops Scriptorium using it: nothing in it is deleted, and you can add it again any time.';
     if (WEB) {
+      // pointing at, tabbing to or pressing the button gets Google's sign-in ready for the click that follows (it must open from the click itself)
+      ['pointerenter', 'focus', 'pointerdown'].forEach(function (t) { $('#driveAdd').addEventListener(t, function () { if (!this.disabled) window.WS.prepareDrive(); }); });
       $('#driveAdd').addEventListener('click', function () {
         window.WS.addDrive().then(function () { location.reload(); }, function (e) { if (e && e.name !== 'AbortError') alert(e.message || 'Google Drive could not be connected.'); });
       });

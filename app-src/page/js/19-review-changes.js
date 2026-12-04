@@ -14,7 +14,8 @@ function unsavedChanges() {   // what a save would write now: { files: [path], t
   var clean = validateData(D), now = toPieces(clean, true), files = [], texts = [];
   Object.keys(now).forEach(function (p) { if (SAVED[p] !== JSON.stringify(now[p], null, 1)) files.push(p); });
   if (!FRESH) Object.keys(SAVED).forEach(function (p) { if (!(p in now)) files.push(p); });
-  files.filter(function (p) { return p.indexOf('bodies/') === 0; }).forEach(function (p) {
+  goneUnread(clean, now).forEach(function (p) { if (files.indexOf(p) < 0) files.push(p); });   // as the save does
+  files.filter(function (p) { return p.indexOf('bodies/') === 0 && (SAVED[p] || now[p]); }).forEach(function (p) {   // (a text never read has nothing to compare: it is only listed)
     var a = SAVED[p] ? bodyUp(JSON.parse(SAVED[p])) : null, b = now[p] ? bodyUp(now[p]) : null, key = (b || a).key, seen = {};
     bodyTexts(b).concat(bodyTexts(a)).forEach(function (x) {
       var lk = x.loc.join('|'); if (seen[lk]) return; seen[lk] = 1;

@@ -73,7 +73,7 @@ Then tell the author: **open that story** and choose **File ▸ Import ▸ Impor
 3. Ask the author to make a new, empty story with **New story** if they have not, and write `agent-suggestions/<its folder>/<set name>/data.json` (section 7), copying text verbatim (rule 1).
    - `moments`: the chapters, in reading order; a chapter heading as written, or "Chapter 1", "Chapter 2"… if there is none.
    - A chapter with no scene breaks is **one scene**. A scene break in the source (`***`, `#`, `* * *`, a centred ornament, or an obvious gap) starts a new scene; the break marker itself is not copied. Scene titles: the scene's heading if it has one, otherwise "Scene 1", "Scene 2"….
-   - At most 60 scenes per chapter and 60,000 characters per scene: if a scene is longer, split it at a paragraph break into "Part 1", "Part 2" and tell the author.
+   - At most 60 scenes per chapter, 400,000 characters per scene or text, 200 side notes per entry and 100,000 characters per side note: if a scene is longer, split it at a paragraph break into "Part 1", "Part 2" and tell the author. Scriptorium never cuts a text; it refuses to save one that is too long.
    - `text.premise` of a chapter only if the author wrote a summary for it. Footnotes and endnotes go in the chapter's `notes`.
 4. Compare source and import **word for word** (ignoring only whitespace and the removals you listed) and confirm they are identical. Count the words of both: they must match.
 5. If the author asked for it, also build the plan (task B) in the same `data.json`.

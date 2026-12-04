@@ -602,6 +602,7 @@ function bodyPlot(body, tb, info) {
     tg.addEventListener('click', function () { DT.editPlot = !DT.editPlot; buildDetailBody(); }); bar.appendChild(tg);
     var add = h('button', { 'class': 'btn small', type: 'button', text: '＋ Add a scene' });
     add.addEventListener('click', function () {
+      if (!roomForScene(scenes)) return;
       var sid = nextId(scenes, 's');
       scenes.push({ id: sid, title: 'Scene ' + (scenes.length + 1), text: '', t: newSceneTime(id, scenes.length) });
       DT.editPlot = true;

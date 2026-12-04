@@ -180,6 +180,8 @@ function openSuggestionSet(set) {
   toast('Reading the suggestions…');
   Promise.all([loadAll(), hostCall({ op: 'suggestion', name: set.name })]).then(function (rr) {
     var r = rr[1]; if (!r || !r.ok) { toast('The suggestions could not be read: ' + ((r && r.error) || 'no answer') + '.'); return; }
+    // every text must be read to compare them: one that is not would look empty, and the agent's version would win
+    if (anyUnloaded()) { toast('Part of the story could not be read just now, so the suggestions cannot be compared with it. Try again in a moment.'); return; }
     var agent, now, sug, clean;
     try { agent = validateData(sugAgentStory(r.files)); } catch (e) { toast('The agent’s file is not a story Scriptorium can read: ' + e.message); return; }
     try { clean = validateData(D); } catch (e) { return; }

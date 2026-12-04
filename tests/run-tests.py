@@ -374,6 +374,41 @@ def verify_review(tmp):
             "on disk: the damaged text file was left exactly as it was (never written over with an empty text)": raw == b'{"key": "char:Mira", "text": {"premise": "\xff\xfe broken"}}'}
 
 
+DAMAGED_M3 = b'{"key": "episode:m3", "text": {"premise": [{"id": "p1", "t": "cut sho'
+
+
+def setup_review2(tmp):   # a story kept in pieces whose chapter 3 text file was cut short (still UTF-8, no longer JSON)
+    write_layout4(f"{tmp}/story", story())
+    with open(f"{tmp}/story/bodies/{detail_file('episode:m3')}", "wb") as f:
+        f.write(DAMAGED_M3)
+
+
+def verify_review2(tmp):
+    st, src = f"{tmp}/story", story()["details"]
+    def body(k):
+        try:
+            return json.load(open(f"{st}/bodies/{detail_file(k)}", encoding="utf-8"))
+        except (OSError, ValueError):
+            return {}
+    first = lambda k, f: (src[k]["text"][f] or "")[:30]
+    m1 = body("episode:m1"); s1 = (m1.get("scenes") or {}).get("plot") or {}
+    return {
+        "on disk: the renamed character's text is in its new file, and the old file is gone": first("char:Mira", "premise") in (pt(body("char:Mirabel").get("text", {}).get("premise")) or "") and not os.path.exists(f"{st}/bodies/{detail_file('char:Mira')}"),
+        "on disk: the renamed belonging's text is in its new file": first("weapon:Silver compass", "powers") in (pt(body("weapon:Old compass").get("text", {}).get("powers")) or ""),
+        "on disk: the damaged text file was left exactly as it was": open(f"{st}/bodies/{detail_file('episode:m3')}", "rb").read() == DAMAGED_M3,
+        "on disk: the 70,000-character scene was saved whole": any(len(pt(v) or "") == 70000 for v in s1.values()),
+    }
+
+
+def verify_review3(tmp):
+    src = story()["details"]["episode:m2"]["text"]["premise"][:30]
+    try:
+        m2 = json.load(open(f"{tmp}/story/bodies/{detail_file('episode:m2')}", encoding="utf-8"))
+    except (OSError, ValueError):
+        m2 = {}
+    return {"on disk: after Import a Copy, undo and save, chapter 2's text (never opened) is still there": src in (pt(m2.get("text", {}).get("premise")) or "")}
+
+
 def setup_layout2(tmp):   # a story in the layout before this one: data.json an index, one file per entry in details/
     write_layout2(f"{tmp}/story", story())
 
@@ -402,6 +437,11 @@ def verify_split_restore(tmp):
         "restoring a whole-story backup puts it back as data.json (the old layout, no layout mark) and clears the pieces": ix["meta"]["title"] == "Old Version" and "layout" not in ix["meta"] and "details" in ix and not any(os.path.exists(f"{tmp}/story/{d}") for d in ("details", "bodies", "snaps", "entries", "index", "chart")),
         "what was there is kept first, as a folder copy of its files": bool(before) and os.path.isdir(before) and json.load(open(f"{before}/data.json", encoding="utf-8"))["meta"]["title"] == "The Salt Road" and os.path.isdir(f"{before}/bodies"),
     }
+
+
+def setup_restore_folder(tmp):   # a story kept in pieces, and a folder copy of it as it is now (the page then saves twice before restoring it)
+    write_layout4(f"{tmp}/story", story())
+    write_layout4(f"{tmp}/story/backups/data-20260101-120000", story())
 
 
 def setup_split_library(tmp):   # a library with one story kept in pieces
@@ -556,10 +596,14 @@ TESTS = [
     ("snapshots: read when needed, saved with Save, let go and read back intact, never let go while unsaved", "story", setup_snaps, ["snaps1.js"], verify_snaps),
     ("agent suggestions: every change listed to keep or leave, texts line by line, nothing written until Save", "story", setup_suggest, ["suggest1.js"], verify_suggest),
     ("fixes from the code review: a damaged text file is never written over, own <words> kept in exports, ⌘J leaves the writing desk", "story", setup_review, ["review1.js"], verify_review),
+    ("fixes from the third review: renaming an unread entry keeps its text, a damaged text stays unread, long texts are never cut", "story", setup_review2, ["review2.js"], verify_review2),
+    ("fixes from the third review: Import a Copy, then undo, then save keeps texts never opened", "story", setup_pieces4, ["review3.js"], verify_review3),
+    ("fixes from the third review: a save that does not go through while leaving the story keeps you on it (Mac app)", "story", setup_pieces4, ["review4.js"], None),
     ("saves take turns, and a save replaced at the same moment is merged back", "story", setup_turns, ["turns1.js"], None),
     ("lost saves and conflicted copies are found on opening and merged back", "story", setup_found, ["found1.js"], verify_found),
     ("a story in the older pieces layout is converted by its first save", "story", setup_layout2, ["layout2.js"], verify_layout2),
     ("restoring a version of a story kept in pieces", "story", setup_split_restore, ["restore_split1.js", "restore_split2.js"], verify_split_restore),
+    ("restoring a folder copy: the saves it replaced are not brought back as lost saves", "story", setup_restore_folder, ["restore_folder1.js", "restore_folder2.js"], None),
     ("copying and renaming a story kept in pieces", "lib", setup_split_library, ["splitlib1.js", "splitlib2.js", "splitlib3.js"], verify_split_library),
     ("saving only when the Save button is pressed", "story", setup_story, ["savebtn.js"], verify_savebtn),
     ("locations reorder only when asked (toolbar button)", "story", setup_story, ["rowsbtn.js"], None),

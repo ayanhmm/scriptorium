@@ -267,7 +267,11 @@ def rules_blocks():
            f"TOMB = {r['removedMark'].encode()!r}",
            f"SUGGEST_DIR, PRESENCE_DIR, PRESENCE_OLD = {r['suggestionsFolder']!r}, {r['presenceFolder']!r}, {r['presenceStaleSeconds']}",
            f"VERSIONS_KEPT, BACKUPS_KEPT, MAX_FILE, MAX_SAVE = {r['versionsKept']}, {r['backupsKept']}, {r['maxFileSize']}, {r['maxSaveSize']}",
+           f"MAX_SCENES, MAX_TEXT, MAX_NOTES, MAX_NOTE = {r['maxScenes']}, {r['maxText']}, {r['maxNotes']}, {r['maxNoteText']}",
            "# " + RULES_END]
+    page = [head.format(c="//"),
+            f"var MAX_SCENES = {r['maxScenes']}, MAX_TEXT = {r['maxText']}, MAX_NOTES = {r['maxNotes']}, MAX_NOTE = {r['maxNoteText']};   // how much a story may hold: never cut, a save past one is refused",
+            "// " + RULES_END]
     q = lambda s: "'" + s.replace("\\", "\\\\").replace("'", "\\'") + "'"
     lit = lambda k: "/" + r[k].replace("/", "\\/") + "/" + ("i" if k in icase else "")
     js = ["  " + head.format(c="//"),
@@ -290,7 +294,7 @@ def rules_blocks():
            f"    static let versionsKept = {r['versionsKept']}, backupsKept = {r['backupsKept']}, maxFileSize = {r['maxFileSize']}, maxSaveSize = {r['maxSaveSize']}",
            "}",
            "// " + RULES_END]
-    return {"scriptorium.src.py": "\n".join(py), "webstore.js": "\n".join(js), "main.swift": "\n".join(sw)}
+    return {"scriptorium.src.py": "\n".join(py), "webstore.js": "\n".join(js), "main.swift": "\n".join(sw), "page/js/02-arcs.js": "\n".join(page)}
 
 
 def sync_rules(check=False):

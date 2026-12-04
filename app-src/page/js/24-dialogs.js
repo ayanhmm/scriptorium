@@ -148,7 +148,7 @@ function fillChars() {
     var tr = h('tr'), n = (KEYS_C.get(e.id) || []).length;
     var name = h('input', { type: 'text', value: e.name, maxlength: 60 });
     name.addEventListener('change', function () {
-      if (renameEntity(e.id, name.value)) fillChars();
+      if (renameEntity(e.id, name.value, function () { fillChars(); })) fillChars();
       else name.value = e.name;
     });
     var grp = groupSelect('char', e.group, function (v) { e.group = v; touch({ now: true }); fillChars(); });
@@ -245,7 +245,7 @@ function fillWeapons() {
   D.weapons.forEach(function (w) {
     var tr = h('tr'), n = (KEYS_W.get(w.id) || []).length;
     var name = h('input', { type: 'text', value: w.id, maxlength: 80, 'aria-label': 'Belonging name' });
-    name.addEventListener('change', function () { if (renameWeapon(w.id, name.value)) fillWeapons(); else name.value = w.id; });
+    name.addEventListener('change', function () { if (renameWeapon(w.id, name.value, function () { fillWeapons(); })) fillWeapons(); else name.value = w.id; });
     var gs = groupSelect('weapon', w.group, function (v) { w.group = v; touch({ now: true }); });
     var note = h('input', { type: 'text', value: w.note || '', maxlength: 600, 'aria-label': 'Note' });
     note.addEventListener('input', function () {

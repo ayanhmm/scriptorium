@@ -300,6 +300,29 @@ final class Store {
         if !loggedVersions(rel).contains(where: { $0.fp == fp }) { logVersion(rel, d, fp, Store.parents(d)) }
         return fp
     }
+    /// Every file of a story kept in pieces, as its exact bytes: { path: data }.
+    func pieceBytes() -> [String: Data] {
+        var out = [String: Data]()
+        if let d = bytes("data.json") { out["data.json"] = d }
+        for sub in Store.pieceDirs {
+            for f in ((try? fm.contentsOfDirectory(atPath: dir.appendingPathComponent(sub).path)) ?? []) where Store.validPath("\(sub)/\(f)") { if let d = bytes("\(sub)/\(f)") { out["\(sub)/\(f)"] = d } }
+        }
+        return out
+    }
+    /// After a restore put a backup's files in place: each one is kept as a new version built on the file it replaced (and a file the backup does not have, as
+    /// removed), as a save would. Otherwise the versions it replaced look like saves nobody merged, and the next opening would bring them back.
+    func recordRestore(before: [String: Data]) {
+        let after = pieceBytes()
+        for (rel, d) in after {
+            let fp = Store.fingerprint(d), old = before[rel].map { keepUnlogged(rel, $0) ?? Store.fingerprint($0) }
+            if old == fp { continue }
+            logVersion(rel, d, fp, old.map { [$0] } ?? [])
+        }
+        for (rel, d) in before where after[rel] == nil {
+            guard let fp = keepUnlogged(rel, d) else { continue }
+            logVersion(rel, Store.tomb, Store.tombFP, [fp])
+        }
+    }
     /// Saves of this file that no later save was built on and that are not in the version in use: [{ path, name, base }].
     func lostSaves(_ rel: String, _ current: Data? = nil) -> [[String: Any]] {
         let entries = loggedVersions(rel)
@@ -867,6 +890,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
     enum Screen { case home, story }
     var screen: Screen = .home
     var waitingToQuit = false
+    var saveWait = 0   // which wait for a save is the current one (a timer left from an earlier wait does nothing)
     var afterSave: (() -> Void)?     // something to do once the open story's last change is written (restoring a version)
     var scriptIndex = 0
     var navigated = false        // checks: the page was replaced (a story was opened, or the library shown)
@@ -1061,11 +1085,49 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
         guard screen == .story, web != nil else { then(); return }
         web.evaluateJavaScript("window.__tlFlush ? window.__tlFlush() : 'clean'") { [weak self] result, _ in
             guard let self = self else { return }
-            if (result as? String) == "flushed" {
+            let r = (result as? String) ?? ""
+            if r == "flushed" {
                 self.afterSave = then
-                DispatchQueue.main.asyncAfter(deadline: .now() + 20) { if let cb = self.afterSave { self.afterSave = nil; cb() } }   // a last resort: a save is several small requests
+                self.armSaveWait()
+            } else if r.hasPrefix("failed:") {   // the save could not even start (its message may have come before this answer): ask now
+                self.afterSave = then
+                self.saveDidFail(String(r.dropFirst(7)), merging: false)
             } else { then() }
         }
+    }
+
+    /// While the app waits for the page's save (quitting, closing, going back to the stories, reloading, restoring): every 20 seconds it asks whether to keep
+    /// waiting. It never goes on by itself, so changes that are not written yet are never lost without a word.
+    func armSaveWait() {
+        saveWait += 1; let n = saveWait
+        DispatchQueue.main.asyncAfter(deadline: .now() + 20) { [weak self] in
+            guard let self = self, n == self.saveWait, self.waitingToQuit || self.afterSave != nil else { return }
+            if self.opts.testMode { self.endSaveWait(go: true); return }   // checks run with no one to ask
+            let quitting = self.waitingToQuit
+            let a = NSAlert(); a.alertStyle = .warning; a.messageText = "Your story is still being saved."
+            a.informativeText = "Saving is taking longer than usual (a slow or busy folder, or someone else saving the same story). If you \(quitting ? "quit" : "leave") now, changes that are not written yet are lost."
+            a.addButton(withTitle: "Keep Waiting"); a.addButton(withTitle: quitting ? "Quit Anyway" : "Leave Anyway")
+            let r = a.runModal()
+            guard n == self.saveWait, self.waitingToQuit || self.afterSave != nil else { return }   // the save ended while the question was open
+            if r == .alertSecondButtonReturn { self.endSaveWait(go: true) } else { self.armSaveWait() }
+        }
+    }
+    /// The wait for a save is over: go on (quit, or run what was waiting) or stay.
+    func endSaveWait(go: Bool) {
+        saveWait += 1
+        if waitingToQuit { waitingToQuit = false; NSApp.reply(toApplicationShouldTerminate: go) }
+        if let cb = afterSave { afterSave = nil; if go { cb() } }
+    }
+    /// The page's save did not go through (an error, a change by someone else to merge first, someone else still saving): ask before anything unsaved is left behind.
+    func saveDidFail(_ msg: String, merging: Bool) {
+        guard waitingToQuit || afterSave != nil else { return }
+        if opts.testMode { web.evaluateJavaScript("window.__tlSaveFailHeard = true", completionHandler: nil); endSaveWait(go: false); return }   // (checks look for this: no one is there to ask)
+        let quitting = waitingToQuit, why = msg.hasSuffix(".") ? String(msg.dropLast()) : msg
+        let a = NSAlert(); a.alertStyle = .warning
+        a.messageText = merging ? "Someone else changed the same part of the story." : "Your changes could not be saved."
+        a.informativeText = (why.prefix(1).uppercased() + why.dropFirst()) + ".\n\nIf you \(quitting ? "quit" : "leave") anyway, your unsaved changes are lost."
+        a.addButton(withTitle: quitting ? "Cancel" : "Stay"); a.addButton(withTitle: quitting ? "Quit Anyway" : "Leave Without Saving")
+        endSaveWait(go: a.runModal() == .alertSecondButtonReturn)
     }
 
     /// Nothing is saved on its own: before the open story is left (back to the stories, reload, restoring a version) a person with unsaved changes is asked
@@ -1154,9 +1216,11 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
                 }
                 var isDir: ObjCBool = false
                 if fm.fileExists(atPath: backup.path, isDirectory: &isDir), isDir.boolValue {   // a folder copy: its files take the place of the story's
+                    let before = store.pieceBytes()
                     store.clearOldPieces()
                     try? fm.removeItem(at: store.dataURL)
                     for item in ((try? fm.contentsOfDirectory(atPath: backup.path)) ?? []) { try fm.copyItem(at: backup.appendingPathComponent(item), to: store.dir.appendingPathComponent(item)) }
+                    store.recordRestore(before: before)
                     let title = Card.title((try? Data(contentsOf: store.dataURL)).flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any] } ?? [:])
                     let chapters = ((try? Data(contentsOf: store.dir.appendingPathComponent("index/chapters.json"))).flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any] }?["moments"] as? [Any])?.count ?? 0
                     store.updateCard(title: title, chapters: chapters)
@@ -1296,10 +1360,14 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
             let res = store.call(op, body)
             let js = (try? JSONSerialization.data(withJSONObject: res)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
             web.evaluateJavaScript("window.__tlReply && window.__tlReply(\(jsLit(token)), \(js))")
-            if op == "end", (res["ok"] as? Bool) == true {   // the save is complete: what was waiting on it goes ahead
-                if waitingToQuit { waitingToQuit = false; NSApp.reply(toApplicationShouldTerminate: true) }
-                if let cb = afterSave { afterSave = nil; cb() }
+            if op == "end", (res["ok"] as? Bool) == true, waitingToQuit || afterSave != nil {   // the save is complete: what was waiting on it goes ahead, once nothing is left unsaved
+                web.evaluateJavaScript("window.__tlFlush ? window.__tlFlush() : 'clean'") { [weak self] result, _ in   // (changed again while saving: that is saved too)
+                    let r = (result as? String) ?? ""
+                    if r.hasPrefix("failed:") { self?.saveDidFail(String(r.dropFirst(7)), merging: false) } else if r != "flushed" { self?.endSaveWait(go: true) }
+                }
             }
+        case "saveEnded":   // the page's save stopped without going through
+            if (body["ok"] as? Bool) != true { saveDidFail((body["msg"] as? String) ?? "", merging: (body["merging"] as? Bool) == true) }
         case "versions":   // the earlier versions of some pieces, for the History dialog
             guard let store = store, let token = body["token"] as? String, let paths = body["paths"] as? [String] else { return }
             let list = (try? JSONSerialization.data(withJSONObject: store.versions(paths))).flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
@@ -1308,7 +1376,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
             guard let store = store, let token = body["token"] as? String, let p = body["path"] as? String, let name = body["name"] as? String else { return }
             web.evaluateJavaScript("window.__tlVersion && window.__tlVersion(\(jsLit(token)), \(store.version(p, name).map { jsLit($0) } ?? "null"))")
         case "restoreTest":   // checks only
-            guard opts.testMode, let store = store, let f = body["file"] as? String, f.range(of: "^data-[A-Za-z0-9._-]+\\.json$", options: .regularExpression) != nil else { return }
+            guard opts.testMode, let store = store, let f = body["file"] as? String, f.range(of: "^data-[A-Za-z0-9._-]+$", options: .regularExpression) != nil else { return }   // a whole-story file or a folder copy
             restore(store.backupsURL.appendingPathComponent(f))
         case "image":
             guard let store = store, let token = body["token"] as? String, let b64 = body["data"] as? String, let ext0 = body["ext"] as? String else { return }
@@ -1441,8 +1509,10 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
             switch self.askToSave() {
             case .alertFirstButtonReturn:
                 self.waitingToQuit = true
-                self.web.evaluateJavaScript("window.__tlFlush ? window.__tlFlush() : 'clean'", completionHandler: nil)
-                DispatchQueue.main.asyncAfter(deadline: .now() + 20) { if self.waitingToQuit { self.waitingToQuit = false; NSApp.reply(toApplicationShouldTerminate: true) } }
+                self.web.evaluateJavaScript("window.__tlFlush ? window.__tlFlush() : 'clean'") { result, _ in
+                    let r = (result as? String) ?? ""
+                    if r == "flushed" { self.armSaveWait() } else if r.hasPrefix("failed:") { self.saveDidFail(String(r.dropFirst(7)), merging: false) } else { self.endSaveWait(go: true) }
+                }
             case .alertSecondButtonReturn: NSApp.reply(toApplicationShouldTerminate: true)
             default: NSApp.reply(toApplicationShouldTerminate: false)
             }
