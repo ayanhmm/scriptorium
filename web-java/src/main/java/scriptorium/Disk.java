@@ -149,7 +149,11 @@ public final class Disk {
             Files.createSymbolicLink(to, Files.readSymbolicLink(from));
         } else if (Files.isDirectory(from)) {
             Files.createDirectories(to);
-            for (String n : names(from)) copyTree(from.resolve(n), to.resolve(n));
+            List<String> inside = new ArrayList<>();
+            try (DirectoryStream<Path> ds = Files.newDirectoryStream(from)) {   // (a folder that can't be read fails the copy: never copied as empty)
+                for (Path p : ds) inside.add(p.getFileName().toString());
+            }
+            for (String n : inside) copyTree(from.resolve(n), to.resolve(n));
         } else {
             Files.copy(from, to, StandardCopyOption.COPY_ATTRIBUTES, LinkOption.NOFOLLOW_LINKS);
         }

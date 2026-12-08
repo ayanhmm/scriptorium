@@ -15,6 +15,8 @@ public final class App {
     final Pages pages;
     final Versions versions;
     final Library lib;
+    final Store store;
+    final String writer;   // this Mac's user, saved with each change so people sharing a story see who changed what
     final String demo;   // the example story's names (defaults/demo-story.json), for New story with the box ticked
 
     App(Config cfg) throws IOException {
@@ -23,9 +25,45 @@ public final class App {
         this.pages = new Pages(cfg.staticDir);
         this.versions = new Versions(rules);
         this.lib = new Library(cfg.library, rules, versions);
+        this.store = new Store(lib);
+        this.writer = macUser();
         this.demo = Disk.readText(cfg.defaults.resolve("demo-story.json"));
         lib.migrateLegacy();   // one story kept directly in the stories folder (the layout before there were several) gets a folder of its own
     }
+
+    /** The Mac user's full name (as the Mac shows it), or their short name. */
+    static String macUser() {
+        try {
+            Process p = new ProcessBuilder("id", "-F").redirectErrorStream(true).start();
+            String full = new String(p.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).strip();
+            if (p.waitFor() == 0 && !full.isEmpty()) return full;
+        } catch (IOException | InterruptedException e) {
+            if (e instanceof InterruptedException) Thread.currentThread().interrupt();
+        }
+        return System.getProperty("user.name", "");
+    }
+
+    /** A folder name in an address, as Python's urllib.parse.quote writes it (letters, digits and _.-~ as they are; the rest %-escaped from UTF-8). */
+    static String quote(String s) {
+        StringBuilder b = new StringBuilder();
+        for (byte x : s.getBytes(java.nio.charset.StandardCharsets.UTF_8)) {
+            int c = x & 0xff;
+            if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '.' || c == '-' || c == '~' || c == '/') b.append((char) c);
+            else b.append('%').append(String.format("%02X", c));
+        }
+        return b.toString();
+    }
+
+    /** What the story page needs to talk to this server. */
+    Map<String, Object> serverCfg(String folder) {
+        Map<String, Object> c = new LinkedHashMap<>();
+        c.put("story", folder);
+        c.put("img", "/img/" + quote(folder) + "/");
+        c.put("writer", writer);
+        return c;
+    }
+
+    private static final Map<String, String> MIMES = Map.of("png", "image/png", "jpg", "image/jpeg", "jpeg", "image/jpeg", "gif", "image/gif", "webp", "image/webp");
 
     /** The story folder a request names (URL-encoded), when it is a story; null otherwise. */
     String story(String encoded) {
@@ -78,6 +116,39 @@ public final class App {
             h.html(200, pages.homeWith(lib));
             return;
         }
+        if (h.path.startsWith("/story/")) {
+            String folder = story(h.path.substring("/story/".length()));
+            if (folder == null) {
+                h.text(404, "No such story.");
+                return;
+            }
+            Path p = this.lib.path(folder);
+            if (Long.valueOf(4).equals(this.lib.layoutOf(p))) {
+                h.html(200, pages.storyWith(store.piecesForPage(p, true), serverCfg(folder)));
+                return;
+            }
+            Map<String, Object> data = this.lib.readWhole(p);   // an older layout: the whole story (the page checks it, upgrades it, and splits it into pieces at its first save)
+            Object v = data == null ? null : data.get("version");
+            if (data == null || !(Long.valueOf(3).equals(v) || Long.valueOf(4).equals(v))) {
+                h.text(500, "This story could not be opened: " + (data == null ? "its data.json is not a story file" : "this story file is from an older version"));
+                return;
+            }
+            h.html(200, pages.storyWith(data, serverCfg(folder)));
+            return;
+        }
+        if (h.path.startsWith("/img/")) {
+            String[] parts = h.path.substring("/img/".length()).split("/", -1);
+            String folder = parts.length == 2 ? story(parts[0]) : null;
+            String name = parts.length == 2 ? Http.decode(parts[1]) : "";
+            Path f = folder != null && rules.imageName.matcher(name).matches() ? this.lib.path(folder).resolve("images").resolve(name) : null;
+            if (f == null || !Disk.isFile(f)) {
+                h.text(404, "");
+                return;
+            }
+            String ext = name.contains(".") ? name.substring(name.lastIndexOf('.') + 1).toLowerCase() : "";
+            h.send(200, Files.readAllBytes(f), MIMES.getOrDefault(ext, "application/octet-stream"), Map.of("Cache-Control", "private, max-age=3600"));
+            return;
+        }
         h.text(404, "Not found");
     }
 
@@ -94,6 +165,59 @@ public final class App {
         String body = new String(raw, java.nio.charset.StandardCharsets.UTF_8);
         if (h.path.equals("/api/library")) {
             library(h, Json.object(body));
+            return;
+        }
+        if (h.path.startsWith("/api/save/")) {   // the older one-request save
+            String folder = story(h.path.substring("/api/save/".length()));
+            if (folder == null) {
+                h.json(404, Map.of("error", "No such story."));
+                return;
+            }
+            Object[] r = store.save(folder, body);
+            h.json((Integer) r[0], r[1]);
+            return;
+        }
+        if (h.path.startsWith("/api/viewable/")) {   // a viewable application copy of what the page holds now (nothing is written to the folder)
+            String folder = story(h.path.substring("/api/viewable/".length()));
+            Map<String, Object> o = folder == null ? null : Json.object(body);
+            if (o == null || Json.list(o.get("moments")) == null) {
+                h.json(400, Map.of("error", "That could not be made into a viewable copy."));
+                return;
+            }
+            h.html(200, pages.storyWith(o, null));
+            return;
+        }
+        if (h.path.startsWith("/api/call/")) {   // one small request while the page saves, file by file
+            String folder = story(h.path.substring("/api/call/".length()));
+            Map<String, Object> m = Json.object(body);
+            if (folder == null || m == null) {
+                h.json(400, Map.of("ok", false, "error", "Bad request."));
+                return;
+            }
+            h.json(200, store.call(folder, m));
+            return;
+        }
+        if (h.path.startsWith("/api/versions/") || h.path.startsWith("/api/version/")) {   // earlier versions of a story's pieces, for the History window
+            boolean one = h.path.startsWith("/api/version/");
+            String folder = story(h.path.substring((one ? "/api/version/" : "/api/versions/").length()));
+            Map<String, Object> m = Json.object(body);
+            if (m == null) m = Map.of();
+            if (folder == null) {
+                h.json(404, Map.of("error", "No such story."));
+                return;
+            }
+            Map<String, Object> r = new LinkedHashMap<>();
+            if (one) r.put("text", store.version(folder, m.get("path"), m.get("name")));
+            else r.put("versions", store.versionList(folder, m.get("paths")));
+            h.json(200, r);
+            return;
+        }
+        if (h.path.startsWith("/api/image/")) {
+            String folder = story(h.path.substring("/api/image/".length()));
+            Map<String, Object> m = Json.object(body);
+            String name = folder == null || m == null ? null : store.addImage(folder, m.get("ext"), m.get("data"));
+            if (name == null) h.json(400, Map.of("error", "That picture could not be read."));
+            else h.json(200, Map.of("ok", true, "name", name));
             return;
         }
         h.json(404, Map.of("error", "Not found."));

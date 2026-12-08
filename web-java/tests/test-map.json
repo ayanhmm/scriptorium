@@ -55,19 +55,31 @@
     ],
     "tests/README.md": [],
     "src/main/java/scriptorium/Library.java": [
-      "library"
+      "library",
+      "server",
+      "edges"
     ],
     "src/main/java/scriptorium/Disk.java": [
       "@all"
     ],
     "src/main/java/scriptorium/Versions.java": [
-      "library"
+      "library",
+      "server",
+      "edges"
     ],
     "tests/storyfixtures.py": [
-      "library"
+      "library",
+      "server",
+      "edges"
     ],
     "tests/fixtures/salt-road.json": [
-      "library"
+      "library",
+      "server",
+      "edges"
+    ],
+    "src/main/java/scriptorium/Store.java": [
+      "server",
+      "edges"
     ]
   }
 }

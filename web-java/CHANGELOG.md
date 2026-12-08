@@ -19,3 +19,14 @@ Every step of building it, dated, with what it gives you. The plan is [docs/PLAN
 - An older single story kept directly in `user-data/` gets a folder of its own when the server starts.
 - In Java: `Library` (the stories), `Versions` (every saved version kept, lost saves found), `Disk` (writes that are whole or nothing and never follow a shortcut).
 - Tests: 30 new checks (`library` group), on a scratch folder with a stand-in Trash; 54 in all.
+
+## Steps 3–4 · The story page and saving
+*2026-12-09*
+
+- A story opens in the page (`/story/<folder>`): a story kept in pieces (layout 4) comes as its files and their stamps, its texts read when they are needed; an older layout comes whole, and the page upgrades it and splits it into pieces at its first save (keeping the old file as a `before-split` backup). The page checks the story itself, as in the Mac app.
+- **Saving, file by file** (`/api/call`): a save takes the story's turn (the `.saving` lock: one at a time; one that lapses is taken over, and its owner learns it lost its turn), each file is checked against the stamp and fingerprint it was read with (a change made elsewhere comes back to be merged), every saved version is kept with the versions it was built on, and the card is updated. Also the older one-request save (`/api/save`).
+- **Nothing is lost:** lost saves (two at the same moment) and syncing services' conflicted copies are found and offered back; History lists every kept version (`/api/versions`, `/api/version`); folder backups (newest 60; one that fails part way is taken away).
+- Presence (who else has the story open), agent suggestions (listed and read), pictures (`/api/image`, `/img/…`), and the viewable copy (`/api/viewable`).
+- Never through a shortcut: a save, a copy and presence refuse or skip one in a story's folder; a temporary file is made afresh.
+- The writer's name saved with each change is the Mac user's (as the Mac shows it).
+- Tests: the local server's own scenario (**86 checks**, the same the Python server passes) runs against the Java server, plus 13 edge cases (shortcuts, "<" in a story, sizes in bytes, damaged versions, a failing backup, the lock): **153 in all**. One bug found and fixed on the way: a folder that couldn't be read was copied as empty into a backup.

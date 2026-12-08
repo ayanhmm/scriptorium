@@ -15,7 +15,7 @@ Double-click **`start.command`** in this folder (or run `./run.sh --open`). The 
 - The port is set in `settings.txt` (`port = 8766`; if it is busy, any free one is used and printed).
 - Needs **Java 21** or later. Nothing else to install: no libraries, no Maven.
 
-*Built so far (step 2): the server, the secret link, and the stories screen with your stories: New story (with or without the example's names), Rename, Duplicate and Delete (to the Mac's Trash). Opening a story and saving come in the next steps.*
+*Built so far (steps 1–4): the stories screen and everything on it, and **the story page with saving**: a story opens, is saved file by file when you press Save (several windows and writers take turns, and a change made somewhere else is merged with yours), every earlier version is kept (History), lost saves and syncing services' conflicted copies are found and offered back, presence (who else has it open), pictures, agent suggestions, folder backups and the viewable copy. The website pages and the add-ons come next.*
 
 If you used an older version that kept one story directly in `user-data/`, it is moved, untouched, into a folder of its own when the server starts.
 
