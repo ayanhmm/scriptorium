@@ -46,3 +46,12 @@ Every step of building it, dated, with what it gives you. The plan is [docs/PLAN
 - `/config.js` is written from `settings.txt` when the server starts (the feedback form, the contact address, Google's addresses), as the web build writes it.
 - In Java: `Site` (the pages put together once at start, the little Markdown of the guide turned into HTML).
 - Tests: a `website` group (18 checks, the web version's own checks of its pages, asked over HTTP).
+
+## Step 7 · The add-on loader
+*2026-12-09*
+
+- Add-ons, as in Pixel Studios: one folder each, directly in `user-additional-features/`, read when the server starts (take one out or put it back, then restart). Everything of an add-on is in its folder: `addon.json`, its page parts, its Java (built with the app by `run.sh`), its README. See `user-additional-features/README.md`.
+- The page is one script, so the server puts each installed add-on's parts into it where the page marks their place (`<!--#addon <id> js|css|html-->`; one place of each kind for the seven planned add-ons), and tells the page which are here (`ADDONS`). A place that needs a missing add-on says **"… cannot connect. Contact the app administrator to get it."** (`needAddon(id)`).
+- An add-on's Java answers its own addresses and its own save-time requests, and is started with the app.
+- `tools/addon-uses.js` (Node's own parser, nothing to install): before a feature moves into an add-on, lists the names its parts declare and every place the rest of the page uses them, so none is missed.
+- Tests: an `addons` group (10 checks) with a small test add-on (`tests/fixtures/addons/`): present, absent, too deep, a bad `addon.json`. 187 server checks and 375 page checks pass.

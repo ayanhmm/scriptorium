@@ -16,7 +16,7 @@ JAVA="${JAVA_HOME:+$JAVA_HOME/bin/}java"
 
 CLASSES="${SCRIPTORIUM_CLASSES:-build/classes}"
 STAMP="$CLASSES/.built"
-ADDONS_DIR="user-additional-features"
+ADDONS_DIR="${SCRIPTORIUM_ADDONS:-user-additional-features}"   # (the checks use a folder of their own)
 sources() {
   find src/main/java -name '*.java'
   local d

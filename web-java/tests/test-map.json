@@ -121,6 +121,15 @@
       "basics",
       "website",
       "sources"
+    ],
+    "src/main/java/scriptorium/AddOns.java": [
+      "addons"
+    ],
+    "tests/fixtures/addons/": [
+      "addons"
+    ],
+    "user-additional-features/": [
+      "addons"
     ]
   }
 }

@@ -1,0 +1,20 @@
+# Add-ons (user-additional-features/)
+
+Bigger features that not every owner needs are **add-ons**: one folder each, directly in this folder. The app reads them when it starts: a folder that is here is used; one that isn't leaves the app without that feature, and its buttons and menu entries say **"… cannot connect. Contact the app administrator to get it."** Your stories are never changed by taking one out: what belongs to that feature stays in them, untouched, for when the folder is back.
+
+**To take one out or put it back:** stop Scriptorium, move the add-on's folder out of here (or back into exactly this place), then start it again with `./run.sh` (it builds the add-on's Java with the app). A folder only counts directly in here, not deeper.
+
+| Add-on | Folder | What it adds |
+|---|---|---|
+| *(being moved in, one per step: see ../docs/PLAN.md)* | | timeline chart, writing desk, scene board, storylines, connections page, AI agents, pictures |
+
+## What an add-on folder holds
+
+Everything of the add-on, including the code that puts it into the app:
+
+- `addon.json`: `{"id", "name", "what", "page": {"js": [...], "css": [...], "html": [...]}, "server": "scriptorium.<Class>"}`.
+- `page/`: its parts of the story page. The page is one script, so the server puts each part into it where the page marks its place (`<!--#addon <id> js|css|html-->` in `static/page/page.html`). The page knows which add-ons are here (`ADDONS`), and asks before it uses one (`needAddon(id)`).
+- `server/*.java` (optional): built with the app, in the `scriptorium` package. The class named in `addon.json` implements `AddOns.Server`: its own addresses (`route`), its own save-time requests (`call`), started once (`start`).
+- `README.md`: what it does, and what happens without it.
+
+The checks use their own add-ons folder (`tests/fixtures/addons/`, with a small test add-on) to check an add-on present, absent and in the wrong place.

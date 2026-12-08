@@ -721,7 +721,38 @@ def group_website():
     return ck
 
 
-GROUPS = {"basics": group_basics, "settings": group_settings, "sources": group_sources, "library": group_library, "server": group_server, "edges": group_edges, "cli": group_cli, "website": group_website}
+def group_addons():
+    """Add-ons: a folder in user-additional-features/ (here the tests' own, tests/fixtures/addons/) puts its page parts into the page and answers its own requests; without it, its places are empty."""
+    ck = {}
+    lib = tempfile.mkdtemp(prefix=TMP_PREFIX)
+    write_json(f"{lib}/tale/data.json", story())
+    s = Server(lib, env={"SCRIPTORIUM_ADDONS": f"{HOME}/tests/fixtures/addons"})
+    page = s.get("/story/tale")[2].decode("utf-8")
+    m = re.search(r"var ADDONS = (\{[^;]*\});", page)
+    ck["an add-on in its place is loaded, and the page is told which are here"] = bool(m) and json.loads(m.group(1)) == {"scene-board": True}
+    ck["its page parts go into the page where it marks their place (script, styles, markup)"] = "window.__testAddon = ADDONS['scene-board'] === true;" in page and ".test-addon-mark" in page and 'id="testAddonMark"' in page and "<!--#addon" not in page
+    ck["its server part is built with the app, started, and answers its own address (behind the secret)"] = s.post("/addons/test/ping", {})[0] == 404 and s.get("/addons/test/ping")[0] == 200 and json.loads(s.get("/addons/test/ping")[2]) == {"pong": True, "started": "Scriptorium"} and s.get("/addons/test/ping", cookie=False)[0] == 401
+    st, r = s.post("/api/call/tale", {"op": "testEcho", "x": "hello"})
+    ck["it answers its own save-time requests, for the story asked about"] = r == {"ok": True, "echo": "hello", "story": "tale"}
+    ck["a folder deeper than user-additional-features/<folder> is ignored"] = "Too deep" not in page and '"storylines"' not in m.group(1)
+    ck["a folder whose addon.json has a bad id is named when the server starts, and ignored"] = any("Bad-Id/addon.json ignored" in l for l in s.lines)
+    s.stop()
+    empty = tempfile.mkdtemp(prefix=TMP_PREFIX)
+    s = Server(lib, env={"SCRIPTORIUM_ADDONS": empty})
+    page = s.get("/story/tale")[2].decode("utf-8")
+    ck["without it, its places are empty and the page knows it is missing"] = "var ADDONS = {};" in page and "__testAddon" not in page and "<!--#addon" not in page
+    ck["without it, its address and its requests are not answered"] = s.get("/addons/test/ping")[0] == 404 and s.post("/api/call/tale", {"op": "testEcho"})[1].get("error") == "Unknown request."
+    ck["a missing add-on's place says to contact the app administrator"] = "cannot connect. Contact the app administrator to get it." in page and "function needAddon(id)" in page
+    s.stop()
+    s = Server(lib)
+    real = s.get("/story/tale")[2].decode("utf-8")
+    ck["the app's own add-ons folder is used when no other is named"] = "var ADDONS = " in real and "__testAddon" not in real
+    s.stop()
+    shutil.rmtree(lib, ignore_errors=True); shutil.rmtree(empty, ignore_errors=True)
+    return ck
+
+
+GROUPS = {"basics": group_basics, "settings": group_settings, "sources": group_sources, "library": group_library, "server": group_server, "edges": group_edges, "cli": group_cli, "website": group_website, "addons": group_addons}
 
 
 # ----- which groups to run: --changed

@@ -22,7 +22,7 @@ public final class Pages {
     /** The story page (with __SERVER__ and __DATA__ still to fill), the stories screen (with <!--__BOOT__--> to fill), the guide for AI agents, the product's name. */
     public final String storyPage, home, aiGuide, product;
 
-    Pages(Path staticDir) throws IOException {
+    Pages(Path staticDir, AddOns addOns) throws IOException {
         Path pageDir = staticDir.resolve("page");
         String html = read(pageDir.resolve("page.html"));
         TreeSet<String> listed = new TreeSet<>();
@@ -44,7 +44,7 @@ public final class Pages {
                 if (!listed.contains(rel)) throw new IOException("page/js/" + p.getFileName() + " is not included by page/page.html");
             }
         }
-        storyPage = out.toString();
+        storyPage = addOns.intoPage(out.toString());   // each installed add-on's parts in their places
         String css = read(pageDir.resolve("style.css")).replaceAll("/\\*[\\s\\S]*?\\*/", "");   // a stray or unclosed rule breaks every rule after it
         if (count(css, '{') != count(css, '}')) throw new IOException("the braces of the page's stylesheet (page/style.css) do not balance");
         Matcher name = Pattern.compile("var APP_NAME = '([^']+)'").matcher(storyPage);

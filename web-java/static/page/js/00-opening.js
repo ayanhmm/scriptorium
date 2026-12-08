@@ -1,6 +1,14 @@
 (function () {
 'use strict';
 var EMBEDDED = JSON.parse(document.getElementById('data').textContent), PIECES_IN = null;
+var ADDONS = __ADDONS__;   // the add-ons installed (web-java/user-additional-features/): the server puts each one's parts into this page and says which are here
+var ADDON_NAMES = { 'timeline-chart': 'The timeline chart', 'writing-desk': 'The writing desk', 'scene-board': 'The scene board', storylines: 'Storylines', connections: 'The connections page', 'ai-agents': 'AI agents', pictures: 'Pictures' };
+function needAddon(id) {   // a place that needs an add-on that isn't installed: says so, as Pixel Studios does ("Contact the app administrator to get it.")
+  if (ADDONS[id]) return true;
+  var msg = (ADDON_NAMES[id] || 'This feature') + ' cannot connect. Contact the app administrator to get it.';
+  if (typeof toast === 'function') toast(msg); else alert(msg);
+  return false;
+}
 var META_F = { _by: 1, _at: 1, _parent: 1, _merged: 1 };   // what each file says about itself (who saved it, when, which version it was built on): not part of the story
 var BODY_LOADED = {}, SNAPS_LOADED = {}, SCACHE = {}, PATHKEY = {}, PARAS = {}, FP = {}, MERGED = {}, WROTE = {}, FORCE = {}, DROPS = [];   // FP: each file's fingerprint as read or written; MERGED: lost saves merged in, noted on the next write; WROTE: what this page wrote, rechecked a moment later; FORCE: files to write even if unchanged; DROPS: conflicted copies to take away once merged and saved   // per entry: false = its text / snapshots are on disk but not read yet; cached word counts and previews of unread scenes; file path -> entry
 var KEY_OK = /^(episode|char|weapon|place):./;   // an entry's key in its files (a key like __proto__ never becomes a property of every object); here, before the story is put together

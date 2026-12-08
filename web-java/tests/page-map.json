@@ -312,6 +312,9 @@
     "tests/browser-run.js": [
       "@all"
     ],
-    "tests/page-map.json": []
+    "tests/page-map.json": [],
+    "user-additional-features/": [
+      "@app"
+    ]
   }
 }

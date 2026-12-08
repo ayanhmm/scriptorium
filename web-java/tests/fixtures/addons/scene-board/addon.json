@@ -1,0 +1,1 @@
+{"id": "scene-board", "name": "Scene board (a test add-on)", "what": "Only for the checks.", "page": {"js": ["page/t.js"], "css": ["page/t.css"], "html": ["page/t.html"]}, "server": "scriptorium.TestAddOn"}

@@ -6,6 +6,13 @@
 <title>Scriptorium</title>
 <style>
 <!--#include style.css-->
+<!--#addon timeline-chart css-->
+<!--#addon writing-desk css-->
+<!--#addon scene-board css-->
+<!--#addon storylines css-->
+<!--#addon connections css-->
+<!--#addon ai-agents css-->
+<!--#addon pictures css-->
 </style>
 </head>
 <body class="viz-root">
@@ -71,6 +78,13 @@
 <div id="undoNote" role="status" aria-live="polite" hidden></div>
 <div id="autoWarn" role="alert" hidden></div>
 <div id="writeBar"><div class="wrL"><span id="wrChap"></span><strong id="wrScene"></strong></div><div class="wrR"><button class="btn small" id="wrJump" type="button" aria-haspopup="menu" title="Jump to any chapter or scene">Jump to… ▾</button><span class="wrNav"><button class="btn small" id="wrPrev" type="button" title="The scene before this one">◀</button><button class="btn small" id="wrNext" type="button" title="The scene after this one">▶</button></span><label class="wrAll" title="Show every scene of the story in one continuous page, in the order chosen on the right, instead of one scene at a time. You can write in any of them."><input type="checkbox" id="wrAll"> Show entire script</label><select id="wrOrder" aria-label="Order of the arrows" title="Which scene the arrows move to: the next one in reading order, or the next one in the order things happen"><option value="read">Reading order</option><option value="chrono">Chronological order</option></select><span class="wrZoom" role="group" aria-label="Text size of the writing desk"><button class="btn small" id="wrZoomOut" type="button" title="Smaller text (⌘−, or pinch)">−</button><button class="btn small" id="wrZoomLbl" type="button" title="Back to 100%">100%</button><button class="btn small" id="wrZoomIn" type="button" title="Bigger text (⌘+, or pinch)">+</button></span><button class="btn small" id="wrExit" type="button" title="Leave writing mode (Esc)">Done writing</button></div></div>
+<!--#addon timeline-chart html-->
+<!--#addon writing-desk html-->
+<!--#addon scene-board html-->
+<!--#addon storylines html-->
+<!--#addon connections html-->
+<!--#addon ai-agents html-->
+<!--#addon pictures html-->
 <script id="aiGuide" type="text/plain">
 <!--#include ai-guide.md-->
 </script>
@@ -86,6 +100,7 @@
 <!--#include js/07-marks.js-->
 <!--#include js/08-drawing-the-chart.js-->
 <!--#include js/09-pointer.js-->
+<!--#addon timeline-chart js-->
 <!--#include js/10-saving.js-->
 <!--#include js/11-lost-saves.js-->
 <!--#include js/12-presence.js-->
@@ -97,16 +112,20 @@
 <!--#include js/18-merging.js-->
 <!--#include js/19-review-changes.js-->
 <!--#include js/20-agent-suggestions.js-->
+<!--#addon ai-agents js-->
 <!--#include js/21-editing-the-chart.js-->
 <!--#include js/22-cast-list.js-->
 <!--#include js/23-filters-tools-legend-table.js-->
 <!--#include js/24-dialogs.js-->
 <!--#include js/25-details-panel.js-->
+<!--#addon pictures js-->
 <!--#include js/26-text-formatting.js-->
 <!--#include js/27-foreshadowing.js-->
 <!--#include js/28-scene-status-plotlines.js-->
+<!--#addon storylines js-->
 <!--#include js/29-scene-snapshots.js-->
 <!--#include js/30-writing-mode.js-->
+<!--#addon writing-desk js-->
 <!--#include js/31-view-addresses.js-->
 <!--#include js/32-appearances.js-->
 <!--#include js/33-copies-in-and-out.js-->
@@ -114,7 +133,9 @@
 <!--#include js/35-search-everything.js-->
 <!--#include js/36-panels-focus-zoom-buttons.js-->
 <!--#include js/37-scene-board.js-->
+<!--#addon scene-board js-->
 <!--#include js/38-connections.js-->
+<!--#addon connections js-->
 <!--#include js/39-start.js-->
 </script>
 </body>

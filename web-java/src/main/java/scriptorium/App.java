@@ -12,6 +12,7 @@ import java.util.Map;
 public final class App {
     final Config cfg;
     final Rules rules;
+    final AddOns addOns;
     final Pages pages;
     final Versions versions;
     final Library lib;
@@ -23,14 +24,17 @@ public final class App {
     App(Config cfg) throws IOException {
         this.cfg = cfg;
         this.rules = new Rules(cfg.defaults.resolve("storage-rules.json"));
-        this.pages = new Pages(cfg.staticDir);
+        this.addOns = new AddOns(cfg.addOnsDir);
+        for (String n : addOns.notes) System.out.println("add-ons: " + n);
+        this.pages = new Pages(cfg.staticDir, addOns);
         this.versions = new Versions(rules);
         this.lib = new Library(cfg.library, rules, versions);
-        this.store = new Store(lib);
+        this.store = new Store(lib, addOns);
         this.site = new Site(cfg, pages);
         this.writer = macUser();
         this.demo = Disk.readText(cfg.defaults.resolve("demo-story.json"));
-        lib.migrateLegacy();   // one story kept directly in the stories folder (the layout before there were several) gets a folder of its own
+        lib.migrateLegacy();
+        for (AddOns.AddOn a : addOns.installed.values()) if (a.server() != null) a.server().start(this);   // one story kept directly in the stories folder (the layout before there were several) gets a folder of its own
     }
 
     /** The Mac user's full name (as the Mac shows it), or their short name; SCRIPTORIUM_WRITER instead, when it is set. */
@@ -154,6 +158,7 @@ public final class App {
             h.send(200, Files.readAllBytes(f), MIMES.getOrDefault(ext, "application/octet-stream"), Map.of("Cache-Control", "private, max-age=3600"));
             return;
         }
+        for (AddOns.AddOn a : addOns.installed.values()) if (a.server() != null && a.server().route(h, null)) return;   // an add-on's own addresses
         h.html(404, site.notFound);
     }
 
@@ -225,6 +230,7 @@ public final class App {
             else h.json(200, Map.of("ok", true, "name", name));
             return;
         }
+        for (AddOns.AddOn a : addOns.installed.values()) if (a.server() != null && a.server().route(h, body)) return;   // an add-on's own requests
         h.json(404, Map.of("error", "Not found."));
     }
 

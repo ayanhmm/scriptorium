@@ -854,7 +854,7 @@ def source_files():
     """The files whose changes the page checks cover: the page (static/), the server (src/) and these tests, as {relative path: sha256}."""
     import hashlib
     out = {}
-    for top in ("src", "static", "defaults", "tests"):
+    for top in ("src", "static", "defaults", "tests", "user-additional-features"):
         for d, dirs, files in os.walk(f"{ROOT}/{top}"):
             dirs[:] = [x for x in dirs if x not in ("__pycache__", "img", "video", "icons", "fixtures")]
             for n in files:

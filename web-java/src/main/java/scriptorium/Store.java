@@ -32,8 +32,11 @@ public final class Store {
     final Versions versions;
     private static final SecureRandom RANDOM = new SecureRandom();
 
-    Store(Library lib) {
+    final AddOns addOns;
+
+    Store(Library lib, AddOns addOns) {
         this.lib = lib;
+        this.addOns = addOns;
         this.rules = lib.rules;
         this.versions = lib.versions;
     }
@@ -261,6 +264,10 @@ public final class Store {
             }
             if (Files.exists(cp, LinkOption.NOFOLLOW_LINKS)) return no("error", "That copy could not be removed.");
             return ok();
+        }
+        for (AddOns.AddOn a : addOns.installed.values()) {   // an add-on's own requests
+            Map<String, Object> r = a.server() == null || !(op instanceof String) ? null : a.server().call(path, (String) op, m);
+            if (r != null) return r;
         }
         return no("error", "Unknown request.");
     }

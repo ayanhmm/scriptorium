@@ -35,7 +35,8 @@ public final class Config {
         this.home = home;
         this.staticDir = home.resolve("static");
         this.defaults = home.resolve("defaults");
-        this.addOnsDir = home.resolve("user-additional-features");
+        String ad = System.getenv("SCRIPTORIUM_ADDONS");   // (the checks use a folder of their own)
+        this.addOnsDir = ad != null && !ad.isEmpty() ? Path.of(ad).toAbsolutePath().normalize() : home.resolve("user-additional-features");
         this.library = library;
         for (String k : PAGE_KEYS) page.put(k, "");
         if (!Files.exists(settings) && Files.exists(defaults.resolve("settings-template.txt"))) {
