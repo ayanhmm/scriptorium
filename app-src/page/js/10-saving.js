@@ -75,14 +75,14 @@ function fromPieces(pcs) {   // { path: object } -> the whole story (the shape t
   })
     .forEach(function (p) { doc.keys = doc.keys.concat(pcs[p].keys || []); doc.wkeys = doc.wkeys.concat(pcs[p].wkeys || []); });
   Object.keys(pcs).forEach(function (p) {
-    if (p.indexOf('entries/') === 0 && typeof pcs[p].key === 'string') {
+    if (p.indexOf('entries/') === 0 && typeof pcs[p].key === 'string' && KEY_OK.test(pcs[p].key)) {
       var e = {};
       Object.keys(pcs[p]).forEach(function (f) { if (f !== 'key' && !META_F[f]) e[f] = pcs[p][f]; });
       det[pcs[p].key] = e;
     }
   });
   Object.keys(pcs).forEach(function (p) {
-    var o = pcs[p]; if (typeof o.key !== 'string') return; var e = det[o.key] || (det[o.key] = {});
+    var o = pcs[p]; if (typeof o.key !== 'string' || !KEY_OK.test(o.key)) return; var e = det[o.key] || (det[o.key] = {});
     if (p.indexOf('bodies/') === 0) {
       applyBody(e, o, o.key);
     } else if (p.indexOf('snaps/') === 0) applySnaps(e, o);
@@ -208,6 +208,7 @@ function updateSaveBtn() {
 /* What is on disk, as pieces: SAVED (text, without the _by/_at stamp), STAMPS (the host's stamp of each file, compared before writing) and WHO (who saved it, when).
    A story opened from an older layout has none: its first save writes every piece (and the host keeps it whole as a backup first). */
 var LOADED_SPLIT = !!PIECES_IN, LEGACY_DETAILS = !LOADED_SPLIT && !!(EMBEDDED.meta && (EMBEDDED.meta.layout === 2 || EMBEDDED.meta.layout === 3) || (EMBEDDED.details && Object.keys(EMBEDDED.details).length > 0));
+var DAMAGED_OPEN = [];   // files that could not be read at opening (cut short by a syncing service, edited by hand)
 var SAVED = {}, STAMPS = {}, WHO = {}, FRESH = !LOADED_SPLIT, sessionBackedUp = false, forceBackup = false, WRITER = '';
 // files not read yet: their stamps, to check them when they are read, written or removed
 if (PIECES_IN) {
@@ -219,8 +220,9 @@ if (PIECES_IN) {
       stripMeta(o);
       SAVED[p] = JSON.stringify(o, null, 1);
       STAMPS[p] = (PIECES_IN.stamps || {})[p] || null;
-    } catch (e) {}
+    } catch (e) { STAMPS[p] = (PIECES_IN.stamps || {})[p] || null; DAMAGED_OPEN.push(p); }
   });
+  if (DAMAGED_OPEN.length) setTimeout(function () { toast('Some of the story’s files are damaged and were left out: ' + DAMAGED_OPEN.slice(0, 3).join(', ') + (DAMAGED_OPEN.length > 3 ? ' and ' + (DAMAGED_OPEN.length - 3) + ' more' : '') + '. They are left as they are on disk; a save that rewrites one keeps the damaged copy among its earlier versions.'); }, 900);
   PIECES_IN.files = null;
   // compared as the page would write them, so a file written by an older version is not rewritten just to tidy it
   try {
@@ -321,6 +323,7 @@ function keepGoneTexts(paths) {
 }   // MERGE_PENDING: the merge window is open and waits for the person   // why the save just asked for could not start (read by the Mac app's __tlFlush)
 function saveFailed(msg) {
   SAVE_FAIL_NOW = msg || '';
+  afterSaved = [];   // (going back to the stories, waiting on this save, does not happen later on some other save)
   setStatus('NOT SAVED: ' + msg, 'err');
   if (NATIVE) toApp({ type: 'saveEnded', ok: false, msg: msg });
 }
@@ -453,7 +456,7 @@ function savedDone(time) {
   AUTO.saving = false;
   if ($('#autoWarn')) $('#autoWarn').hidden = true;
   updateSaveBtn(); if (DT.kind) buildWhoLine(); setTimeout(trimTexts, 0);
-  if (!dirty) { var l = afterSaved; afterSaved = []; l.forEach(function (cb) { cb(); }); }
+  if (!dirty) { var l = afterSaved; afterSaved = []; l.forEach(function (cb) { cb(); }); } else if (afterSaved.length && !saveAgainAfter) saveToApp();   // changed while saving, with a leave waiting (the person chose Save): that is saved too, then it leaves
 }
 function saveNow() { if (APP && dirty) saveToApp(); }   // the Save button, ⌘S and File ▸ Save
 // the same save, pressed by the person, going on after waiting its turn (never a save on its own)

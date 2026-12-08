@@ -1,7 +1,7 @@
 /* ---------- derived data (rebuilt after every edit) ---------- */
 var FOCUS = null;   // chapter focus: only what appears in that chapter (and the places that go with it, which the toolbar's button can bring to the top)
 var GROUPS, CGROUPS, WGROUPS, PGROUPS, FIRSTC, FILTERSET, GBY, ENT, WEP, ORDER, PLACES, PIDX, MOM, MIDX, M, CH, CIDX, NCH, COLS, CFIRST, COLMAP, MARKS_C, MARKS_W, HOLD_W, KEYS_C, KEYS_W, POS_C, POS_W, VISITORS, SLOT;
-function gcolor(g) { return g.color || (g.slot ? 'var(--s' + g.slot + ')' : 'var(--text-secondary)'); }
+function gcolor(g) { return safeColor(g.color || (g.slot ? 'var(--s' + g.slot + ')' : 'var(--text-secondary)')); }
 function gcol(id) { return gcolor(GBY[id]); }
 function groupBase(g) { return g.color || (g.slot ? BASE[g.slot] : '#8a8985'); }
 var BASE = {};
@@ -37,7 +37,7 @@ function shadeFor(g, idx) {   // every character of a group gets its own lightne
 function colOf(e) {
   if (S.blackEnt.has(e.id)) return 'var(--blackout)';
   if (e.kind === 'weapon') return (e.group && GBY[e.group]) ? gcolor(GBY[e.group]) : 'var(--text-primary)';
-  return e.color || shadeFor(GBY[e.group], e.idx || 0);
+  return e.color ? safeColor(e.color) : shadeFor(GBY[e.group], e.idx || 0);
 }
 function iconOfEnt(e) { return e.kind === 'weapon' ? ((e.group && GBY[e.group]) ? GBY[e.group].icon : 'diamond') : GBY[e.group].icon; }
 function isVisible(e) {

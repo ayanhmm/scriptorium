@@ -189,7 +189,7 @@ $('#fileIn').addEventListener('change', function (ev) {
 // the whole story is read first, so the undo step taken now holds every text (a text never read would come back empty). Answers whether it was imported
 function importCopy(clean) {
   return (anyUnloaded() ? loadAll() : Promise.resolve()).then(function () {
-    if (anyUnloaded()) { alert('Part of the story could not be read just now, so nothing was imported (undo could not have brought it back). Try again in a moment.'); return false; }
+    if (anyUnloaded()) { alert('Part of the story could not be read, so nothing was imported (Undo could not have brought it back): ' + (unreadWhy() || 'a text did not arrive') + '. If a file is damaged, repair or remove it in the story’s folder, then try again.'); return false; }
     importNow(clean);
     return true;
   });

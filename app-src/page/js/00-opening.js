@@ -3,6 +3,7 @@
 var EMBEDDED = JSON.parse(document.getElementById('data').textContent), PIECES_IN = null;
 var META_F = { _by: 1, _at: 1, _parent: 1, _merged: 1 };   // what each file says about itself (who saved it, when, which version it was built on): not part of the story
 var BODY_LOADED = {}, SNAPS_LOADED = {}, SCACHE = {}, PATHKEY = {}, PARAS = {}, FP = {}, MERGED = {}, WROTE = {}, FORCE = {}, DROPS = [];   // FP: each file's fingerprint as read or written; MERGED: lost saves merged in, noted on the next write; WROTE: what this page wrote, rechecked a moment later; FORCE: files to write even if unchanged; DROPS: conflicted copies to take away once merged and saved   // per entry: false = its text / snapshots are on disk but not read yet; cached word counts and previews of unread scenes; file path -> entry
+var KEY_OK = /^(episode|char|weapon|place):./;   // an entry's key in its files (a key like __proto__ never becomes a property of every object); here, before the story is put together
 if (EMBEDDED && EMBEDDED.__pieces === 4) {   // a story kept in layout 4 arrives as its files: put it together (the files' text is kept below as what is on disk)
   PIECES_IN = EMBEDDED;
   var pcs0 = {};
@@ -11,7 +12,7 @@ if (EMBEDDED && EMBEDDED.__pieces === 4) {   // a story kept in layout 4 arrives
     try { pcs0[p] = JSON.parse(PIECES_IN.files[p]); } catch (e) {}
   });
   Object.keys(pcs0).forEach(function (p) {
-    if (p.indexOf('entries/') === 0 && typeof pcs0[p].key === 'string') {
+    if (p.indexOf('entries/') === 0 && typeof pcs0[p].key === 'string' && KEY_OK.test(pcs0[p].key)) {
       var k = pcs0[p].key, nm = p.slice(8);
       PATHKEY[p] = k;
       PATHKEY['bodies/' + nm] = k;
@@ -46,6 +47,7 @@ function serverApi(url, body, headers) {
 function hideReauth() { var b = document.getElementById('reauthBar'); if (b) b.remove(); }
 function askReauth(msg) {   // Google Drive: the sign-in ran out (about an hour); nothing is lost, the page asks once and saves again
   if (document.getElementById('reauthBar')) return;
+  if (window.WS && window.WS.prepareDrive) window.WS.prepareDrive();   // ready before the click, so the sign-in window is not blocked
   var bar = document.createElement('div'); bar.id = 'reauthBar'; bar.setAttribute('role', 'alert');
   bar.style.cssText = 'position:fixed;left:50%;bottom:58px;transform:translateX(-50%);z-index:200;display:flex;gap:12px;align-items:center;max-width:92vw;padding:10px 14px;border-radius:12px;background:var(--surface-1);color:var(--text-primary);border:1px solid var(--critical);box-shadow:0 8px 30px rgba(0,0,0,.35);font:13.5px/1.4 system-ui,sans-serif';
   var t = document.createElement('span'); t.textContent = 'Your Google sign-in has run out, so your last change is not saved yet.'; bar.appendChild(t);
@@ -125,18 +127,18 @@ function $(s, r) { return (r || document).querySelector(s); }
 function qa(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
 function sv(tag, attrs, parent) {
   var n = document.createElementNS(NS, tag);
-  if (attrs) for (var k in attrs) n.setAttribute(k, attrs[k]);
+  if (attrs) Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); });   // own keys only
   if (parent) parent.appendChild(n);
   return n;
 }
 function h(tag, attrs, kids) {
   var n = document.createElement(tag);
-  if (attrs) for (var k in attrs) {
+  if (attrs) Object.keys(attrs).forEach(function (k) {   // own keys only
     if (k === 'text') n.textContent = attrs[k];
     else if (k === 'value') n.value = attrs[k];
     else if (k === 'checked') n.checked = !!attrs[k];
     else n.setAttribute(k, attrs[k]);
-  }
+  });
   (kids || []).forEach(function (c) { n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
   return n;
 }

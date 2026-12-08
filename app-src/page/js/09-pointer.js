@@ -438,7 +438,7 @@ function showChapterTip(ev, mid, sid) {   // hovering a chapter name: its premis
   });
   var en = D.details && D.details['episode:' + mid], pt = tabsFor('episode').filter(function (x) { return x.id === 'premise'; })[0], txt = pt && en && en.text ? stripLinks(en.text[pt.id]).trim() : '';
   if (txt) tip.appendChild(h('div', { style: 'margin-top:4px;white-space:pre-wrap;max-width:340px', text: txt.length > 520 ? txt.slice(0, 520).trim() + '…' : txt }));
-  else tip.appendChild(h('div', { 'class': 'muted', style: 'margin-top:4px', text: 'No premise written yet.' }));
+  else tip.appendChild(h('div', { 'class': 'muted', style: 'margin-top:4px', text: unread('episode:' + mid) ? 'Premise not read yet: open the chapter to read it.' : 'No premise written yet.' }));
   tip.appendChild(h('div', { 'class': 'muted', style: 'margin-top:4px', text: 'Click to open this chapter' }));
   place(ev);
 }

@@ -181,7 +181,7 @@ function openSuggestionSet(set) {
   Promise.all([loadAll(), hostCall({ op: 'suggestion', name: set.name })]).then(function (rr) {
     var r = rr[1]; if (!r || !r.ok) { toast('The suggestions could not be read: ' + ((r && r.error) || 'no answer') + '.'); return; }
     // every text must be read to compare them: one that is not would look empty, and the agent's version would win
-    if (anyUnloaded()) { toast('Part of the story could not be read just now, so the suggestions cannot be compared with it. Try again in a moment.'); return; }
+    if (anyUnloaded()) { toast('Part of the story could not be read, so the suggestions cannot be compared with it: ' + (unreadWhy() || 'a text did not arrive') + '. If a file is damaged, repair or remove it in the story’s folder, then try again.'); return; }
     var agent, now, sug, clean;
     var ac = [];
     try { agent = validateData(sugAgentStory(r.files), ac); } catch (e) { toast('The agent’s file is not a story Scriptorium can read: ' + e.message); return; }
@@ -342,6 +342,13 @@ function restore(sn) {
     if (!k) return;
     if (p.indexOf('bodies/') === 0 && BODY_LOADED[k] === false) BODY_LOADED[k] = true;
     if (p.indexOf('snaps/') === 0 && SNAPS_LOADED[k] === false) SNAPS_LOADED[k] = true;
+    // a step holding an entry whose text (or snapshots) is on disk but was never read, and not in the step: unread again, never taken for empty
+    // (Import a Copy forgets what was unread, so this is worked out from the step and the files on disk)
+    if (p.indexOf('entries/') === 0) {
+      var nm = p.slice(8);
+      if (sn.files['bodies/' + nm] === undefined && STAMPS['bodies/' + nm] !== undefined && SAVED['bodies/' + nm] === undefined) BODY_LOADED[k] = false;
+      if (sn.files['snaps/' + nm] === undefined && STAMPS['snaps/' + nm] !== undefined && SAVED['snaps/' + nm] === undefined) SNAPS_LOADED[k] = false;
+    }
   });
   D = snapDoc(sn); derive();
   if (S.armed && !entOf(S.armed)) S.armed = null;

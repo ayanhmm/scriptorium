@@ -19,7 +19,7 @@ function sceneSub(sc) {   // the subheading of a scene: where it happens and the
   if (pi) { w.appendChild(h('span', { 'class': 'plname', title: 'Where this scene happens' }, [document.createTextNode('📍 ' + pi.name)])); n++; }
   pls.forEach(function (pl) {
     if (n++) w.appendChild(document.createTextNode(' · '));
-    w.appendChild(plHover(h('span', { 'class': 'plname' }, [h('i', { style: 'background:' + pl.color }), document.createTextNode(pl.name)]), pl));
+    w.appendChild(plHover(h('span', { 'class': 'plname' }, [h('i', { style: 'background:' + safeColor(pl.color) }), document.createTextNode(pl.name)]), pl));
   });
   return w;
 }
@@ -102,7 +102,7 @@ function sceneMeta(sc, mid, scenes, editing, refreshFn) {   // while editing a s
     var chips = []; (sc.plotlines || []).forEach(function (pid) {
       var pl = plotOf(pid);
       if (!pl) return;
-      var chip = h('span', { 'class': 'plchip', title: pl.name + ' (click to change)', text: pl.name, style: 'border-color:' + pl.color + ';background:color-mix(in srgb, ' + pl.color + ' 22%, transparent);cursor:pointer' });
+      var chip = h('span', { 'class': 'plchip', title: pl.name + ' (click to change)', text: pl.name, style: 'border-color:' + safeColor(pl.color) + ';background:color-mix(in srgb, ' + safeColor(pl.color) + ' 22%, transparent);cursor:pointer' });
       chip.removeAttribute('title'); plHover(chip, pl); chip.addEventListener('click', function () { openPlotPicker(chip, sc, refresh); }); chips.push(chip);
     });
     var pb = h('button', { 'class': 'btn small', type: 'button', title: 'Put this scene on a storyline', text: (sc.plotlines || []).length ? '＋' : '＋ Storyline' });

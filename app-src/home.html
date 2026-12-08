@@ -154,7 +154,7 @@ html.look .permnote { background: var(--card); }
   <p>Your stories are kept in the places below: folders on this computer, or your own Google Drive. Adding one shows the stories in it; removing one only stops Scriptorium using it: nothing in it is deleted, and you can add it again any time.</p>
   <div id="folderList"></div>
   <p class="dnote" id="driveNote" hidden></p>
-  <div class="row"><button type="button" class="btn" id="foldersAdd">Add a folder…</button><button type="button" class="btn" id="driveAdd">Add Google Drive…</button><button type="button" class="btn primary" id="foldersClose">Done</button></div>
+  <div class="row"><button type="button" class="btn" id="foldersAdd">Add a folder…</button><button type="button" class="btn" id="driveAdd">Add Google Drive…</button><button type="button" class="btn primary" id="foldersClose" autofocus>Done</button></div>
 </dialog>
 <script>
 (function () {
@@ -424,6 +424,11 @@ html.look .permnote { background: var(--card); }
       // pointing at, tabbing to or pressing the button gets Google's sign-in ready for the click that follows (it must open from the click itself)
       ['pointerenter', 'focus', 'pointerdown'].forEach(function (t) { $('#driveAdd').addEventListener(t, function () { if (!this.disabled) window.WS.prepareDrive(); }); });
       $('#driveAdd').addEventListener('click', function () {
+        if (!window.WS.driveReady()) {   // (a phone or tablet: no pointing first) the sign-in window must open from the press itself, so it is made ready and asked for again
+          window.WS.prepareDrive().then(function () { $('#driveNote').hidden = false; $('#driveNote').textContent = 'Google sign-in is ready: press “Add Google Drive…” again.'; });
+          $('#driveNote').hidden = false; $('#driveNote').textContent = 'Getting Google sign-in ready…';
+          return;
+        }
         window.WS.addDrive().then(function () { location.reload(); }, function (e) { if (e && e.name !== 'AbortError') alert(e.message || 'Google Drive could not be connected.'); });
       });
       $('#foldersAdd').addEventListener('click', function () {

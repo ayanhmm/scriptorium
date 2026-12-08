@@ -803,6 +803,31 @@ def keep_unlogged(folder_path, rel, data=None):
     return fp
 
 
+def piece_bytes(path):
+    """Every file of a story kept in pieces (data.json and its piece folders), as exact bytes: {path: data}. Shortcuts are left out."""
+    out = {}
+    for rel in ["data.json"] + [f"{d}/{n}" for d in PIECE_DIRS for n in (sorted(os.listdir(os.path.join(path, d))) if os.path.isdir(os.path.join(path, d)) else [])]:
+        full = os.path.join(path, rel)
+        if PIECE_OK.match(rel) and os.path.isfile(full) and not os.path.islink(full):
+            data = read_bytes(full)
+            if data is not None:
+                out[rel] = data
+    return out
+
+
+def record_replaced(path, before):
+    """After a story's files were replaced at once (adopting a copy): each file now in place is kept as a version built on the one it replaced, and each that
+    is gone as removed, as a save would. Otherwise the versions they replaced look like saves nobody merged, and the next opening brings them back."""
+    after = piece_bytes(path)
+    for rel, data in after.items():
+        fp, old = fingerprint(data), (keep_unlogged(path, rel, before[rel]) if rel in before else None)
+        if old != fp:
+            log_version(path, rel, data, fp, [old] if old else [])
+    for rel, data in before.items():
+        if rel not in after:
+            log_version(path, rel, TOMB, TOMB_FP, [keep_unlogged(path, rel, data)])
+
+
 def lost_saves(folder_path, rel, current=None):
     """Saves of this file that no later save was built on and that are not in the version in use (two saves landed at the same moment, or a syncing service
     kept only one): [{ path, name, base }], base being the kept version it was built on, if there is one."""
@@ -1138,12 +1163,14 @@ def adopt(path):
         except (OSError, ValueError, AttributeError):
             old_id = ""
         new["meta"]["id"] = old_id or new["meta"]["id"]   # the story keeps its identity
+    before = piece_bytes(DATA_DIR)
     write_data(new)
     try:
         os.remove(os.path.join(DATA_DIR, "card.json"))   # the story's title or chapters may differ now: the card is made again from it
     except OSError:
         pass
     clear_old_pieces(DATA_DIR)   # data.json is a whole story again (the old layout): the pieces of the story it replaces must not come back
+    record_replaced(DATA_DIR, before)   # (and their versions are not taken for lost saves at the next opening)
     print(f"data.json now holds {path}: {len(new['moments'])} chapters, {len(new['entities'])} characters, {len(new['places'])} locations.")
 
 

@@ -5,15 +5,19 @@
 function unread(k) { return !WHOLE_ON && !!(D.details && D.details[k]) && (BODY_LOADED[k] === false || SNAPS_LOADED[k] === false); }   // an entry that exists and still has text or snapshots to read
 function anyUnloaded() { return Object.keys(BODY_LOADED).concat(Object.keys(SNAPS_LOADED)).some(unread); }
 var loadingP = {};
-var READ_FAIL = {};   // entry -> when reading its text last failed: shown as such for a while, not retried in a loop
+var READ_FAIL = {}, READ_WHY = {};   // READ_WHY: why it could not be read (said when a feature refuses)
+var READ_FAIL_KEEP = 0;   // entry -> when reading its text last failed: shown as such for a while, not retried in a loop
 function readFailed(k) { return !!READ_FAIL[k] && Date.now() - READ_FAIL[k] < 15000; }
+function unreadWhy() {   // what could not be read just now, in words: “chapter 3 (bodies/… is damaged…)”
+  return failedUnread().map(function (k) { return keyName(k).trim() + (READ_WHY[k] ? ' (' + READ_WHY[k] + ')' : ''); }).join('; ');
+}
 function failedUnread() { return Object.keys(D.details || {}).filter(function (k) { return unread(k) && readFailed(k); }); }   // entries whose text could not be read just now (a feature that reads first stops on these, never reading again in a loop)
 function loadOne(path, key) {
   if (loadingP[path]) return loadingP[path];
   return (loadingP[path] = hostCall({ op: 'read', path: path }).then(function (r) {
     delete loadingP[path];
     // a failed read leaves it unread (never taken for empty, which a save would write over the real text)
-    var failed = function (why) { READ_FAIL[key] = Date.now(); toast('Part of the story could not be read' + (why ? ': ' + why : '') + '.'); };
+    var failed = function (why) { READ_FAIL[key] = Date.now(); READ_WHY[key] = why || ''; toast('Part of the story could not be read' + (why ? ': ' + why : '') + '.'); };
     if (!r || !r.ok) { failed(r && r.error); return; }
     var isBody = path.indexOf('bodies/') === 0, e = D.details && D.details[key], o = null;
     if (r.text != null) {
@@ -35,7 +39,8 @@ function loadOne(path, key) {
         if (isBody) BODY_LOADED[key] = true; else SNAPS_LOADED[key] = true;
         // tidied the way the whole story is at opening, so undo and saving see no change that was not made
         try {
-          var lc = [], vd = validateData(D, lc);   // (a text past a limit is kept whole here: the save says what is too long, nothing is cut)
+          var mini = {}; mini[key] = e;
+          var lc = [], vd = validateData(Object.assign({}, D, { details: mini }), lc);   // only this entry's texts (a text past a limit is kept whole here: the save says what is too long, nothing is cut)
           if (!lc.length && vd.details && vd.details[key]) D.details[key] = e = vd.details[key];
         } catch (x) {}
         var pc = piecesOfEntry(key, e)[path];   // what is on disk, as the page would write it

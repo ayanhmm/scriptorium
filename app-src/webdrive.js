@@ -130,7 +130,7 @@
   // what this folder holds under this name now, asked of Drive again: the file remembered may have been removed, or removed and made again (another id), by someone else
   Dir.prototype._refresh = function (name) {
     var self = this;
-    if (this._kids[name] && !this._kids[name].id) return Promise.resolve(this._kids[name]);   // made here and not written yet: nothing in Drive to ask about
+    if (this._kids[name] && !this._kids[name].id && this._kids[name].made) return Promise.resolve(this._kids[name]);   // made here and not written yet: nothing in Drive to ask about
     delete this._kids[name];
     return this._list().then(function () { return self._kids[name] || null; });
   };
@@ -152,7 +152,7 @@
     var self = this;
     return this._open(name, 'file', o, function () {
       delete self._gone[name];
-      var kid = self._kids[name] = { id: null, kind: 'file', t: Date.now(), obj: null };   // really created on the first write
+      var kid = self._kids[name] = { id: null, kind: 'file', t: Date.now(), obj: null, made: true };   // really created on the first write (made: by this page, so not looked for in Drive)
       return self._handle(name, kid);
     });
   };
@@ -206,13 +206,15 @@
     var self = this;
     return this._dir._refresh(this.name).then(function (k) {
       if (k && k.kind === 'file' && k.id) { k.obj = self; self._kid = k; return true; }
-      self._kid = self._dir._kids[self.name] = { id: null, kind: 'file', t: Date.now(), obj: self };   // not there: written again, it is made new
+      self._kid = { id: null, kind: 'file', t: Date.now(), obj: self };   // not there now: not remembered either (someone may make it again), so the next read or write asks Drive
+      delete self._dir._kids[self.name];
       return false;
     });
   };
   FileH.prototype.getFile = function (again) {   // the answer is fresh from Google each time: the "changed elsewhere" check depends on it
     var self = this, ctx = this._dir._ctx, kid = this._kid;
-    if (!kid.id) return Promise.reject(err('NotFoundError'));
+    if (!kid.id && (kid.made || again)) return Promise.reject(err('NotFoundError'));
+    if (!kid.id) return this._again().then(function (there) { if (!there) throw err('NotFoundError'); return self.getFile(true); });   // found gone earlier: maybe made again since
     return http(ctx, api() + 'files/' + kid.id + '?fields=modifiedTime,size,trashed').then(jsonOf).then(function (m) {
       if (m.trashed) throw err('NotFoundError');
       var body = function () { return http(ctx, api() + 'files/' + kid.id + '?alt=media'); };
@@ -234,6 +236,7 @@
   };
   FileH.prototype._put = function (data, again) {
     var self = this, ctx = this._dir._ctx, kid = this._kid, name = this.name, parent = this._dir._id, mime = mimeOf(name), body = new Blob([data], { type: mime });
+    if (!kid.id && !kid.made && !again) return this._again().then(function () { return self._put(data, true); });   // found gone earlier: written over the one made again since, if there is one (never a second file of one name)
     // written over the file it was: if that is gone (or only in the trash, where Drive still takes it), it is looked for again, or made new
     if (kid.id) {
       return http(ctx, up() + 'files/' + kid.id + '?uploadType=media&fields=id,trashed', { method: 'PATCH', headers: { 'Content-Type': mime }, body: body }).then(jsonOf).then(function (j) {
@@ -248,6 +251,7 @@
     return http(ctx, up() + 'files?uploadType=multipart&fields=id', { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + b }, body: new Blob([head, body, '\r\n--' + b + '--']) }).then(jsonOf).then(function (j) {
       kid.id = j.id;
       kid.t = Date.now();
+      self._dir._kids[name] = kid;   // (remembered again by this folder)
     });
   };
 

@@ -638,4 +638,18 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
   - **Applying agent suggestions no longer makes the next save rewrite every text (11)**: texts read for the comparison are not let go while a window is open.
   - **Nothing is cut without a word (12).** The page's check now reports every limit (scenes, texts, snapshots, side notes, comments, pictures, appearances, belongings held, storylines, callback links, relationships), and a save past one is refused with a message. Import a Copy and Import Agent Suggestions refuse a file that goes past a limit; a text read from disk past a limit is kept whole; a story that went past one when opened is shown with saving off, so the full version on disk is not written over.
   - Tests: `review5.js` (delete then undo, renaming onto a deleted name, renaming by capitals only, 601 links refused), new web-store checks for a lapsed turn and a sign-in that ran out, new local-server checks for shortcuts. The other fixes were checked with the reviewers' scripts that proved them, run again against the fixed code.
+- **Fourth review, the 13 medium findings** (*2026-12-08*), at the owner's word ("fix the medium ones"); the 12 high ones were committed as `55cdfae`.
+  - **Undo across Import a Copy (13)**: a step holding something whose text is on disk but was never read brings it back as not read yet, never as empty.
+  - **A damaged index, chart or description file (14)** is named at opening, keeps its stamp, and a save that rewrites it goes through (the host keeps the damaged copy among its earlier versions); a merge with someone else's damaged copy stops and says which file, instead of "Unexpected end of JSON input" for ever.
+  - **When part of the story cannot be read (15)**, Import a Copy and Import Agent Suggestions say which part and why, and how to repair it.
+  - **Restoring a whole-story backup (Mac app) and adopting a copy (local server) (16)** record the files they replace as a save would, so their versions are not brought back as lost saves.
+  - **Website, Google Drive: a file removed and made again by someone else (17)** is read from the new copy and written there; this page no longer remembers it as "made here", so Drive never ends up with two files of one name.
+  - **A key that is not an entry's (`__proto__`) in a story file (18)** is ignored; the page's element builders use only an object's own keys.
+  - **Colours are checked where they are used (19)** (storylines, groups, characters), and a merged-in story is checked like one read at opening, so a colour can never make the app contact a server.
+  - **Website: "Save" chosen before leaving (20)** is dropped when the save fails (no surprise leave on a later save); changes made while it saved are saved too before leaving.
+  - **Mac app: a failed save asks once (21)**, even when it is reported twice.
+  - **"Premise not read yet" (22)** instead of "No premise written yet" for a chapter whose text has not been read (chart hover card, writing desk).
+  - **Reading texts is faster (23)**: reading one checks only that entry, not the whole story, and texts are read four at a time.
+  - **Website: the folders window starts on "Done" (24)**, so in browsers that cannot add a folder, Google is not contacted on a first visit; **a press on "Add Google Drive…" before Google's sign-in is ready (25)** (phones, tablets) says so and asks to press again, and the story page gets Google's sign-in ready as soon as "Sign in again" is shown.
+  - Tests: `review6.js` (undo across Import a Copy, a damaged chart file, a `__proto__` key) and a web-store check for a file removed and made again.
 

@@ -239,7 +239,7 @@ function wrEntity(body, ent) {   // a name clicked in the text: what the story s
     var rv = h('div', { 'class': 'rich' });
     markupInto(rv, txt, { plain: true });
     body.appendChild(rv);
-  } else body.appendChild(h('div', { 'class': 'muted', text: 'No premise written yet.' }));
+  } else body.appendChild(h('div', { 'class': 'muted', text: unread(ent.k + ':' + ent.id) ? 'Premise not read yet: open it to read it.' : 'No premise written yet.' }));
   var ch = ent.k === 'episode' ? [] : chaptersOf(ent.k, ent.id);
   if (ch.length) body.appendChild(h('div', {
     'class': 'muted', style: 'margin-top:10px;font-size:12px', text: 'Appears in: ' + ch.map(function (c) { return chapName(c.i); }).join(' · ')

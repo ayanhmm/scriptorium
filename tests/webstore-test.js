@@ -396,6 +396,20 @@ async function core(WS, root, ck, demo) {
     const t2 = JSON.stringify({ version: 4, meta: { title: 'Written by A', layout: 4 } });
     const w2 = await WS.call(ref, { op: 'write', path: 'data.json', text: t2, base: rd1.stamp, parent: rd1.fp, lock: b3.lock }); await WS.call(ref, { op: 'end', lock: b3.lock });
     ckD('a write after that goes to the new copy, never into the trash', w2.ok && fake.files.get('dataB').content.toString() === t2 && !/Written by A/.test(old.content.toString()));
+    {   // removed by someone else, read here as missing, then made again by them: read from their new copy, and a write goes to it (never a second file of one name)
+      const d0 = [...fake.files.values()].find(f => f.name === 'data.json' && f.parents.includes(sid) && !f.trashed);
+      await WS.call(ref, { op: 'read', path: 'data.json' });
+      fake.files.delete(d0.id);
+      const gone = await WS.call(ref, { op: 'read', path: 'data.json' });
+      put('dataC', 'data.json', JSON.stringify({ version: 4, meta: { title: 'Made again by B, once more', layout: 4 } }));
+      const back = await WS.call(ref, { op: 'read', path: 'data.json' });
+      const bb = await WS.call(ref, { op: 'begin', paths: ['data.json'], bases: { 'data.json': back.stamp }, writer: 'A' });
+      const tA = JSON.stringify({ version: 4, meta: { title: 'Written by A again', layout: 4 } });
+      const wc = await WS.call(ref, { op: 'write', path: 'data.json', text: tA, base: back.stamp, parent: back.fp, lock: bb.lock });
+      if (bb.lock) await WS.call(ref, { op: 'end', lock: bb.lock });
+      const live = [...fake.files.values()].filter(f => f.name === 'data.json' && f.parents.includes(sid) && !f.trashed);
+      ckD('a file removed and then made again by someone else is read from their new copy, and written there (never two files of one name)', gone.ok && gone.text == null && /once more/.test(back.text || '') && wc.ok && live.length === 1 && live[0].id === 'dataC' && live[0].content.toString() === tA);
+    }
     // one failed step while taking the turn lets go of this tab's turn too (with the browser's Web Locks, as in a real browser)
     const nav = Object.getOwnPropertyDescriptor(globalThis, 'navigator'), held = {}, queue = {};
     Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { locks: { request(name, opts, cb) {

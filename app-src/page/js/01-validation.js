@@ -1,5 +1,6 @@
 /* ---------- validation (version 4 of the data file; version 3 is upgraded) ---------- */
 var FIELD_CSS = 'background:var(--surface-1);border:1px solid var(--ring);border-radius:8px;padding:4px 8px';   // the look of a small text box made in code
+function safeColor(c, dflt) { return typeof c === 'string' && (HEXRE.test(c) || /^var\(--[a-z0-9-]+\)$/.test(c)) ? c : (dflt || 'var(--text-secondary)'); }   // a colour written into a style: never anything else (an address there would make the app contact a server)
 var HEXRE = /^#[0-9a-f]{6}$/i;   // a colour as #rrggbb (used everywhere a colour is checked)
 var DLRE = /^(?:\u27e6dn\u27e7([^\n]*?)\u27e6\/dn\u27e7|\u27e6d:([^\u27e7\n]{1,80})\u27e7)/;   // a dialogue line: ⟦dn⟧name⟦/dn⟧speech (the older ⟦d:Name⟧speech still reads)
 var ID_RE = /^[A-Za-z0-9_-]{1,20}$/;

@@ -48,9 +48,8 @@ function loadPieces(keys, snapsToo) {   // read the text (and, with snapsToo, th
     if (snapsToo && SNAPS_LOADED[k] === false) todo.push(['snaps/' + nm, k]);
   });
   if (!todo.length) return Promise.resolve(false);
-  return todo.reduce(function (p, x) {
-    return p.then(function () { return loadOne(x[0], x[1]); });
-  }, Promise.resolve()).then(function () {
+  var next = 0, worker = function () { if (next >= todo.length) return Promise.resolve(); var x = todo[next++]; return loadOne(x[0], x[1]).then(worker); };
+  return Promise.all([worker(), worker(), worker(), worker()]).then(function () {   // four at a time (on Google Drive each read is a round trip)
     setTimeout(trimTexts, 0);
     return true;
   });

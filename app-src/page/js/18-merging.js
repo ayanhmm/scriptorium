@@ -122,6 +122,9 @@ function rebaseHistory(p, base, theirs) {   // so undo takes back only your own 
 }
 function mergeConflicts(conf, why) {   // the host refused some files because someone else changed them (why: 'overwritten' when a save of ours was replaced a moment after it was written): merge, settle what both changed, and save again
   var clean; try { clean = validateData(D); } catch (e) { setStatus('NOT SAVED: ' + e.message, 'err'); updateSaveBtn(); return; }
+  // someone else's version that cannot be read (damaged) cannot be merged: the save stops and says which file
+  var bad = Object.keys(conf).filter(function (p) { var t = (conf[p] || {}).text; if (t == null) return false; try { return !isObj(JSON.parse(t)); } catch (x) { return true; } });
+  if (bad.length) { saving = false; saveFailed(bad[0] + ' was changed by someone else and is damaged (it cannot be read), so it cannot be merged; repair or remove it, then save'); updateSaveBtn(); return; }
   var now = toPieces(clean, true), merged = {}, issues = [], names = [], trio = {};
   Object.keys(conf).forEach(function (p) {
     var c = conf[p] || {}, theirs = c.text == null ? null : JSON.parse(c.text), who = { by: theirs && theirs._by || '', at: theirs && theirs._at || '' };
@@ -172,6 +175,8 @@ function overlayPieces(now, merged) {
 // the story becomes these pieces, and every view shows it
 function useStory(pcs) {
   D = fromPieces(JSON.parse(JSON.stringify(pcs)));
+  // checked like a story at opening (a merged-in file from someone else is no more trusted than one read); past a limit it is kept whole, and the save says so
+  try { var uc = [], vd = validateData(D, uc); if (!uc.length) D = vd; } catch (e) {}
   derive();
   renderAll();
   renderArmed();

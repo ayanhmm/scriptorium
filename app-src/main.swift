@@ -1139,12 +1139,15 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
     func saveDidFail(_ msg: String, merging: Bool) {
         guard waitingToQuit || afterSave != nil else { return }
         if opts.testMode { web.evaluateJavaScript("window.__tlSaveFailHeard = true", completionHandler: nil); endSaveWait(go: false); return }   // (checks look for this: no one is there to ask)
-        let quitting = waitingToQuit, why = msg.hasSuffix(".") ? String(msg.dropLast()) : msg
+        let quitting = waitingToQuit, waiting = afterSave, why = msg.hasSuffix(".") ? String(msg.dropLast()) : msg
+        waitingToQuit = false; afterSave = nil; saveWait += 1   // answered now: the same failure reported twice (its message and the page's answer) asks once
         let a = NSAlert(); a.alertStyle = .warning
         a.messageText = merging ? "Someone else changed the same part of the story." : "Your changes could not be saved."
         a.informativeText = (why.prefix(1).uppercased() + why.dropFirst()) + ".\n\nIf you \(quitting ? "quit" : "leave") anyway, your unsaved changes are lost."
         a.addButton(withTitle: quitting ? "Cancel" : "Stay"); a.addButton(withTitle: quitting ? "Quit Anyway" : "Leave Without Saving")
-        endSaveWait(go: a.runModal() == .alertSecondButtonReturn)
+        let go = a.runModal() == .alertSecondButtonReturn
+        if quitting { NSApp.reply(toApplicationShouldTerminate: go) }
+        if go, let cb = waiting { cb() }
     }
 
     /// Nothing is saved on its own: before the open story is left (back to the stories, reload, restoring a version) a person with unsaved changes is asked
@@ -1247,8 +1250,10 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
                 guard var o = (try? JSONSerialization.jsonObject(with: Data(contentsOf: backup))) as? [String: Any] else { throw StoreError.notATimeline }
                 var meta = (o["meta"] as? [String: Any]) ?? [:]; meta["layout"] = nil; o["meta"] = meta
                 let restored = try JSONSerialization.data(withJSONObject: o, options: [.sortedKeys])
+                let before = store.pieceBytes()
                 try restored.write(to: store.dataURL, options: .atomic)
                 store.clearOldPieces()
+                store.recordRestore(before: before)   // (the versions it replaced are not taken for lost saves at the next opening)
                 store.updateCard(o)   // the restored version may have another title or number of chapters
                 self.loadPage()
             } catch {

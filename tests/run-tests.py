@@ -430,6 +430,34 @@ def verify_review5(tmp):
     }
 
 
+DAMAGED_CHART = b'{"keys": [{"e": "Mira", "m": "m1", "p": "pl'
+
+
+def setup_review6(tmp):   # a story kept in pieces with a damaged chart file and a description whose key is __proto__
+    write_layout4(f"{tmp}/story", story())
+    with open(f"{tmp}/story/chart/m1.json", "wb") as f:
+        f.write(DAMAGED_CHART)
+    write_json(f"{tmp}/story/entries/char--Zzz.json", {"key": "__proto__", "text": {"t1": "not a story entry"}, "appears": []})
+
+
+def verify_review6(tmp):
+    st = f"{tmp}/story"
+    vd = f"{st}/versions/chart/m1"
+    kept = any(open(os.path.join(vd, n), "rb").read() == DAMAGED_CHART for n in os.listdir(vd)) if os.path.isdir(vd) else False
+    try:
+        mira = json.load(open(f"{st}/bodies/{detail_file('char:Mira')}", encoding="utf-8"))
+    except (OSError, ValueError):
+        mira = {}
+    try:
+        whole_again = isinstance(json.load(open(f"{st}/chart/m1.json", encoding="utf-8")), dict)
+    except (OSError, ValueError):
+        whole_again = False
+    return {
+        "the damaged chart file is kept among its earlier versions, and the chapter's file is whole again": kept and whole_again,
+        "Mira's text (never opened) is still on disk after Import a Copy, undo and save": story()["details"]["char:Mira"]["text"]["premise"][:30] in (pt(mira.get("text", {}).get("premise")) or ""),
+    }
+
+
 def setup_layout2(tmp):   # a story in the layout before this one: data.json an index, one file per entry in details/
     write_layout2(f"{tmp}/story", story())
 
@@ -621,6 +649,7 @@ TESTS = [
     ("fixes from the third review: Import a Copy, then undo, then save keeps texts never opened", "story", setup_pieces4, ["review3.js"], verify_review3),
     ("fixes from the third review: a save that does not go through while leaving the story keeps you on it (Mac app)", "story", setup_pieces4, ["review4.js"], None),
     ("fixes from the fourth review: delete then undo keeps the text, renaming onto a deleted name, renaming by capitals only, limits refuse instead of cutting", "story", setup_review5, ["review5.js"], verify_review5),
+    ("fixes from the fourth review (medium): undo across Import a Copy, a damaged chart file, a key that is not an entry’s", "story", setup_review6, ["review6.js"], verify_review6),
     ("saves take turns, and a save replaced at the same moment is merged back", "story", setup_turns, ["turns1.js"], None),
     ("lost saves and conflicted copies are found on opening and merged back", "story", setup_found, ["found1.js"], verify_found),
     ("a story in the older pieces layout is converted by its first save", "story", setup_layout2, ["layout2.js"], verify_layout2),
