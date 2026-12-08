@@ -18,6 +18,8 @@ import java.util.concurrent.Executors;
  *   ./run.sh                    build if needed, then start (prints the link with its secret)
  *   ./run.sh --open             …and open it in the browser
  *   java … scriptorium.Main [--port N] [--no-open] [--open] [--data-dir DIR]
+ *   ./run.sh --list                         the stories (folder and title), then stop
+ *   ./run.sh --viewable DIR [--story NAME]  a viewable application copy of each story (or one) in DIR, then stop
  * </pre>
  * The stories live in web-java/user-data/ (or --data-dir, or SCRIPTORIUM_DATA_DIR): one folder per story.
  */
@@ -28,13 +30,17 @@ public final class Main {
         Path home = Path.of(System.getProperty("scriptorium.home", ".")).toAbsolutePath().normalize();
         String dataDir = System.getenv("SCRIPTORIUM_DATA_DIR");
         int port = -1;
-        boolean open = false;
+        boolean open = false, list = false;
+        String viewable = null, only = null;
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
                 case "--port": port = Integer.parseInt(args[++i]); break;
                 case "--data-dir": dataDir = args[++i]; break;
                 case "--open": open = true; break;
                 case "--no-open": open = false; break;
+                case "--list": list = true; break;
+                case "--viewable": viewable = args[++i]; break;
+                case "--story": only = args[++i]; break;
                 default:
                     System.err.println("Unknown option: " + args[i]);
                     System.exit(2);
@@ -45,6 +51,9 @@ public final class Main {
         for (String n : cfg.notes) System.out.println("settings.txt: " + n);
         Files.createDirectories(library);
         App app = new App(cfg);
+        if (list || viewable != null) {   // the command-line side: no server
+            System.exit(commandLine(app, list, viewable, only));
+        }
 
         int want = port >= 0 ? port : (cfg.port >= 0 ? cfg.port : Config.DEFAULT_PORT);
         HttpServer server = null;
@@ -77,5 +86,36 @@ public final class Main {
                 System.out.println("(Open the link above in your browser.)");
             }
         }
+    }
+
+    /** --list and --viewable: answers the exit code. */
+    static int commandLine(App app, boolean list, String viewable, String only) throws IOException {
+        java.util.List<java.util.Map<String, Object>> stories = app.lib.list();
+        if (only != null) {
+            if (!app.lib.isStory(only)) {
+                System.out.println("No such story: " + only + " (see --list).");
+                return 2;
+            }
+            stories = stories.stream().filter(m -> only.equals(m.get("folder"))).toList();
+        }
+        if (list) {
+            for (java.util.Map<String, Object> m : stories) System.out.println(m.get("folder") + "\t" + m.get("title"));
+            return 0;
+        }
+        if (stories.isEmpty()) {
+            System.out.println("There are no stories yet.");
+            return 1;
+        }
+        Path dir = Path.of(viewable).toAbsolutePath();
+        Files.createDirectories(dir);
+        for (java.util.Map<String, Object> m : stories) {
+            String folder = (String) m.get("folder");
+            Path story = app.lib.path(folder);
+            Object data = Long.valueOf(4).equals(app.lib.layoutOf(story)) ? app.store.piecesForPage(story, false) : app.lib.readWhole(story);   // (a read-only copy can't read anything later: it gets everything)
+            Path out = dir.resolve(folder + "-viewable.html");
+            Disk.writeAtomic(out, app.pages.storyWith(data, null));
+            System.out.println("Wrote " + out);
+        }
+        return 0;
     }
 }

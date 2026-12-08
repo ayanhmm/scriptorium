@@ -1,0 +1,14 @@
+const sub = () => qa('#colPop .msub').find(w => /^Appearance/.test(w.querySelector('.mi').textContent.trim()));
+const item = re => sub() && Array.from(sub().querySelectorAll('.msubp .mi')).find(e => re.test(e.textContent));
+const openSub = async () => { q('#viewBtn').click(); await wait(200); sub().dispatchEvent(new MouseEvent('mouseenter')); await wait(80); };
+await wait(400);
+await openSub();
+ck('the View menu has Appearance as its own list to the side (no Appearance lines in the menu itself)', !!sub() && !qa('#colPop > .mi').some(b => /Appearance/.test(b.textContent)) && sub().querySelector('.msubp').classList.contains('open'));
+ck('it offers Match System, Light and Dark, with Match System ticked', !!item(/Match System/) && !!item(/Light/) && !!item(/Dark/) && /✓/.test(item(/Match System/).textContent));
+item(/Dark/).click(); await wait(200);
+ck('choosing Dark makes the page dark, and closes the menu', document.documentElement.getAttribute('data-theme') === 'dark' && !q('#colPop'));
+await openSub();
+ck('the list ticks the choice', /✓/.test(item(/Dark/).textContent) && !/✓/.test(item(/Match System/).textContent));
+item(/Match System/).click(); await wait(200);
+ck('Match System follows the computer again', !document.documentElement.hasAttribute('data-theme'));
+note();

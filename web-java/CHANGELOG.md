@@ -30,3 +30,10 @@ Every step of building it, dated, with what it gives you. The plan is [docs/PLAN
 - Never through a shortcut: a save, a copy and presence refuse or skip one in a story's folder; a temporary file is made afresh.
 - The writer's name saved with each change is the Mac user's (as the Mac shows it).
 - Tests: the local server's own scenario (**86 checks**, the same the Python server passes) runs against the Java server, plus 13 edge cases (shortcuts, "<" in a story, sizes in bytes, damaged versions, a failing backup, the lock): **153 in all**. One bug found and fixed on the way: a folder that couldn't be read was copied as empty into a backup.
+
+## Step 5 · The page checks in Chrome, and the command line
+*2026-12-09*
+
+- The page's own checks (the Mac app's 56 tests, with their scripts) now run against the Java server: each starts the server on a scratch copy of the test story, opens the page in a headless Chrome (`tests/browser-run.js`, the secret link first), runs its scripts and checks what they report and what is on disk. **41 tests run here**; the 15 that test the Mac app's own window, menus and folders are left to the Mac app's checks. Two needed a copy that knows this host: the read counter watches the page's requests to `/api/call`, and pictures come from `/img/…`. The rest pass unchanged. (`tests/page_test.py`, with `--changed` and `tests/page-map.json`.)
+- The command line: `./run.sh --list` and `./run.sh --viewable DIR [--story NAME]` (a story kept in pieces goes into its copy whole). Checked by a new `cli` group.
+- The checks can name the writer (`SCRIPTORIUM_WRITER=Tester`, as the Mac app's test mode does); otherwise it is the Mac user's name.

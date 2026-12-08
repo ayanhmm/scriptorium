@@ -31,8 +31,10 @@ public final class App {
         lib.migrateLegacy();   // one story kept directly in the stories folder (the layout before there were several) gets a folder of its own
     }
 
-    /** The Mac user's full name (as the Mac shows it), or their short name. */
+    /** The Mac user's full name (as the Mac shows it), or their short name; SCRIPTORIUM_WRITER instead, when it is set. */
     static String macUser() {
+        String fixed = System.getenv("SCRIPTORIUM_WRITER");   // (the checks name the writer Tester, as the Mac app's test mode does)
+        if (fixed != null && !fixed.isBlank()) return fixed.strip();
         try {
             Process p = new ProcessBuilder("id", "-F").redirectErrorStream(true).start();
             String full = new String(p.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).strip();

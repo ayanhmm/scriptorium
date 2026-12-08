@@ -23,3 +23,5 @@ web-java/settings.txt
 # the tests' own record of what passed last (run-tests.py --changed)
 */tests/.last-pass.json
 */tests/.last-full.json
+web-java/tests/.page-last-pass.json
+web-java/tests/.page-last-full.json

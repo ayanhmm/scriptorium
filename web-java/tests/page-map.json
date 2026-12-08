@@ -1,0 +1,317 @@
+{
+  "_about": "Which page checks cover which file, for `python3 web-java/tests/page_test.py --changed` (runs only the checks of the files changed since they last passed). Paths are inside web-java/; a path ending in / covers everything under it. Values are test scripts (tests/scripts/*.js) or groups: @all (everything), @app (every page check). The Java server's own checks are in api_test.py (test-map.json); a Java change here runs a smoke set of page checks. A file not listed here runs everything, so nothing is skipped by accident.",
+  "groups": {
+    "chart": [
+      "topbar.js",
+      "filters_cast.js",
+      "order.js",
+      "split.js",
+      "legend.js",
+      "rowsbtn.js",
+      "fix_page1.js"
+    ],
+    "save": [
+      "pieces1.js",
+      "savebtn.js",
+      "turns1.js",
+      "found1.js",
+      "layout2.js",
+      "autosave1.js",
+      "review2.js",
+      "review4.js",
+      "review5.js",
+      "review7.js",
+      "fix_page1.js",
+      "fix_open1.js",
+      "fix_leave1.js",
+      "fix_merge1.js",
+      "review6.js",
+      "fix_links1.js",
+      "old_fix1.js"
+    ],
+    "lazy": [
+      "lazy1.js",
+      "lazy2.js",
+      "idle1.js",
+      "snaps1.js",
+      "review2.js",
+      "review3.js",
+      "review5.js",
+      "review6.js",
+      "fix_damaged1.js",
+      "fix_page1.js",
+      "old_fix2.js",
+      "fix_sugg1.js"
+    ],
+    "merge": [
+      "merge4.js",
+      "paras1.js",
+      "turns1.js",
+      "found1.js",
+      "compare1.js",
+      "review6.js",
+      "fix_merge1.js",
+      "old_fix1.js",
+      "old_fix3.js"
+    ],
+    "undo": [
+      "compare1.js",
+      "lazy2.js",
+      "review3.js",
+      "review5.js",
+      "review6.js",
+      "merge4.js"
+    ],
+    "writing": [
+      "writing.js",
+      "fold1.js",
+      "order.js",
+      "fix_damaged1.js"
+    ],
+    "library": [
+      "stories1.js",
+      "cards.js",
+      "newstory1.js",
+      "multi1.js",
+      "splitlib1.js",
+      "old_fix_lib1.js"
+    ],
+    "restore": [
+      "restore1.js",
+      "restore_split1.js",
+      "restore_folder1.js",
+      "fix_restore_whole1.js",
+      "fix_leave1.js",
+      "old_fix4.js"
+    ]
+  },
+  "files": {
+    "static/page/js/00-opening.js": [
+      "@all"
+    ],
+    "static/page/js/01-validation.js": [
+      "@all"
+    ],
+    "static/page/js/02-arcs.js": [
+      "@all"
+    ],
+    "static/page/js/03-state.js": [
+      "@all"
+    ],
+    "static/page/js/04-derived-data.js": [
+      "chart",
+      "fix_page1.js"
+    ],
+    "static/page/js/05-story-order.js": [
+      "order.js",
+      "writing.js",
+      "split.js"
+    ],
+    "static/page/js/06-geometry.js": [
+      "chart"
+    ],
+    "static/page/js/07-marks.js": [
+      "chart"
+    ],
+    "static/page/js/08-drawing-the-chart.js": [
+      "chart"
+    ],
+    "static/page/js/09-pointer.js": [
+      "chart",
+      "fix_damaged1.js"
+    ],
+    "static/page/js/10-saving.js": [
+      "@all"
+    ],
+    "static/page/js/11-lost-saves.js": [
+      "found1.js",
+      "turns1.js"
+    ],
+    "static/page/js/12-presence.js": [
+      "presence1.js",
+      "found1.js",
+      "turns1.js",
+      "review4.js",
+      "review7.js",
+      "fix_page1.js",
+      "fix_leave1.js",
+      "old_fix3.js",
+      "fix_merge1.js"
+    ],
+    "static/page/js/13-lazy-loading.js": [
+      "lazy",
+      "fix_merge1.js"
+    ],
+    "static/page/js/14-autosave.js": [
+      "autosave1.js",
+      "lazy",
+      "old_fix2.js",
+      "fix_page1.js"
+    ],
+    "static/page/js/15-who-changed-what.js": [
+      "compare1.js",
+      "merge4.js",
+      "pieces1.js"
+    ],
+    "static/page/js/16-fingerprints.js": [
+      "turns1.js",
+      "found1.js"
+    ],
+    "static/page/js/17-paragraphs.js": [
+      "paras1.js",
+      "merge4.js",
+      "fix_merge1.js"
+    ],
+    "static/page/js/18-merging.js": [
+      "merge",
+      "old_fix1.js"
+    ],
+    "static/page/js/19-review-changes.js": [
+      "paras1.js",
+      "review2.js",
+      "review5.js"
+    ],
+    "static/page/js/20-agent-suggestions.js": [
+      "suggest1.js",
+      "fix_sugg1.js",
+      "undo",
+      "review6.js",
+      "old_fix3.js"
+    ],
+    "static/page/js/21-editing-the-chart.js": [
+      "review2.js",
+      "review5.js",
+      "filters_cast.js",
+      "topbar.js",
+      "old_fix1.js"
+    ],
+    "static/page/js/22-cast-list.js": [
+      "filters_cast.js",
+      "review2.js",
+      "old_fix1.js"
+    ],
+    "static/page/js/23-filters-tools-legend-table.js": [
+      "filters_cast.js",
+      "legend.js",
+      "fix_page1.js",
+      "old_fix1.js"
+    ],
+    "static/page/js/24-dialogs.js": [
+      "topbar.js",
+      "review2.js"
+    ],
+    "static/page/js/25-details-panel.js": [
+      "review2.js",
+      "review5.js",
+      "fold1.js",
+      "pictures.js"
+    ],
+    "static/page/js/26-text-formatting.js": [
+      "writing.js",
+      "fold1.js",
+      "review1.js",
+      "fix_page1.js"
+    ],
+    "static/page/js/27-foreshadowing.js": [
+      "writing.js",
+      "fold1.js",
+      "fix_damaged1.js"
+    ],
+    "static/page/js/28-scene-status-plotlines.js": [
+      "writing.js",
+      "split.js",
+      "fix_page1.js"
+    ],
+    "static/page/js/29-scene-snapshots.js": [
+      "snaps1.js",
+      "compare1.js"
+    ],
+    "static/page/js/30-writing-mode.js": [
+      "writing"
+    ],
+    "static/page/js/31-view-addresses.js": [
+      "writing",
+      "topbar.js",
+      "fix_damaged1.js"
+    ],
+    "static/page/js/32-appearances.js": [
+      "pictures.js",
+      "fold1.js",
+      "review2.js",
+      "fix_page1.js"
+    ],
+    "static/page/js/33-copies-in-and-out.js": [
+      "viewcopy.js",
+      "review3.js",
+      "review6.js"
+    ],
+    "static/page/js/34-story-bible-and-script-export.js": [
+      "review1.js",
+      "old_fix2.js"
+    ],
+    "static/page/js/35-search-everything.js": [
+      "review3.js",
+      "review6.js",
+      "fix_page1.js",
+      "old_fix2.js"
+    ],
+    "static/page/js/36-panels-focus-zoom-buttons.js": [
+      "topbar.js",
+      "theme1.js",
+      "legend.js"
+    ],
+    "static/page/js/37-scene-board.js": [
+      "order.js",
+      "topbar.js",
+      "review5.js",
+      "old_fix1.js"
+    ],
+    "static/page/js/38-connections.js": [
+      "@all"
+    ],
+    "static/page/js/39-start.js": [
+      "@all"
+    ],
+    "static/page/page.html": [
+      "chart",
+      "theme1.js"
+    ],
+    "static/page/style.css": [
+      "chart",
+      "theme1.js"
+    ],
+    "static/page/ai-guide.md": [
+      "guide1.js"
+    ],
+    "static/page/README.md": [],
+    "static/home.html": [
+      "library",
+      "old_fix_lib1.js"
+    ],
+    "defaults/demo-story.json": [
+      "newstory1.js"
+    ],
+    "defaults/storage-rules.json": [
+      "@all"
+    ],
+    "tests/prelude.js": [
+      "@app"
+    ],
+    "src/main/java/": [
+      "save",
+      "lazy",
+      "library",
+      "found1.js",
+      "savebtn.js",
+      "presence1.js",
+      "stories1.js"
+    ],
+    "tests/page_test.py": [
+      "@all"
+    ],
+    "tests/browser-run.js": [
+      "@all"
+    ],
+    "tests/page-map.json": []
+  }
+}

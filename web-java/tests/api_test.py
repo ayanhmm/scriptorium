@@ -642,7 +642,34 @@ def group_edges():
     return ck
 
 
-GROUPS = {"basics": group_basics, "settings": group_settings, "sources": group_sources, "library": group_library, "server": group_server, "edges": group_edges}
+def group_cli():
+    """The command-line side (the same four checks the Python tool passes): --list and --viewable, no server."""
+    tmp = tempfile.mkdtemp(prefix=TMP_PREFIX)
+    try:
+        lib = f"{tmp}/lib"
+        write_json(f"{lib}/the-salt-road/data.json", story())
+        write_layout4(f"{lib}/harbour-notes", story("Harbour Notes"))
+        env = dict(os.environ, SCRIPTORIUM_DATA_DIR=lib, SCRIPTORIUM_CLASSES=CLASSES)
+        tool = lambda *a: subprocess.run([f"{HOME}/run.sh", *a], capture_output=True, text=True, env=env, timeout=60)
+        lst = [l for l in tool("--list").stdout.splitlines() if "\t" in l]
+        out = f"{tmp}/viewable"
+        run = tool("--viewable", out)
+        one = tool("--viewable", f"{tmp}/one", "--story", "harbour-notes")
+        html = open(f"{out}/the-salt-road-viewable.html", encoding="utf-8").read() if os.path.exists(f"{out}/the-salt-road-viewable.html") else ""
+        pieces = open(f"{out}/harbour-notes-viewable.html", encoding="utf-8").read() if os.path.exists(f"{out}/harbour-notes-viewable.html") else ""
+        return {
+            "--list shows each story (folder and title)": sorted(l.split("\t")[0] for l in lst) == ["harbour-notes", "the-salt-road"] and "Harbour Notes" in "\n".join(lst),
+            "--viewable writes one viewable copy per story, into the folder asked for": run.returncode == 0 and sorted(os.listdir(out)) == ["harbour-notes-viewable.html", "the-salt-road-viewable.html"],
+            "a viewable copy has the story in it and is read-only (no server settings)": "Silver compass" in html and "var SERVER = null;" in html,
+            "a story kept in pieces goes into its copy whole, texts too (a copy can read nothing later)": '"lazy": false' in pieces and "bodies/" in pieces,
+            "--story picks one story": one.returncode == 0 and os.listdir(f"{tmp}/one") == ["harbour-notes-viewable.html"],
+            "nothing is written into the story folders by the tool": not any(os.path.exists(f"{lib}/{x}/story.html") for x in ("harbour-notes", "the-salt-road")) and not os.path.exists(f"{lib}/the-salt-road/backups"),
+        }
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+GROUPS = {"basics": group_basics, "settings": group_settings, "sources": group_sources, "library": group_library, "server": group_server, "edges": group_edges, "cli": group_cli}
 
 
 # ----- which groups to run: --changed

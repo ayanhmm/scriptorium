@@ -80,6 +80,21 @@
     "src/main/java/scriptorium/Store.java": [
       "server",
       "edges"
+    ],
+    "tests/page_test.py": [
+      "sources"
+    ],
+    "tests/browser-run.js": [
+      "sources"
+    ],
+    "tests/prelude.js": [
+      "sources"
+    ],
+    "tests/page-map.json": [
+      "sources"
+    ],
+    "tests/scripts/": [
+      "sources"
     ]
   }
 }
