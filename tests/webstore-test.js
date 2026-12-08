@@ -134,7 +134,7 @@ async function core(WS, root, ck, demo) {
   ck('the first save into pieces keeps the old single file as a backup (before-split)', (await entries(root, R(a), 'backups')).length === 1 && (await entries(root, R(a), 'backups')).every(n => /before-split/.test(n)));
   { const other = JSON.parse(edText); other.meta.title = 'Changed somewhere else'; const dd = await root.getDirectoryHandle(R(a)), fh = await dd.getFileHandle('data.json'), w = await fh.createWritable(); await w.write(JSON.stringify(other) + '\n'); await w.close(); }   // another window or the Mac app saved meanwhile
   const r1b = await WS.save(a, await S4(a, edText));
-  ck('there is no check for a change made elsewhere: the last save wins, and the earlier version is in the backups', r1b.ok && JSON.parse(await text(root, R(a), 'data.json')).meta.title === 'The Salt Road (edited)');
+  ck('the older one-request save (still used by these checks) writes over a change made elsewhere when sent with fresh stamps, and the earlier version is in the backups', r1b.ok && JSON.parse(await text(root, R(a), 'data.json')).meta.title === 'The Salt Road (edited)');
   const r2 = await WS.save(a, await S4(a, edText));
   ck('a backup is written only when the page sends one: a save without one adds none', r2.ok && (await entries(root, R(a), 'backups')).length === 1);
   skew += 61000; let r3 = await WS.save(a, await S4(a, edText, { backup: edText }));
@@ -279,13 +279,14 @@ async function core(WS, root, ck, demo) {
     await put(od, 'data.json', ix2); await put(odd, 'episode--m1.json', { key: 'episode:m1', entry: { text: {}, notes: [], images: [], scenes: { plot: [{ id: 's1', title: 'Old', text: 'Old words' }] }, appears: [] } });
     const ref2 = R(c) === c ? 'older-layout' : c.split('/')[0] + '/older-layout', op2 = await WS.openStory(ref2), w2 = op2 && whole(op2.text);
     ck('a story in the layout before this one (details/) opens whole, and the page knows it must be converted', !!w2 && w2.meta.layout === 2 && w2.details['episode:m1'].scenes.plot[0].text === 'Old words');
-    for (const nm of ['Récit dété', 'Re\u0301cit']) {   // accented folder names (composed and decomposed, as macOS writes them) open, as in the Mac app
+    for (const nm of ['Récit dété', 'Re\u0301cit', 'रामायण (old) — the owner\'s']) {   // accented folder names (composed and decomposed, as macOS writes them) open, as in the Mac app; and any name the shared rule allows
       const ad = await root.getDirectoryHandle(nm, { create: true }), add = await ad.getDirectoryHandle('details', { create: true });
       await put(ad, 'data.json', Object.assign({}, ix2, { meta: { title: 'Accented ' + nm, layout: 2 } })); await put(add, 'episode--m1.json', { key: 'episode:m1', entry: { text: {}, notes: [], images: [], scenes: { plot: [{ id: 's1', title: 'Old', text: 'Old words' }] }, appears: [] } });
     }
     const pre = R(c) === c ? '' : c.split('/')[0] + '/', lsA = await WS.list(), oa = await WS.openStory(pre + 'Récit dété'), ob = await WS.openStory(pre + 'Re\u0301cit');
     ck('story folders with accented names are listed and open, as in the Mac app; a slash never passes', lsA.some(s => s.folder === pre + 'Récit dété') && lsA.some(s => s.folder === pre + 'Re\u0301cit') && !!oa && !!ob && (await WS.act({ type: 'delete', folder: 'a/b' })).error === 'No such story.');
-    for (const nm of ['Récit dété', 'Re\u0301cit']) await root.removeEntry(nm, { recursive: true, permanent: true });
+    ck('story folder names follow the shared rule: Devanagari, apostrophes, brackets and dashes are listed and open', lsA.some(s => s.folder === pre + 'रामायण (old) — the owner\'s') && !!(await WS.openStory(pre + 'रामायण (old) — the owner\'s')));
+    for (const nm of ['Récit dété', 'Re\u0301cit', 'रामायण (old) — the owner\'s']) await root.removeEntry(nm, { recursive: true, permanent: true });
     delete w2.meta.layout; const cv = await WS.save(ref2, await S4(ref2, JSON.stringify(w2), { fresh: true, migrate: true }));
     const bko = (await entries(root, 'older-layout', 'backups')).find(n => /before-split/.test(n));
     ck('its first save converts it: details/ is gone, bodies/ is written, and the story as it was is kept whole (before-split)', cv.ok && !(await exists(root, 'older-layout', 'details', 'episode--m1.json')) && (await exists(root, 'older-layout', 'bodies', 'episode--m1.json')) && JSON.parse(await text(root, 'older-layout', 'data.json')).meta.layout === 4 && !!bko && JSON.parse(await text(root, 'older-layout', 'backups', bko)).details['episode:m1'].scenes.plot[0].text === 'Old words');
@@ -321,6 +322,47 @@ async function core(WS, root, ck, demo) {
   // 1. a folder on the computer
   const root = dirH('Stories');
   await core(WS, root, ck, demo);
+  {   // fixes of the 2026-12-01 review (findings 10–37) in the web store: renaming, unreadable files, version names, sizes, History order, an unreadable lock
+    const fr = dirH('Fixes'); await WS.init({ handle: fr });
+    const ref = await WS.create('Fix checks', null), sd = await fr.getDirectoryHandle(R(ref));
+    const putRaw = async (dir, parts, bytes) => { let d = dir; for (const x of parts.slice(0, -1)) d = await d.getDirectoryHandle(x, { create: true }); const w = await (await d.getFileHandle(parts[parts.length - 1], { create: true })).createWritable(); await w.write(bytes); await w.close(); };
+    const saveData = async title => { const cur = await WS.call(ref, { op: 'read', path: 'data.json' }), o = JSON.parse(cur.text); o.meta = Object.assign({}, o.meta, { title }); o._parent = cur.fp;
+      const b = await WS.call(ref, { op: 'begin', paths: ['data.json'], bases: { 'data.json': cur.stamp }, writer: 'A' }); await WS.call(ref, { op: 'write', path: 'data.json', text: JSON.stringify(o), base: cur.stamp, parent: cur.fp, lock: b.lock }); await WS.call(ref, { op: 'end', lock: b.lock }); };
+    // 12. renaming a story records its new data.json as built on the old one: no lost save afterwards
+    await saveData('Fix checks one'); await saveData('Fix checks two');
+    await WS.rename(ref, 'Fix checks renamed');
+    const lostAfter = (await WS.call(ref, { op: 'checks' })).lost || [];
+    ck('renaming a story leaves no lost save behind (the new data.json is built on the old one)', lostAfter.length === 0);
+    // 26. versions are named in UTC
+    const vn = (await entries(sd, 'versions', 'data')).filter(n => /^\d{8}-\d{6}/.test(n)).sort().pop() || '', nowU = new Date(), p2 = n => String(n).padStart(2, '0');
+    const utcNow = nowU.getUTCFullYear() + p2(nowU.getUTCMonth() + 1) + p2(nowU.getUTCDate()) + '-' + p2(nowU.getUTCHours());
+    ck('versions are named by the time in UTC (writers in other time zones share them)', vn.slice(0, 11) === utcNow);
+    // 30. sizes are counted in bytes: a text of 4,000,001 Devanagari letters (12 MB of UTF-8) is too large for one file
+    const big = JSON.stringify({ key: 'char:Big', text: { premise: 'क'.repeat(4000001) } });
+    const bb = await WS.call(ref, { op: 'begin', paths: [], bases: {}, writer: 'A' });
+    const wb = await WS.call(ref, { op: 'write', path: 'bodies/char--Big.json', text: big, lock: bb.lock });
+    ck('a file over 12 MB in UTF-8 (though fewer characters) is refused, as the Mac app counts it', wb.ok === false);
+    // 14. a file that is not UTF-8 text is refused as unreadable (never read as garbled text); writing over it keeps its exact bytes
+    await putRaw(sd, ['bodies', 'char--Bad.json'], new Uint8Array([0x7b, 0xff, 0xfe, 0x7d]));
+    const rbad = await WS.call(ref, { op: 'read', path: 'bodies/char--Bad.json' });
+    ck('a file that is not UTF-8 text is refused as unreadable, never read as garbled text', rbad.ok === false && /not readable text/.test(rbad.error || ''));
+    const st = (await WS.call(ref, { op: 'stamps', paths: ['bodies/char--Bad.json'] })).stamps['bodies/char--Bad.json'];
+    const wbad = await WS.call(ref, { op: 'write', path: 'bodies/char--Bad.json', text: JSON.stringify({ key: 'char:Bad', text: {} }), base: st, parent: null, lock: bb.lock });
+    const kept = await entries(sd, 'versions', 'bodies', 'char--Bad').catch(() => []);
+    let rawKept = false; for (const n of kept) { const f = await (await (await (await (await sd.getDirectoryHandle('versions')).getDirectoryHandle('bodies')).getDirectoryHandle('char--Bad')).getFileHandle(n)).getFile(); const u = new Uint8Array(await f.arrayBuffer()); if (u.length === 4 && u[1] === 0xff) rawKept = true; }
+    ck('writing over such a file keeps its exact bytes among its versions', wbad.ok === true && rawKept);
+    await WS.call(ref, { op: 'end', lock: bb.lock });
+    // 36. History: newest first by time, then name; a version with no time lists last (as the Mac app and the local server list it)
+    await putRaw(sd, ['versions', 'bodies', 'char--Hist', '20260101-000000.json'], JSON.stringify({ key: 'char:Hist' }));
+    await putRaw(sd, ['versions', 'bodies', 'char--Hist', '20200101-000000.json'], JSON.stringify({ key: 'char:Hist', _at: '2020-01-01T00:00:00', _by: 'A' }));
+    const hv = await WS.versions(ref, ['bodies/char--Hist.json']);
+    ck('History lists a version with no time last, as the other versions do', hv.length === 2 && hv[0].at === '2020-01-01T00:00:00' && !hv[1].at);
+    // 36. a lock file that cannot be read (being written this instant) is someone's turn for its 20 seconds, as the others see it
+    await putRaw(sd, ['.saving'], 'not finished');
+    const busy = await WS.call(ref, { op: 'begin', paths: [], bases: {}, writer: 'A' });
+    ck('a lock file that cannot be read counts as someone saving (for its 20 seconds), never as free', !!busy.busy);
+    await sd.removeEntry('.saving');
+  }
 
   // several folders
   const f1 = dirH('Stories'), f2 = dirH('Stories'), f3 = dirH('Drafts');
@@ -505,6 +547,21 @@ async function core(WS, root, ck, demo) {
   const add1 = await WS.addDrive(), appFolders = [...fake.files.values()].filter(f => f.name === 'Scriptorium' && f.parents.includes('ROOT'));
   ckD('an account can be added: its "Scriptorium" folder is made and it appears among the folders', !add1.existed && WS.folders().length === 1 && WS.folders()[0].kind === 'drive' && WS.folders()[0].name === 'Google Drive (' + fake.email + ')' && WS.folders()[0].perm === 'granted' && appFolders.length === 1);
   ckD('Google is sent only real settings (nothing empty or undefined) and only the narrow permission', lastConf && Object.keys(lastConf).every(k => lastConf[k] !== undefined && lastConf[k] !== '' && lastConf[k] !== null) && lastConf.scope === 'https://www.googleapis.com/auth/drive.file' && lastConf.client_id === 'test-client' && !('hint' in lastConf));
+  {   // signing in again with a different Google account is refused (its sign-in is never kept for this folder)
+    const realEmail = fake.email; fake.email = 'someone.else@example.org';
+    const wrong = await WD.signIn(add1.id, realEmail).then(() => 'ok', e => e && e.name);
+    fake.email = realEmail;
+    const right = await WD.signIn(add1.id, realEmail).then(() => 'ok', e => e && e.name);
+    ckD('"Sign in again" with another Google account is refused; with the same account it works', wrong === 'WrongAccount' && right === 'ok');
+  }
+  {   // a request that makes a file is not repeated after a server hiccup (it may have been made already: two files of one name)
+    const real3 = WD.testFetch; let posts = 0;
+    WD.testFetch = (url, init) => { if (init && init.method === 'POST' && /uploadType=multipart/.test(String(url))) { posts++; if (posts === 1) return real3(url, init).then(() => new Response('{"error":{"message":"backend"}}', { status: 503 })); } return real3(url, init); };
+    const madeRef = await WS.create('Hiccup', null).then(r => r, () => null);
+    WD.testFetch = real3;
+    const names = [...fake.files.values()].filter(f => !f.trashed && f.name === 'data.json' && fake.files.get(f.parents[0]) && fake.files.get(f.parents[0]).name === 'hiccup');
+    ckD('a request that made a file is not sent again after a hiccup (never two files of one name)', posts === 1 && names.length <= 1);
+  }
   const add2 = await WS.addDrive();
   ckD('adding the same account again reuses it and its folder', add2.existed && WS.folders().length === 1 && [...fake.files.values()].filter(f => f.name === 'Scriptorium' && f.parents.includes('ROOT')).length === 1);
   const made = await WS.act({ type: 'new', title: 'In the cloud', demo: true }, demo);

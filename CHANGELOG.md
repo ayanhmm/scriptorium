@@ -675,4 +675,40 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
   - New source checks: the folders window's first focus, the AI guide's rule 4, and the Web Inspector.
   - New test-only hooks in the page (`unreadWhy`, `entityCard`, `roomForNote`, `queueAfterSaved`, `mergePending`). The Mac app counts reports of a failed save in the checks' mode.
   - Proof: with the old behaviour put back, all of them fail but three (listed in the map).
+- **The 2026-12-01 review's findings 10–37, checked and fixed** (*2026-12-08*), at the owner's word ("check if they are actual issues, if yes - fix them too"). All but one were still real. **19** (a text that cannot be read made four features retry forever) was already fixed on 2026-12-08, with its own test.
+  - **Opening and saving:**
+    - **(10)** A text with `<!--<script>` in it no longer stops a story opening in the Mac app or the local server. Every `<` in the page's data is escaped, as the website already did.
+    - **(11)** Restore (Mac app) takes the save turn and copies the backup in beside the story first, then swaps it in. A failure leaves the story as it was, and nobody else's save lands half way through.
+    - **(12)** Renaming a story (all three versions) records its new `data.json` as built on the old one, so no lost save is found afterwards.
+  - **(13) One rule for story folder names** (`storyFolder` in `storage-rules.json`, in all three versions): anything but `/ \ :` and control characters, not starting with a dot, at most 120 characters. Devanagari, apostrophes, brackets and dashes now open everywhere.
+  - **(14) Website, files that are not UTF-8 text:** such a file is refused as unreadable, as the others do, never read as garbled text. Writing over one keeps its exact bytes among its versions.
+  - **Merging:**
+    - **(15)** The other writer's new order of chapters, places, scenes or paragraphs is kept when you did not reorder them yourself.
+    - **(16)** A brought-back lost save that changed only scene details counts as a change, so Save keeps it.
+  - **(17) Exports, Compile, the story bible, search and the table** refuse, naming the text, when part of the story could not be read, instead of quietly leaving it out.
+  - **(18) A long name in another script** (Devanagari, Cyrillic…) gets a short file name from its fingerprint. Saves no longer fail on it.
+  - **(20) The chart:** the "travelling together" pass looks at each cell once. It had re-read every cell once per column, which took seconds with hundreds of scene columns.
+  - **Keyboard and screen readers:**
+    - **(21)** Menus and pop-ups: focus goes in, the arrow keys move through a menu, the button says it is open, and Escape puts focus back.
+    - **(22)** Scene board cards, chapter titles on the board, table rows, cast colour swatches, and the Connections page's names and labels answer Enter and Space.
+    - **(23) Stories screen:** a card is no longer one big button; its title is the button, beside Rename, Duplicate and Delete. On phones and tablets the actions are always shown.
+  - **(24) Contrast:** grey hint and status text is darker in light mode and lighter in dark mode, at 4.9:1 or more. The removal colour in suggestions is a theme colour.
+  - **(25) Help and README:** what is no longer true is gone (the last save wins, ⇧⌘O, "all stories", "at most one a minute", the card's counts).
+  - **Small storage points:**
+    - **(26)** Versions are named in UTC in all three versions, so writers in other time zones never trim each other's newest.
+    - **(27)** A local-server folder backup that fails part way is removed.
+    - **(28)** A Mac app copy of a story kept in pieces keeps its number of chapters.
+    - **(29)** Local-server History answers nothing for a version that is not UTF-8 text.
+    - **(30)** Sizes are counted in UTF-8 bytes everywhere.
+    - **(31)** Lost saves heard during a save that stops part way are handed on.
+  - **Website and Drive:**
+    - **(32)** "Sign in again" with a different Google account is refused.
+    - **(33)** A request that makes a file is not repeated after a server hiccup.
+    - **(34)** `web/` is made again from the sources at each build, so nothing left there is published.
+    - **(36)** History is listed by time then name, as in the others, and a lock file that cannot be read counts as someone's turn for its 20 seconds.
+  - **(35, 37) Tests and leftovers:** two tests renamed to what they check; the page's test hooks exist only in the checks' mode.
+  - **Tests:**
+    - New Mac app tests: `old_fix1.js` (10, 15, 18, 21, 22, and the UTC version names on disk), `old_fix2.js` (17), `old_fix3.js` (16), `old_fix4.js` (11), `old_fix_lib1/2.js` (12, 13, 23, 28).
+    - New web-store checks for 12, 14, 26, 30, 32, 33 and 36; new local-server checks for 10, 12, 26, 27, 29 and 30; source checks for 23, 24, 25, 34 and 37.
+    - `tests/test-map.json` names the new tests.
 

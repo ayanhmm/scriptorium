@@ -56,6 +56,13 @@ function mergeList(b, t, o, path, ctx) {   // lists of things with an id (or a p
     }
     out.splice(at, 0, x);
   });
+  // their order: when they moved items around and you did not, the items you both have follow their order (yours alone stay where they were)
+  var order = function (l, inOther) { return J(l.map(itemId).filter(function (id) { return id in inOther; })); };
+  if (order(t, mb) !== order(b, mt) && order(o, mb) === order(b, mo)) {
+    var rank = {}; t.forEach(function (x, i) { rank[itemId(x)] = i; });
+    var theirsFirst = out.filter(function (x) { return itemId(x) in rank; }).sort(function (x, y) { return rank[itemId(x)] - rank[itemId(y)]; }), q = 0;
+    out = out.map(function (x) { return itemId(x) in rank ? theirsFirst[q++] : x; });
+  }
   return out;
 }
 function mergePiece(p, base, theirs, ours, issues, by) {   // one file: base (what you read), theirs (on disk now), ours (yours now); null = no such file

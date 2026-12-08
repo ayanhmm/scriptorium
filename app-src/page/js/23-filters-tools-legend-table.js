@@ -351,7 +351,7 @@ function buildTable() {
       tr.appendChild(h('td', {}, [h('strong', { text: it.name })]));
       tr.appendChild(h('td', { 'class': 'muted', text: it.sub }));
       tr.appendChild(cell);
-      tr.addEventListener('click', function () { jumpTo(k, it.id, col.id); });
+      tr.addEventListener('click', function () { jumpTo(k, it.id, col.id); }); keyable(tr, function () { jumpTo(k, it.id, col.id); });
       tbody.appendChild(tr);
     });
   });

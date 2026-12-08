@@ -10,7 +10,14 @@
 function areas() { return [['index/chapters.json', ['moments', 'arcs', 'subarcs']], ['index/cast.json', ['groups', 'entities']], ['index/places.json', ['places']], ['index/belongings.json', ['weapons']], ['index/storylines.json', ['plotlines']], ['index/links.json', ['links', 'relations', 'relpos']]]; }
 function pieceName(key) {
   var i = key.indexOf(':'), id = key.slice(i + 1);
-  return key.slice(0, i) + '--' + (/^[A-Za-z0-9_-]{1,20}$/.test(id) ? id : encodeURIComponent(id).replace(/[!'()*~.]/g, function (c) { return '%' + c.charCodeAt(0).toString(16).toUpperCase(); })) + '.json';
+  var enc = /^[A-Za-z0-9_-]{1,20}$/.test(id) ? id : encodeURIComponent(id).replace(/[!'()*~.]/g, function (c) { return '%' + c.charCodeAt(0).toString(16).toUpperCase(); });
+  // too long for a file name once encoded (a name in Devanagari or Cyrillic grows 6 to 9 times): named by its fingerprint instead ("x." never starts an encoded name)
+  if (enc.length > 180) {   // (its own small hash, FNV-1a twice: fingerprint() is not ready yet while the story is first put together)
+    var a = 0x811c9dc5, b = 0x01000193 ^ 0x5bd1e995;
+    for (var j = 0; j < id.length; j++) { var c = id.charCodeAt(j); a = Math.imul(a ^ c, 0x01000193) >>> 0; b = Math.imul(b ^ c, 0x01000193 + 0x1000) >>> 0; }
+    enc = 'x.' + ('0000000' + a.toString(16)).slice(-8) + ('0000000' + b.toString(16)).slice(-8);
+  }
+  return key.slice(0, i) + '--' + enc + '.json';
 }
 function toPieces(doc, cache) {   // a whole story -> { path: object }. cache: put each scene's word count and preview in its entries/ file (what is written to disk)
   var out = {}, used = { details: 1, keys: 1, wkeys: 1, meta: 1, version: 1 }, m0 = doc.meta || {}, data = { version: doc.version, meta: { layout: 4 } };
@@ -363,12 +370,14 @@ function saveToApp() {
     return lk ? hostCall({ op: 'unlock', lock: lk }) : Promise.resolve();
   };
   var stop = function (msg) {
+    handOver();
     letGo();
     saving = false;
     afterSaved = [];
     saveFailed(msg);
     updateSaveBtn();
   }, merge = function (paths) {
+    handOver();
     return letGo().then(function () { return readConflicts(paths); }).then(function (conf) {
       saving = false;
       mergeConflicts(conf);
@@ -376,6 +385,7 @@ function saveToApp() {
   };
   // Google Drive: sign in again, then the save goes on
   var reauth = function () {
+    handOver();
     letGo();   // (the turn is let go of: after signing in again the save starts afresh)
     saving = false;
     askReauth({ type: 'resave' });
@@ -383,6 +393,8 @@ function saveToApp() {
     updateSaveBtn();
   };
   var wrote = [], found = [];
+  // lost saves this save heard of before it stopped part way (merge, sign-in, error, a lapsed turn) are handed on too, never dropped
+  var handOver = function () { if (!found.length) return; var f = found.slice(); found.length = 0; setTimeout(function () { handleFound(f, []); }, 200); };
   hostCall({ op: 'begin', paths: writes.concat(removed).filter(function (p) { return twins.indexOf(p) < 0; }), bases: bases, fresh: fresh, migrate: fresh && LEGACY_DETAILS, backup: !fresh && (!sessionBackedUp || forceBackup), writer: by }).then(function (r) {
     if (r.busy) {   // someone else is saving this story right now: saves take turns, so this one waits and tries again
       saving = false; updateSaveBtn();
@@ -413,6 +425,7 @@ function saveToApp() {
         return hostCall(msg).then(function (w) {
           // this save took so long that its turn lapsed: it starts again (what is written stays written)
           if (w.lockLost) {
+            handOver();
             LOCK = null;
             saving = false;
             retrySave(30);

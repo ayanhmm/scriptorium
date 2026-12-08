@@ -65,7 +65,8 @@
       return r.text().then(function (t) {
         var j = {}; try { j = JSON.parse(t); } catch (e) {}
         var reason = (j.error && j.error.errors && j.error.errors[0] && j.error.errors[0].reason) || '';
-        if ((r.status === 429 || r.status >= 500 || (r.status === 403 && /ratelimit/i.test(reason))) && tries < 4) return sleep((X.retryMs === undefined ? 400 : X.retryMs) * Math.pow(2, tries)).then(function () { return http(ctx, url, init, tries + 1); });
+        var makes = (init && init.method === 'POST') || false;   // (a request that makes a file or folder is repeated only when Drive said 'slow down': after a hiccup it may already be made)
+        if ((r.status === 429 || (r.status >= 500 && !makes) || (r.status === 403 && /ratelimit/i.test(reason))) && tries < 4) return sleep((X.retryMs === undefined ? 400 : X.retryMs) * Math.pow(2, tries)).then(function () { return http(ctx, url, init, tries + 1); });
         if (reason === 'storageQuotaExceeded') throw err('QuotaExceededError', 'Your Google Drive is full.');
         throw err('DriveError', (j.error && j.error.message) || ('Google Drive answered ' + r.status + '.'));
       });
@@ -285,7 +286,17 @@
       });
     });
   }
-  function signIn(id, hint) { return requestToken({ prompt: '', hint: hint }).then(function (t) { setToken(id, t.token, t.secs); return true; }); }
+  function signIn(id, hint) {   // signing in again for a folder already added: only the same account will do (another account's sign-in is never kept for it)
+    return requestToken({ prompt: '', hint: hint }).then(function (t) {
+      var ctx = { token: function () { return t.token; } };
+      return http(ctx, api() + 'about?fields=user(emailAddress)').then(jsonOf).then(function (a) {
+        var got = String(((a && a.user) || {}).emailAddress || '').toLowerCase();
+        if (hint && got && got !== String(hint).toLowerCase()) throw err('WrongAccount', 'That is a different Google account (' + got + '). Sign in with ' + hint + ', the account this folder is in.');
+        setToken(id, t.token, t.secs);
+        return true;
+      });
+    });
+  }
   function connect() {   // adds an account: sign in, then find (or make) the "Scriptorium" folder in its My Drive
     var tmp = null, ctx = { token: function () { return tmp; } }, out;
     return requestToken({ prompt: 'select_account' }).then(function (t) {

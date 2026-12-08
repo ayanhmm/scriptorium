@@ -247,7 +247,7 @@ def doc_page(name):
 
 
 RULES_BEGIN, RULES_END = "rules: begin", "rules: end"
-RULE_REGEXES = ("piecePath", "versionName", "loggedVersion", "fingerprint", "conflictedCopy", "suggestionSetName", "imageName", "presenceId")
+RULE_REGEXES = ("piecePath", "versionName", "loggedVersion", "fingerprint", "conflictedCopy", "suggestionSetName", "imageName", "presenceId", "storyFolder")
 
 
 def rules_blocks():
@@ -257,7 +257,7 @@ def rules_blocks():
     for k in RULE_REGEXES:
         assert '"' not in r[k] and "#" not in r[k], k   # safe inside a Python r"…" and a Swift #"…"# string
     icase = {"conflictedCopy"}
-    py_names = {"piecePath": "PIECE_OK", "versionName": "VERSION_OK", "loggedVersion": "LOGGED", "fingerprint": "FP_OK", "conflictedCopy": "COPY_OF", "suggestionSetName": "SUGGEST_OK", "imageName": "IMAGE_OK", "presenceId": "PRESENCE_ID"}
+    py_names = {"piecePath": "PIECE_OK", "versionName": "VERSION_OK", "loggedVersion": "LOGGED", "fingerprint": "FP_OK", "conflictedCopy": "COPY_OF", "suggestionSetName": "SUGGEST_OK", "imageName": "IMAGE_OK", "presenceId": "PRESENCE_ID", "storyFolder": "FOLDER_OK"}
     head = "{c} " + RULES_BEGIN + " (build.py writes this block from storage-rules.json: change the rules there, not here)"
     py = [head.format(c="#"),
           f"PIECE_DIRS = {tuple(r['pieceDirs'])!r}",
@@ -330,6 +330,13 @@ def build_web():
     """The static web version: a folder of plain files (no server) that can be put on any free static host. Stories are kept in a folder on the author's own computer."""
     out = os.path.join(TL, "web")
     os.makedirs(out, exist_ok=True)
+    # everything is made again from the sources, so nothing left in web/ (a test file, a debug copy) is ever published; the pictures, clips and icons
+    # are tidied by their own steps below (they need Pillow or recorded clips, so they are kept when those are missing)
+    for old in os.listdir(out):
+        if old in ("img", "video", "favicon.png", "apple-touch-icon.png", "icon-192.png", "icon-512.png"):
+            continue
+        p = os.path.join(out, old)
+        shutil.rmtree(p) if os.path.isdir(p) and not os.path.islink(p) else os.remove(p)
     for src, dst in (("web-landing.html", "index.html"), ("web-shell.html", "choose-story.html"), ("web-headers.txt", "_headers"), ("web-404.html", "404.html"), ("webstore.js", "webstore.js"), ("web-site.js", "site.js"), ("webdrive.js", "webdrive.js"), ("demo-story.json", "demo-story.json")):
         shutil.copyfile(f"{SRC}/{src}", f"{out}/{dst}")
     open(f"{out}/story-page.html", "w", encoding="utf-8").write(page_html())

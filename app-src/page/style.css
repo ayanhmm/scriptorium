@@ -2,7 +2,7 @@
 body.viz-root {
   color-scheme: light;
   --page: #f9f9f7; --surface-1: #fcfcfb; --card: #ffffff; --card-ring: #c9c8c0; --pop: #ffffff;
-  --text-primary: #0b0b0b; --text-secondary: #52514e; --text-muted: #898781;
+  --text-primary: #0b0b0b; --text-secondary: #52514e; --text-muted: #6f6d68;
   --grid: #e1e0d9; --baseline: #c3c2b7; --ring: rgba(11,11,11,.10);
   --critical: #d03b3b; --good: #006300; --blackout: #111111; --warn: #b45309;
   --mine: 46,160,90; --theirs: 70,130,220; --clash: 214,64,64;   /* merge and compare colours (r,g,b: used as rgba(var(--mine), .1)); the same in light and dark */
@@ -12,7 +12,7 @@ body.viz-root {
   :root:where(:not([data-theme="light"])) .viz-root {
     color-scheme: dark;
     --page: #0d0d0d; --surface-1: #1a1a19; --card: #282827; --card-ring: #43433f; --pop: #2b2b2a;
-    --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #898781;
+    --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #9d9c95;
     --grid: #2c2c2a; --baseline: #383835; --ring: rgba(255,255,255,.10);
     --critical: #ec6a6a; --good: #0ca30c; --blackout: #5d5c57; --warn: #f59e0b;
     --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c; --s7: #9085e9; --s8: #e66767;
@@ -21,7 +21,7 @@ body.viz-root {
 :root[data-theme="dark"] .viz-root {
   color-scheme: dark;
   --page: #0d0d0d; --surface-1: #1a1a19; --card: #282827; --card-ring: #43433f; --pop: #2b2b2a;
-  --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #898781;
+  --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #9d9c95;
   --grid: #2c2c2a; --baseline: #383835; --ring: rgba(255,255,255,.10);
   --critical: #ec6a6a; --good: #0ca30c; --blackout: #5d5c57; --warn: #f59e0b;
   --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c; --s7: #9085e9; --s8: #e66767;
@@ -73,7 +73,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .sughead { display: flex; align-items: center; gap: 6px; } .sugl { margin-bottom: 6px; }
 .sugrow { padding: 7px 12px; border-top: 1px solid var(--grid); font-size: 13.5px; line-height: 1.4; } .sugrow:first-child { border-top: 0; }
 .sugl1 { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; } .sugl1 input { margin-top: 3px; flex: 0 0 auto; }
-.sugrow.op-remove .sugl1 span { color: #c2410c; } .sugwarn { color: var(--warn); font-size: 12.5px; margin: 4px 0; font-weight: 600; }
+.sugrow.op-remove .sugl1 span { color: var(--warn); } .sugwarn { color: var(--warn); font-size: 12.5px; margin: 4px 0; font-weight: 600; }
 .revlist { list-style: none; margin: 0; padding: 0; border: 1px solid var(--card-ring); border-radius: 10px; overflow: hidden; }
 .revlist li { padding: 7px 12px; border-top: 1px solid var(--grid); font-size: 13.5px; line-height: 1.4; }
 .revlist li:first-child { border-top: 0; }

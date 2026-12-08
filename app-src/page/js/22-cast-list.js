@@ -44,8 +44,9 @@ function cycleVis(id) {   // the box in the Cast list: shown -> blacked out -> h
 }
 var popAnchor = null;
 function closePop() {
-  var o = $('#colPop');
+  var o = $('#colPop'), had = o && o.contains(document.activeElement);
   if (o) o.remove();
+  if (popAnchor) { popAnchor.setAttribute('aria-expanded', 'false'); if (had && popAnchor.focus) popAnchor.focus(); }   // focus back where it was
   popAnchor = null;
   document.removeEventListener('mousedown', popOutside, true);
   document.removeEventListener('keydown', popKey, true);
@@ -54,7 +55,13 @@ function popOutside(ev) {
   var o = $('#colPop');
   if (o && !o.contains(ev.target) && !(popAnchor && popAnchor.contains && popAnchor.contains(ev.target))) closePop();
 }
-function popKey(ev) { if (ev.key === 'Escape') { ev.stopPropagation(); closePop(); } }
+function popKey(ev) {
+  if (ev.key === 'Escape') { ev.stopPropagation(); closePop(); return; }
+  var pop = $('#colPop'); if (!pop || !pop.classList.contains('menu') || (ev.key !== 'ArrowDown' && ev.key !== 'ArrowUp')) return;
+  var items = qa('.mi', pop).filter(function (x) { return !x.disabled && x.offsetParent !== null; }); if (!items.length) return;
+  var i = items.indexOf(document.activeElement); ev.preventDefault(); ev.stopPropagation();
+  items[(i + (ev.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus();   // up and down through the menu, round the ends
+}
 function openPop(anchor, title, fill, wide, bare) {   // bare: a light dropdown menu under the button, with no title bar
   closePop(); refreshBase(); popAnchor = anchor;
   var pop = h('div', { id: 'colPop', role: bare ? 'menu' : 'dialog', 'aria-label': title || 'Menu' }), close = h('button', { 'class': 'x', type: 'button', 'aria-label': 'Close', text: '✕' });
@@ -66,6 +73,8 @@ function openPop(anchor, title, fill, wide, bare) {   // bare: a light dropdown 
   if (bare) { pop.style.left = clamp(r.left, 8, innerWidth - w - 8) + 'px'; pop.style.top = clamp(r.bottom + 4, 8, innerHeight - hh - 8) + 'px'; }
   else { pop.style.left = clamp(r.right + 8, 8, innerWidth - w - 8) + 'px'; pop.style.top = clamp(r.top - 10, 8, innerHeight - hh - 8) + 'px'; }
   setTimeout(function () { document.addEventListener('mousedown', popOutside, true); document.addEventListener('keydown', popKey, true); }, 0);
+  if (anchor.setAttribute) anchor.setAttribute('aria-expanded', 'true');
+  var first = pop.querySelector('.mi:not([disabled]), input, select, textarea, button:not(.x)'); if (first && first.focus) first.focus({ preventScroll: true });   // the keyboard lands in it
   return pop;
 }
 function setColor(id, hex) {
@@ -249,7 +258,7 @@ function buildCast() {
     vb.addEventListener('keydown', function (ev) { ev.stopPropagation(); });
     if (vs === 'out') r.classList.add('out'); else if (outAny) r.classList.add('extra');
     var sw = h('span', { 'class': 'sw', title: e.kind === 'weapon' ? 'Click to choose a mini icon for ' + e.name : 'Click to choose a colour and a mini icon for ' + e.name }, [iconFor(e, 13)]);
-    if (APP) sw.addEventListener('click', function (ev) { ev.stopPropagation(); openColorPop(e.id, sw); });
+    if (APP) { sw.addEventListener('click', function (ev) { ev.stopPropagation(); openColorPop(e.id, sw); }); keyable(sw, function () { openColorPop(e.id, sw); }); }
     r.appendChild(vb);
     r.appendChild(sw);
     r.appendChild(h('span', { 'class': 'nm', text: e.name }));

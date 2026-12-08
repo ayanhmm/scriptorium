@@ -10,7 +10,7 @@
 (function (g) {
   'use strict';
   // a story's folder: letters (of any language, accents too) and digits, spaces, . _ - (no slashes); as in the Mac app
-  var FOLDER_OK = /^[\p{L}\p{N}][\p{L}\p{N}\p{M} ._-]{0,80}$/u;
+  // (a story's folder name: FOLDER_OK, among the shared rules above)
   var TRASH = 'Deleted stories';   // a story the author deletes is moved here (inside their folder), never destroyed outright
   var MIMES = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' };
   var BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';   // shown for a picture until it has been read from the folder
@@ -24,6 +24,7 @@
   var SUGGEST_OK = /^[A-Za-z0-9][A-Za-z0-9 ._-]{0,79}$/;
   var IMAGE_OK = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/;
   var PRESENCE_ID = /^[A-Za-z0-9]{6,40}$/;
+  var FOLDER_OK = /^[^.\/\\:\x00-\x1f][^\/\\:\x00-\x1f]{0,119}$/;
   var LOCK = '.saving', LOCK_MS = 20000, TOMB = '{"_removed":true}';
   var SUGGEST_DIR = 'agent-suggestions', PRESENCE_DIR = '.presence', PRESENCE_OLD_MS = 3600000;
   var VERSIONS_KEPT = 30, BACKUPS_KEPT = 60, MAX_FILE = 12000000, MAX_SAVE = 60000000;
@@ -230,7 +231,15 @@
     });
   }
   function fileOf(dir, name) { return dir.getFileHandle(name).then(function (fh) { return fh.getFile(); }); }   // a file in a folder, to read
-  function readText(dir, name) { return fileOf(dir, name).then(function (f) { return f.text(); }); }
+  // a file's text: a file that is not UTF-8 text is refused (NotReadable), never read as garbled text, as the Mac app and the local server refuse it
+  function readText(dir, name) {
+    return fileOf(dir, name).then(function (f) {
+      if (typeof f.arrayBuffer !== 'function' || typeof TextDecoder !== 'function') return f.text();
+      return f.arrayBuffer().then(function (b) {
+        try { return new TextDecoder('utf-8', { fatal: true }).decode(b); } catch (e) { var x = new Error('That file is not readable text (it may be damaged).'); x.name = 'NotReadable'; throw x; }
+      });
+    });
+  }
   function readBytes(dir, name) { return fileOf(dir, name).then(function (f) { return f.arrayBuffer(); }); }
   // a write that fails is abandoned cleanly (no half-written temporary file left behind)
   function write(dir, name, data) {
@@ -289,6 +298,11 @@
     var d = new Date(), p = function (n) { return String(n).padStart(2, '0'); };
     return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
   }
+  function utf8Size(t) { return typeof TextEncoder === 'function' ? new TextEncoder().encode(t).length : unescape(encodeURIComponent(t)).length; }   // a text's size in bytes, as it is stored
+  function utcStampName() {   // as versions are named: in UTC (writers in other time zones share them, and the newest must sort last for all)
+    var d = new Date(), p = function (n) { return String(n).padStart(2, '0'); };
+    return d.getUTCFullYear() + p(d.getUTCMonth() + 1) + p(d.getUTCDate()) + '-' + p(d.getUTCHours()) + p(d.getUTCMinutes()) + p(d.getUTCSeconds());
+  }
   function hex(n) { var s = ''; while (s.length < n) s += Math.floor(Math.random() * 16).toString(16); return s; }
   function slug(title) {
     var s = String(title || '').normalize('NFKD').replace(/[^\x00-\x7f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/g, '');
@@ -300,6 +314,7 @@
     if (n === 'AuthExpired') return 'Your Google sign-in has expired. Press “Sign in again” to keep saving to Google Drive.';
     if (n === 'NotFoundError') return 'Your folder, or the story in it, cannot be found any more. Was it moved or deleted?';
     if (n === 'QuotaExceededError') return 'There is no room left on the disk.';
+    if (n === 'NotReadable') return 'That file is not readable text (it may be damaged): it was left as it is.';
     return (e && e.message) || 'The folder could not be used.';
   }
 
@@ -462,14 +477,16 @@
     }).then(function (d) {
       dir = d;
       return readText(d, 'data.json');
-    }).then(function (text) {
-      var o = JSON.parse(text);
+    }).then(function (txt) {
+      var o = JSON.parse(txt), text = txt;
       return sub(dir, 'backups', true).then(function (b) {
         return wholeStoryText(dir).then(function (whole) { return whole ? write(b, 'data-' + stampName() + '-before-rename.json', whole) : null; });
-      }).then(function () { return keepVersion(dir, 'data.json'); }).then(function () {
+      }).then(function () { return keepUnlogged(dir, 'data.json', text); }).then(function (oldFp) {   // the title's earlier version, kept; the new one is built on it, as a save's is
         o.meta = Object.assign({}, o.meta || {}, { title: title });
+        if (oldFp) o._parent = oldFp;
+        var t2 = JSON.stringify(o);
         // the title changed, so the card does
-        return write(dir, 'data.json', JSON.stringify(o)).then(function () { return readCard(dir, folderName); }).then(function (c0) {
+        return write(dir, 'data.json', t2).then(function () { return oldFp ? logVersion(dir, 'data.json', t2, fingerprint(t2), [oldFp]) : null; }).then(function () { return readCard(dir, folderName); }).then(function (c0) {
           var nch = c0 ? c0.chapters : (o.moments || []).length;
           return writeCard(dir, folderName, title, nch).then(function () { cardKnown[ref] = { title: title, chapters: nch }; });
         });
@@ -652,7 +669,7 @@
   }
   function logVersion(d, rel, text, fp, parents) {   // keeps a saved version as versions/<path>/<time>-<fingerprint>-<parents>.json (newest 30): every saved version, the one in use too. Answers the kept versions
     return vdirOf(d, rel, true).then(function (vd) {
-      var name = stampName() + '-' + fp + '-' + (parents.slice(0, 5).join('+') || '0') + '.json';
+      var name = utcStampName() + '-' + fp + '-' + (parents.slice(0, 5).join('+') || '0') + '.json';
       return has(vd, name).then(function (y) { return y ? null : write(vd, name, text); }).then(function () { return names(vd, 'file'); }).then(function (all) {
         var js = all.filter(isJson).sort();
         return dropOldest(vd, js, VERSIONS_KEPT, false).then(function () { return parseLogged(js.slice(-VERSIONS_KEPT)); });
@@ -708,11 +725,14 @@
   }
   /* ---------- turns for saving: the browser's own lock between tabs, then the lock file .saving in the story folder (which other browsers, the Mac app and the local server see too) ---------- */
   function lockInfo(d) {
-    return readText(d, LOCK).then(function (t) {
-      try {
-        var o = JSON.parse(t);
-        return o && typeof o === 'object' ? o : {};
-      } catch (e) { return {}; }
+    return fileOf(d, LOCK).then(function (f) {
+      return f.text().then(function (t) {
+        try {
+          var o = JSON.parse(t);
+          if (o && typeof o === 'object') return o;
+        } catch (e) {}
+        return { until: (f.lastModified || Date.now()) + LOCK_MS };   // being written this instant (or damaged): someone's turn for its 20 seconds, as the Mac app and the local server see it
+      });
     }, function (e) {
       if (notFound(e)) return null;
       throw e;
@@ -864,11 +884,20 @@
       }, Promise.resolve());
     }).then(function () { return out; });
   }
+  // before a file that is not readable text is written over or removed: its exact bytes are kept among its versions (as the Mac app keeps them); answers null (no text)
+  function curOrRaw(d, rel) {
+    return pieceText(d, rel).catch(function (e) {
+      if (!e || e.name !== 'NotReadable') throw e;
+      return at(d, rel, false).then(function (x) { return readBytes(x[0], x[1]); }).then(function (b) {
+        return vdirOf(d, rel, true).then(function (vd) { var base = utcStampName(); return freeName(vd, base + '.json', function (n) { return base + '-' + n + '.json'; }).then(function (nm) { return write(vd, nm, b); }); });   // (named as earlier versions are, so History lists it)
+      }).then(function () { return null; });
+    });
+  }
   function keepVersion(d, rel) {   // the file at rel is kept as an earlier version (versions/<path>/<time>.json, newest 30) before it is replaced or removed
     return pieceText(d, rel).then(function (t) {
       if (t == null) return;
       return vdirOf(d, rel, true).then(function (vd) {
-        var base = stampName();
+        var base = utcStampName();
         return freeName(vd, base + '.json', function (n) { return base + '-' + n + '.json'; }).then(function (nm) { return write(vd, nm, t); }).then(function () { return keepNewest(vd, 'file', VERSIONS_KEPT, isJson); });
       });
     });
@@ -891,7 +920,7 @@
           }, Promise.resolve());
         }); }, function () {});
       }); }, Promise.resolve());
-    }).then(function () { return out.sort(function (a, b) { return (b.at + b.name) < (a.at + a.name) ? -1 : (b.at + b.name) > (a.at + a.name) ? 1 : 0; }); });
+    }).then(function () { return out.sort(function (a, b) { var x = String(a.at || ''), y = String(b.at || ''); return x !== y ? (y < x ? -1 : 1) : (b.name < a.name ? -1 : b.name > a.name ? 1 : 0); }); });   // newest first: by time, then name (a version with no time last, as the others list it)
   }
   function readVersion(ref, p, name) {
     if (!(PIECE_OK.test(p || '') && VERSION_OK.test(name || ''))) return Promise.resolve(null);
@@ -983,11 +1012,11 @@
         return Promise.all([pieceText(dir, m.path), pieceStamp(dir, m.path)]).then(function (r) { return { ok: true, text: r[0], stamp: r[1], fp: r[0] == null ? null : fingerprint(r[0]) }; });
       }
       if (m.op === 'write') {
-        var o; try { o = typeof m.text === 'string' && m.text.length <= MAX_FILE ? JSON.parse(m.text) : null; } catch (e) { o = null; }
+        var o; try { o = typeof m.text === 'string' && utf8Size(m.text) <= MAX_FILE ? JSON.parse(m.text) : null; } catch (e) { o = null; }   // (bytes, as the Mac app counts)
         if (!okPath(m.path) || !o || typeof o !== 'object' || Array.isArray(o) || (m.path === 'data.json' && !(Number.isInteger(o.version) && o.version >= 3))) return { ok: false, error: 'That is not a story file.' };
         return stampMoved(dir, m, !m.fresh && 'base' in m).then(function (moved) {
           if (moved) return { ok: false, conflict: true };
-          return pieceText(dir, m.path).then(function (cur) {
+          return curOrRaw(dir, m.path).then(function (cur) {
             if (!m.fresh && 'parent' in m && (cur == null ? null : fingerprint(cur)) !== (m.parent == null ? null : m.parent)) return { ok: false, conflict: true };   // its words changed since it was read
             var fp = fingerprint(m.text), declared = 'parent' in m ? m.parent : (cur == null ? null : fingerprint(cur)), parents = [declared].concat(Array.isArray(m.merged) ? m.merged : []).filter(function (x) { return typeof x === 'string' && FP_OK.test(x); });   // a write that does not say what it was built on was built on what it replaced
             return (!m.fresh && cur != null ? keepUnlogged(dir, m.path, cur) : Promise.resolve()).then(function () { return at(dir, m.path, true); }).then(function (x) { return write(x[0], x[1], m.text); })
@@ -1001,7 +1030,7 @@
         if (!okPath(m.path)) return { ok: false, error: 'No such file.' };
         return stampMoved(dir, m, 'base' in m).then(function (moved) {
           if (moved) return { ok: false, conflict: true };
-          return pieceText(dir, m.path).then(function (cur) {
+          return curOrRaw(dir, m.path).then(function (cur) {
             if (typeof m.parent === 'string' && (cur == null ? null : fingerprint(cur)) !== m.parent) return { ok: false, conflict: true };
             return (cur == null ? Promise.resolve() : keepUnlogged(dir, m.path, cur).then(function (fp) { return logVersion(dir, m.path, TOMB, TOMB_FP, [fp]); }))
               // keeping its version must work; only "already gone" is fine
@@ -1059,7 +1088,7 @@
     if (!Array.isArray(removed) || !fnames.concat(removed).every(function (n) { return typeof n === 'string' && PIECE_OK.test(n); }) || (msg.backup != null && typeof msg.backup !== 'string')) return bad;
     for (var i = 0; i < fnames.length; i++) {
       var t = files[fnames[i]], j;
-      if (typeof t !== 'string' || t.length > MAX_FILE) return bad;
+      if (typeof t !== 'string' || utf8Size(t) > MAX_FILE) return bad;
       try { j = JSON.parse(t); } catch (e) { return bad; } if (!j || typeof j !== 'object' || Array.isArray(j) || (fnames[i] === 'data.json' && !(Number.isInteger(j.version) && j.version >= 3))) return bad;
     }
     var dir, xr, bd, order = fnames.filter(function (n) { return n !== 'data.json'; }).concat(fnames.indexOf('data.json') >= 0 ? ['data.json'] : []);

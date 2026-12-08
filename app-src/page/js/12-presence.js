@@ -148,7 +148,7 @@ function mergeFound(list) {   // bring lost saves and copies back into the story
     if (!base) base = blindBase(x.path, theirs, ours);
     if (x.path.indexOf('bodies/') === 0) { var bb = bodyUp(base); trio[x.path] = { base: bb, theirs: alignBody(theirs, bb), ours: alignBody(ours, bb) }; }
     var before = issues.length; merged[x.path] = mergePiece(x.path, base, theirs, ours, issues, (who.by || 'someone') + (who.at ? ', ' + fmtWhen(who.at) : ''));
-    if (issues.length > before || JSON.stringify(bodyUp(merged[x.path])) !== JSON.stringify(bodyUp(ours))) noop = false;
+    if (issues.length > before || (x.path.indexOf('bodies/') === 0 ? JSON.stringify(bodyUp(merged[x.path])) !== JSON.stringify(bodyUp(ours)) : JSON.stringify(merged[x.path]) !== JSON.stringify(ours))) noop = false;   // (bodyUp only for texts: a description compares as it is)
     MERGED[x.path] = MERGED[x.path] || []; if (MERGED[x.path].indexOf(x.fp) < 0) MERGED[x.path].push(x.fp); FORCE[x.path] = true;
     if (x.copy && DROPS.indexOf(x.copy) < 0) DROPS.push(x.copy);
     if (who.by && names.indexOf(who.by) < 0) names.push(who.by);

@@ -50,7 +50,7 @@ func jsLit(_ s: String) -> String {
     return String(a.dropFirst().dropLast())
 }
 func render(template: String, json: String, token: String = "") -> String {
-    let blob = json.replacingOccurrences(of: "</", with: "<\\/")
+    let blob = json.replacingOccurrences(of: "<", with: "\\u003c")   // every "<": a text like <!--<script> can never end the data block early (as the website does)
     return template.replacingOccurrences(of: "__TOKEN__", with: token).replacingOccurrences(of: "__SERVER__", with: "null").replacingOccurrences(of: "__DATA__", with: blob)
 }
 // rules: begin (build.py writes this block from storage-rules.json: change the rules there, not here)
@@ -65,6 +65,7 @@ enum Rules {
     static let suggestionSetName = #"^[A-Za-z0-9][A-Za-z0-9 ._-]{0,79}$"#
     static let imageName = #"^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$"#
     static let presenceId = #"^[A-Za-z0-9]{6,40}$"#
+    static let storyFolder = #"^[^./\\:\x00-\x1f][^/\\:\x00-\x1f]{0,119}$"#
     static let lockFile = ".saving", lockMs = 20000.0
     static let removedMark = "{\"_removed\":true}"
     static let suggestionsFolder = "agent-suggestions", presenceFolder = ".presence", presenceStaleSeconds = 3600.0
@@ -74,6 +75,11 @@ enum Rules {
 /// The time as backups and versions are named: "yyyyMMdd-HHmmss" (local time).
 func timeName(_ d: Date = Date()) -> String {
     let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyyMMdd-HHmmss"
+    return f.string(from: d)
+}
+/// The time as versions are named: the same, in UTC (writers in other time zones share a story's versions, and the newest must sort last for all of them).
+func utcTimeName(_ d: Date = Date()) -> String {
+    let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.timeZone = TimeZone(identifier: "UTC"); f.dateFormat = "yyyyMMdd-HHmmss"
     return f.string(from: d)
 }
 /// The first of name(nil), name(2), name(3)… that nothing is using yet.
@@ -102,13 +108,14 @@ func friendly(_ error: Error) -> String {
 
 // MARK: - the data folder
 enum StoreError: LocalizedError {
-    case missing(String), tooLarge, notATimeline, noBackup
+    case missing(String), tooLarge, notATimeline, noBackup, busy(String)
     var errorDescription: String? {
         switch self {
         case .missing(let p): return "There is no data.json at \(p)."
         case .tooLarge: return "The story is larger than 60 MB, which looks wrong."
         case .noBackup: return "The story as it is now could not be kept as a backup first, so nothing was changed."
         case .notATimeline: return "That is not a story file."
+        case .busy(let by): return "\(by.isEmpty ? "Someone" : by) is saving this story right now. Try again in a moment."
         }
     }
 }
@@ -229,7 +236,7 @@ final class Store {
         guard fm.fileExists(atPath: src.path), let data = try? Data(contentsOf: src) else { return }
         let vdir = dir.appendingPathComponent("versions", isDirectory: true).appendingPathComponent(String(rel.dropLast(5)), isDirectory: true)
         try? fm.createDirectory(at: vdir, withIntermediateDirectories: true)
-        let t = timeName(), u = uniqueURL { n in vdir.appendingPathComponent(n.map { "\(t)-\($0).json" } ?? "\(t).json") }
+        let t = utcTimeName(), u = uniqueURL { n in vdir.appendingPathComponent(n.map { "\(t)-\($0).json" } ?? "\(t).json") }
         try? data.write(to: u, options: .atomic)
         keepNewest(vdir, Rules.versionsKept) { $0.hasSuffix(".json") }
     }
@@ -280,7 +287,7 @@ final class Store {
     /// Keeps a saved version as versions/<path>/<time>-<fingerprint>-<parents>.json (newest 30): every saved version, the one in use too.
     func logVersion(_ rel: String, _ data: Data, _ fp: String, _ parents: [String]) {
         let vdir = versionDir(rel); try? fm.createDirectory(at: vdir, withIntermediateDirectories: true)
-        let u = vdir.appendingPathComponent("\(timeName())-\(fp)-\(parents.isEmpty ? "0" : parents.prefix(5).joined(separator: "+")).json")
+        let u = vdir.appendingPathComponent("\(utcTimeName())-\(fp)-\(parents.isEmpty ? "0" : parents.prefix(5).joined(separator: "+")).json")
         if !fm.fileExists(atPath: u.path) { try? data.write(to: u, options: .atomic) }
         keepNewest(vdir, Rules.versionsKept) { $0.hasSuffix(".json") }
     }
@@ -634,7 +641,7 @@ final class Library {
         return String(dashed.trimmingCharacters(in: CharacterSet(charactersIn: "-")).prefix(40)).trimmingCharacters(in: CharacterSet(charactersIn: "-"))
     }
     func url(_ folder: String) -> URL { root.appendingPathComponent(folder, isDirectory: true) }
-    func isStory(_ folder: String) -> Bool { !folder.isEmpty && !folder.contains("/") && folder != "." && folder != ".." && Store.hasData(url(folder)) }
+    func isStory(_ folder: String) -> Bool { folder.range(of: Rules.storyFolder, options: .regularExpression) != nil && !folder.contains("/") && folder != "." && folder != ".." && Store.hasData(url(folder)) }
     func uniqueFolder(_ title: String) -> String {
         let s = Library.slug(title), base = s.isEmpty ? "story" : s
         var name = base, n = 2
@@ -709,7 +716,7 @@ final class Library {
         do {
             try fm.createDirectory(at: url(copy), withIntermediateDirectories: false)
             try JSONSerialization.data(withJSONObject: o, options: [.sortedKeys]).write(to: url(copy).appendingPathComponent("data.json"), options: .atomic)
-            Card.write(url(copy), title: Card.title(o), chapters: (o["moments"] as? [Any])?.count ?? 0)
+            Card.write(url(copy), title: Card.title(o), chapters: Card.read(url(folder))?.chapters ?? (o["moments"] as? [Any])?.count ?? 0)   // (a story kept in pieces has its chapters on its card, not in data.json)
             let imgs = url(folder).appendingPathComponent("images", isDirectory: true)
             if fm.fileExists(atPath: imgs.path) { try fm.copyItem(at: imgs, to: url(copy).appendingPathComponent("images", isDirectory: true)) }
             for sub in Store.oldPieceDirs {   // the pieces of a story kept in pieces
@@ -726,9 +733,12 @@ final class Library {
         let data = url(folder).appendingPathComponent("data.json"), backups = url(folder).appendingPathComponent("backups", isDirectory: true)
         do {
             try fm.createDirectory(at: backups, withIntermediateDirectories: true)
-            Store(dir: url(folder)).keepVersion("data.json")   // the title's earlier version (a story kept in pieces); older layouts also keep a whole backup:
+            let st = Store(dir: url(folder)), oldFP = st.keepUnlogged("data.json")   // the title's earlier version, kept (and the new one is built on it, as a save's is); older layouts also keep a whole backup:
+            if let f = oldFP { o["_parent"] = f }
             if let whole = Store(dir: url(folder)).wholeStoryText() { try? Data(whole.utf8).write(to: backups.appendingPathComponent("data-\(timeName())-before-rename.json"), options: .atomic) }   // the whole story, in one file
-            try JSONSerialization.data(withJSONObject: o, options: [.sortedKeys]).write(to: data, options: .atomic)
+            let newData = try JSONSerialization.data(withJSONObject: o, options: [.sortedKeys])
+            try newData.write(to: data, options: .atomic)
+            if let f = oldFP { st.logVersion("data.json", newData, Store.fingerprint(newData), [f]) }
             Card.write(url(folder), title: Card.title(o), chapters: Card.read(url(folder))?.chapters ?? (o["moments"] as? [Any])?.count ?? 0)   // the title changed, so the card does
             return true
         } catch { return false }
@@ -1008,6 +1018,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
             if !opts.ephemeral, let s = UserDefaults.standard.string(forKey: "prefs:\(currentRef ?? store.dir.lastPathComponent)"), let o = try? JSONSerialization.jsonObject(with: Data(s.utf8)) as? [String: Any],
                let d = try? JSONSerialization.data(withJSONObject: o), let str = String(data: d, encoding: .utf8) { prefs = str }
             uc.addUserScript(WKUserScript(source: "window.__TL_PREFS = \(prefs);", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+            if opts.testMode { uc.addUserScript(WKUserScript(source: "window.__TL_TEST = true;", injectionTime: .atDocumentStart, forMainFrameOnly: true)) }   // (the page's test hooks exist only then)
             uc.addUserScript(WKUserScript(source: "window.__TL_AUTOSAVE = \(opts.ephemeral ? 0 : Self.autosaveMinutes());", injectionTime: .atDocumentStart, forMainFrameOnly: true))   // File ▸ Autosave, chosen once for every story (minutes; 0 = off)
             uc.addUserScript(WKUserScript(source: "window.__TL_WRITER = \(jsLit(opts.testMode ? "Tester" : NSFullUserName()));", injectionTime: .atDocumentStart, forMainFrameOnly: true))   // saved with each change, so people sharing a story see who changed what
             screen = .story
@@ -1151,7 +1162,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
         guard screen == .story, let store = store else { return }
         let list = listBackups(store)
         if list.isEmpty {
-            let a = NSAlert(); a.messageText = "There are no earlier versions yet."; a.informativeText = "The app keeps a version of the story as you work (at most one a minute, the last 60)."; a.runModal(); return
+            let a = NSAlert(); a.messageText = "There are no earlier versions yet."; a.informativeText = "The app keeps a copy of the story when the first save of each visit begins (the newest 60), and before a restore."; a.runModal(); return
         }
         let name = ((try? JSONSerialization.jsonObject(with: Data(contentsOf: store.dataURL))) as? [String: Any]).flatMap { ($0["meta"] as? [String: Any])?["title"] as? String } ?? ""
         let a = NSAlert(); a.messageText = "Restore a previous version of “\(name.isEmpty ? "this story" : name)”"
@@ -1174,6 +1185,10 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
             guard let store = self.store, backup.deletingLastPathComponent().standardizedFileURL == store.backupsURL.standardizedFileURL else { return }   // only the story's own backups
             let fm = FileManager.default
             do {
+                // the save turn is taken for the whole restore, so no save (another window, a browser, a co-writer) lands half way through it
+                let (lock, busy) = store.takeLock("Restore")
+                guard let token = lock else { throw StoreError.busy((busy?["by"] as? String) ?? "") }
+                defer { store.dropLock(token) }
                 try fm.createDirectory(at: store.backupsURL, withIntermediateDirectories: true)
                 if store.layout() == 4 { guard store.snapshotBackup("-before-restore") != nil else { throw StoreError.noBackup } }   // what is there now is kept first (and if it cannot be, nothing is replaced): a folder copy (kept in pieces) or one whole-story file (older layouts)
                 else if let now = store.wholeStoryText(), !now.isEmpty {
@@ -1182,10 +1197,16 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
                 }
                 var isDir: ObjCBool = false
                 if fm.fileExists(atPath: backup.path, isDirectory: &isDir), isDir.boolValue {   // a folder copy: its files take the place of the story's
+                    // all or nothing: the backup is first copied beside the story (a failure there changes nothing), then moved into place (renames, inside one folder)
+                    let stage = store.dir.appendingPathComponent(".restoring", isDirectory: true)
+                    try? fm.removeItem(at: stage)
+                    do { try fm.copyItem(at: backup, to: stage) } catch { try? fm.removeItem(at: stage); throw error }
+                    guard fm.fileExists(atPath: stage.appendingPathComponent("data.json").path) else { try? fm.removeItem(at: stage); throw StoreError.notATimeline }
                     let before = store.pieceBytes()
+                    _ = try fm.replaceItemAt(store.dataURL, withItemAt: stage.appendingPathComponent("data.json"))
                     store.clearOldPieces()
-                    try? fm.removeItem(at: store.dataURL)
-                    for item in ((try? fm.contentsOfDirectory(atPath: backup.path)) ?? []) { try fm.copyItem(at: backup.appendingPathComponent(item), to: store.dir.appendingPathComponent(item)) }
+                    for item in ((try? fm.contentsOfDirectory(atPath: stage.path)) ?? []) { try fm.moveItem(at: stage.appendingPathComponent(item), to: store.dir.appendingPathComponent(item)) }
+                    try? fm.removeItem(at: stage)
                     store.recordRestore(before: before)
                     let title = Card.title((try? Data(contentsOf: store.dataURL)).flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any] } ?? [:])
                     let chapters = ((try? Data(contentsOf: store.dir.appendingPathComponent("index/chapters.json"))).flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any] }?["moments"] as? [Any])?.count ?? 0

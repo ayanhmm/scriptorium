@@ -179,11 +179,12 @@ function buildRel() {
     var lx = (p1.x + p2.x) / 2, ly = (p1.y + p2.y) / 2, tx = sv('text', { x: lx, y: ly + 4, 'text-anchor': 'middle', 'class': 'rlabel', 'data-rid': r.id, opacity: op }, gT);
     tx.textContent = r.label || '(unnamed)';
     sv('title', {}, tx).textContent = relEnt(r.a).name + (r.dir === false ? ' — ' : ' → ') + (r.label || '') + (r.dir === false ? ' — ' : ' → ') + relEnt(r.b).name + ' (click to change)';
-    tx.addEventListener('click', function () { relEdit(tx, r); });
+    tx.addEventListener('click', function () { relEdit(tx, r); }); keyable(tx, function () { relEdit(tx, r); });
   });
   }; drawEdges();
   ids.forEach(function (id) {
     var e = relEnt(id), P = D.relpos[id], z = sz[id], g = sv('g', { 'class': 'rnode', 'data-id': id, opacity: (isWp(id) && S.relBel === 'grey') ? 0.3 : 1, transform: 'translate(' + (P.x - z.w / 2) + ',' + (P.y - z.h / 2) + ')' }, gN);
+    keyable(g, function () { relNodeMenu(g.querySelector('rect'), id); }); g.setAttribute('aria-label', e.name + ': links and actions');
     sv('rect', { 'class': 'rb' + (e.kind === 'weapon' ? ' wp' : ''), width: z.w, height: z.h, rx: e.kind === 'weapon' ? 5 : 14, style: 'stroke:' + colOf(e) }, g);
     var mk = marker(iconOfEnt(e), 15, z.h / 2, 5, g);
     if (e.kind === 'weapon') {
@@ -528,7 +529,7 @@ window.__tlMenu = function (cmd) {
   if (cmd.indexOf('autosave') === 0) return setAutosave(cmd === 'autosave' ? (AUTO.on ? 0 : 5) : autoMinutes(cmd.slice(9)));
   if (MENU_CMDS.hasOwnProperty(cmd)) MENU_CMDS[cmd]();
 };
-window.__tlTest = {   // read-only helpers for the build checks
+if (window.__TL_TEST) window.__tlTest = {   // helpers for the checks only: made only in the checks' mode (the Mac app says so), never in the real page
   rename: function (kind, id, name) {   // as the Characters and Belongings dialogs do; resolves when done (after reading the text, if it had to)
     return new Promise(function (res) { var r = kind === 'weapon' ? renameWeapon(id, name, res) : renameEntity(id, name, res); if (r !== 'reading') res(r); });
   },

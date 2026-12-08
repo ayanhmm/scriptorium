@@ -549,10 +549,10 @@ def cfg0(folder):
 def render_page(data, server=None):
     """The story page with the story embedded. `server` (the browser version) is the small settings object the page needs to talk to the local server."""
     page = PAGE or open(os.environ["TIMELINE_TEMPLATE"], encoding="utf-8").read()
-    cfg = json.dumps(server).replace("</", "<\\/") if server else "null"
+    cfg = json.dumps(server).replace("<", "\\u003c") if server else "null"
     if server and ICON:   # the browser version: a tab icon (the read-only copies saved in story folders have none)
         page = page.replace("</head>", ICON_LINKS + "</head>", 1)
-    return page.replace("__TOKEN__", "").replace("__SERVER__", cfg).replace("__DATA__", json.dumps(data, ensure_ascii=False).replace("</", "<\\/"))
+    return page.replace("__TOKEN__", "").replace("__SERVER__", cfg).replace("__DATA__", json.dumps(data, ensure_ascii=False).replace("<", "\\u003c"))
 
 
 def write_data(data):
@@ -584,8 +584,13 @@ def drop_old_copies(folder):
 
 
 def time_name():
-    """The time as backups and versions are named: yyyyMMdd-HHmmss (local time)."""
+    """The time as backups are named: yyyyMMdd-HHmmss (local time)."""
     return time.strftime("%Y%m%d-%H%M%S")
+
+
+def utc_time_name():
+    """The time as versions are named: the same, in UTC (writers in other time zones share a story's versions, and the newest must sort last for all of them)."""
+    return time.strftime("%Y%m%d-%H%M%S", time.gmtime())
 
 
 def free_path(first, nth):
@@ -694,6 +699,7 @@ COPY_OF = re.compile(r"^(.+?)(?: \((?:[0-9]+|[^()]*conflict[^()]*)\)| [0-9]+)\.j
 SUGGEST_OK = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._-]{0,79}$")
 IMAGE_OK = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$")
 PRESENCE_ID = re.compile(r"^[A-Za-z0-9]{6,40}$")
+FOLDER_OK = re.compile(r"^[^./\\:\x00-\x1f][^/\\:\x00-\x1f]{0,119}$")
 LOCK_NAME, LOCK_MS = '.saving', 20000
 TOMB = b'{"_removed":true}'
 SUGGEST_DIR, PRESENCE_DIR, PRESENCE_OLD = 'agent-suggestions', '.presence', 3600
@@ -789,7 +795,7 @@ def log_version(folder_path, rel, data, fp, parents):
     is never lost even when two land at the same moment, and the names say which version each was built on."""
     vdir = version_dir(folder_path, rel)
     os.makedirs(vdir, exist_ok=True)
-    name = f"{time_name()}-{fp}-{'+'.join(parents[:5]) or '0'}.json"
+    name = f"{utc_time_name()}-{fp}-{'+'.join(parents[:5]) or '0'}.json"
     if not os.path.exists(os.path.join(vdir, name)):
         with open_tmp(os.path.join(vdir, name) + ".tmp", binary=True) as f:
             f.write(data)
@@ -1123,7 +1129,7 @@ def keep_version(folder_path, rel):
         return
     vdir = version_dir(folder_path, rel)
     os.makedirs(vdir, exist_ok=True)
-    base = time_name()
+    base = utc_time_name()
     shutil.copy2(src, free_path(os.path.join(vdir, base + ".json"), lambda n: os.path.join(vdir, f"{base}-{n}.json")))
     keep_newest(vdir, VERSIONS_KEPT, lambda x: x.endswith(".json"))
 
@@ -1180,7 +1186,7 @@ def adopt(path):
 
 
 # ---- the browser version: a small server on this Mac (127.0.0.1 only) around the same pages and the same folders -----------
-FOLDER_OK = re.compile(r"^[^\W_][\w .-]{0,80}\Z")   # a story's folder: letters (of any language, accents too) and digits, spaces, . _ - (no slashes); as in the Mac app
+# (a story's folder name: FOLDER_OK, among the shared rules above)
 ICON_LINKS = '<link rel="icon" type="image/png" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">'
 MIMES = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "gif": "image/gif", "webp": "image/webp"}
 
@@ -1202,7 +1208,7 @@ class Library:
         return os.path.join(self.root, folder)
 
     def is_story(self, folder):
-        return bool(FOLDER_OK.match(unicodedata.normalize("NFC", folder or ""))) and os.path.isfile(os.path.join(self.root, folder, "data.json"))
+        return bool(FOLDER_OK.fullmatch(unicodedata.normalize("NFC", folder or ""))) and os.path.isfile(os.path.join(self.root, folder, "data.json"))
 
     def unique(self, title):
         base = slug(title)
@@ -1347,12 +1353,17 @@ class Library:
         if whole is not None:   # an older layout: the whole story, in one file
             with open(os.path.join(bdir, f"data-{time_name()}-before-rename.json"), "w", encoding="utf-8") as bf:
                 bf.write(whole)
-        keep_version(self.path(folder), "data.json")   # the title's earlier version
+        old_fp = keep_unlogged(self.path(folder), "data.json")   # the title's earlier version, kept; the new one is built on it, as a save's is
         o["meta"] = dict(o.get("meta") or {}, title=title)
+        if old_fp:
+            o["_parent"] = old_fp
         tmp = os.path.join(self.path(folder), "data.json.tmp")
         with open_tmp(tmp) as f:
             json.dump(o, f, ensure_ascii=False)
         os.replace(tmp, os.path.join(self.path(folder), "data.json"))
+        new = read_bytes(os.path.join(self.path(folder), "data.json"))
+        if old_fp and new is not None:
+            log_version(self.path(folder), "data.json", new, fingerprint(new), [old_fp])
         self.card_write(folder, title, (self.card_read(folder) or (None, len(o.get("moments") or [])))[1])   # the title changed, so the card does
         return True
 
@@ -1370,7 +1381,7 @@ class Library:
         is written and the current files go back to be merged (409). Otherwise each file replaced or removed is kept as an earlier version, the new files are written (data.json
         last), and the new stamps go back. fresh: an older layout, so its piece folders are cleared first; migrate: the story as it was is kept whole as a backup first;
         backup: a whole-story copy from the page (once a visit), kept in backups/ (newest 60). Returns (status, answer)."""
-        if len(text) > MAX_SAVE:
+        if len(text.encode("utf-8")) > MAX_SAVE:   # (bytes, as the Mac app counts)
             return 413, {"error": "The story is larger than 60 MB, which looks wrong."}
         bad = (400, {"error": "That is not a story file."})
         try:
@@ -1385,7 +1396,7 @@ class Library:
                 j = json.loads(t)
             except (ValueError, TypeError):
                 return bad
-            if not (isinstance(t, str) and len(t) <= MAX_FILE and isinstance(j, dict)) or (p == "data.json" and not (isinstance(j.get("version"), int) and j["version"] >= 3)):
+            if not (isinstance(t, str) and len(t.encode("utf-8")) <= MAX_FILE and isinstance(j, dict)) or (p == "data.json" and not (isinstance(j.get("version"), int) and j["version"] >= 3)):
                 return bad
         path = self.path(folder)
         if not m.get("fresh"):
@@ -1445,10 +1456,14 @@ class Library:
         base = f"data-{time_name()}{tag}"
         dest = free_path(os.path.join(bdir, base), lambda n: os.path.join(bdir, f"{base}-{n}"))
         os.makedirs(dest)
-        shutil.copy2(os.path.join(path, "data.json"), os.path.join(dest, "data.json"))
-        for sub in PIECE_DIRS:
-            if os.path.isdir(os.path.join(path, sub)):
-                shutil.copytree(os.path.join(path, sub), os.path.join(dest, sub), symlinks=True)   # (a shortcut is copied as a shortcut, never what it points at)
+        try:
+            shutil.copy2(os.path.join(path, "data.json"), os.path.join(dest, "data.json"))
+            for sub in PIECE_DIRS:
+                if os.path.isdir(os.path.join(path, sub)):
+                    shutil.copytree(os.path.join(path, sub), os.path.join(dest, sub), symlinks=True)   # (a shortcut is copied as a shortcut, never what it points at)
+        except OSError:
+            shutil.rmtree(dest, ignore_errors=True)   # a half copy is never left for Restore to offer
+            return False
         keep_newest(bdir, BACKUPS_KEPT, lambda x: x.startswith("data-2") and os.path.isdir(os.path.join(bdir, x)))   # the newest 60 folder copies (whole-story files are trimmed on their own, by Save)
         return True
 
@@ -1624,7 +1639,7 @@ class Library:
         try:
             with open(os.path.join(version_dir(self.path(folder), p), name), encoding="utf-8") as f:
                 return f.read()
-        except OSError:
+        except (OSError, ValueError):   # (ValueError: not UTF-8 text)
             return None
 
     def add_image(self, folder, ext, b64):

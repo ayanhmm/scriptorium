@@ -32,6 +32,8 @@ h1 { font-size: 30px; font-weight: 650; letter-spacing: -0.02em; margin: 0 0 4px
 .card .when { color: var(--text-muted); font-size: 12.5px; }
 .card .acts { margin-top: auto; display: flex; gap: 4px; padding-top: 8px; opacity: 0; transition: opacity .12s; }
 .card:hover .acts, .card:focus-within .acts { opacity: 1; }
+@media (hover: none) { .card .acts { opacity: 1; } }   /* phones and tablets: no hover, so the actions are always shown */
+.card h2 button.open { all: unset; cursor: pointer; overflow-wrap: anywhere; } .card h2 button.open:focus-visible { outline: 2px solid var(--accent, #2a78d6); outline-offset: 3px; border-radius: 4px; }
 .acts button { background: none; border: 0; padding: 3px 7px; border-radius: 6px; color: var(--text-secondary); cursor: pointer; font-size: 12.5px; }
 .acts button:hover { background: var(--grid); color: var(--text-primary); }
 .acts button.danger:hover { color: var(--critical); }
@@ -276,8 +278,9 @@ html.look .permnote { background: var(--card); }
     ask('New story', 'What is it called? You can change it later.', '', 'Create', 'new');
   }
   function card(s) {
-    var c = h('article', { 'class': 'card', tabindex: '0', role: 'button', 'aria-label': 'Open ' + s.title }), bits = [];
-    c.appendChild(h('h2', { text: s.title || 'Untitled story' }));
+    // the card is not one big button (screen readers would not reach Rename, Duplicate and Delete inside it): its title is the button that opens it
+    var c = h('article', { 'class': 'card' }), bits = [];
+    c.appendChild(h('h2', {}, [h('button', { type: 'button', 'class': 'open', 'aria-label': 'Open ' + (s.title || 'Untitled story'), text: s.title || 'Untitled story' })]));
     bits.push(plural(s.chapters, 'chapter'));   // the card holds only the title and the number of chapters: the story itself is not opened to draw this screen
     c.appendChild(h('div', { 'class': 'meta', text: bits.join(' · ') }));
     var where = MULTI && (LIB.folders || []).length > 1 && s.rootName ? 'in ' + s.rootName + ' · ' : '';
@@ -297,12 +300,6 @@ html.look .permnote { background: var(--card); }
     c.appendChild(acts);
     var open = function () { post({ type: 'open', folder: s.folder }); };
     c.addEventListener('click', open);
-    c.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Enter' || ev.key === ' ') {
-        ev.preventDefault();
-        open();
-      }
-    });
     return c;
   }
   function render() {

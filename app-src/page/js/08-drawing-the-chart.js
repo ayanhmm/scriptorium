@@ -100,9 +100,11 @@ function render() {
   });
 
   // stretches where two or more people travel together (same cell at both ends): one hover target that names all of them
+  var cellsByCol = {};   // the shared cells, by column (each cell looked at once)
+  Object.keys(CELLM).forEach(function (ck) { if (CELLM[ck].length < 2) return; var c = +ck.split('|')[1]; (cellsByCol[c] = cellsByCol[c] || []).push(ck); });
   for (var st0 = 0; st0 < M - 1; st0++) {
-    Object.keys(CELLM).forEach(function (ck) {
-      var pr = ck.split('|'); if (+pr[1] !== st0 || CELLM[ck].length < 2) return;
+    (cellsByCol[st0] || []).forEach(function (ck) {
+      var pr = ck.split('|');
       var byDest = {};
       CELLM[ck].forEach(function (id) {
         var e2 = entOf(id), p2 = e2 ? posOf(e2)[st0 + 1] : null, r2 = p2 ? PIDX[p2] : undefined;

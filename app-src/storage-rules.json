@@ -8,6 +8,7 @@
   "fingerprint": "^[0-9a-f]{16}$",
   "conflictedCopy": "^(.+?)(?: \\((?:[0-9]+|[^()]*conflict[^()]*)\\)| [0-9]+)\\.json$",
   "suggestionSetName": "^[A-Za-z0-9][A-Za-z0-9 ._-]{0,79}$",
+  "storyFolder": "^[^./\\\\:\\x00-\\x1f][^/\\\\:\\x00-\\x1f]{0,119}$",
   "imageName": "^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$",
   "presenceId": "^[A-Za-z0-9]{6,40}$",
   "lockFile": ".saving",

@@ -37,7 +37,7 @@ function buildBoardFlow(host) {   // chronological order: every scene in one flo
     card.appendChild(h('div', { 'class': 'bcw', text: 'Chapter ' + (f.ci + 1) + (m.title ? ' · ' + m.title : '') }));
     var bsub = sceneSub(sc); if (bsub) card.appendChild(bsub); { var bedge = statusEdge(sc); if (bedge) card.style.borderLeftColor = bedge; }
     if (openC) boardCardOpen(card, sc, f.mid);
-    card.addEventListener('pointerdown', function (ev) { startBoardFlowDrag(ev, card, f.mid, sc.id); }); flow.appendChild(card);
+    card.addEventListener('pointerdown', function (ev) { startBoardFlowDrag(ev, card, f.mid, sc.id); }); keyable(card, function () { toggleBoardCard(f.mid, sc.id); }); flow.appendChild(card);
   });
   if (!fl.length) flow.appendChild(h('div', { 'class': 'bempty', text: BOARD_F.s || BOARD_F.p ? 'No scene matches the filter' : 'No scenes yet' }));
   var wrap = h('div', { 'class': 'bzwrap' }); wrap.appendChild(flow); host.appendChild(wrap);
@@ -166,6 +166,7 @@ function buildBoard() {
     var col = h('div', { 'class': 'bcol', 'data-mid': m.id }), head = h('div', { 'class': 'bhead' }), words = 0;
     list.forEach(function (sc) { words += sceneWords(sc, 'episode:' + m.id); });
     var bt = h('span', { 'class': 'bt', title: 'Open this chapter (drag the heading to move the whole chapter)', text: chapTitle(i, m) });
+    keyable(bt, function () { bt.click(); });
     bt.addEventListener('click', function () {
       openDetail('episode', m.id);
       selectTab(pt.id);
@@ -194,7 +195,7 @@ function buildBoard() {
       card.appendChild(h('div', { 'class': 'bct' }, [h('span', { 'class': 'bcar', text: openC ? '▾' : '▸' }), document.createTextNode(sc.title || 'Scene')]));
       var bsub = sceneSub(sc); if (bsub) card.appendChild(bsub); { var bedge = statusEdge(sc); if (bedge) card.style.borderLeftColor = bedge; }
       if (openC) boardCardOpen(card, sc, m.id);   // clicked open: the scene's words, and a way to open it in the details panel
-      card.addEventListener('pointerdown', function (ev) { startBoardDrag(ev, card, sc.id, m.id); }); cards.appendChild(card);
+      card.addEventListener('pointerdown', function (ev) { startBoardDrag(ev, card, sc.id, m.id); }); keyable(card, function () { toggleBoardCard(m.id, sc.id); }); cards.appendChild(card);
     });
     if (!list.length) cards.appendChild(h('div', { 'class': 'bempty', text: allList.length ? 'No scene matches the filter' : 'No scenes yet' }));
     col.appendChild(cards);

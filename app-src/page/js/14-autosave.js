@@ -74,7 +74,9 @@ function readWhole() {
     return (wantB ? cached('bodies/' + nm) : Promise.resolve(null)).then(function (rb) {
       if (wantB) {
         var o = null;
-        try { o = rb && rb.text != null ? JSON.parse(rb.text) : null; } catch (x) {} PARA_FREEZE = true;
+        if (!rb || !rb.ok) throw new Error(keyName(k).trim() + ' could not be read' + (rb && rb.error ? ' (' + rb.error + ')' : ''));
+        try { o = rb.text != null ? JSON.parse(rb.text) : null; } catch (x) { throw new Error(keyName(k).trim() + ' is damaged (its text file cannot be read)'); }
+        PARA_FREEZE = true;
         try {
           if (o) applyBody(e, o, k);
           else e.text = {};
@@ -83,7 +85,8 @@ function readWhole() {
       if (e.text) delete e.text.__unloaded;
       return wantS ? cached('snaps/' + nm) : null;
     }).then(function (rs) {
-      var o2 = null; try { o2 = rs && rs.text != null ? JSON.parse(rs.text) : null; } catch (x) {}
+      if (wantS && (!rs || !rs.ok)) throw new Error(keyName(k).trim() + '’s snapshots could not be read' + (rs && rs.error ? ' (' + rs.error + ')' : ''));
+      var o2 = null; try { o2 = rs && rs.text != null ? JSON.parse(rs.text) : null; } catch (x) { throw new Error(keyName(k).trim() + '’s snapshots are damaged (their file cannot be read)'); }
       if (o2) applySnaps(e, o2);
       det[k] = e; n++;
     });
@@ -93,7 +96,10 @@ function readWhole() {
   });
 }
 function withWhole(fn) {   // runs fn (synchronously) with D standing for the whole story; the story being edited is back the moment it returns
-  return readWhole().then(function (full) { var keep = D; D = full; WHOLE_ON = true; try { return fn(); } finally { D = keep; WHOLE_ON = false; } });
+  return readWhole().then(function (full) { var keep = D; D = full; WHOLE_ON = true; try { return fn(); } finally { D = keep; WHOLE_ON = false; } }, function (e) {
+    toast('Part of the story could not be read, so nothing was made from it: ' + e.message + '.');   // (never a copy, export or search quietly missing texts)
+    throw e;
+  });
 }
 function loadAll() {
   if (!anyUnloaded()) return Promise.resolve(false);

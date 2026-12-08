@@ -131,6 +131,13 @@ function sv(tag, attrs, parent) {
   if (parent) parent.appendChild(n);
   return n;
 }
+// something clicked with the mouse that the keyboard reaches too: in the Tab order, said to be a button, and Enter or Space does what a click does
+function keyable(el, act) {
+  if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '0');
+  if (!el.hasAttribute('role')) el.setAttribute('role', 'button');
+  el.addEventListener('keydown', function (ev) { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target === el) { ev.preventDefault(); act(ev); } });
+  return el;
+}
 function h(tag, attrs, kids) {
   var n = document.createElement(tag);
   if (attrs) Object.keys(attrs).forEach(function (k) {   // own keys only
