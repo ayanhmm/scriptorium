@@ -3,7 +3,6 @@ package scriptorium;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -14,11 +13,24 @@ public final class App {
     final Config cfg;
     final Rules rules;
     final Pages pages;
+    final Versions versions;
+    final Library lib;
+    final String demo;   // the example story's names (defaults/demo-story.json), for New story with the box ticked
 
     App(Config cfg) throws IOException {
         this.cfg = cfg;
         this.rules = new Rules(cfg.defaults.resolve("storage-rules.json"));
         this.pages = new Pages(cfg.staticDir);
+        this.versions = new Versions(rules);
+        this.lib = new Library(cfg.library, rules, versions);
+        this.demo = Disk.readText(cfg.defaults.resolve("demo-story.json"));
+        lib.migrateLegacy();   // one story kept directly in the stories folder (the layout before there were several) gets a folder of its own
+    }
+
+    /** The story folder a request names (URL-encoded), when it is a story; null otherwise. */
+    String story(String encoded) {
+        String f = Http.decode(encoded.replace("+", "%2B"));
+        return lib.isStory(f) ? f : null;
     }
 
     void handle(Http h, String token) {
@@ -62,7 +74,7 @@ public final class App {
             lib.put("name", pages.product);
             lib.put("root", cfg.library.toString());
             lib.put("theme", "");
-            lib.put("stories", new ArrayList<>());   // (the stories come in step 2)
+            lib.put("stories", this.lib.list());
             h.html(200, pages.homeWith(lib));
             return;
         }
@@ -74,7 +86,45 @@ public final class App {
             h.json(403, Map.of("error", "Not allowed."));
             return;
         }
+        byte[] raw = h.body(30_000_000);
+        if (raw == null) {
+            h.json(413, Map.of("error", "Too large."));
+            return;
+        }
+        String body = new String(raw, java.nio.charset.StandardCharsets.UTF_8);
+        if (h.path.equals("/api/library")) {
+            library(h, Json.object(body));
+            return;
+        }
         h.json(404, Map.of("error", "Not found."));
+    }
+
+    /** The stories screen's requests: new (with or without the example's names), rename, duplicate, delete (to the Trash). */
+    private void library(Http h, Map<String, Object> m) throws IOException {
+        if (m == null) {
+            h.json(400, Map.of("error", "Bad request."));
+            return;
+        }
+        Object kind = m.get("type");
+        String folder = m.get("folder") == null ? "" : String.valueOf(m.get("folder"));
+        try {
+            if ("new".equals(kind)) {
+                h.json(200, Map.of("open", lib.create(Json.str(m.get("title")), Json.truthy(m.get("demo")), demo)));
+                return;
+            }
+            if (!lib.isStory(folder)) {
+                h.json(404, Map.of("error", "No such story."));
+                return;
+            }
+            if ("rename".equals(kind)) h.json(200, Map.of("ok", lib.rename(folder, Json.str(m.get("title")))));
+            else if ("duplicate".equals(kind)) h.json(200, Map.of("ok", lib.duplicate(folder) != null));
+            else if ("delete".equals(kind)) {
+                if (lib.trash(folder)) h.json(200, Map.of("ok", true));
+                else h.json(500, Map.of("error", "The story could not be moved to the Trash."));
+            } else h.json(404, Map.of("error", "Not found."));
+        } catch (IOException e) {
+            h.json(500, Map.of("error", String.valueOf(e.getMessage())));
+        }
     }
 
     private Path icon(String p) {

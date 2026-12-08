@@ -202,13 +202,20 @@ public final class Json {
     /** The value as JSON text; ascii: escape every character above 127 (otherwise kept as it is). "<" is always written as \\u003c, so the text is safe inside a page's script. */
     public static String write(Object v, boolean ascii) {
         StringBuilder b = new StringBuilder();
-        put(b, v, ascii);
+        put(b, v, ascii, true);
         return b.toString();
     }
 
-    private static void put(StringBuilder b, Object v, boolean ascii) {
+    /** The value as JSON text for a file: every character as it is ("<" too), as the other versions write story files. */
+    public static String file(Object v) {
+        StringBuilder b = new StringBuilder();
+        put(b, v, false, false);
+        return b.toString();
+    }
+
+    private static void put(StringBuilder b, Object v, boolean ascii, boolean safe) {
         if (v == null) b.append("null");
-        else if (v instanceof String) str(b, (String) v, ascii);
+        else if (v instanceof String) str(b, (String) v, ascii, safe);
         else if (v instanceof Boolean) b.append(v);
         else if (v instanceof Double || v instanceof Float) {
             double d = ((Number) v).doubleValue();
@@ -221,9 +228,9 @@ public final class Json {
             Iterator<? extends Map.Entry<?, ?>> it = ((Map<?, ?>) v).entrySet().iterator();
             while (it.hasNext()) {
                 Map.Entry<?, ?> e = it.next();
-                str(b, String.valueOf(e.getKey()), ascii);
+                str(b, String.valueOf(e.getKey()), ascii, safe);
                 b.append(": ");
-                put(b, e.getValue(), ascii);
+                put(b, e.getValue(), ascii, safe);
                 if (it.hasNext()) b.append(", ");
             }
             b.append('}');
@@ -231,16 +238,16 @@ public final class Json {
             b.append('[');
             Iterator<?> it = ((Iterable<?>) v).iterator();
             while (it.hasNext()) {
-                put(b, it.next(), ascii);
+                put(b, it.next(), ascii, safe);
                 if (it.hasNext()) b.append(", ");
             }
             b.append(']');
         } else if (v instanceof Object[]) {
-            put(b, java.util.Arrays.asList((Object[]) v), ascii);
-        } else str(b, String.valueOf(v), ascii);
+            put(b, java.util.Arrays.asList((Object[]) v), ascii, safe);
+        } else str(b, String.valueOf(v), ascii, safe);
     }
 
-    private static void str(StringBuilder b, String s, boolean ascii) {
+    private static void str(StringBuilder b, String s, boolean ascii, boolean safe) {
         b.append('"');
         for (int i = 0; i < s.length(); i++) {
             char c = s.charAt(i);
@@ -252,9 +259,9 @@ public final class Json {
                 case '\t': b.append("\\t"); break;
                 case '\b': b.append("\\b"); break;
                 case '\f': b.append("\\f"); break;
-                case '<': b.append("\\u003c"); break;
                 default:
-                    if (c < 0x20 || (ascii && c > 126) || c == ' ' || c == ' ') b.append(String.format("\\u%04x", (int) c));
+                    boolean lineSep = c == 0x2028 || c == 0x2029;   // (they end a line inside a page's script)
+                    if (c < 0x20 || (ascii && c > 126) || (safe && (c == '<' || lineSep))) b.append(String.format("\\u%04x", (int) c));
                     else b.append(c);
             }
         }

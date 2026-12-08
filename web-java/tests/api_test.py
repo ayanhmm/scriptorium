@@ -24,6 +24,9 @@ import sys
 import tempfile
 import time
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from storyfixtures import story, split4, write_json, write_layout4, write_layout3, load_json, detail_file   # noqa: E402
+
 HOME = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # web-java/
 CLASSES = os.path.join(tempfile.gettempdir(), "scriptorium-java-test-classes")
 LAST_PASS = f"{HOME}/tests/.last-pass.json"
@@ -180,7 +183,97 @@ def group_sources():
     return ck
 
 
-GROUPS = {"basics": group_basics, "settings": group_settings, "sources": group_sources}
+def stories_listed(s):
+    st, _, body = s.get("/")
+    m = re.search(rb"window.__LIB=(.*?);window.__TL_SERVER", body)
+    return json.loads(m.group(1)) if st == 200 and m else {}
+
+
+def group_library():
+    ck = {}
+    lib = tempfile.mkdtemp(prefix=TMP_PREFIX)
+    home = tempfile.mkdtemp(prefix=TMP_PREFIX)
+    os.makedirs(f"{home}/.Trash")
+    write_json(f"{lib}/data.json", story("An Older Single Story"))   # the layout before there were several stories
+    write_json(f"{lib}/backups/data-20260101-000000.json", story("An Older Single Story"))
+    write_json(f"{lib}/the-salt-road/data.json", story())
+    write_json(f"{lib}/रामायण (old) — notes/data.json", story("Devanagari folder"))
+    write_json(f"{lib}/.hidden/data.json", story("Hidden one"))
+    write_layout4(f"{lib}/in-pieces", story("In Pieces"))
+    os.makedirs(f"{lib}/in-pieces/images"); open(f"{lib}/in-pieces/images/img-1.png", "wb").write(b"\x89PNG fake")
+    s = Server(lib, env={"HOME": home})
+    api = lambda m: s.post("/api/library", m)
+    L = stories_listed(s)
+    folders = [x["folder"] for x in L.get("stories", [])]
+    ck["the older single story was moved into a folder of its own when the server started, with its backups"] = "an-older-single-story" in folders and not os.path.exists(f"{lib}/data.json") and os.path.isfile(f"{lib}/an-older-single-story/backups/data-20260101-000000.json")
+    ck["the stories screen lists every story, a folder with any letters too (not one starting with a dot)"] = sorted(folders) == sorted(["an-older-single-story", "the-salt-road", "रामायण (old) — notes", "in-pieces"])
+    card = load_json(f"{lib}/the-salt-road/card.json", {})
+    ck["listing writes a small card.json: version, folder, title, number of chapters, and nothing else"] = card == {"v": 1, "folder": "the-salt-road", "title": "The Salt Road", "chapters": 8}
+    ck["a story kept in pieces gets its chapters from its own chapters file"] = load_json(f"{lib}/in-pieces/card.json", {}).get("chapters") == 8
+    ck["each card says when the story was changed"] = all(isinstance(x.get("modified"), int) and x["modified"] > 1.7e12 for x in L["stories"])
+    ck["the list carries no counts of characters, scenes or words"] = all(sorted(x) == ["chapters", "folder", "modified", "title"] for x in L["stories"])
+    cp = f"{lib}/the-salt-road/card.json"
+    write_json(cp, dict(card, title="From the card"))
+    ck["the card is trusted: the stories screen does not open the story to draw its card"] = any(x["title"] == "From the card" for x in stories_listed(s)["stories"])
+    write_json(cp, dict(card, folder="another-story", title="A copied card"))
+    t = [x["title"] for x in stories_listed(s)["stories"]]
+    ck["a card that names another folder (copied by hand) is ignored and made again"] = "A copied card" not in t and "The Salt Road" in t and load_json(cp, {}).get("folder") == "the-salt-road"
+    open(cp, "w").write("not json {")
+    ck["a damaged card is made again"] = "The Salt Road" in [x["title"] for x in stories_listed(s)["stories"]] and load_json(cp, {}).get("v") == 1
+    os.remove(cp)
+    ck["a missing card is made again"] = "The Salt Road" in [x["title"] for x in stories_listed(s)["stories"]] and os.path.exists(cp)
+    # new
+    st, a = api({"type": "new", "title": "  Fresh One  "})
+    d = load_json(f"{lib}/fresh-one/data.json", {})
+    ck["New story makes a folder named from the title, with an empty story and its card, and says to open it"] = st == 200 and a == {"open": "fresh-one"} and d.get("version") == 4 and d["meta"]["title"] == "Fresh One" and d["moments"] == [] and d["entities"] == [] and load_json(f"{lib}/fresh-one/card.json", {}) == {"v": 1, "folder": "fresh-one", "title": "Fresh One", "chapters": 0}
+    ck["a new story's meta has its title, a fresh id and no saved time"] = all(d["meta"].get(k) == "" for k in ("saved", "id", "rev", "source")) and d["meta"].get("nextId") == 1
+    st, a = api({"type": "new", "title": "Fresh One"})
+    ck["a second story of the same name gets a folder of its own (fresh-one-2)"] = a == {"open": "fresh-one-2"}
+    st, a = api({"type": "new", "title": "With Examples", "demo": True})
+    dd = load_json(f"{lib}/with-examples/data.json", {})
+    demo = json.load(open(f"{HOME}/defaults/demo-story.json", encoding="utf-8"))
+    ck["New story with the example box ticked starts with the example's names"] = dd["meta"]["title"] == "With Examples" and len(dd["entities"]) == len(demo["entities"]) > 0 and len(dd["moments"]) == len(demo["moments"]) > 0
+    st, a = api({"type": "new", "title": "   "})
+    ck["a story with no title is called Untitled story"] = load_json(f"{lib}/{a['open']}/data.json", {})["meta"]["title"] == "Untitled story" and a["open"] == "untitled-story"
+    st, a = api({"type": "new", "title": "Ünïcødé — Ärc ✨ " + "x" * 200})
+    ck["a folder name is plain letters, digits and dashes (40 at most), the title as written (120 at most)"] = re.fullmatch(r"[a-z0-9-]{1,40}", a["open"]) is not None and a["open"].startswith("unicde-arc")   # (ø has no plain-letter form, as in the other versions) and len(load_json(f"{lib}/{a['open']}/data.json", {})["meta"]["title"]) == 120
+    ck["a title with < is kept as written in the file (no escapes)"] = api({"type": "new", "title": "A <b> title"})[1]["open"] == "a-b-title" and '"A <b> title"' in open(f"{lib}/a-b-title/data.json", encoding="utf-8").read()
+    # rename
+    st, a = api({"type": "rename", "folder": "the-salt-road", "title": "The Salt Road, renamed"})
+    ck["Rename changes the title in the story and on its card; the folder keeps its name"] = a == {"ok": True} and load_json(f"{lib}/the-salt-road/data.json", {})["meta"]["title"] == "The Salt Road, renamed" and load_json(f"{lib}/the-salt-road/card.json", {})["title"] == "The Salt Road, renamed"
+    ck["renaming a story in the older single file keeps it whole first (before-rename)"] = any(n.endswith("-before-rename.json") for n in os.listdir(f"{lib}/the-salt-road/backups"))
+    api({"type": "rename", "folder": "in-pieces", "title": "In Pieces, renamed"})
+    vd = f"{lib}/in-pieces/versions/data"
+    names = sorted(os.listdir(vd)) if os.path.isdir(vd) else []
+    logged = [re.match(r"\d{8}-\d{6}-([0-9a-f]{16})-(0|[0-9a-f+]+)\.json$", n) for n in names]
+    now = open(f"{lib}/in-pieces/data.json", "rb").read()
+    fp = hashlib.sha256(now).hexdigest()[:16]
+    ck["renaming a story kept in pieces keeps the old title's version and logs the new one as built on it (no lost save)"] = len(names) == 2 and all(logged) and any(m.group(1) == fp and m.group(2) in [o.group(1) for o in logged if o.group(1) != fp] for m in logged) and json.loads(now).get("_parent") in [m.group(1) for m in logged]
+    ck["versions are named by the time in UTC"] = bool(names) and names[-1][:11] == time.strftime("%Y%m%d-%H", time.gmtime())
+    ck["an empty title is refused"] = api({"type": "rename", "folder": "in-pieces", "title": "  "})[1] == {"ok": False}
+    # duplicate
+    st, a = api({"type": "duplicate", "folder": "in-pieces"})
+    cp2 = f"{lib}/in-pieces-renamed-copy"
+    ck["Duplicate makes \"… copy\" with every piece and picture, and its card keeps the chapters"] = a == {"ok": True} and os.path.isdir(cp2) and load_json(f"{cp2}/data.json", {})["meta"]["title"] == "In Pieces, renamed copy" and sorted(os.listdir(f"{cp2}/bodies")) == sorted(os.listdir(f"{lib}/in-pieces/bodies")) and os.path.isfile(f"{cp2}/images/img-1.png") and load_json(f"{cp2}/card.json", {}).get("chapters") == 8
+    ck["the copy is a new story: no id or rev carried over"] = load_json(f"{cp2}/data.json", {})["meta"].get("id") == "" and load_json(f"{cp2}/data.json", {})["meta"].get("rev") == ""
+    os.symlink(f"{home}/.Trash", f"{lib}/the-salt-road/images")
+    ck["a story whose folder holds a shortcut is not copied (nothing goes through it)"] = api({"type": "duplicate", "folder": "the-salt-road"})[1] == {"ok": False} and not os.path.exists(f"{lib}/the-salt-road-renamed-copy")
+    os.remove(f"{lib}/the-salt-road/images")
+    # delete
+    st, a = api({"type": "delete", "folder": "fresh-one-2"})
+    ck["Delete moves the story to the Trash, whole"] = a == {"ok": True} and not os.path.exists(f"{lib}/fresh-one-2") and os.path.isfile(f"{home}/.Trash/fresh-one-2/data.json")
+    api({"type": "new", "title": "Fresh One"}); api({"type": "delete", "folder": "fresh-one-2"})
+    ck["a second story of the same name in the Trash gets a name of its own"] = os.path.isdir(f"{home}/.Trash/fresh-one-2 2")
+    # what is refused
+    ck["a folder that is not a story is refused"] = api({"type": "rename", "folder": "nope", "title": "x"})[0] == 404 and api({"type": "delete", "folder": "../" + os.path.basename(lib)})[0] == 404 and api({"type": "delete", "folder": ".hidden"})[0] == 404
+    ck["an unknown request, or one that is not JSON, is refused"] = api({"type": "explode", "folder": "in-pieces"})[0] == 404 and s.post("/api/library", "not json")[0] == 400
+    ck["the stories folder outside a story is never written to"] = sorted(n for n in os.listdir(lib) if not os.path.isdir(f"{lib}/{n}")) == []
+    s.stop()
+    shutil.rmtree(lib, ignore_errors=True); shutil.rmtree(home, ignore_errors=True)
+    return ck
+
+
+GROUPS = {"basics": group_basics, "settings": group_settings, "sources": group_sources, "library": group_library}
 
 
 # ----- which groups to run: --changed

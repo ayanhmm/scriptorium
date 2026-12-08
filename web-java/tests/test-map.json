@@ -41,7 +41,8 @@
       "@all"
     ],
     "defaults/demo-story.json": [
-      "basics"
+      "basics",
+      "library"
     ],
     "tests/test-map.json": [
       "sources"
@@ -52,6 +53,21 @@
     "run.sh": [
       "@all"
     ],
-    "tests/README.md": []
+    "tests/README.md": [],
+    "src/main/java/scriptorium/Library.java": [
+      "library"
+    ],
+    "src/main/java/scriptorium/Disk.java": [
+      "@all"
+    ],
+    "src/main/java/scriptorium/Versions.java": [
+      "library"
+    ],
+    "tests/storyfixtures.py": [
+      "library"
+    ],
+    "tests/fixtures/salt-road.json": [
+      "library"
+    ]
   }
 }
