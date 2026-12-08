@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scriptorium</title>
+<style>
+<!--#include style.css-->
+</style>
+</head>
+<body class="viz-root">
+<div id="app">
+  <header id="bar">
+    <button class="btn" id="homeBtn" type="button" title="Back to all stories" aria-label="Back to all stories"><span class="chev" aria-hidden="true">‹</span><span id="projTitle">Untitled story</span></button>
+    <button class="btn" id="saveBtn" type="button" title="Save your changes (⌘S). Nothing is saved until you press this." disabled hidden>Save</button>
+    <span id="saveState" class="status" aria-live="polite"></span>
+    <button id="presence" class="presence" type="button" hidden></button>
+    <span class="spacer"></span>
+    <span id="armedChip" class="chip" hidden></span>
+    <button class="btn" id="searchBtn" title="Find anything in the story: names, premises, scenes, dialogue, side notes, comments (⌘F)">Search</button>
+    <button class="btn" id="fileBtn" aria-haspopup="menu" title="Copies, the story bible and manuscript, rename" hidden>File ▾</button>
+    <button class="btn" id="toolsBtn" aria-haspopup="menu" title="Add chapters, and manage chapters, locations, storylines, characters, belongings and groups">Elements ▾</button>
+    <button class="btn" id="viewBtn" aria-haspopup="menu" title="Timeline Chart, Scene Board, Connections, Table View or Writing Desk">View: Timeline Chart ▾</button>
+    <button class="btn" id="storyBtn" aria-pressed="false" style="min-width:170px">Reading order</button>
+    <button class="btn" id="scenesBtn" hidden aria-pressed="false">Scenes</button><button class="btn" id="relBtn" hidden aria-pressed="false">Relationships</button><button class="btn" id="tableBtn" hidden aria-pressed="false">Table</button>
+  </header>
+  <section class="panel" id="pEdit" hidden data-name="edit"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Editing</span></button><div class="pb" id="editbar"></div></section>
+  <section class="panel" id="pFormat" hidden data-name="format"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Formatting</span></button><div class="pb" id="formatBar"></div></section>
+    <section class="panel collapsed" id="pFilters" data-name="filters"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Filters</span></button><div class="pb" id="filters"></div></section>
+  <div id="work">
+    <aside class="panel" id="pScene" data-name="scene" aria-label="Scene settings"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Scene settings</span></button><div class="pb" id="sceneBar"></div></aside>
+    <aside class="panel" id="side" data-name="side"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Cast</span></button><div class="pb"><input id="castSearch" type="search" placeholder="Find a character or belonging…" aria-label="Find a character or belonging"><div id="castTools"><button class="btn small" id="castFoldAll" type="button" title="Fold every group shut, or open them all again">Close all</button></div><div id="cast"></div></div></aside>
+    <div id="sideResize" role="separator" aria-orientation="vertical" aria-label="Drag to resize the Cast column" title="Drag to resize the Cast column (double-click: back to normal)"></div>
+    <main id="chartArea">
+      <div id="plot"><svg id="chart" role="group" aria-label="Who was where, when: one line per character across the chapters. Use the Table view for the same information as text."></svg></div>
+      <div id="empty" hidden></div>
+      <div id="chartTools">
+        <button class="btn small" id="zOut" title="Zoom the chart out (⌘−)" aria-label="Zoom out">−</button>
+        <button class="btn small" id="zIn" title="Zoom the chart in (⌘+)" aria-label="Zoom in">+</button>
+        <button class="btn small" id="zFit" title="Fit the whole chart in the window (⌘0)">Fit</button>
+        <label class="btn small chk" id="splitLbl" title="Reading order, but every scene gets its own column. The scenes of a chapter stay together, in the chapter’s place."><input type="checkbox" id="splitChk"> Split scene wise</label>
+        <button class="btn small" id="rowsBtn" type="button" title="Move the locations of the chapter in focus (or the chapter open in the details panel) to the top of the chart, keeping their order. ⌘Z undoes it.">↕ Sort places</button>
+        <button class="btn small" id="editBtn2" aria-pressed="false" title="Turn editing on or off (⌘E)">✎ Edit</button>
+        <button class="btn small" id="focusBtn2" title="Show or hide the panels (⌘\)">⤢</button>
+      </div>
+    </main>
+    <main id="boardView" hidden aria-label="All scenes, chapter by chapter"></main>
+    <main id="relView" hidden aria-label="Character relationships"></main>
+    <div id="detailResize" hidden role="separator" aria-orientation="vertical" aria-label="Drag to resize the details panel" title="Drag to resize the details panel (double-click: back to normal)"></div>
+    <aside id="detail" hidden aria-label="Details"><div id="dHead"></div><div id="dTabs" role="tablist" aria-label="Columns"></div><div id="dBody"></div></aside>
+    <aside id="wrSide" hidden aria-label="Notes and links for this scene"><div id="wrSideHead"><span class="wrSideNav"><button class="btn small" id="wrSideBack" type="button" title="Back to what you were looking at on this tab" aria-label="Back" disabled>◀</button><button class="btn small" id="wrSideFwd" type="button" title="Forward again, after going back" aria-label="Forward" disabled>▶</button></span><strong id="wrSideTitle">Notes and links</strong><button class="btn small" id="wrSideClose" type="button" aria-label="Close this panel" title="Close">✕</button></div><div id="wrSideTabs" role="tablist"></div><div id="wrSideBody"></div></aside>
+  </div>
+  <div id="capBar"><button class="btn small" id="capBtn" type="button" title="What the lines and marks mean, and how to use the chart">ⓘ Legend and help</button></div>
+  <section id="tableView" hidden aria-label="Table view"></section>
+</div>
+<dialog id="dlgHelp" aria-label="Legend and help"></dialog>
+<dialog id="dlgMoments" aria-label="Chapters"></dialog>
+<dialog id="dlgBible" aria-label="Export the story"></dialog>
+<dialog id="dlgPlaces" aria-label="Locations"></dialog>
+<dialog id="dlgPlotlines" aria-label="Storylines"></dialog>
+<dialog id="dlgChars" aria-label="Characters"></dialog>
+<dialog id="dlgWeap" aria-label="Belongings"></dialog>
+<dialog id="dlgGroups" aria-label="Groups"></dialog>
+<dialog id="dlgAlias" aria-label="Names on the chart"></dialog>
+<dialog id="dlgFilter" aria-label="Filter"></dialog>
+<dialog id="dlgTabs" aria-label="Columns"></dialog>
+<input type="file" id="fileIn" accept=".json,application/json" hidden>
+<div id="tip" role="tooltip" hidden></div>
+<div id="search" hidden><div class="sbox" role="dialog" aria-label="Search the story"><input id="searchIn" type="search" placeholder="Search names, premises, scenes, dialogue, side notes, comments…" aria-label="Search the story" autocomplete="off"><div id="searchRes" role="listbox"></div><div class="shint">↑ ↓ to choose · Enter to open · Esc to close</div></div></div>
+<div id="toast" role="status" hidden></div>
+<div id="undoNote" role="status" aria-live="polite" hidden></div>
+<div id="autoWarn" role="alert" hidden></div>
+<div id="writeBar"><div class="wrL"><span id="wrChap"></span><strong id="wrScene"></strong></div><div class="wrR"><button class="btn small" id="wrJump" type="button" aria-haspopup="menu" title="Jump to any chapter or scene">Jump to… ▾</button><span class="wrNav"><button class="btn small" id="wrPrev" type="button" title="The scene before this one">◀</button><button class="btn small" id="wrNext" type="button" title="The scene after this one">▶</button></span><label class="wrAll" title="Show every scene of the story in one continuous page, in the order chosen on the right, instead of one scene at a time. You can write in any of them."><input type="checkbox" id="wrAll"> Show entire script</label><select id="wrOrder" aria-label="Order of the arrows" title="Which scene the arrows move to: the next one in reading order, or the next one in the order things happen"><option value="read">Reading order</option><option value="chrono">Chronological order</option></select><span class="wrZoom" role="group" aria-label="Text size of the writing desk"><button class="btn small" id="wrZoomOut" type="button" title="Smaller text (⌘−, or pinch)">−</button><button class="btn small" id="wrZoomLbl" type="button" title="Back to 100%">100%</button><button class="btn small" id="wrZoomIn" type="button" title="Bigger text (⌘+, or pinch)">+</button></span><button class="btn small" id="wrExit" type="button" title="Leave writing mode (Esc)">Done writing</button></div></div>
+<script id="aiGuide" type="text/plain">
+<!--#include ai-guide.md-->
+</script>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+<!--#include js/00-opening.js-->
+<!--#include js/01-validation.js-->
+<!--#include js/02-arcs.js-->
+<!--#include js/03-state.js-->
+<!--#include js/04-derived-data.js-->
+<!--#include js/05-story-order.js-->
+<!--#include js/06-geometry.js-->
+<!--#include js/07-marks.js-->
+<!--#include js/08-drawing-the-chart.js-->
+<!--#include js/09-pointer.js-->
+<!--#include js/10-saving.js-->
+<!--#include js/11-lost-saves.js-->
+<!--#include js/12-presence.js-->
+<!--#include js/13-lazy-loading.js-->
+<!--#include js/14-autosave.js-->
+<!--#include js/15-who-changed-what.js-->
+<!--#include js/16-fingerprints.js-->
+<!--#include js/17-paragraphs.js-->
+<!--#include js/18-merging.js-->
+<!--#include js/19-review-changes.js-->
+<!--#include js/20-agent-suggestions.js-->
+<!--#include js/21-editing-the-chart.js-->
+<!--#include js/22-cast-list.js-->
+<!--#include js/23-filters-tools-legend-table.js-->
+<!--#include js/24-dialogs.js-->
+<!--#include js/25-details-panel.js-->
+<!--#include js/26-text-formatting.js-->
+<!--#include js/27-foreshadowing.js-->
+<!--#include js/28-scene-status-plotlines.js-->
+<!--#include js/29-scene-snapshots.js-->
+<!--#include js/30-writing-mode.js-->
+<!--#include js/31-view-addresses.js-->
+<!--#include js/32-appearances.js-->
+<!--#include js/33-copies-in-and-out.js-->
+<!--#include js/34-story-bible-and-script-export.js-->
+<!--#include js/35-search-everything.js-->
+<!--#include js/36-panels-focus-zoom-buttons.js-->
+<!--#include js/37-scene-board.js-->
+<!--#include js/38-connections.js-->
+<!--#include js/39-start.js-->
+</script>
+</body>
+</html>

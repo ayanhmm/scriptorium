@@ -1,0 +1,26 @@
+const T = window.__tlTest;
+const vis = el => !!(el && el.offsetParent !== null && el.getBoundingClientRect().height > 0);
+
+q('#pFilters .ph').click(); await wait(150);
+const tops = qa('#filters .fhead').map(h => Math.round(h.getBoundingClientRect().top));
+ck('four filter dropdowns', tops.length === 4);
+ck('the filter dropdowns share one line', new Set(tops).size === 1);
+ck('all filter dropdowns start closed', qa('#filters .fbody.open').length === 0 && qa('#filters .fhead.open').length === 0);
+qa('#filters .fhead')[0].click(); await wait(80);
+ck('opening one shows its list', qa('#filters .fbody.open').length === 1);
+qa('#filters .fhead')[3].click(); await wait(80);
+ck('only one is open at a time', qa('#filters .fbody.open').length === 1 && qa('#filters .fhead.open')[0].textContent.indexOf('Chart') >= 0);
+qa('#filters .fhead')[3].click(); await wait(80);
+ck('pressing it again closes it', qa('#filters .fbody.open').length === 0);
+const heads = qa('#cast .ghead'), all = qa('#cast .crow').length;
+ck('the cast is grouped', heads.length === 5 && all === 10);
+heads[0].click(); await wait(100);
+ck('a group folds shut', qa('#cast .ghead')[0].classList.contains('fold') && qa('#cast .crow').length === 7);
+q('#castSearch').value = 'mira'; q('#castSearch').dispatchEvent(new Event('input', { bubbles: true })); await wait(120);
+ck('searching opens folded groups that match', qa('#cast .crow .nm').map(n => n.textContent).join() === 'Mira');
+q('#castSearch').value = ''; q('#castSearch').dispatchEvent(new Event('input', { bubbles: true })); await wait(100);
+q('#castFoldAll').click(); await wait(100);
+ck('Close all folds every group', qa('#cast .ghead.fold').length === 5 && qa('#cast .crow').length === 0 && q('#castFoldAll').textContent === 'Open all');
+q('#castFoldAll').click(); await wait(100);
+ck('Open all opens them again', qa('#cast .ghead.fold').length === 0 && qa('#cast .crow').length === 10);
+return JSON.stringify({ checks });

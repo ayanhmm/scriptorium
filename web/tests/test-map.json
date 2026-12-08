@@ -1,0 +1,375 @@
+{
+  "_about": "Which tests cover which source file, for `python3 tests/run-tests.py --changed` (runs only the tests of the files changed since the tests last passed). Values are test scripts (tests/scripts/*.js) or groups: @all (everything), @app (every test in the Mac app), @web (the web store and the built website), @server (the local server), @python (the command-line tool), @shortcut (shortcuts, the stories screen's data, adopting a copy). A file not listed here runs everything, so nothing is skipped by accident. Keep it up to date when a test or a page part is added.",
+  "groups": {
+    "chart": [
+      "topbar.js",
+      "filters_cast.js",
+      "order.js",
+      "split.js",
+      "legend.js",
+      "rowsbtn.js",
+      "fix_page1.js"
+    ],
+    "save": [
+      "pieces1.js",
+      "savebtn.js",
+      "turns1.js",
+      "found1.js",
+      "layout2.js",
+      "autosave1.js",
+      "review2.js",
+      "review4.js",
+      "review5.js",
+      "review7.js",
+      "fix_page1.js",
+      "fix_open1.js",
+      "fix_leave1.js",
+      "fix_merge1.js",
+      "review6.js",
+      "fix_links1.js",
+      "old_fix1.js"
+    ],
+    "lazy": [
+      "lazy1.js",
+      "lazy2.js",
+      "idle1.js",
+      "snaps1.js",
+      "review2.js",
+      "review3.js",
+      "review5.js",
+      "review6.js",
+      "fix_damaged1.js",
+      "fix_page1.js",
+      "old_fix2.js",
+      "fix_sugg1.js"
+    ],
+    "merge": [
+      "merge4.js",
+      "paras1.js",
+      "turns1.js",
+      "found1.js",
+      "compare1.js",
+      "review6.js",
+      "fix_merge1.js",
+      "old_fix1.js",
+      "old_fix3.js"
+    ],
+    "undo": [
+      "compare1.js",
+      "lazy2.js",
+      "review3.js",
+      "review5.js",
+      "review6.js",
+      "merge4.js"
+    ],
+    "writing": [
+      "writing.js",
+      "fold1.js",
+      "order.js",
+      "fix_damaged1.js"
+    ],
+    "library": [
+      "stories1.js",
+      "cards.js",
+      "newstory1.js",
+      "multi1.js",
+      "splitlib1.js",
+      "old_fix_lib1.js"
+    ],
+    "restore": [
+      "restore1.js",
+      "restore_split1.js",
+      "restore_folder1.js",
+      "fix_restore_whole1.js",
+      "fix_leave1.js",
+      "old_fix4.js"
+    ]
+  },
+  "files": {
+    "app-src/page/js/00-opening.js": [
+      "@all"
+    ],
+    "app-src/page/js/01-validation.js": [
+      "@all"
+    ],
+    "app-src/page/js/02-arcs.js": [
+      "@all"
+    ],
+    "app-src/page/js/03-state.js": [
+      "@all"
+    ],
+    "app-src/page/js/04-derived-data.js": [
+      "chart",
+      "fix_page1.js"
+    ],
+    "app-src/page/js/05-story-order.js": [
+      "order.js",
+      "writing.js",
+      "split.js"
+    ],
+    "app-src/page/js/06-geometry.js": [
+      "chart"
+    ],
+    "app-src/page/js/07-marks.js": [
+      "chart"
+    ],
+    "app-src/page/js/08-drawing-the-chart.js": [
+      "chart"
+    ],
+    "app-src/page/js/09-pointer.js": [
+      "chart",
+      "fix_damaged1.js"
+    ],
+    "app-src/page/js/10-saving.js": [
+      "@all"
+    ],
+    "app-src/page/js/11-lost-saves.js": [
+      "found1.js",
+      "turns1.js"
+    ],
+    "app-src/page/js/12-presence.js": [
+      "presence1.js",
+      "found1.js",
+      "turns1.js",
+      "review4.js",
+      "review7.js",
+      "fix_page1.js",
+      "fix_leave1.js",
+      "old_fix3.js",
+      "fix_merge1.js"
+    ],
+    "app-src/page/js/13-lazy-loading.js": [
+      "lazy",
+      "fix_merge1.js"
+    ],
+    "app-src/page/js/14-autosave.js": [
+      "autosave1.js",
+      "lazy",
+      "old_fix2.js",
+      "fix_page1.js"
+    ],
+    "app-src/page/js/15-who-changed-what.js": [
+      "compare1.js",
+      "merge4.js",
+      "pieces1.js"
+    ],
+    "app-src/page/js/16-fingerprints.js": [
+      "turns1.js",
+      "found1.js",
+      "@web"
+    ],
+    "app-src/page/js/17-paragraphs.js": [
+      "paras1.js",
+      "merge4.js",
+      "fix_merge1.js"
+    ],
+    "app-src/page/js/18-merging.js": [
+      "merge",
+      "old_fix1.js"
+    ],
+    "app-src/page/js/19-review-changes.js": [
+      "paras1.js",
+      "review2.js",
+      "review5.js"
+    ],
+    "app-src/page/js/20-agent-suggestions.js": [
+      "suggest1.js",
+      "fix_sugg1.js",
+      "undo",
+      "review6.js",
+      "old_fix3.js"
+    ],
+    "app-src/page/js/21-editing-the-chart.js": [
+      "review2.js",
+      "review5.js",
+      "filters_cast.js",
+      "topbar.js",
+      "old_fix1.js"
+    ],
+    "app-src/page/js/22-cast-list.js": [
+      "filters_cast.js",
+      "review2.js",
+      "old_fix1.js"
+    ],
+    "app-src/page/js/23-filters-tools-legend-table.js": [
+      "filters_cast.js",
+      "legend.js",
+      "fix_page1.js",
+      "old_fix1.js"
+    ],
+    "app-src/page/js/24-dialogs.js": [
+      "topbar.js",
+      "review2.js"
+    ],
+    "app-src/page/js/25-details-panel.js": [
+      "review2.js",
+      "review5.js",
+      "fold1.js",
+      "pictures.js"
+    ],
+    "app-src/page/js/26-text-formatting.js": [
+      "writing.js",
+      "fold1.js",
+      "review1.js",
+      "fix_page1.js"
+    ],
+    "app-src/page/js/27-foreshadowing.js": [
+      "writing.js",
+      "fold1.js",
+      "fix_damaged1.js"
+    ],
+    "app-src/page/js/28-scene-status-plotlines.js": [
+      "writing.js",
+      "split.js",
+      "fix_page1.js"
+    ],
+    "app-src/page/js/29-scene-snapshots.js": [
+      "snaps1.js",
+      "compare1.js"
+    ],
+    "app-src/page/js/30-writing-mode.js": [
+      "writing"
+    ],
+    "app-src/page/js/31-view-addresses.js": [
+      "writing",
+      "topbar.js",
+      "@web",
+      "fix_damaged1.js"
+    ],
+    "app-src/page/js/32-appearances.js": [
+      "pictures.js",
+      "fold1.js",
+      "review2.js",
+      "fix_page1.js"
+    ],
+    "app-src/page/js/33-copies-in-and-out.js": [
+      "viewcopy.js",
+      "review3.js",
+      "review6.js"
+    ],
+    "app-src/page/js/34-story-bible-and-script-export.js": [
+      "review1.js",
+      "old_fix2.js"
+    ],
+    "app-src/page/js/35-search-everything.js": [
+      "review3.js",
+      "review6.js",
+      "fix_page1.js",
+      "old_fix2.js"
+    ],
+    "app-src/page/js/36-panels-focus-zoom-buttons.js": [
+      "topbar.js",
+      "theme1.js",
+      "legend.js"
+    ],
+    "app-src/page/js/37-scene-board.js": [
+      "order.js",
+      "topbar.js",
+      "review5.js",
+      "old_fix1.js"
+    ],
+    "app-src/page/js/38-connections.js": [
+      "@all"
+    ],
+    "app-src/page/js/39-start.js": [
+      "@all"
+    ],
+    "app-src/page/page.html": [
+      "chart",
+      "theme1.js",
+      "@web"
+    ],
+    "app-src/page/style.css": [
+      "chart",
+      "theme1.js",
+      "@web"
+    ],
+    "app-src/page/ai-guide.md": [
+      "guide1.js",
+      "@web"
+    ],
+    "app-src/page/README.md": [],
+    "app-src/main.swift": [
+      "@app"
+    ],
+    "app-src/scriptorium.src.py": [
+      "@server",
+      "@python",
+      "@shortcut"
+    ],
+    "app-src/serve-web.py": [
+      "@web"
+    ],
+    "app-src/webstore.js": [
+      "@web"
+    ],
+    "app-src/webdrive.js": [
+      "@web"
+    ],
+    "app-src/home.html": [
+      "library",
+      "@web",
+      "old_fix_lib1.js"
+    ],
+    "app-src/web-404.html": [
+      "@web"
+    ],
+    "app-src/web-doc.css": [
+      "@web"
+    ],
+    "app-src/web-headers.txt": [
+      "@web"
+    ],
+    "app-src/web-import.html": [
+      "@web"
+    ],
+    "app-src/web-landing.html": [
+      "@web"
+    ],
+    "app-src/web-privacy.html": [
+      "@web"
+    ],
+    "app-src/web-settings.txt": [
+      "@web"
+    ],
+    "app-src/web-shell.html": [
+      "@web"
+    ],
+    "app-src/web-site.js": [
+      "@web"
+    ],
+    "app-src/demo-story.json": [
+      "newstory1.js",
+      "@web"
+    ],
+    "app-src/icon.txt": [
+      "@web"
+    ],
+    "app-src/icons.py": [
+      "@web"
+    ],
+    "app-src/tools/split-long-lines.js": [],
+    "app-src/build.py": [
+      "@all"
+    ],
+    "app-src/storage-rules.json": [
+      "@all"
+    ],
+    "tests/run-tests.py": [
+      "@all"
+    ],
+    "tests/prelude.js": [
+      "@app"
+    ],
+    "tests/test-map.json": [],
+    "tests/webstore-test.js": [
+      "@web"
+    ],
+    "tests/fake-drive.js": [
+      "@web"
+    ],
+    "tests/README.md": [],
+    "tests/make-screenshots.py": [],
+    "tests/make-videos.py": []
+  }
+}
