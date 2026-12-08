@@ -222,16 +222,7 @@ final class Store {
         return (o["meta"] as? [String: Any])?["layout"] as? Int
     }
     /// Every file of a story kept in pieces: data.json and the JSON files in its piece folders, as { path: text }.
-    func allPieces() -> [String: String] {
-        var out = [String: String]()
-        if let t = try? String(contentsOf: dataURL, encoding: .utf8) { out["data.json"] = t }
-        for sub in Store.pieceDirs {
-            for f in ((try? fm.contentsOfDirectory(atPath: dir.appendingPathComponent(sub).path)) ?? []) where Store.validPath("\(sub)/\(f)") {   // a syncing service's "x 2.json" is not a story file
-                if let t = try? String(contentsOf: dir.appendingPathComponent(sub).appendingPathComponent(f), encoding: .utf8) { out["\(sub)/\(f)"] = t }
-            }
-        }
-        return out
-    }
+    func allPieces() -> [String: String] { pieceBytes().compactMapValues { String(data: $0, encoding: .utf8) } }   // (a file that is not UTF-8 text is left out)
     /// Keeps the file at `rel` as an earlier version (versions/<path>/<time>.json, newest 30) before it is replaced or removed.
     func keepVersion(_ rel: String) {
         let src = dir.appendingPathComponent(rel)
@@ -304,8 +295,8 @@ final class Store {
     func pieceBytes() -> [String: Data] {
         var out = [String: Data]()
         if let d = bytes("data.json") { out["data.json"] = d }
-        for sub in Store.pieceDirs {
-            for f in ((try? fm.contentsOfDirectory(atPath: dir.appendingPathComponent(sub).path)) ?? []) where Store.validPath("\(sub)/\(f)") { if let d = bytes("\(sub)/\(f)") { out["\(sub)/\(f)"] = d } }
+        for sub in Store.pieceDirs {   // (a syncing service's "x 2.json" is not a story file; a shortcut is never read through)
+            for f in ((try? fm.contentsOfDirectory(atPath: dir.appendingPathComponent(sub).path)) ?? []) where Store.validPath("\(sub)/\(f)") && !Store.isLink(dir.appendingPathComponent(sub).appendingPathComponent(f)) { if let d = bytes("\(sub)/\(f)") { out["\(sub)/\(f)"] = d } }
         }
         return out
     }
@@ -589,51 +580,6 @@ final class Store {
             return ["ok": true]
         default: return ["ok": false, "error": "Unknown request."]
         }
-    }
-
-    enum SaveResult { case saved(String, [String: Any]), conflicts([String: Any]) }
-    /// Writes the pieces the page sends (layout 4). Each file is first checked against the stamp the page read it with: if someone else changed or removed it since, nothing is
-    /// written and the current files go back to the page to be merged. Otherwise each file being replaced or removed is kept as an earlier version, the new files are written
-    /// (data.json last), and the new stamps go back. fresh: the story was in an older layout, so its old piece folders are cleared first. migrate: the story as it was is kept whole
-    /// as a backup first. backup: a whole-story copy from the page (once a visit), kept in backups/ (newest 60).
-    func save(files: [String: String], removed: [String], bases: [String: Any], backup: String?, fresh: Bool, migrate: Bool, card: [String: Any]?) throws -> SaveResult {
-        var total = 0
-        for (p, t) in files {
-            guard Store.validPath(p), t.utf8.count <= Rules.maxFileSize, (try? JSONSerialization.jsonObject(with: Data(t.utf8))) as? [String: Any] != nil else { throw StoreError.notATimeline }
-            total += t.utf8.count
-        }
-        guard removed.allSatisfy({ Store.validPath($0) }) else { throw StoreError.notATimeline }
-        guard total <= Rules.maxSaveSize else { throw StoreError.tooLarge }
-        if let d = files["data.json"], ((((try? JSONSerialization.jsonObject(with: Data(d.utf8))) as? [String: Any])?["version"] as? Int) ?? 0) < 3 { throw StoreError.notATimeline }
-        if !fresh {
-            var conflicts = [String: Any]()
-            for p in Array(files.keys) + removed {
-                let now = stamp(p), base = bases[p] as? String
-                if now != base { conflicts[p] = ["text": (try? String(contentsOf: dir.appendingPathComponent(p), encoding: .utf8)) as Any? ?? NSNull(), "stamp": now as Any? ?? NSNull()] }
-            }
-            if !conflicts.isEmpty { return .conflicts(conflicts) }
-        }
-        func putBackup(_ text: String, _ tag: String) throws {
-            try fm.createDirectory(at: backupsURL, withIntermediateDirectories: true)
-            let t = timeName(), u = uniqueURL { n in self.backupsURL.appendingPathComponent("data-\(t)\(tag)" + (n.map { "-\($0)" } ?? "") + ".json") }
-            try Data(text.utf8).write(to: u, options: .atomic)
-        }
-        if migrate, let old = wholeStoryText() { try putBackup(old, "-before-split") }   // the story as it was, whole, whatever older layout it was in
-        if let b = backup { try putBackup(b, "") }
-        trimBackups(folders: false)
-        if fresh { clearOldPieces() }   // an older layout: nothing of it may stay
-        for p in files.keys.sorted() where p != "data.json" {   // data.json is written last, below
-            try fm.createDirectory(at: dir.appendingPathComponent(p).deletingLastPathComponent(), withIntermediateDirectories: true)
-            if !fresh { keepVersion(p) }
-            try Data(files[p]!.utf8).write(to: dir.appendingPathComponent(p), options: .atomic)
-        }
-        for p in removed { keepVersion(p); try? fm.removeItem(at: dir.appendingPathComponent(p)) }
-        if let d = files["data.json"] { if !fresh { keepVersion("data.json") }; try Data(d.utf8).write(to: dataURL, options: .atomic) }   // last
-        if let c = card, let t = c["title"] as? String, let n = c["chapters"] as? Int { updateCard(title: t, chapters: n) }
-        Store.dropOldCopies(dir)
-        var stamps = [String: Any]()
-        for p in Array(files.keys) + removed { stamps[p] = stamp(p) as Any? ?? NSNull() }
-        return .saved(clock(), stamps)
     }
 
     private var cardKey: (title: String, chapters: Int)?, cardKeyFor = ""
@@ -1027,7 +973,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
         web = WKWebView(frame: rect, configuration: cfg)
         web.navigationDelegate = self
         web.uiDelegate = self
-        if #available(macOS 13.3, *) { web.isInspectable = true }
+        if #available(macOS 13.3, *) { web.isInspectable = opts.testMode || ProcessInfo.processInfo.environment["SCRIPTORIUM_INSPECT"] == "1" }   // Safari's Web Inspector only for checks, or when asked for (SCRIPTORIUM_INSPECT=1)
         let z = opts.ephemeral ? 1 : UserDefaults.standard.double(forKey: "zoom"); web.pageZoom = z >= 0.5 && z <= 3 ? z : 1
         if opts.testMode {
             window = NSWindow(contentRect: NSRect(x: -6000, y: -6000, width: rect.width, height: rect.height), styleMask: [.borderless], backing: .buffered, defer: false)
@@ -1100,16 +1046,16 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
     /// Writes the open story's unsaved changes (the person chose Save) and runs `then` once they are on disk (at once when there is nothing unsaved).
     func saveThen(_ then: @escaping () -> Void) {
         guard screen == .story, web != nil else { then(); return }
+        if afterSave != nil { NSSound.beep(); return }   // already waiting on a save to leave: the first request stands
+        afterSave = then   // waiting before the page is asked, so however its answers arrive, none is missed
+        flushPage()
+    }
+    /// Asks the page to save what is not saved yet, for what waits on it (afterSave, or waitingToQuit; set first). Nothing unsaved: it goes on at once.
+    /// A save started: the wait is armed, and the page says how the save ended ("call" end, or "saveEnded" when it did not go through).
+    func flushPage() {
         web.evaluateJavaScript("window.__tlFlush ? window.__tlFlush() : 'clean'") { [weak self] result, _ in
-            guard let self = self else { return }
-            let r = (result as? String) ?? ""
-            if r == "flushed" {
-                self.afterSave = then
-                self.armSaveWait()
-            } else if r.hasPrefix("failed:") {   // the save could not even start (its message may have come before this answer): ask now
-                self.afterSave = then
-                self.saveDidFail(String(r.dropFirst(7)), merging: false)
-            } else { then() }
+            guard let self = self, self.waitingToQuit || self.afterSave != nil else { return }   // (already answered: a failure was asked about)
+            if (result as? String) == "flushed" { self.armSaveWait() } else { self.endSaveWait(go: true) }
         }
     }
 
@@ -1138,7 +1084,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
     /// The page's save did not go through (an error, a change by someone else to merge first, someone else still saving): ask before anything unsaved is left behind.
     func saveDidFail(_ msg: String, merging: Bool) {
         guard waitingToQuit || afterSave != nil else { return }
-        if opts.testMode { web.evaluateJavaScript("window.__tlSaveFailHeard = true", completionHandler: nil); endSaveWait(go: false); return }   // (checks look for this: no one is there to ask)
+        if opts.testMode { web.evaluateJavaScript("window.__tlSaveFailHeard = true; window.__tlSaveFailCount = (window.__tlSaveFailCount || 0) + 1", completionHandler: nil); endSaveWait(go: false); return }   // (checks look for this: no one is there to ask)
         let quitting = waitingToQuit, waiting = afterSave, why = msg.hasSuffix(".") ? String(msg.dropLast()) : msg
         waitingToQuit = false; afterSave = nil; saveWait += 1   // answered now: the same failure reported twice (its message and the page's answer) asks once
         let a = NSAlert(); a.alertStyle = .warning
@@ -1354,39 +1300,13 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
         case "home": goHome()
         case "testNote":   // checks only: a script reports what it found before it leaves the page
             if opts.testMode, let text = body["text"] as? String { print("NOTE " + text) }
-        case "save":
-            guard let files = body["files"] as? [String: String], let store = store, screen == .story else { return }
-            do {
-                let r = try store.save(files: files, removed: (body["removed"] as? [String]) ?? [], bases: (body["bases"] as? [String: Any]) ?? [:], backup: body["backup"] as? String,
-                                       fresh: (body["fresh"] as? Bool) ?? false, migrate: (body["migrate"] as? Bool) ?? false, card: body["card"] as? [String: Any])
-                switch r {
-                case .conflicts(let c): ack(false, "Someone else changed this story.", "", info: ["conflicts": c])   // the page merges and saves again
-                case .saved(let t, let stamps):
-                    ack(true, "", t, info: ["stamps": stamps])
-                    if waitingToQuit { waitingToQuit = false; NSApp.reply(toApplicationShouldTerminate: true) }
-                    if let cb = afterSave { afterSave = nil; cb() }
-                }
-            } catch {
-                let msg = friendly(error)
-                ack(false, msg, "")
-                if waitingToQuit {
-                    waitingToQuit = false
-                    let a = NSAlert(); a.alertStyle = .warning; a.messageText = "Your last change could not be saved."; a.informativeText = msg
-                    a.addButton(withTitle: "Cancel"); a.addButton(withTitle: "Quit Anyway")
-                    NSApp.reply(toApplicationShouldTerminate: a.runModal() == .alertSecondButtonReturn)
-                }
-                afterSave = nil
-            }
         case "call":   // one small request while the page saves, file by file
             guard let store = store, let token = body["token"] as? String, let op = body["op"] as? String, screen == .story else { return }
             let res = store.call(op, body)
             let js = (try? JSONSerialization.data(withJSONObject: res)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
             web.evaluateJavaScript("window.__tlReply && window.__tlReply(\(jsLit(token)), \(js))")
             if op == "end", (res["ok"] as? Bool) == true, waitingToQuit || afterSave != nil {   // the save is complete: what was waiting on it goes ahead, once nothing is left unsaved
-                web.evaluateJavaScript("window.__tlFlush ? window.__tlFlush() : 'clean'") { [weak self] result, _ in   // (changed again while saving: that is saved too)
-                    let r = (result as? String) ?? ""
-                    if r.hasPrefix("failed:") { self?.saveDidFail(String(r.dropFirst(7)), merging: false) } else if r != "flushed" { self?.endSaveWait(go: true) }
-                }
+                flushPage()   // (changed again while saving: that is saved too)
             }
         case "saveEnded":   // the page's save stopped without going through
             if (body["ok"] as? Bool) != true { saveDidFail((body["msg"] as? String) ?? "", merging: (body["merging"] as? Bool) == true) }
@@ -1433,11 +1353,6 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { self.snapshot(to: "\(prefix)-\(name).png") { _ in self.web.evaluateJavaScript("window.__snapDone && window.__snapDone()") } }
         default: break
         }
-    }
-
-    func ack(_ ok: Bool, _ msg: String, _ time: String, info: [String: Any] = [:]) {
-        let extra = (try? JSONSerialization.data(withJSONObject: info)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
-        web.evaluateJavaScript("window.__tlSaved && window.__tlSaved(\(ok ? "true" : "false"), \(jsLit(msg)), \(jsLit(time)), \(extra))")
     }
 
     func snapshot(to path: String, done: @escaping (Bool) -> Void) {
@@ -1531,10 +1446,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
             switch self.askToSave() {
             case .alertFirstButtonReturn:
                 self.waitingToQuit = true
-                self.web.evaluateJavaScript("window.__tlFlush ? window.__tlFlush() : 'clean'") { result, _ in
-                    let r = (result as? String) ?? ""
-                    if r == "flushed" { self.armSaveWait() } else if r.hasPrefix("failed:") { self.saveDidFail(String(r.dropFirst(7)), merging: false) } else { self.endSaveWait(go: true) }
-                }
+                self.flushPage()
             case .alertSecondButtonReturn: NSApp.reply(toApplicationShouldTerminate: true)
             default: NSApp.reply(toApplicationShouldTerminate: false)
             }

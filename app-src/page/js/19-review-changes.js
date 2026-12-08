@@ -11,10 +11,7 @@ function setLocText(key, loc, str) {   // put a text back (str null: it was not 
   var sc = ((en.scenes || {})[loc[1]] || []).filter(function (x) { return x.id === loc[2]; })[0]; if (!sc) return false; sc.text = str || ''; return true;
 }
 function unsavedChanges() {   // what a save would write now: { files: [path], texts: [{ key, loc, A, B }], summary: [text] }
-  var clean = validateData(D), now = toPieces(clean, true), files = [], texts = [];
-  Object.keys(now).forEach(function (p) { if (SAVED[p] !== JSON.stringify(now[p], null, 1)) files.push(p); });
-  if (!FRESH) Object.keys(SAVED).forEach(function (p) { if (!(p in now)) files.push(p); });
-  goneUnread(clean, now).forEach(function (p) { if (files.indexOf(p) < 0) files.push(p); });   // as the save does
+  var clean = validateData(D), pf = pendingFiles(clean), now = pf.pcs, files = pf.writes.concat(pf.removed, pf.gone), texts = [];   // (the same list the save works out)
   files.filter(function (p) { return p.indexOf('bodies/') === 0 && (SAVED[p] || now[p]); }).forEach(function (p) {   // (a text never read has nothing to compare: it is only listed)
     var a = SAVED[p] ? bodyUp(JSON.parse(SAVED[p])) : null, b = now[p] ? bodyUp(now[p]) : null, key = (b || a).key, seen = {};
     bodyTexts(b).concat(bodyTexts(a)).forEach(function (x) {

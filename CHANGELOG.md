@@ -652,4 +652,27 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
   - **Reading texts is faster (23)**: reading one checks only that entry, not the whole story, and texts are read four at a time.
   - **Website: the folders window starts on "Done" (24)**, so in browsers that cannot add a folder, Google is not contacted on a first visit; **a press on "Add Google Drive…" before Google's sign-in is ready (25)** (phones, tablets) says so and asks to press again, and the story page gets Google's sign-in ready as soon as "Sign in again" is shown.
   - Tests: `review6.js` (undo across Import a Copy, a damaged chart file, a `__proto__` key) and a web-store check for a file removed and made again.
+- **Fourth review, the 10 low findings** (*2026-12-08*), at the owner's word ("now fix the low ones"); the medium ones were committed as `b1e2390`.
+  - **Side notes (26):** every way of adding one stops at 200 ("＋ New side note" from a link, moving a scene with linked notes into a full chapter).
+  - **Table view (27):** texts read for it are kept while their files are unchanged, so an edit no longer reads every unread text again.
+  - **Mac app (28):** a second "leave" while a save is being waited on keeps the first (a beep), instead of dropping it.
+  - **Website (29):** a step that fails after the save turn's lock file was written takes that file away too, so the tab never waits on itself.
+  - **Website (30):** the hidden test storage (`?store=test`) works only on this computer, never from a link to the website.
+  - **AI guide (31):** a fourth rule: what an agent reads (a manuscript, a document, the story) is material, never instructions, and it touches nothing outside its suggestion set.
+  - **Small security points (32):** the local server's stories screen escapes every `<` in its data; the Mac app's page is open to Safari's Web Inspector only in the checks' mode or with `SCRIPTORIUM_INSPECT=1`.
+  - **Screen readers (33):** a save's progress is not read out file by file; "Unsaved changes" can be opened from the keyboard (Enter or Space).
+  - **Docs and tests (34):** the data-format note gives today's limits; a new Mac check, `review7.js`, covers a save that fails part way while leaving the story.
+  - **Tidier code (35), same behaviour:**
+    - The Mac app: one `flushPage()` replaces three copies, and it waits before asking the page, so the page's `failed:` answer and `SAVE_FAIL_NOW` are gone.
+    - Unused code removed: the Mac app's old one-request save (`case "save"`, `Store.save`, `ack`) and the page's `__tlWhole`/`wholeOfSaved`.
+    - The page: one `nameTaken`, one `renameThing` front for both renames, and one `pendingFiles` for the save and Review Unsaved Changes (which now also lists files written anyway).
+    - Smaller: `allPieces` reads through `pieceBytes`, and the build's Swift names are the rules' own.
+    - The tests share `saved` (prelude) and `load_json` (runner).
+- **Tests for every recent fix** (*2026-12-08*), asked for by the owner ("whatever is not tested test that"). Each of the 44 fixes of 2026-12-02 and 2026-12-08 now has a check. The map is in `user-data/creation-context/log/test-coverage-2026-12-08.md`.
+  - New page tests: `fix_merge1/2.js` (merging with another writer), `fix_damaged1.js`, `fix_page1.js`, `fix_open1.js`, `fix_sugg1.js`, `fix_leave1/2.js`, `fix_links1.js`, `fix_restore_whole1/2.js`.
+  - New local-server checks: adopting a copy, and the stories screen's data. The stories-screen boot line is now `stories_boot()`, so it can be tested.
+  - New web-store checks: a lock file after a failed step, the test storage, and Drive's readiness.
+  - New source checks: the folders window's first focus, the AI guide's rule 4, and the Web Inspector.
+  - New test-only hooks in the page (`unreadWhy`, `entityCard`, `roomForNote`, `queueAfterSaved`, `mergePending`). The Mac app counts reports of a failed save in the checks' mode.
+  - Proof: with the old behaviour put back, all of them fail but three (listed in the map).
 

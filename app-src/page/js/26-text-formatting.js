@@ -635,7 +635,7 @@ function richEditor(parent, en, getVal, setVal, o) {
     var e2 = dEntry(DT.kind, DT.id, true), apply = function (nid) { exec('createLink', '#n:' + nid); };
     openPop(anchor, 'Link “' + (phrase.length > 28 ? phrase.slice(0, 28) + '…' : phrase) + '”', function (pop) {
       var nb = h('button', { 'class': 'btn', type: 'button', text: '＋ New side note' });
-      nb.addEventListener('click', function () { var nid = nextNoteId(e2); e2.notes.push({ id: nid, text: '' }); apply(nid); closePop(); goNote(nid); });
+      nb.addEventListener('click', function () { if (!roomForNote(e2)) return; var nid = nextNoteId(e2); e2.notes.push({ id: nid, text: '' }); apply(nid); closePop(); goNote(nid); });
       pop.appendChild(h('div', { 'class': 'row' }, [nb]));
       if (e2.notes.length) pop.appendChild(h('div', { 'class': 'small', style: 'margin-top:8px', text: 'or an existing one:' }));
       e2.notes.forEach(function (n, i) {

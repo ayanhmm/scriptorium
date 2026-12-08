@@ -702,6 +702,11 @@ MAX_SCENES, MAX_TEXT, MAX_NOTES, MAX_NOTE = 60, 400000, 200, 100000
 # rules: end
 
 
+def stories_boot(payload):
+    """The stories screen's data, put into its page: every "<" escaped, so a title like <!--<script> can never end the script early."""
+    return ICON_LINKS + "<script>window.__LIB=%s;window.__TL_SERVER={};</script>" % json.dumps(payload).replace("<", "\\u003c")
+
+
 def open_tmp(path, binary=False):
     """A temporary file to write and then move into place, opened afresh: a leftover, or a shortcut (symbolic link) someone put in its place, is taken away
     first and never followed (O_EXCL, O_NOFOLLOW), so a save can never write into some other file on this computer."""
@@ -1698,7 +1703,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self._send(401, "<p style='font:16px system-ui;margin:40px'>Open the link that was printed in the terminal when Scriptorium started (it carries a secret that keeps other websites out).</p>")
         if u.path == "/":
             payload = {"name": PRODUCT_NAME, "root": lib.root, "theme": "", "stories": lib.list()}
-            boot = ICON_LINKS + "<script>window.__LIB=%s;window.__TL_SERVER={};</script>" % json.dumps(payload).replace("</", "<\\/")
+            boot = stories_boot(payload)
             return self._send(200, (HOME or "").replace("<!--__BOOT__-->", boot))
         if u.path.startswith("/story/"):
             folder = self._story(u.path[len("/story/"):])

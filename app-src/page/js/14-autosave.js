@@ -57,16 +57,21 @@ function loadPieces(keys, snapsToo) {   // read the text (and, with snapsToo, th
 /* Step 3: features that only read the whole story (search, Story Bible, Compile, the exports, the table) work on a copy. Texts not read yet are read one at a time
    into the copy only, so the story being edited keeps just what was opened; the copy is let go 30 seconds later, or at the next change. Features that change every
    text (the entire script on the writing desk, removing a link) still read the texts into the story itself (loadAll). */
-var WHOLE_ON = false, WHOLE_CACHE = null, WHOLE_TIMER = 0;
+var WHOLE_ON = false, WHOLE_CACHE = null, WHOLE_TIMER = 0, READ_CACHE = {};   // READ_CACHE: path -> { stamp, answer } of files read into a whole copy (used again while the file's stamp is the same)
 function readWhole() {
   var keys = Object.keys(D.details || {}).filter(unread);
   if (!keys.length) return Promise.resolve(D);
   if (WHOLE_CACHE && WHOLE_CACHE.base === D && WHOLE_CACHE.seq === editSeq) return Promise.resolve(WHOLE_CACHE.full);
   var base = D, seq = editSeq, full = Object.assign({}, D), det = full.details = Object.assign({}, D.details), n = 0;
-  toast('Reading the whole story…');
+  var cached = function (p) {   // a read answered from READ_CACHE when the file is unchanged since
+    var c = READ_CACHE[p];
+    if (c && c.stamp && c.stamp === STAMPS[p]) return Promise.resolve(c.answer);
+    return hostCall({ op: 'read', path: p }).then(function (r) { if (r && r.ok && r.stamp) READ_CACHE[p] = { stamp: r.stamp, answer: r }; return r; });
+  };
+  if (keys.some(function (k) { var nm = pieceName(k); return !(READ_CACHE['bodies/' + nm] && READ_CACHE['bodies/' + nm].stamp === STAMPS['bodies/' + nm]); })) toast('Reading the whole story…');
   return keys.reduce(function (pr, k) { return pr.then(function () {
     var e = JSON.parse(JSON.stringify(base.details[k])), nm = pieceName(k), wantB = BODY_LOADED[k] === false, wantS = SNAPS_LOADED[k] === false;
-    return (wantB ? hostCall({ op: 'read', path: 'bodies/' + nm }) : Promise.resolve(null)).then(function (rb) {
+    return (wantB ? cached('bodies/' + nm) : Promise.resolve(null)).then(function (rb) {
       if (wantB) {
         var o = null;
         try { o = rb && rb.text != null ? JSON.parse(rb.text) : null; } catch (x) {} PARA_FREEZE = true;
@@ -76,14 +81,14 @@ function readWhole() {
         } finally { PARA_FREEZE = false; }
       }
       if (e.text) delete e.text.__unloaded;
-      return wantS ? hostCall({ op: 'read', path: 'snaps/' + nm }) : null;
+      return wantS ? cached('snaps/' + nm) : null;
     }).then(function (rs) {
       var o2 = null; try { o2 = rs && rs.text != null ? JSON.parse(rs.text) : null; } catch (x) {}
       if (o2) applySnaps(e, o2);
       det[k] = e; n++;
     });
   }); }, Promise.resolve()).then(function () {
-    WHOLE_CACHE = { base: base, seq: seq, full: full }; clearTimeout(WHOLE_TIMER); WHOLE_TIMER = setTimeout(function () { WHOLE_CACHE = null; }, 30000);
+    WHOLE_CACHE = { base: base, seq: seq, full: full }; clearTimeout(WHOLE_TIMER); WHOLE_TIMER = setTimeout(function () { WHOLE_CACHE = null; READ_CACHE = {}; }, 30000);
     return full;
   });
 }

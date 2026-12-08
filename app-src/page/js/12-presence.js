@@ -193,15 +193,9 @@ function confirmLeave(go) {   // a browser leaving the story by the page's own b
   document.body.appendChild(d); d.showModal(); sv.focus();
 }
 // the Mac app, after the person chose Save while leaving
-window.__tlFlush = function () {   // 'clean', 'flushed' (a save started: the app hears how it ends), or 'failed:<why>' (it could not even start)
+window.__tlFlush = function () {   // 'clean', or 'flushed': a save was asked for, and the app hears how it ends (a save that cannot go through says so with saveEnded)
   if (!APP || !dirty) return 'clean';
-  SAVE_FAIL_NOW = null;
   saveToApp();
-  return SAVE_FAIL_NOW !== null ? 'failed:' + SAVE_FAIL_NOW : 'flushed';
+  return 'flushed';
 };
 window.__tlDirty = function () { return !!(APP && dirty); };   // the Mac app asks before leaving the story, quitting or restoring a version
-// '' when the story is not in pieces yet: the host keeps its own whole file then   // the Mac app keeps this as a backup before restoring a version
-window.__tlWhole = function () {
-  if (FRESH) return '';
-  try { return JSON.stringify(wholeOfSaved()); } catch (e) { return ''; }
-};

@@ -269,7 +269,7 @@ function fillWeapons() {
   var nn = h('input', { type: 'text', placeholder: 'New belonging', maxlength: 80, 'aria-label': 'New belonging' }), nb = h('button', { 'class': 'btn', type: 'button', text: 'Add' });
   addRow(nn, nb, function () {
     var nm = nn.value.trim(); if (!nm) return;
-    if (D.weapons.some(function (x) { return x.id.toLowerCase() === nm.toLowerCase(); }) || D.entities.some(function (e) { return e.id.toLowerCase() === nm.toLowerCase(); })) {
+    if (nameTaken(nm)) {
       alert('That name is already used.');
       return;
     }

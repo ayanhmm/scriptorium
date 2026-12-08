@@ -442,8 +442,35 @@ async function core(WS, root, ck, demo) {
     const b6 = await WS.call(story3, { op: 'begin', paths: [], bases: {}, writer: 'A' });
     ckD('a sign-in that runs out mid-save lets go of this tab’s turn: after signing in again it is never “another tab” (at most its own lock file, for its 20 seconds)', w5.reauth === true && !(b6.busy && b6.busy.by === 'another tab'));
     if (b6.lock) await WS.call(story3, { op: 'end', lock: b6.lock });
+    // a step that fails after the lock file was written (the check for two lock files made at once): the file is taken away too, so the next save starts at once
+    {
+      const story4 = await WS.create('Lock file left', null); await WS.openStory(story4);
+      const sid4 = [...fake.files.values()].find(f => f.name === 'lock-file-left' && !f.trashed).id, real2 = WD.testFetch; let once = true;
+      WD.testFetch = (url, init) => { if (once && /files\?q=/.test(String(url)) && /\.saving/.test(decodeURIComponent(String(url)))) { once = false; return Promise.reject(new TypeError('Failed to fetch')); } return real2(url, init); };
+      const f4 = await WS.call(story4, { op: 'begin', paths: [], bases: {}, writer: 'A' });
+      WD.testFetch = real2;
+      const left = [...fake.files.values()].filter(f => f.name === '.saving' && f.parents.includes(sid4) && !f.trashed);
+      const g4 = await WS.call(story4, { op: 'begin', paths: [], bases: {}, writer: 'A' });
+      ckD('a step that fails after the lock file was written takes that file away too: the next save starts at once (never waiting on itself)', !(f4 && f4.ok) && left.length === 0 && g4.ok === true);
+      if (g4.lock) await WS.call(story4, { op: 'end', lock: g4.lock });
+    }
     if (nav) Object.defineProperty(globalThis, 'navigator', nav); else delete globalThis.navigator;
     fake.files.delete(old.id);   // (B's trashed file: the check below counts what is in the trash)
+  }
+  {   // the hidden test storage only on this computer (a link to the website never switches it on); Google's sign-in ready only once loaded
+    const loc = Object.getOwnPropertyDescriptor(globalThis, 'location'), ss = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
+    Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: { getItem: () => 'browser-test', setItem() {}, removeItem() {} } });
+    Object.defineProperty(globalThis, 'location', { configurable: true, value: { hostname: 'scriptorium.example.org' } });
+    const onSite = WS.testMode();
+    Object.defineProperty(globalThis, 'location', { configurable: true, value: { hostname: 'scriptorium.localhost' } });
+    const here = WS.testMode();
+    if (loc) Object.defineProperty(globalThis, 'location', loc); else delete globalThis.location;
+    if (ss) Object.defineProperty(globalThis, 'sessionStorage', ss); else delete globalThis.sessionStorage;
+    ck('the hidden test storage is switched on only on this computer, never on the website', onSite === 0 && here === 1);
+    const hadG = globalThis.google; delete globalThis.google;
+    const before = WS.driveReady(); globalThis.google = { accounts: { oauth2: {} } }; const after = WS.driveReady();
+    if (hadG) globalThis.google = hadG; else delete globalThis.google;
+    ckD('a press on "Add Google Drive…" knows whether Google’s sign-in is ready (not before its script loaded)', before === false && after === true);
   }
   const trashedStories = [...fake.files.values()].filter(f => f.trashed).length;
   ckD('a story deleted from Drive is moved, not destroyed', [...fake.files.values()].some(f => f.name === 'salt-copy' && !f.trashed && f.parents.some(p => fake.files.get(p) && fake.files.get(p).name === WS.TRASH)) && trashedStories === 0);

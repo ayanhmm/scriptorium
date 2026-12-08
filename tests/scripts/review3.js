@@ -1,5 +1,5 @@
 // The third review's fixes (2026-12-01): Import a Copy, then undo, then save never empties texts that were never opened
-const T = window.__tlTest, saved = () => until(() => !T.dirty() && /^Saved /.test(T.status()), 8000);
+const T = window.__tlTest;
 try {
 await wait(400);
 // 4. Import a Copy, then undo, then save: texts never read are not emptied

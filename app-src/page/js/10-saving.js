@@ -120,6 +120,7 @@ function setStatus(text, cls) {
   } var s = $('#saveState');
   s.textContent = text;
   s.className = 'status' + (cls ? ' ' + cls : '');
+  s.setAttribute('aria-busy', /^Saving… \d/.test(text) ? 'true' : 'false');   // screen readers hear "Saving…" and how it ended, not every file in between
   reviewHint(s);
 }
 // "Unsaved changes ▸": a click shows them
@@ -127,6 +128,7 @@ function reviewHint(s) {
   var can = !!(APP && dirty && !saving);
   s.classList.toggle('canReview', can);
   s.title = s.textContent + (can ? ' (click to see them)' : '');
+  if (can) { s.setAttribute('role', 'button'); s.tabIndex = 0; } else { s.removeAttribute('role'); s.removeAttribute('tabindex'); }   // (reachable by keyboard while there is something to review)
 }
 var HIST_BUDGET = 24000000;   // characters the undo history may hold (unchanged files are shared between steps, so this counts each step's own changes)
 function histSize() {
@@ -252,7 +254,6 @@ function writerName() {   // who is saving: the Mac's or the computer's user nam
   WRITER = WRITER || 'Someone'; try { localStorage.setItem('scriptorium:writer', WRITER); } catch (e) {}
   return WRITER;
 }
-function wholeOfSaved() { return fromPieces(parsePieces(SAVED)); }
 /* Saving goes file by file: one small request per changed file, so that no single request (over a network, to the local server or to Google Drive) is large.
    begin checks every file's stamp first (nothing is written if someone else changed one: it is read, merged and the save starts again); then each changed file is
    written (data.json last) and each gone file removed, each checked again; end updates the stories screen's card. */
@@ -296,8 +297,16 @@ function goneUnread(clean, have) {
   });
   return out;
 }
+// what a save would write and remove now (Review Unsaved Changes lists the same): the pieces, their text, the files changed (or to be written anyway: FORCE), the
+// files no longer in the story, and those of entries deleted before their text was read
+function pendingFiles(clean) {
+  var pcs = toPieces(clean, true), texts = {}, writes = [], removed = [];
+  Object.keys(pcs).forEach(function (p) { texts[p] = JSON.stringify(pcs[p], null, 1); if (FRESH || texts[p] !== SAVED[p] || FORCE[p]) writes.push(p); });
+  if (!FRESH) Object.keys(SAVED).forEach(function (p) { if (!(p in texts)) removed.push(p); });
+  return { pcs: pcs, texts: texts, writes: writes, removed: removed, gone: goneUnread(clean, texts) };
+}
 // a save that did not go through: said in the top bar, and told to the Mac app, which may be waiting on it to quit or close the window
-var SAVE_FAIL_NOW = null, MERGE_PENDING = false, GONE_KEPT = {};   // GONE_KEPT: files of entries deleted unread, read into the undo steps first ('keep': damaged, so left on disk)
+var MERGE_PENDING = false, GONE_KEPT = {};   // GONE_KEPT: files of entries deleted unread, read into the undo steps first ('keep': damaged, so left on disk)
 // before a save removes the files of entries deleted unread, their texts are read into the undo steps that still hold those entries (Undo then brings them back whole);
 // a file that cannot be read stops the save; one that is damaged is left on disk, not removed
 function keepGoneTexts(paths) {
@@ -322,7 +331,6 @@ function keepGoneTexts(paths) {
   });
 }   // MERGE_PENDING: the merge window is open and waits for the person   // why the save just asked for could not start (read by the Mac app's __tlFlush)
 function saveFailed(msg) {
-  SAVE_FAIL_NOW = msg || '';
   afterSaved = [];   // (going back to the stories, waiting on this save, does not happen later on some other save)
   setStatus('NOT SAVED: ' + msg, 'err');
   if (NATIVE) toApp({ type: 'saveEnded', ok: false, msg: msg });
@@ -335,11 +343,9 @@ function saveToApp() {
   try { clean = validateData(D, cuts); } catch (e) { saveFailed(e.message); return; }
   if (cuts.length) { saveFailed(cuts[0] + (cuts.length > 1 ? ' (and ' + (cuts.length - 1) + ' more)' : '') + '. Nothing was saved; shorten or split it, then save'); return; }
   clean.meta.id = clean.meta.id || EMBEDDED.meta.id || rand(16); D.meta.id = clean.meta.id;   // the story's identity is made once, not again on every save
-  var pcs = toPieces(clean, true), texts = {}, writes = [], removed = [], by = writerName(), at = localISO(), fresh = FRESH, bases = {};
-  Object.keys(pcs).forEach(function (p) { texts[p] = JSON.stringify(pcs[p], null, 1); if (fresh || texts[p] !== SAVED[p] || FORCE[p]) writes.push(p); });
-  if (!fresh) Object.keys(SAVED).forEach(function (p) { if (!(p in texts)) removed.push(p); });
+  var pf = pendingFiles(clean), pcs = pf.pcs, texts = pf.texts, writes = pf.writes, removed = pf.removed, by = writerName(), at = localISO(), fresh = FRESH, bases = {};
   // an entry deleted before its text was read: its files go too, but first its text is read into the undo steps that still hold the entry, so Undo after this save brings it back whole
-  var gone = goneUnread(clean, texts).filter(function (p) { return GONE_KEPT[p] !== 'keep'; }), toRead = gone.filter(function (p) { return !GONE_KEPT[p]; });
+  var gone = pf.gone.filter(function (p) { return GONE_KEPT[p] !== 'keep'; }), toRead = gone.filter(function (p) { return !GONE_KEPT[p]; });
   if (toRead.length) { keepGoneTexts(toRead); return; }
   gone.forEach(function (p) { if (removed.indexOf(p) < 0) removed.push(p); });
   writes.sort(function (a, b) { return (a === 'data.json') - (b === 'data.json'); });

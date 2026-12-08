@@ -79,6 +79,7 @@
   // 1 or 2 private test folders
   function testMode() {
     try {
+      if (!/^(localhost|127\.0\.0\.1|.+\.localhost)$/.test((g.location && g.location.hostname) || '')) return 0;   // (only on this computer: a link to the website never switches it on)
       var v = g.sessionStorage.getItem('scriptorium:store');
       return v === 'browser-test' ? 1 : (v === 'browser-test2' ? 2 : 0);
     } catch (e) { return 0; }
@@ -749,7 +750,10 @@
               return { token: token };
             } return fail({ by: String((now && now.by) || ''), until: (now && now.until) || Date.now() + 1500 });
           });
-      }).catch(function (e) { release(); throw e; });   // any step that fails (Drive out of reach, a sign-in that ran out) lets go of this tab's turn too, or no save here could ever start again
+      }).catch(function (e) {   // any step that fails (Drive out of reach, a sign-in that ran out) lets go of this tab's turn, and of the lock file if it is ours (or this tab would wait on itself)
+        release();
+        return lockInfo(d).then(function (cur) { if (cur && cur.token === token) return d.removeEntry(LOCK, { permanent: true }); }).catch(function () {}).then(function () { throw e; });
+      });
     });
   }
   function holdLock(d, token) {   // still this save's turn? then it is kept a while longer
@@ -1159,7 +1163,7 @@
   }
 
   g.WS = {
-    releasePictures: releasePictures, fingerprint: fingerprint, slowSteps: slowSteps, supported: supported, init: init, ready: whenReady, state: state, folders: folders, addFolder: addFolder, addDrive: addDrive, prepareDrive: prepareDrive, driveReady: function () { return !!(g.WSDrive && g.google && g.google.accounts && g.google.accounts.oauth2); }, driveAvailable: driveAvailable, reauth: grantFolder, removeFolder: removeFolder, grantFolder: grantFolder, list: list, create: create, duplicate: duplicate, rename: rename, trash: trash, save: save, openStory: openStory, addImage: addImage, viewableCopy: viewableCopy, versions: versions, readVersion: readVersion, call: call, pieceStampOf: function (ref, rel) {
+    releasePictures: releasePictures, fingerprint: fingerprint, slowSteps: slowSteps, supported: supported, init: init, ready: whenReady, state: state, folders: folders, addFolder: addFolder, addDrive: addDrive, prepareDrive: prepareDrive, testMode: testMode, driveReady: function () { return !!(g.WSDrive && g.google && g.google.accounts && g.google.accounts.oauth2); }, driveAvailable: driveAvailable, reauth: grantFolder, removeFolder: removeFolder, grantFolder: grantFolder, list: list, create: create, duplicate: duplicate, rename: rename, trash: trash, save: save, openStory: openStory, addImage: addImage, viewableCopy: viewableCopy, versions: versions, readVersion: readVersion, call: call, pieceStampOf: function (ref, rel) {
       return need(ref).then(storyDir).then(function (d) { return pieceStamp(d, rel); });
     }, imgUrl: imgUrl, act: act, looksLikeStory: looksLikeStory, readStory: readStory, TRASH: TRASH, slug: slug
   };

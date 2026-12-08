@@ -30,7 +30,7 @@ a { color: var(--s1); }
 <main id="m"><div class="card"><p>Opening Scriptorium…</p></div></main>
 <script>
 // for trying the page without choosing a folder (the browser's own private storage): ?store=test, ?store=test2 (two folders), ?store=off. Must run before the store loads.
-try { var sv = new URLSearchParams(location.search).get('store'); if (sv === 'test') sessionStorage.setItem('scriptorium:store', 'browser-test'); if (sv === 'test2') sessionStorage.setItem('scriptorium:store', 'browser-test2'); if (sv === 'off') sessionStorage.removeItem('scriptorium:store'); } catch (e) {}
+try { var sv = /^(localhost|127\.0\.0\.1|.+\.localhost)$/.test(location.hostname) ? new URLSearchParams(location.search).get('store') : null; if (sv === 'test') sessionStorage.setItem('scriptorium:store', 'browser-test'); if (sv === 'test2') sessionStorage.setItem('scriptorium:store', 'browser-test2'); if (sv === 'off') sessionStorage.removeItem('scriptorium:store'); } catch (e) {}
 </script>
 <script src="config.js"></script>
 <script src="webstore.js"></script>

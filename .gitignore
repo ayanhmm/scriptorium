@@ -17,3 +17,7 @@ COMMIT-PLAN.md
 
 # the host's own settings: addresses and ids for the web version (the template is app-src/web-settings.txt)
 settings.txt
+
+# the tests' own record of what passed last (run-tests.py --changed)
+tests/.last-pass.json
+tests/.last-full.json

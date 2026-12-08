@@ -1,5 +1,5 @@
 // The fourth review's medium fixes (2026-12-08): undo across Import a Copy, a damaged chart file, a key that is not an entry's, a premise not read yet
-const T = window.__tlTest, saved = () => until(() => !T.dirty() && /^Saved /.test(T.status()), 10000);
+const T = window.__tlTest;
 try {
 await wait(600);
 // 18. a file whose key is "__proto__" changes nothing outside the story

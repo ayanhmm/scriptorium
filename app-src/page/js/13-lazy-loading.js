@@ -5,8 +5,7 @@
 function unread(k) { return !WHOLE_ON && !!(D.details && D.details[k]) && (BODY_LOADED[k] === false || SNAPS_LOADED[k] === false); }   // an entry that exists and still has text or snapshots to read
 function anyUnloaded() { return Object.keys(BODY_LOADED).concat(Object.keys(SNAPS_LOADED)).some(unread); }
 var loadingP = {};
-var READ_FAIL = {}, READ_WHY = {};   // READ_WHY: why it could not be read (said when a feature refuses)
-var READ_FAIL_KEEP = 0;   // entry -> when reading its text last failed: shown as such for a while, not retried in a loop
+var READ_FAIL = {}, READ_WHY = {};   // entry -> when reading its text last failed (shown as such for a while, not retried in a loop), and why (said when a feature refuses)
 function readFailed(k) { return !!READ_FAIL[k] && Date.now() - READ_FAIL[k] < 15000; }
 function unreadWhy() {   // what could not be read just now, in words: “chapter 3 (bodies/… is damaged…)”
   return failedUnread().map(function (k) { return keyName(k).trim() + (READ_WHY[k] ? ' (' + READ_WHY[k] + ')' : ''); }).join('; ');
@@ -23,7 +22,7 @@ function loadOne(path, key) {
     if (r.text != null) {
       try { o = JSON.parse(r.text); } catch (x) { o = null; }
       // there, but damaged (cut short by a syncing service, or edited by hand): unread too, so the next save leaves the file as it is
-      if (!o || typeof o !== 'object' || Array.isArray(o)) { failed(path + ' is damaged (it is not a story file Scriptorium can read); it was left as it is'); return; }
+      if (!isObj(o)) { failed(path + ' is damaged (it is not a story file Scriptorium can read); it was left as it is'); return; }
     }
     delete READ_FAIL[key];
     if (isBody && e && e.text) delete e.text.__unloaded;

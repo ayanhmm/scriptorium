@@ -1,5 +1,5 @@
 // The third review's fixes (2026-12-01): nothing a writer wrote is ever lost without a word
-const T = window.__tlTest, saved = () => until(() => !T.dirty() && /^Saved /.test(T.status()), 8000);
+const T = window.__tlTest;
 try {
 await wait(400);
 // 1. renaming a character or belonging whose text was never opened keeps its text (it is read first)

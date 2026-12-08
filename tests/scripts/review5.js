@@ -1,5 +1,5 @@
 // The fourth review's fixes (2026-12-08): deleting, renaming onto a deleted name, renaming by capitals only, and limits that refuse instead of cutting
-const T = window.__tlTest, saved = () => until(() => !T.dirty() && /^Saved /.test(T.status()), 10000);
+const T = window.__tlTest;
 try {
 await wait(400);
 // 7. a belonging deleted before its text was read, then a save, then Undo: it comes back with its text

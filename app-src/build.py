@@ -281,13 +281,12 @@ def rules_blocks():
            f"  var SUGGEST_DIR = {q(r['suggestionsFolder'])}, PRESENCE_DIR = {q(r['presenceFolder'])}, PRESENCE_OLD_MS = {r['presenceStaleSeconds'] * 1000};",
            f"  var VERSIONS_KEPT = {r['versionsKept']}, BACKUPS_KEPT = {r['backupsKept']}, MAX_FILE = {r['maxFileSize']}, MAX_SAVE = {r['maxSaveSize']};",
            "  // " + RULES_END]
-    sw_names = {"piecePath": "piecePath", "versionName": "versionName", "loggedVersion": "loggedVersion", "fingerprint": "fingerprint", "conflictedCopy": "conflictedCopy", "suggestionSetName": "suggestionSetName", "imageName": "imageName", "presenceId": "presenceId"}
     sq = lambda s: '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
     sw = [head.format(c="//"),
           "enum Rules {",
           "    static let pieceDirs = [" + ", ".join(sq(x) for x in r["pieceDirs"]) + "]",
           "    static let oldPieceDirs = [" + ", ".join(sq(x) for x in r["oldPieceDirs"]) + "]"]
-    sw += [f'    static let {sw_names[k]} = #"{r[k]}"#' for k in RULE_REGEXES]
+    sw += [f'    static let {k} = #"{r[k]}"#' for k in RULE_REGEXES]   # (Swift uses the rules' own names)
     sw += [f"    static let lockFile = {sq(r['lockFile'])}, lockMs = {float(r['lockMs'])}",
            f"    static let removedMark = {sq(r['removedMark'])}",
            f"    static let suggestionsFolder = {sq(r['suggestionsFolder'])}, presenceFolder = {sq(r['presenceFolder'])}, presenceStaleSeconds = {float(r['presenceStaleSeconds'])}",

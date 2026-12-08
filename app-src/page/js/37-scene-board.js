@@ -312,6 +312,8 @@ function moveSceneTo(sid, fromMid, toMid, idx) {   // reorder within a chapter, 
   if (fromMid === toMid) { var to = idx > from ? idx - 1 : idx; if (to === from) return; sl.splice(from, 1); sl.splice(to, 0, sc); }
   else {
     if (!roomForScene(scenesOf(dst, pt, true))) return;
+  var linked = {}; String(sl[from].text || '').replace(linkRe(), function (all, phrase, nid) { linked[nid] = 1; return all; });   // its linked side notes are copied along: room for them too
+  if (((dst.notes || []).length + Object.keys(linked).length) > MAX_NOTES) { toast('That chapter cannot take this scene’s ' + Object.keys(linked).length + ' linked side notes (at most ' + MAX_NOTES + ' per chapter).'); return; }
     sl.splice(from, 1); var dl = scenesOf(dst, pt, true), oldSid = sc.id; if (dl.some(function (x) { return x.id === sc.id; })) sc.id = nextId(dl, 's');
     // links to this scene follow it
     (D.links || []).forEach(function (l) {

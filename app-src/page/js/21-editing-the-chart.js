@@ -96,10 +96,14 @@ function addPlace(name) {
   }
   D.places.push({ id: newId('p'), name: name, group: '' }); touch({ now: true }); return true;
 }
+function nameTaken(name, except) {   // is a character or belonging (other than except) already called this, in any capitals?
+  var n = String(name || '').toLowerCase();
+  return D.entities.concat(D.weapons).some(function (x) { return x.id !== except && x.id.toLowerCase() === n; });
+}
 function addEntity(name, group) {
   name = (name || '').trim(); if (!name) return null;
   if (name.length > 60) { alert('Keep names under 60 characters.'); return null; }
-  if (D.entities.some(function (e) { return e.id.toLowerCase() === name.toLowerCase(); }) || D.weapons.some(function (w) { return w.id.toLowerCase() === name.toLowerCase(); })) {
+  if (nameTaken(name)) {
     alert('There is already a character or belonging called “' + name + '”.');
     return null;
   }
@@ -138,17 +142,15 @@ function afterReading(kind, id, go, after) {
   });
   return 'reading';
 }
-function renameEntity(oldId, name, after) {
+function renameThing(kind, oldId, name, after) {   // a character ('char') or belonging ('weapon') renamed: checked, its text read first, then changed
   name = (name || '').trim(); if (!name || name === oldId) return false;
-  if (name.length > 60) { alert('Keep names under 60 characters.'); return false; }
-  var taken = function () {
-    if (!D.entities.some(function (e) { return e.id.toLowerCase() === name.toLowerCase() && e.id !== oldId; }) && !D.weapons.some(function (w) { return w.id.toLowerCase() === name.toLowerCase(); })) return false;
-    alert('That name is already used.');
-    return true;
-  };
+  var max = kind === 'weapon' ? 80 : 60;
+  if (name.length > max) { alert('Keep names under ' + max + ' characters.'); return false; }
+  var taken = function () { if (!nameTaken(name, oldId)) return false; alert('That name is already used.'); return true; };
   if (taken()) return false;
-  return afterReading('char', oldId, function () { return renameEntityNow(oldId, name, taken); }, after);
+  return afterReading(kind, oldId, function () { return (kind === 'weapon' ? renameWeaponNow : renameEntityNow)(oldId, name, taken); }, after);
 }
+function renameEntity(oldId, name, after) { return renameThing('char', oldId, name, after); }
 function renameEntityNow(oldId, name, taken) {
   if (!D.entities.some(function (e) { return e.id === oldId; }) || taken()) return false;   // (it may have changed while its text was read)
   D.entities.forEach(function (e) {
@@ -240,17 +242,7 @@ function removeMoment(id) {
   });
   touch({ now: true }); return true;
 }
-function renameWeapon(oldId, nm, after) {
-  nm = (nm || '').trim(); if (!nm || nm === oldId) return false;
-  if (nm.length > 80) { alert('Keep names under 80 characters.'); return false; }
-  var taken = function () {
-    if (!D.weapons.some(function (x) { return x.id !== oldId && x.id.toLowerCase() === nm.toLowerCase(); }) && !D.entities.some(function (e) { return e.id.toLowerCase() === nm.toLowerCase(); })) return false;
-    alert('That name is already used.');
-    return true;
-  };
-  if (taken()) return false;
-  return afterReading('weapon', oldId, function () { return renameWeaponNow(oldId, nm, taken); }, after);
-}
+function renameWeapon(oldId, nm, after) { return renameThing('weapon', oldId, nm, after); }
 function renameWeaponNow(oldId, nm, taken) {
   if (!D.weapons.some(function (x) { return x.id === oldId; }) || taken()) return false;
   D.wkeys.forEach(function (k) { if (k.w === oldId) k.w = nm; }); remapRefs(oldId, nm);

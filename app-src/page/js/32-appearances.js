@@ -600,7 +600,7 @@ function bodyNotes(body, tb, info) {
     var add = h('button', { 'class': 'btn', type: 'button', text: '＋ Add a side note' });
     add.addEventListener('click', function () {
       var e2 = dEntry(kind, id, true), nid = nextNoteId(e2);
-      if (e2.notes.length >= MAX_NOTES) { toast('One entry holds at most ' + MAX_NOTES + ' side notes.'); return; }
+      if (!roomForNote(e2)) return;
       e2.notes.push({ id: nid, text: '' });
       touch({ noRender: true });
       DT.flash = nid;

@@ -470,6 +470,7 @@ if (NATIVE) toApp({ type: 'state', autosave: AUTO.min });
 $('#presence').addEventListener('click', function () { openPresence(this); });
 window.addEventListener('pagehide', function () { if (PRES.timer) presenceTick(true); });
 $('#saveState').addEventListener('click', function () { if (this.classList.contains('canReview')) openReview(); });
+$('#saveState').addEventListener('keydown', function (ev) { if ((ev.key === 'Enter' || ev.key === ' ') && this.classList.contains('canReview')) { ev.preventDefault(); openReview(); } });
 if (SERVER) {   // the browser version: the File menu button, shortcuts that do not clash with the browser's own, and a warning before leaving unsaved work
   $('#fileBtn').hidden = false; $('#fileBtn').addEventListener('click', function () { openFileMenu($('#fileBtn')); });
   var ALT = { KeyE: 'edit', KeyJ: 'board', KeyT: 'table', KeyW: 'writing', KeyB: 'blackout', KeyH: 'hide', KeyF: 'focus' };   // Alt (Option) + letter
@@ -531,7 +532,8 @@ window.__tlTest = {   // read-only helpers for the build checks
   rename: function (kind, id, name) {   // as the Characters and Belongings dialogs do; resolves when done (after reading the text, if it had to)
     return new Promise(function (res) { var r = kind === 'weapon' ? renameWeapon(id, name, res) : renameEntity(id, name, res); if (r !== 'reading') res(r); });
   },
-  importCopy: function (doc) { return importCopy(validateData(doc)); }, remove: function (kind, id) { if (kind === 'weapon') removeWeapon(id); else removeEntityNow(id); }, unread: unread, textCuts: function () { return textCuts(D); }, status: function () { return ($('#saveState') || {}).textContent || ''; },
+  importCopy: function (doc) { return importCopy(validateData(doc)); }, unreadWhy: function () { return unreadWhy(); }, roomForNote: function (k) { return roomForNote(D.details[k]); },
+  entityCard: function (k, id) { var b = h('div'); wrEntity(b, { k: k, id: id }); return b.textContent; }, queueAfterSaved: function (fn) { afterSaved.push(fn); }, mergePending: function () { return MERGE_PENDING; }, remove: function (kind, id) { if (kind === 'weapon') removeWeapon(id); else removeEntityNow(id); }, unread: unread, textCuts: function () { return textCuts(D); }, status: function () { return ($('#saveState') || {}).textContent || ''; },
   cell: function (t, ri) {
     var r = svg.getBoundingClientRect();
     return { x: r.left + X(t), y: r.top + (ri === 'gone' ? GONE.y0 + GONE.h / 2 : BAND[ri].y0 + BAND[ri].h / 2) };
