@@ -1,0 +1,57 @@
+{
+  "_about": "Which test groups cover which file, for `python3 web-java/tests/api_test.py --changed` (runs only the groups of the files changed since the tests last passed). Paths are inside web-java/; a path ending in / covers everything under it. Values are groups (see --list) or @all. A file the map does not know runs everything, so nothing is skipped by accident. Keep it up to date when a group or a source file is added.",
+  "files": {
+    "src/main/java/scriptorium/Json.java": [
+      "@all"
+    ],
+    "src/main/java/scriptorium/Http.java": [
+      "@all"
+    ],
+    "src/main/java/scriptorium/App.java": [
+      "@all"
+    ],
+    "src/main/java/scriptorium/Main.java": [
+      "@all"
+    ],
+    "src/main/java/scriptorium/Config.java": [
+      "basics",
+      "settings"
+    ],
+    "src/main/java/scriptorium/Rules.java": [
+      "@all"
+    ],
+    "src/main/java/scriptorium/Pages.java": [
+      "basics",
+      "sources"
+    ],
+    "static/page/": [
+      "basics",
+      "sources"
+    ],
+    "static/home.html": [
+      "basics"
+    ],
+    "static/": [
+      "basics"
+    ],
+    "defaults/settings-template.txt": [
+      "settings"
+    ],
+    "defaults/storage-rules.json": [
+      "@all"
+    ],
+    "defaults/demo-story.json": [
+      "basics"
+    ],
+    "tests/test-map.json": [
+      "sources"
+    ],
+    "tests/api_test.py": [
+      "@all"
+    ],
+    "run.sh": [
+      "@all"
+    ],
+    "tests/README.md": []
+  }
+}

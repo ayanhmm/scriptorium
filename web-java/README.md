@@ -1,68 +1,36 @@
-# Scriptorium on the web: user guide
+# Scriptorium in Java: user guide
 
-*This folder (`web/`) is the web version on its own: the website (built into `site/`), the local browser tool (`scriptorium.py`), their sources and their checks. The Mac app is a separate folder, `mac-app/`, with its own copy of the page and its own guide. This guide describes the app as a whole; where it names a Mac menu, the browser has the same command under the **File ▾** button.*
+*This folder (`web-java/`) is Scriptorium with a **Java server**: it runs on this Mac only and serves the stories screen, the story page and the website pages, with your stories as small files in `web-java/user-data/`. It stands on its own: nothing in it uses `web/` or `mac-app/`. It is being built step by step ([docs/PLAN.md](docs/PLAN.md)); this guide says what works so far, and the sections from 3 on describe the page, which is the same as the web version's.*
 
-An app for planning and writing a story, in one place, in your web browser. It keeps the cast, the locations, the chapters and scenes, the storylines and the notes together, and shows them in several views: a timeline chart, a scene board, a connections map, a table and a writing desk.
+An app for planning and writing a story, in one place, in your web browser. It keeps the cast, the locations, the chapters and scenes, the storylines and the notes together, and shows them in several views.
 
-Its heart is the chart, which answers one question: **who was where, at each point of the story?** Every character and belonging is one coloured line. Rows are locations, columns are chapters (or any points in time you choose). A line stays level while someone stays put, and slants straight to the next location when they move. When people are in the same location at the same time, their lines run together.
-
-Your stories stay in a folder you choose (or your own Google Drive). Nothing is sent to us: the website has no server that sees a story.
-
-![The chart, the Cast list on the left, and a chapter's scenes open in the details panel on the right](docs/screenshots/01-overview.png)
-
-*The chart (rows are locations, columns are chapters, arcs and sub-arcs along the top), the Cast list, and a chapter's plot open in the details panel. The screenshots in this guide use sample text, not your story.*
+Your stories stay on this Mac. Nothing is sent anywhere: the server answers only this computer.
 
 ---
 
 ## 1. Opening it
 
-There are two ways to use the web version: the **website** (below: plain files on any static host, with your stories in a folder on your computer or in your Google Drive), and the **local browser tool**, which runs on this computer.
+Double-click **`start.command`** in this folder (or run `./run.sh --open`). The first time it builds the Java (a few seconds), then a window says Scriptorium is running and your browser opens on the stories screen, at **`http://scriptorium.localhost:8766/`** (any address ending in `.localhost` is your own computer). The link it prints carries a **secret**: only a browser that opened that link can use it. Close that window (or press Ctrl+C) to stop it.
 
-![The stories screen: one card for each story, and a New story card](docs/screenshots/19-stories.png)
+- The port is set in `settings.txt` (`port = 8766`; if it is busy, any free one is used and printed).
+- Needs **Java 21** or later. Nothing else to install: no libraries, no Maven.
 
-### In a web browser
-
-Double-click **`Scriptorium in Browser.command`** in this folder (or run `python3 web/scriptorium.py --serve`). A window opens that says Scriptorium is running and your browser opens on the stories screen, at **`http://scriptorium.localhost:8765/`** (any address ending in `.localhost` is your own computer, so this needs no setup; if port 8765 is busy, another one is used). It is a small server that only answers **this Mac** (it listens on `127.0.0.1` and wants the secret from the link it printed, so other websites and other computers cannot reach your stories), and nothing is sent anywhere. Close that window, or press **Ctrl+C**, to stop it.
-
-- It keeps its stories in `web/user-data/` (one folder per story, the same format as the Mac app's, so a story folder can be opened by either). **Several places at once are fine:** each small file of a story is checked before it is written, so a change made somewhere else since you opened it (the other app, another browser tab, a co-writer) is merged with yours, and you are asked only when both changed the same thing. Every saved version is kept, and **File ▸ Restore a Previous Version…** (Mac app) brings back a whole earlier version.
-- With no menu bar, the Mac app's **File** menu is a **File ▾** button in the top bar (copies, story bible, manuscript, rename, all stories). *Restore a Previous Version* stays Mac-menu-only (or copy a backup by hand).
-- Shortcuts that would clash with the browser's own use **Option (Alt) + a letter** instead: **E** edit, **J** scene board, **T** table, **W** writing desk, **B** black out, **H** hide, **F** focus chart. Zoom the text with the browser's own zoom (⌘+ / ⌘−); the chart has its − + Fit buttons. Pictures, exports (they download as files), search, undo and everything else work as in the Mac app.
-- View settings (hidden groups, zoom, theme, folded groups…) are remembered **by the browser**, per story, so each browser keeps its own.
-- Checked in a Chromium-based browser; Safari and Firefox use only standard features and should work too (scrollbars are only styled in Safari and Chrome-based browsers).
-
-### On the web, with your stories in a folder on your own computer
-
-The `site/` folder (made by `python3 web/src/build.py`, or just the website with `python3 web/src/build.py --web`) is the whole app as **plain files with no server**. Put it on any static host (`deploy-web.sh` uploads it to Cloudflare Pages), or try it here with `python3 web/src/serve-web.py` (it serves the clean addresses below the way Cloudflare Pages does) and open `http://scriptorium.localhost:8792/`. The first time, the page asks you to **choose a folder**; your stories are then kept in it exactly as the Mac app keeps them (one folder per story with `data.json`, `index/`, `chart/`, `entries/`, `bodies/`, `snaps/`, `versions/`, `backups/`, `images/` and a small `card.json`), so you can pick the Mac app's `user-data` folder, or an empty folder (or one inside iCloud Drive, Dropbox or a synced drive to have the stories on every computer).
-
-- **The pages and their addresses.** `/` is the **front page** (what Scriptorium does, with screenshots, and an *Open Scriptorium* button; someone who has been here before sees *Start writing*); `/choose-story` is the app itself (where you pick a story; it has a *Back to the homepage* link); `/privacy` is the **privacy page** (it shows a contact address if you set `contactEmail` in `settings.txt`). Every section has its own address that opens the same page at that section, for example `/homepage/features`, `/homepage/private`, `/privacy/google-drive` or `/privacy/your-choices` (the privacy headings show a **#** link to theirs). They are real files made by the build (`homepage/` and `privacy/`), so any static host serves them with no rewrite rules, and they are marked noindex so search engines list each page once. Files are named `choose-story.html`, `privacy.html` and so on; Cloudflare Pages (and `serve-web.py`) serve them without the `.html`, and send `/privacy.html` to `/privacy`. The pages assume they are served from the top of a site (`/`), not from a sub-folder. The front page's pictures are the guide's screenshots, turned into light WebP files by the build (`tests/make-screenshots.py` retakes them).
-- **Short clips on the front page.** Five silent loops (placing people on the chart, split scene wise and chronological order, the scenes board, the writing desk, search) are recorded from the real app on an invented story with the Mac app's `mac-app/tests/make-videos.py` (needs ffmpeg), and copied into `web/docs/videos/`, where the build picks them up. The build copies them to `web/video/`. They play only while on screen, have a pause button, and stay paused for visitors who prefer less motion.
-- **Nothing is uploaded.** The page has no server to send your story to; it reads and writes your folder directly, and its files never contact any other site.
-- **Folders on your computer need Chrome, Edge, Brave or Opera on a computer** (they are the browsers that let a page save into a folder). Safari, Firefox, phones and tablets can only use Google Drive (below), or show a message saying so.
-- **Several folders.** The stories screen's **Add/remove folder…** button (bottom of the page) lists the folders you have connected: **Add a folder…** connects another (its stories appear alongside the others, each card saying which folder it is in, and *New story* asks which folder to keep the new story in); **Remove** only stops Scriptorium using a folder, and nothing inside it is deleted. A copy of a story stays in its own folder.
-- Each time you come back the browser asks for permission again: press **Reconnect** (one click per folder).
-- **Delete** moves a story into a **Deleted stories** folder inside yours (drag it back out to restore it). A story changed somewhere else (another tab, the Mac app, a co-writer) is merged with your changes when you save, file by file, and every earlier version is kept.
-- Everything else (File ▾ button, Option+letter shortcuts, view settings kept per browser) is as in the browser version above.
-- **Google Drive.** If the host has switched it on (`googleClientId` in `settings.txt`, see [docs/google-drive-setup.md](docs/google-drive-setup.md)), **Add/remove folder… → Add Google Drive…** keeps stories in a **Scriptorium** folder in your own Drive. The app sees only the files it makes itself, nothing else in your Drive. It works in every browser, not only Chrome and Edge. Google's sign-in lasts about an hour; when it runs out the page shows **Sign in again** and saves what was waiting. 
-- Not done yet: keeping stories in the browser's own storage (planned).
+*Built so far (step 1): the server, the secret link, the stories screen. Stories, saving and the rest come in the next steps.*
 
 ## 2. What is in this folder
 
 | Item | What it is |
 |---|---|
-| `site/` | The website (plain files, no server): upload this folder to any static host. Made by the build. |
-| `scriptorium.py` | The local browser tool and command-line helper, with the page inside it (see sections 1 and 18). Made by the build. |
-| `Scriptorium in Browser.command` | Double-click to run the local browser tool (see section 1). |
-| `deploy-web.sh` | Builds the website and uploads it to Cloudflare Pages (see `docs/hosting-cloudflare.md`). |
-| `settings.txt` | The host's own settings (Google client ID, feedback form, contact address): never in the code. Made from `src/web-settings.txt` the first time; not in git. |
-| **`user-data/`** | **The local browser tool's stories: one folder per story** (made when first used; not in git). The website keeps its stories in a folder you choose, or your Google Drive. |
-| `src/` | The sources: the page in `page/`, the stories screen `home.html`, the web store (`webstore.js`, `webdrive.js`), the website's other pages (`web-*.html`), the local tool (`scriptorium.src.py`), the story format's rules `storage-rules.json`, and `build.py`. |
-| `tests/` | The web version's checks (see `tests/README.md`). |
-| `docs/` | Setting up Google Drive and hosting; the screenshots and clips the website shows; the icon designs that were tried. |
-| `AI-IMPORT-SKILL.md` | The guide for AI agents (how a story is kept, and how to import one), as a ready-made skill file. Made by the build. |
-| `README.md` | This guide. |
-
-Back up or move `user-data/` and you have moved all your stories (copy one story's folder to move just that story). Nothing you create is stored anywhere else
-(apart from window and view preferences, which the app keeps in the Mac's normal preferences).
+| `start.command`, `run.sh` | Start it (double-click), or build if needed and start (`./run.sh [--open] [--port N]`). |
+| **`user-data/`** | **Your stories: one folder per story** (not in git). The same format as the Mac app's and the web version's, so a story folder opens in any of them. |
+| `settings.txt` | This computer's settings (the port, and the website's outside addresses). Made from `defaults/settings-template.txt` the first time; not in git. |
+| `src/main/java/scriptorium/` | The server, in Java (one class per job). |
+| `static/` | The pages: the story page in parts (`page/`), the stories screen (`home.html`), the website pages, icons, pictures and clips. |
+| `defaults/` | The settings template, the story format's rules (`storage-rules.json`), the example story. |
+| `user-additional-features/` | The add-ons (optional features, one folder each). |
+| `tests/` | The checks: `python3 web-java/tests/api_test.py --changed` (see `tests/README.md`). |
+| `docs/PLAN.md` | The plan, step by step. |
+| `build/` | The compiled Java (made by `run.sh`; not in git). |
 
 ## 3. The chart in one minute
 

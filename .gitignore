@@ -8,6 +8,7 @@ history/
 mac-app/*.app/
 web/site/
 web/scriptorium.py
+web-java/build/
 __pycache__/
 *.pyc
 .DS_Store
@@ -17,6 +18,7 @@ COMMIT-PLAN.md
 
 # the host's own settings: addresses and ids for the web version (the template is web/src/web-settings.txt)
 web/settings.txt
+web-java/settings.txt
 
 # the tests' own record of what passed last (run-tests.py --changed)
 */tests/.last-pass.json

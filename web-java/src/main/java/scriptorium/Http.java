@@ -1,0 +1,121 @@
+package scriptorium;
+
+import com.sun.net.httpserver.Headers;
+import com.sun.net.httpserver.HttpExchange;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.URI;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * One request and its answer. Who may talk to this server: this Mac only (the Host header must name it, and a page
+ * from anywhere else is refused by its Origin), and only a browser holding the secret from the link printed at start
+ * (kept in a cookie). Every answer says not to keep it and not to guess its type.
+ */
+public final class Http {
+    public static final String SITE_HOST = "scriptorium.localhost";
+    final HttpExchange ex;
+    final String method, path;
+    final Map<String, String> query = new LinkedHashMap<>();
+
+    Http(HttpExchange ex) {
+        this.ex = ex;
+        this.method = ex.getRequestMethod();
+        URI u = ex.getRequestURI();
+        this.path = u.getRawPath() == null ? "/" : u.getRawPath();
+        String q = u.getRawQuery();
+        if (q != null) {
+            for (String part : q.split("&")) {
+                int eq = part.indexOf('=');
+                String k = decode(eq < 0 ? part : part.substring(0, eq)), v = eq < 0 ? "" : decode(part.substring(eq + 1));
+                query.putIfAbsent(k, v);
+            }
+        }
+    }
+
+    static String decode(String s) {
+        try {
+            return URLDecoder.decode(s.replace("+", "%2B"), StandardCharsets.UTF_8);
+        } catch (IllegalArgumentException e) {
+            return s;
+        }
+    }
+
+    String header(String name) { return ex.getRequestHeaders().getFirst(name); }
+
+    /** The Host header names this Mac (127.0.0.1, localhost or scriptorium.localhost), and a page that sent an Origin is this server's own. */
+    boolean hostOk() {
+        String host = header("Host");
+        if (host == null) return false;
+        String name = host.contains(":") ? host.substring(0, host.lastIndexOf(':')) : host;
+        String origin = header("Origin");
+        if (origin != null && !origin.equals("http://" + host)) return false;
+        return name.equals("127.0.0.1") || name.equals("localhost") || name.equals(SITE_HOST);
+    }
+
+    /** The browser holds the secret (the tl cookie). */
+    boolean authed(String token) {
+        String c = header("Cookie");
+        if (c == null) return false;
+        for (String part : c.split(";")) {
+            String p = part.strip();
+            int eq = p.indexOf('=');
+            if (eq > 0 && p.substring(0, eq).equals("tl")
+                    && MessageDigest.isEqual(p.substring(eq + 1).getBytes(StandardCharsets.UTF_8), token.getBytes(StandardCharsets.UTF_8))) return true;
+        }
+        return false;
+    }
+
+    /** The request's body, or null when it is larger than max bytes. */
+    byte[] body(long max) throws IOException {
+        String n = header("Content-Length");
+        long len;
+        try {
+            len = n == null ? 0 : Long.parseLong(n.strip());
+        } catch (NumberFormatException e) {
+            len = 0;
+        }
+        if (len > max) return null;
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        try (InputStream in = ex.getRequestBody()) {
+            byte[] buf = new byte[65536];
+            long left = len;
+            int r;
+            while (left > 0 && (r = in.read(buf, 0, (int) Math.min(buf.length, left))) > 0) {
+                out.write(buf, 0, r);
+                left -= r;
+            }
+        }
+        return out.toByteArray();
+    }
+
+    void send(int code, byte[] body, String type, Map<String, String> extra) throws IOException {
+        Headers h = ex.getResponseHeaders();
+        h.set("Content-Type", type);
+        h.set("Cache-Control", "no-store");
+        h.set("X-Content-Type-Options", "nosniff");
+        h.set("Referrer-Policy", "no-referrer");
+        if (extra != null) extra.forEach(h::set);
+        boolean head = method.equals("HEAD");
+        ex.sendResponseHeaders(code, head || body.length == 0 ? -1 : body.length);
+        if (!head && body.length > 0) {
+            try (OutputStream o = ex.getResponseBody()) {
+                o.write(body);
+            }
+        }
+        ex.close();
+    }
+
+    void html(int code, String body) throws IOException { send(code, body.getBytes(StandardCharsets.UTF_8), "text/html; charset=utf-8", null); }
+
+    void text(int code, String body) throws IOException { send(code, body.getBytes(StandardCharsets.UTF_8), "text/plain", null); }
+
+    void json(int code, Object o) throws IOException { send(code, Json.write(o).getBytes(StandardCharsets.UTF_8), "application/json; charset=utf-8", null); }
+}

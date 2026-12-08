@@ -1,5 +1,5 @@
 {
-  "_about": "The storage rules the web version follows (the local tool's scriptorium.src.py and the website's webstore.js; the text limits also go into the page, page/js/02-arcs.js). Change them here only: web/src/build.py writes them into each, between the '// rules: begin' and '// rules: end' lines ('# rules:' in Python). The tests check they are in step. The Mac app has its own copy of this file (mac-app/src/storage-rules.json): a story folder is shared between them, so a change to the format belongs in both.",
+  "_about": "The storage rules Scriptorium in Java follows: the server (Rules.java) reads this file when it starts, and the page carries the text limits between its '// rules: begin' and '// rules: end' lines (static/page/js/02-arcs.js; the tests check they agree). It is the same story format as the Mac app's and the web version's (their own copies), so a story folder opens in any of them: a change to the format belongs in all three.",
   "pieceDirs": ["index", "chart", "entries", "bodies", "snaps"],
   "oldPieceDirs": ["details", "bodies", "snaps", "entries", "index", "chart"],
   "piecePath": "^(data\\.json|index/(chapters|cast|places|belongings|storylines|links)\\.json|chart/[A-Za-z0-9_-]{1,20}\\.json|(entries|bodies|snaps)/[A-Za-z0-9][A-Za-z0-9%._-]{0,200}\\.json)$",
