@@ -1,5 +1,7 @@
 /* ---------- state ---------- */
-var D; try { D = validateData(EMBEDDED); } catch (e) { D = EMBEDDED; }
+var OPEN_CUTS = [];   // limits the story on disk goes past: it cannot be shown whole, so saving stays off
+var D; try { D = validateData(EMBEDDED, OPEN_CUTS); } catch (e) { D = EMBEDDED; }
+if (OPEN_CUTS.length) setTimeout(function () { toast('This story holds more than Scriptorium keeps (' + OPEN_CUTS[0] + '), so saving is off: the full version on disk is left as it is.'); }, 800);
 var S = { rel: false, plotOn: new Set(), extra: new Set(), chapFocus: '', tableMode: 'pos', tableKinds: new Set(['char', 'weapon', 'place', 'episode']), tableEmpty: false, tabPref: {}, filterOn: new Set(), hoverIds: [], hoverKey: '', sel: null, dragEnt: null, blackEnt: new Set(), hidden: new Set(), hiddenEnt: new Set(), names: true, edit: false, armed: null, follow: new Set(), hover: null, hoverEnt: null, table: false };
 var UI = { collapsed: { scene: false, edit: false, filters: true, format: false, side: false, cap: true }, fsec: {}, cfold: {}, focus: false };
 var G = { colW: 64, slotH: 11, padY: 5, goneH: 28, bottom: 30, leftW: 0, topH: 0 };   // leftW / topH: 0 = sized automatically; otherwise the width of the place names / height of the chapter names you dragged to

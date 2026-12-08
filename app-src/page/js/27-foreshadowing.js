@@ -2,7 +2,7 @@
 function fsTab() { return tabsFor('episode').filter(function (x) { return x.type === 'foreshadow'; })[0]; }
 function fsRe(lid) { return new RegExp('\\[([^\\[\\]\\n]{1,600})\\]\\(#f:' + lid + '\\)', 'g'); }
 function unwrapAnchors(lid) {   // a link was removed: the words that were tied to it go back to plain text
-  if (anyUnloaded()) loadAll().then(function () { unwrapAnchors(lid); touch({ noRender: true }); });   // texts not read yet are read and cleaned too
+  if (anyUnloaded() && !failedUnread().length) loadAll().then(function () { unwrapAnchors(lid); touch({ noRender: true }); });   // texts not read yet are read and cleaned too (not again while one cannot be read)
   Object.keys(D.details || {}).forEach(function (k) {
     var en = D.details[k];
     Object.keys(en.text || {}).forEach(function (t) { en.text[t] = en.text[t].replace(fsRe(lid), '$1'); });

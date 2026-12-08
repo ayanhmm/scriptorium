@@ -246,7 +246,11 @@ function wrEntity(body, ent) {   // a name clicked in the text: what the story s
   }));
 }
 function enterWriting(mid, sid, force) {
-  if (S.wrAll && anyUnloaded()) { loadAll().then(function () { enterWriting(mid, sid, force); }); return; }
+  if (S.wrAll && anyUnloaded()) {
+    if (failedUnread().length) { toast('Part of the story could not be read, so the entire script cannot be shown. Try again in a moment, or turn off Show entire script.'); return; }
+    loadAll().then(function () { enterWriting(mid, sid, force); });
+    return;
+  }
   var wk = 'episode:' + (mid || (DT.kind === 'episode' ? DT.id : ''));
   if (mid && unread(wk)) {
     if (readFailed(wk)) return;

@@ -560,7 +560,7 @@ def write_data(data):
     data["meta"]["id"] = data["meta"].get("id") or secrets.token_hex(8)   # identity of this story file, never changes
     data["meta"]["rev"] = secrets.token_hex(4)                           # changes on every write
     tmp = DATA + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
+    with open_tmp(tmp) as f:
         json.dump(data, f, ensure_ascii=False, indent=1)
         f.write("\n")
     os.replace(tmp, DATA)
@@ -569,7 +569,7 @@ def write_data(data):
 def write_viewable(data, path):
     """A viewable application copy: the page with the story inside, read-only (no server settings), written only when asked for."""
     tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
+    with open_tmp(tmp) as f:
         f.write(render_page(data))
     os.replace(tmp, path)
 
@@ -702,6 +702,32 @@ MAX_SCENES, MAX_TEXT, MAX_NOTES, MAX_NOTE = 60, 400000, 200, 100000
 # rules: end
 
 
+def open_tmp(path, binary=False):
+    """A temporary file to write and then move into place, opened afresh: a leftover, or a shortcut (symbolic link) someone put in its place, is taken away
+    first and never followed (O_EXCL, O_NOFOLLOW), so a save can never write into some other file on this computer."""
+    if os.path.lexists(path):
+        os.remove(path)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o644)
+    return os.fdopen(fd, "wb") if binary else os.fdopen(fd, "w", encoding="utf-8")
+
+
+def story_links(path):
+    """Shortcuts (symbolic links) among a story's own files and folders, as paths inside it. One could point anywhere on this computer, so Scriptorium never
+    reads, copies, writes or removes through one: a save, a copy and presence refuse while there is one."""
+    out = []
+    for top in ["data.json", "card.json", LOCK_NAME, PRESENCE_DIR, "images", "versions", "backups"] + list(dict.fromkeys(PIECE_DIRS + OLD_PIECE_DIRS)):
+        p = os.path.join(path, top)
+        if os.path.islink(p):
+            out.append(top)
+            continue
+        for d, dirs, files in (os.walk(p) if os.path.isdir(p) else []):
+            out += [os.path.relpath(os.path.join(d, n), path) for n in dirs + files if os.path.islink(os.path.join(d, n))]
+    return out
+
+
+LINK_REFUSED = "This story's folder holds a shortcut (symbolic link): {}. Scriptorium does not read or write through one, because it could point anywhere on this computer. Remove it, then try again."
+
+
 def fingerprint(data):
     """A file's fingerprint: the first 16 hex digits of the SHA-256 of its exact bytes (the page, the Mac app and the web version work it out the same way)."""
     return hashlib.sha256(data.encode("utf-8") if isinstance(data, str) else data).hexdigest()[:16]
@@ -760,7 +786,7 @@ def log_version(folder_path, rel, data, fp, parents):
     os.makedirs(vdir, exist_ok=True)
     name = f"{time_name()}-{fp}-{'+'.join(parents[:5]) or '0'}.json"
     if not os.path.exists(os.path.join(vdir, name)):
-        with open(os.path.join(vdir, name) + ".tmp", "wb") as f:
+        with open_tmp(os.path.join(vdir, name) + ".tmp", binary=True) as f:
             f.write(data)
         os.replace(os.path.join(vdir, name) + ".tmp", os.path.join(vdir, name))
     keep_newest(vdir, VERSIONS_KEPT, lambda x: x.endswith(".json"))
@@ -907,6 +933,8 @@ def suggestion_files(story_path, name):
 def presence(folder_path, me, leave=False):
     """Who has this story open. me: {id, name, editing, saved} of the window asking; its file .presence/<id>.json is written (or, leave, removed). Answers everyone's files."""
     pd, now = os.path.join(folder_path, PRESENCE_DIR), time.time()
+    if os.path.islink(pd):   # a shortcut in place of the presence folder: nothing is written or cleared through it
+        return []
     mid = me.get("id") if isinstance(me, dict) and isinstance(me.get("id"), str) and PRESENCE_ID.match(me.get("id")) else None
     if mid and leave:
         try:
@@ -918,7 +946,7 @@ def presence(folder_path, me, leave=False):
         ed = [str(k)[:200] for k in (me.get("editing") or []) if isinstance(k, str)][:40] if isinstance(me.get("editing"), list) else []
         o = {"id": mid, "name": str(me.get("name") or "")[:80], "editing": ed, "open": str(me.get("open") or "")[:200], "saved": me.get("saved")[:25] if isinstance(me.get("saved"), str) else None, "t": int(now * 1000)}
         os.makedirs(pd, exist_ok=True)
-        with open(os.path.join(pd, mid + ".json.tmp"), "w", encoding="utf-8") as f:
+        with open_tmp(os.path.join(pd, mid + ".json.tmp")) as f:
             json.dump(o, f, ensure_ascii=False)
         os.replace(os.path.join(pd, mid + ".json.tmp"), os.path.join(pd, mid + ".json"))
     out = []
@@ -930,6 +958,8 @@ def presence(folder_path, me, leave=False):
         if not n.endswith(".json"):
             continue
         fp = os.path.join(pd, n)
+        if os.path.islink(fp):
+            continue
         try:
             if now - os.path.getmtime(fp) > PRESENCE_OLD:
                 os.remove(fp)
@@ -999,7 +1029,7 @@ def hold_lock(folder_path, token):
     cur["until"] = time.time() * 1000 + LOCK_MS
     lp = os.path.join(folder_path, LOCK_NAME)
     try:
-        with open(lp + ".tmp", "w", encoding="utf-8") as f:
+        with open_tmp(lp + ".tmp") as f:
             json.dump(cur, f)
         os.replace(lp + ".tmp", lp)
     except OSError:
@@ -1184,7 +1214,7 @@ class Library:
         """card.json: only what the stories screen shows (title, number of chapters) plus its own version and the folder it belongs to."""
         path = os.path.join(self.path(folder), "card.json")
         try:
-            with open(path + ".tmp", "w", encoding="utf-8") as f:
+            with open_tmp(path + ".tmp") as f:
                 json.dump({"v": 1, "folder": folder, "title": title, "chapters": chapters}, f, ensure_ascii=False)
                 f.write("\n")
             os.replace(path + ".tmp", path)
@@ -1257,7 +1287,7 @@ class Library:
 
     def duplicate(self, folder):
         o = self.read(folder)
-        if o is None:
+        if o is None or story_links(self.path(folder)):
             return None
         title = self.title(folder) + " copy"
         copy = self.unique(title)
@@ -1268,10 +1298,10 @@ class Library:
         old_card = self.card_read(folder)   # a story kept in pieces has no chapters in data.json: its card knows them
         self.card_write(copy, title, old_card[1] if old_card else len(o.get("moments") or []))
         if os.path.isdir(os.path.join(self.path(folder), "images")):
-            shutil.copytree(os.path.join(self.path(folder), "images"), os.path.join(self.path(copy), "images"))
+            shutil.copytree(os.path.join(self.path(folder), "images"), os.path.join(self.path(copy), "images"), symlinks=True)
         for sub in OLD_PIECE_DIRS:   # the pieces of a story kept in pieces
             if os.path.isdir(os.path.join(self.path(folder), sub)):
-                shutil.copytree(os.path.join(self.path(folder), sub), os.path.join(self.path(copy), sub))
+                shutil.copytree(os.path.join(self.path(folder), sub), os.path.join(self.path(copy), sub), symlinks=True)
         return copy
 
     def rename(self, folder, title):
@@ -1288,7 +1318,7 @@ class Library:
         keep_version(self.path(folder), "data.json")   # the title's earlier version
         o["meta"] = dict(o.get("meta") or {}, title=title)
         tmp = os.path.join(self.path(folder), "data.json.tmp")
-        with open(tmp, "w", encoding="utf-8") as f:
+        with open_tmp(tmp) as f:
             json.dump(o, f, ensure_ascii=False)
         os.replace(tmp, os.path.join(self.path(folder), "data.json"))
         self.card_write(folder, title, (self.card_read(folder) or (None, len(o.get("moments") or [])))[1])   # the title changed, so the card does
@@ -1360,7 +1390,7 @@ class Library:
             os.makedirs(os.path.dirname(os.path.join(path, p)), exist_ok=True)
             if not m.get("fresh"):
                 keep_version(path, p)
-            with open(os.path.join(path, p) + ".tmp", "w", encoding="utf-8") as f:
+            with open_tmp(os.path.join(path, p) + ".tmp") as f:
                 f.write(files[p])
             os.replace(os.path.join(path, p) + ".tmp", os.path.join(path, p))
         for p in removed:
@@ -1386,7 +1416,7 @@ class Library:
         shutil.copy2(os.path.join(path, "data.json"), os.path.join(dest, "data.json"))
         for sub in PIECE_DIRS:
             if os.path.isdir(os.path.join(path, sub)):
-                shutil.copytree(os.path.join(path, sub), os.path.join(dest, sub))
+                shutil.copytree(os.path.join(path, sub), os.path.join(dest, sub), symlinks=True)   # (a shortcut is copied as a shortcut, never what it points at)
         keep_newest(bdir, BACKUPS_KEPT, lambda x: x.startswith("data-2") and os.path.isdir(os.path.join(bdir, x)))   # the newest 60 folder copies (whole-story files are trimmed on their own, by Save)
         return True
 
@@ -1427,6 +1457,9 @@ class Library:
             paths, bases = m.get("paths") or [], m.get("bases") or {}
             if not (isinstance(paths, list) and all(ok_path(p) for p in paths) and isinstance(bases, dict)):
                 return {"ok": False, "error": "That is not a story file."}
+            links = story_links(path)
+            if links:
+                return {"ok": False, "error": LINK_REFUSED.format(links[0])}
             token, busy = take_lock(path, m.get("writer"))
             if busy:
                 return {"ok": False, "busy": busy}
@@ -1462,7 +1495,7 @@ class Library:
             if not fresh and cur is not None:
                 keep_unlogged(path, p, cur)
             data = t.encode("utf-8")
-            with open(dest + ".tmp", "wb") as f:
+            with open_tmp(dest + ".tmp", binary=True) as f:
                 f.write(data)
             os.replace(dest + ".tmp", dest)
             fp = fingerprint(data)

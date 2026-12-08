@@ -167,9 +167,12 @@ function renameEntityNow(oldId, name, taken) {
 function removeEntity(id) {
   var n = D.keys.filter(function (k) { return k.e === id; }).length;
   if (!confirm('Remove “' + id + '”' + (n ? ' and its ' + n + ' position' + (n > 1 ? 's' : '') : '') + '? (Undo brings it back.)')) return false;
+  removeEntityNow(id); return true;
+}
+function removeEntityNow(id) {   // (after asking)
   D.entities = D.entities.filter(function (e) { return e.id !== id; }); dropDetails('char', id);
   D.keys = D.keys.filter(function (k) { return k.e !== id; }); D.wkeys = D.wkeys.filter(function (k) { return k.h !== id; });
-  dropRefs(id); touch({ now: true }); return true;
+  dropRefs(id); touch({ now: true });
 }
 function removeWeapon(id) {   // (after asking) a belonging, its positions and everything that names it
   D.weapons = D.weapons.filter(function (x) { return x.id !== id; }); dropDetails('weapon', id);

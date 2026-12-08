@@ -147,12 +147,16 @@ function mergeConflicts(conf, why) {   // the host refused some files because so
     rebaseHistory(p, base, theirs);
   });
   var finish = function () {
+    MERGE_PENDING = false;
     useStory(overlayPieces(now, merged)); dirty = true; editSeq++;
     toast((why === 'overwritten' ? (names.length ? names.join(', ') : 'Someone else') + ' saved at the same moment as you and replaced part of your save; both are merged now' : (names.length ? 'Merged changes saved by ' + names.join(', ') : 'Merged changes saved elsewhere')) + (issues.length ? '; ' + issues.length + ' settled by you.' : '.') + ' Saving again.');
     saveToApp();
   };
   if (!issues.length) { finish([]); return; }
   setStatus('Merging…', 'warn'); $('#saveState').title = 'Merging: choose what to keep in the window';
+  // until the person has chosen, no save may go on (theirs is already recorded as what is on disk: a save now would write over it)
+  MERGE_PENDING = true;
+  if (NATIVE) toApp({ type: 'saveEnded', ok: false, merging: true, msg: 'someone else changed the same part of the story a moment ago. Choose what to keep in the merge window, then save' });
   openConflicts(issues, merged, finish, trio);
 }
 // the story's pieces with merged ones put in (null: that file is gone)
@@ -191,7 +195,8 @@ function openConflicts(issues, merged, finish, trio, opts) {   // what both of y
   var groups = opts.groups || [], byKey = {}, others = [];
   if (!opts.groups) issues.forEach(function (iss) {
     var pth = iss.path, bm = /^bodies\/([a-z]+)--(.+)\.json$/.exec(iss.piece), pi = pth.findIndex(function (s) { return /^#id:/.test(s); });
-    if (!bm || pi < 0 || !trio[iss.piece]) { others.push(iss); return; }
+    var loc0 = pth.slice(0, pi), paras = (loc0[0] === 'text' && loc0.length === 2) || (loc0[0] === 'notes' && loc0.length === 3 && loc0[2] === 'text') || (loc0[0] === 'scenes' && loc0.length === 3);   // a text, a side note's text, a scene: lists of paragraphs (not a note's comments)
+    if (!bm || pi < 0 || !trio[iss.piece] || !paras) { others.push(iss); return; }
     var gk = iss.piece + '|' + pth.slice(0, pi).join('|');
     if (!byKey[gk]) {
       byKey[gk] = { piece: iss.piece, key: bm[1] + ':' + decodeURIComponent(bm[2]), loc: pth.slice(0, pi), n: 0, by: iss.by || '' };

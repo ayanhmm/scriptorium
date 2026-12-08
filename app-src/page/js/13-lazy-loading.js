@@ -7,6 +7,7 @@ function anyUnloaded() { return Object.keys(BODY_LOADED).concat(Object.keys(SNAP
 var loadingP = {};
 var READ_FAIL = {};   // entry -> when reading its text last failed: shown as such for a while, not retried in a loop
 function readFailed(k) { return !!READ_FAIL[k] && Date.now() - READ_FAIL[k] < 15000; }
+function failedUnread() { return Object.keys(D.details || {}).filter(function (k) { return unread(k) && readFailed(k); }); }   // entries whose text could not be read just now (a feature that reads first stops on these, never reading again in a loop)
 function loadOne(path, key) {
   if (loadingP[path]) return loadingP[path];
   return (loadingP[path] = hostCall({ op: 'read', path: path }).then(function (r) {
@@ -24,18 +25,22 @@ function loadOne(path, key) {
     if (isBody && e && e.text) delete e.text.__unloaded;
     if (r.text != null && e) {
       if (o) {
-        var who = { by: o._by || '', at: o._at || '' }; stripMeta(o); FP[path] = r.fp || fingerprint(r.text);
+        // changed by someone else since the story was opened (or made since): what this page knows of the entry is older than this file, so the stamp and
+        // fingerprint of the opening are kept and the file and its description are written at the next save, which then merges in what they added
+        var stale = !!r.stamp && r.stamp !== STAMPS[path];
+        var who = { by: o._by || '', at: o._at || '' }; stripMeta(o); if (!stale) FP[path] = r.fp || fingerprint(r.text);
         if (isBody) {
           applyBody(e, o, key);
         } else applySnaps(e, o);
         if (isBody) BODY_LOADED[key] = true; else SNAPS_LOADED[key] = true;
         // tidied the way the whole story is at opening, so undo and saving see no change that was not made
         try {
-          var vd = validateData(D);
-          if (vd.details && vd.details[key]) D.details[key] = e = vd.details[key];
+          var lc = [], vd = validateData(D, lc);   // (a text past a limit is kept whole here: the save says what is too long, nothing is cut)
+          if (!lc.length && vd.details && vd.details[key]) D.details[key] = e = vd.details[key];
         } catch (x) {}
         var pc = piecesOfEntry(key, e)[path];   // what is on disk, as the page would write it
-        if (pc) { SAVED[path] = JSON.stringify(pc, null, 1); WHO[path] = who; STAMPS[path] = r.stamp || STAMPS[path]; }
+        if (pc) { SAVED[path] = JSON.stringify(pc, null, 1); WHO[path] = who; if (!stale) STAMPS[path] = r.stamp || STAMPS[path]; }
+        if (stale) { FORCE[path] = true; FORCE['entries/' + pieceName(key)] = true; }
         if (DT.kind && dKey(DT.kind, DT.id) === key) buildWhoLine();   // the panel said who saved it before its text was read: now it knows
         // undo steps made before it was read get it too, so undo never empties it
         [hist, future].forEach(function (list) {
@@ -94,7 +99,7 @@ function letGoOf(k) {
   Object.keys(PARAS).forEach(function (x) { if (x.indexOf(k + '|') === 0) delete PARAS[x]; });
 }
 function trimTexts() {
-  if (saving || WHOLE_ON || !LOADED_SPLIT) return 0;
+  if (saving || WHOLE_ON || !LOADED_SPLIT || document.querySelector('dialog[open]')) return 0;   // (never while a window is open: Import Agent Suggestions compares against every text it read)
   var held = Object.keys(D.details || {}).filter(function (k) { return BODY_LOADED[k] === true || SNAPS_LOADED[k] === true; });
   if (held.length <= KEEP_TEXTS) return 0;
   var can = held.filter(function (k) { return !inUse(k) && entryClean(k) && (STAMPS['bodies/' + pieceName(k)] !== undefined || STAMPS['snaps/' + pieceName(k)] !== undefined); }).sort(function (a, b) { return (LAST_USE[a] || 0) - (LAST_USE[b] || 0); });
@@ -103,7 +108,7 @@ function trimTexts() {
 }
 var IDLE_MS = 600000;   // a text not used for 10 minutes is let go too, however few are in memory
 function trimIdle() {   // every minute: let go of texts and snapshots not used for IDLE_MS (saved, not on screen, nothing waiting to be merged); they are read again when opened
-  if (saving || WHOLE_ON || !LOADED_SPLIT) return 0;
+  if (saving || WHOLE_ON || !LOADED_SPLIT || document.querySelector('dialog[open]')) return 0;
   var now = Date.now(), held = Object.keys(D.details || {}).filter(function (k) { return BODY_LOADED[k] === true || SNAPS_LOADED[k] === true; }), n = 0;
   held.forEach(function (k) { if (inUse(k)) LAST_USE[k] = now; });   // on screen counts as in use: the 10 minutes start when it leaves the screen
   held.forEach(function (k) {

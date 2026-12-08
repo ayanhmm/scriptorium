@@ -936,13 +936,15 @@
   function stampMoved(dir, m, check) {
     return check ? pieceStamp(dir, m.path).then(function (now) { return now !== (m.base == null ? null : m.base); }) : Promise.resolve(false);
   }
+  // this tab's turn to save is let go of (the browser's lock; the lock file is left to dropLock or its 20 seconds)
+  function releaseTab(token) { var r = token && tabLocks[token]; delete tabLocks[token]; if (r) r(); }
   function call(ref, m) {   // one small request from the page while it saves, file by file: begin, read, write, remove, end; unlock, stamps, checks, readCopy, dropCopy; presence, leave (as in the Mac app)
-    var okPath = function (p) { return typeof p === 'string' && PIECE_OK.test(p); }, dir, xr;
+    var okPath = function (p) { return typeof p === 'string' && PIECE_OK.test(p); }, dir, xr, tk = m && typeof m.lock === 'string' ? m.lock : null;
     return need(ref).then(function (x) { xr = x; return storyDir(x); }).then(function (d) {
       dir = d; m = m || {};
       var token = typeof m.lock === 'string' ? m.lock : null;
       return ((m.op === 'write' || m.op === 'remove') && token ? holdLock(dir, token) : Promise.resolve(true)).then(function (held) {
-      if (!held) return { ok: false, lockLost: true };   // the save took so long that its turn lapsed: it starts again
+      if (!held) { releaseTab(token); return { ok: false, lockLost: true }; }   // the save took so long that its turn lapsed: it starts again (and this tab's turn goes, or no save here could start)
       if (m.op === 'begin') {
         var paths = m.paths || [], bases = m.bases || {};
         if (!Array.isArray(paths) || !paths.every(okPath) || typeof bases !== 'object' || Array.isArray(bases)) return { ok: false, error: 'That is not a story file.' };   // (as the local server checks)
@@ -1044,7 +1046,7 @@
       }
       return { ok: false, error: 'Unknown request.' };
       });
-    }).catch(function (e) { return { ok: false, error: plainError(e), reauth: !!(e && e.name === 'AuthExpired') }; });
+    }).catch(function (e) { releaseTab(tk); return { ok: false, error: plainError(e), reauth: !!(e && e.name === 'AuthExpired') }; });   // a step of a save that failed (a sign-in that ran out, Drive out of reach) lets go of this tab's turn
   }
   function save(ref, msg) {   // msg: { files, removed, bases, backup, fresh, migrate, card } as the page sends it (layout 4). Answers { ok, time, stamps }, { ok:false, conflicts } or { ok:false, error }
     var bad = Promise.resolve({ ok: false, error: 'That is not a story file.' });

@@ -409,6 +409,27 @@ def verify_review3(tmp):
     return {"on disk: after Import a Copy, undo and save, chapter 2's text (never opened) is still there": src in (pt(m2.get("text", {}).get("premise")) or "")}
 
 
+def setup_review5(tmp):   # a story kept in pieces where Tomas has a text of his own too
+    def more(d):
+        d["details"]["char:Tomas"] = {"text": {"premise": "Tomas own text, kept through a rename."}}
+    write_layout4(f"{tmp}/story", story(mutate=more))
+
+
+def verify_review5(tmp):
+    st = f"{tmp}/story"
+    def body(k):
+        try:
+            return json.load(open(f"{st}/bodies/{detail_file(k)}", encoding="utf-8"))
+        except (OSError, ValueError):
+            return {}
+    src = story()["details"]
+    return {
+        "the belonging deleted unread and brought back by Undo has its text on disk": src["weapon:Silver compass"]["text"]["powers"][:30] in (pt(body("weapon:Silver compass").get("text", {}).get("powers")) or ""),
+        "after renaming Tomas onto the deleted Mira's name, Tomas's own file is gone (his text went with him: see the next check)": "char--Tomas.json" not in os.listdir(f"{st}/bodies"),
+        "the rename by capitals only left the character's files on disk, under the new name, with the text": "char--MIRA.json" in os.listdir(f"{st}/entries") and "char--MIRA.json" in os.listdir(f"{st}/bodies") and "Tomas own text" in (pt(body("char:MIRA").get("text", {}).get("premise")) or ""),
+    }
+
+
 def setup_layout2(tmp):   # a story in the layout before this one: data.json an index, one file per entry in details/
     write_layout2(f"{tmp}/story", story())
 
@@ -599,6 +620,7 @@ TESTS = [
     ("fixes from the third review: renaming an unread entry keeps its text, a damaged text stays unread, long texts are never cut", "story", setup_review2, ["review2.js"], verify_review2),
     ("fixes from the third review: Import a Copy, then undo, then save keeps texts never opened", "story", setup_pieces4, ["review3.js"], verify_review3),
     ("fixes from the third review: a save that does not go through while leaving the story keeps you on it (Mac app)", "story", setup_pieces4, ["review4.js"], None),
+    ("fixes from the fourth review: delete then undo keeps the text, renaming onto a deleted name, renaming by capitals only, limits refuse instead of cutting", "story", setup_review5, ["review5.js"], verify_review5),
     ("saves take turns, and a save replaced at the same moment is merged back", "story", setup_turns, ["turns1.js"], None),
     ("lost saves and conflicted copies are found on opening and merged back", "story", setup_found, ["found1.js"], verify_found),
     ("a story in the older pieces layout is converted by its first save", "story", setup_layout2, ["layout2.js"], verify_layout2),
@@ -677,6 +699,35 @@ def python_tool_checks():
         }
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+def link_checks():
+    """Shortcuts (symbolic links) a co-writer could leave in a shared story folder: the local server never reads, copies, writes or clears through one."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("scriptorium_server", f"{ROOT}/scriptorium.py"); sm = importlib.util.module_from_spec(spec); spec.loader.exec_module(sm)
+    ck = {}
+    with tempfile.TemporaryDirectory() as td:
+        lib, secret = f"{td}/lib", f"{td}/outside"
+        os.makedirs(secret)
+        write_layout4(f"{lib}/tale", story())
+        open(f"{secret}/private.txt", "w").write("PRIVATE")
+        lb = sm.Library(lib)
+        os.symlink(f"{secret}/private.txt", f"{lib}/tale/bodies/char--Zed.json")
+        b = lb.call("tale", {"op": "begin", "paths": [], "bases": {}, "backup": True, "writer": "A"})
+        copied = any("PRIVATE" in open(os.path.join(d, n), errors="ignore").read() for d, _, fs in os.walk(f"{lib}/tale/backups") for n in fs if not os.path.islink(os.path.join(d, n))) if os.path.isdir(f"{lib}/tale/backups") else False
+        ck["a save refuses while the story's folder holds a shortcut, and says where it is"] = b.get("ok") is False and "bodies/char--Zed.json" in (b.get("error") or "") and not copied
+        ck["a copy of such a story is refused (nothing copied through the shortcut)"] = lb.duplicate("tale") is None
+        os.remove(f"{lib}/tale/bodies/char--Zed.json")
+        victim = f"{secret}/victim.txt"; open(victim, "w").write("KEEP")
+        os.symlink(victim, f"{lib}/tale/bodies/char--Mira.json.tmp")
+        with sm.open_tmp(f"{lib}/tale/bodies/char--Mira.json.tmp") as f:
+            f.write("{}")
+        ck["a temporary file is never written through a shortcut left in its place"] = open(victim).read() == "KEEP" and not os.path.islink(f"{lib}/tale/bodies/char--Mira.json.tmp")
+        os.makedirs(f"{secret}/other-app"); old = f"{secret}/other-app/settings.json"; open(old, "w").write("{}"); os.utime(old, (1, 1))
+        os.symlink(f"{secret}/other-app", f"{lib}/tale/.presence")
+        sm.presence(f"{lib}/tale", {"id": "window0001", "name": "A"})
+        ck["presence never writes or clears through a shortcut in place of its folder"] = os.path.exists(old) and os.listdir(f"{secret}/other-app") == ["settings.json"]
+    return ck
 
 
 def server_checks():
@@ -1079,6 +1130,12 @@ def main():
             print(("PASS " if not bad else "FAIL ") + f"command-line tool  ({len(found)} checks)")
             for b in bad:
                 print("     ✗ " + b)
+    if (not pick or "shortcut" in pick) and os.path.exists(f"{ROOT}/scriptorium.py"):
+        found = link_checks(); bad = [k for k, v in found.items() if not v]
+        total += len(found); failed += len(bad)
+        print(("PASS " if not bad else "FAIL ") + f"shortcuts in a shared story folder (local server)  ({len(found)} checks)")
+        for b in bad:
+            print("     ✗ " + b)
     if (not pick or "browser" in pick) and os.path.exists(f"{ROOT}/scriptorium.py"):
         found = server_checks(); bad = [k for k, v in found.items() if not v]
         total += len(found); failed += len(bad)

@@ -183,7 +183,9 @@ function openSuggestionSet(set) {
     // every text must be read to compare them: one that is not would look empty, and the agent's version would win
     if (anyUnloaded()) { toast('Part of the story could not be read just now, so the suggestions cannot be compared with it. Try again in a moment.'); return; }
     var agent, now, sug, clean;
-    try { agent = validateData(sugAgentStory(r.files)); } catch (e) { toast('The agent’s file is not a story Scriptorium can read: ' + e.message); return; }
+    var ac = [];
+    try { agent = validateData(sugAgentStory(r.files), ac); } catch (e) { toast('The agent’s file is not a story Scriptorium can read: ' + e.message); return; }
+    if (ac.length) { toast('The agent’s suggestions hold more than Scriptorium keeps: ' + ac[0] + '. Nothing was compared, so nothing in them is cut.'); return; }
     try { clean = validateData(D); } catch (e) { return; }
     now = toPieces(clean, false); sug = toPieces(agent, false);
     var units = sugUnits(now, sug);

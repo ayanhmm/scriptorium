@@ -437,8 +437,23 @@ final class Store {
     }
     var presenceId: String?   // this window's own file in .presence/, taken away when the story is closed
     func leavePresence() { if let i = presenceId { try? fm.removeItem(at: dir.appendingPathComponent(Rules.presenceFolder + "/" + i + ".json")); presenceId = nil } }
+    static func isLink(_ u: URL) -> Bool { (try? u.resourceValues(forKeys: [.isSymbolicLinkKey]))?.isSymbolicLink == true }
+    static let linkRefused = "This story's folder holds a shortcut (symbolic link): %@. Scriptorium does not read or write through one, because it could point anywhere on this computer. Remove it, then try again."
+    /// Shortcuts (symbolic links) among the story's own files and folders (as the local server's story_links). One could point anywhere on this computer, so
+    /// nothing is read, copied, written or removed through one: a save, a copy and presence refuse while there is one.
+    func links() -> [String] {
+        var out = [String]()
+        for t in ["data.json", "card.json", Rules.lockFile, Rules.presenceFolder, "images", "versions", "backups"] + Store.pieceDirs + Store.oldPieceDirs.filter({ !Store.pieceDirs.contains($0) }) {
+            let u = dir.appendingPathComponent(t)
+            if Store.isLink(u) { out.append(t); continue }
+            guard let en = fm.enumerator(at: u, includingPropertiesForKeys: [.isSymbolicLinkKey]) else { continue }
+            for case let f as URL in en where Store.isLink(f) { out.append(t + "/" + f.path.dropFirst(u.path.count + 1)) }
+        }
+        return out
+    }
     func presence(_ me: [String: Any]?, leave: Bool) -> [[String: Any]] {
         let pd = dir.appendingPathComponent(Rules.presenceFolder, isDirectory: true), now = Date()
+        if Store.isLink(pd) { return [] }   // a shortcut in place of the presence folder: nothing is written or cleared through it
         var mid: String? = nil
         if let i = me?["id"] as? String, i.range(of: Rules.presenceId, options: .regularExpression) != nil { mid = i }
         if let i = mid, leave { try? fm.removeItem(at: pd.appendingPathComponent(i + ".json")); presenceId = nil; return [] }
@@ -452,6 +467,7 @@ final class Store {
         var out = [[String: Any]]()
         for n in ((try? fm.contentsOfDirectory(atPath: pd.path)) ?? []).sorted() where n.hasSuffix(".json") {
             let u = pd.appendingPathComponent(n)
+            if Store.isLink(u) { continue }
             let mod = ((try? fm.attributesOfItem(atPath: u.path))?[.modificationDate] as? Date) ?? now
             if now.timeIntervalSince(mod) > Rules.presenceStaleSeconds { try? fm.removeItem(at: u); continue }
             if let d = try? Data(contentsOf: u), let o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any], o["t"] is NSNumber { out.append(o) }
@@ -488,6 +504,7 @@ final class Store {
             guard b["paths"] == nil || b["paths"] is [String], b["bases"] == nil || b["bases"] is [String: Any] else { return ["ok": false, "error": "That is not a story file."] }   // (as the local server checks)
             let paths = (b["paths"] as? [String]) ?? [], bases = (b["bases"] as? [String: Any]) ?? [:], fresh = (b["fresh"] as? Bool) ?? false
             guard paths.allSatisfy({ Store.validPath($0) }) else { return ["ok": false, "error": "That is not a story file."] }
+            if let l = links().first { return ["ok": false, "error": String(format: Store.linkRefused, l)] }
             let (lock, busy) = takeLock((b["writer"] as? String) ?? "")
             guard let mine = lock else { return ["ok": false, "busy": busy ?? [:]] }
             if !fresh {
@@ -740,7 +757,7 @@ final class Library {
         } catch { return nil }
     }
     func duplicate(_ folder: String) -> String? {
-        guard isStory(folder), var o = readObject(folder) else { return nil }
+        guard isStory(folder), var o = readObject(folder), Store(dir: url(folder)).links().isEmpty else { return nil }   // (never copied through a shortcut)
         let title = self.title(of: folder) + " copy", copy = uniqueFolder(title)
         var meta = (o["meta"] as? [String: Any]) ?? [:]; meta["title"] = title; meta["id"] = ""; meta["rev"] = ""; o["meta"] = meta
         do {

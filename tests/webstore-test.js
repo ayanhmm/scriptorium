@@ -412,6 +412,22 @@ async function core(WS, root, ck, demo) {
     const f2 = await WS.call(story2, { op: 'begin', paths: [], bases: {}, writer: 'A' });
     ckD('a turn that failed half way (Drive out of reach) does not block every later save in this tab', !(f1 && f1.ok) && f2.ok === true && !(f2.busy && f2.busy.by === 'another tab'));
     if (f2.lock) await WS.call(story2, { op: 'end', lock: f2.lock });
+    // the turn lapses mid-save (someone else took it), or the sign-in runs out mid-save: this tab's turn goes too, so its next save can start
+    const story3 = await WS.create('Turn lapses', null); await WS.openStory(story3);
+    const sid3 = [...fake.files.values()].find(f => f.name === 'turn-lapses' && !f.trashed).id;
+    const b4 = await WS.call(story3, { op: 'begin', paths: [], bases: {}, writer: 'A' });
+    const lockF = [...fake.files.values()].find(f => f.name === '.saving' && f.parents.includes(sid3) && !f.trashed);
+    lockF.content = Buffer.from(JSON.stringify({ token: 'someone-else', by: 'B', until: Date.now() + 20000 }));   // B took the turn after ours lapsed
+    const w4 = await WS.call(story3, { op: 'write', path: 'index/cast.json', text: '{}', lock: b4.lock });
+    fake.files.delete(lockF.id);   // B is done
+    const b5 = await WS.call(story3, { op: 'begin', paths: [], bases: {}, writer: 'A' });
+    ckD('a save whose turn lapsed (someone else took it) lets go of this tab’s turn: the next save can start', w4.lockLost === true && b5.ok === true);
+    fake.token = 'expired';
+    const w5 = await WS.call(story3, { op: 'write', path: 'index/cast.json', text: '{}', lock: b5.lock });
+    fake.token = 'tok1';
+    const b6 = await WS.call(story3, { op: 'begin', paths: [], bases: {}, writer: 'A' });
+    ckD('a sign-in that runs out mid-save lets go of this tab’s turn: after signing in again it is never “another tab” (at most its own lock file, for its 20 seconds)', w5.reauth === true && !(b6.busy && b6.busy.by === 'another tab'));
+    if (b6.lock) await WS.call(story3, { op: 'end', lock: b6.lock });
     if (nav) Object.defineProperty(globalThis, 'navigator', nav); else delete globalThis.navigator;
     fake.files.delete(old.id);   // (B's trashed file: the check below counts what is in the trash)
   }

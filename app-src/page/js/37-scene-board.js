@@ -4,6 +4,7 @@ function planTab() { return tabsFor('episode').filter(function (x) { return x.ty
 function sceneSnippet(sc) { return stripLinks(sc.text || '').replace(/\s*\n\s*/g, '  ·  ').trim(); }
 function boardCardOpen(card, sc, mid) {   // a card clicked open: the scene's words, and a way to open it in the details panel
   if (BODY_LOADED['episode:' + mid] === false && unread('episode:' + mid)) {
+    if (readFailed('episode:' + mid)) { card.appendChild(h('div', { 'class': 'bcs open muted', text: 'This chapter’s text could not be read just now.' })); return; }
     var ld = h('div', { 'class': 'bcs open muted', text: 'Loading…' });
     card.appendChild(ld);
     loadPieces(['episode:' + mid]).then(function () {
@@ -302,6 +303,7 @@ function moveSceneTo(sid, fromMid, toMid, idx) {   // reorder within a chapter, 
   // both chapters' words and snapshots first
   var mk = ['episode:' + fromMid, 'episode:' + toMid];
   if (mk.some(unread)) {
+    if (mk.some(function (k) { return unread(k) && readFailed(k); })) { toast('A chapter’s text could not be read just now, so the scene was not moved. Try again in a moment.'); return; }
     loadPieces(mk, true).then(function () { moveSceneTo(sid, fromMid, toMid, idx); });
     return;
   }

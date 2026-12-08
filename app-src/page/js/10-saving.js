@@ -295,7 +295,30 @@ function goneUnread(clean, have) {
   return out;
 }
 // a save that did not go through: said in the top bar, and told to the Mac app, which may be waiting on it to quit or close the window
-var SAVE_FAIL_NOW = null;   // why the save just asked for could not start (read by the Mac app's __tlFlush)
+var SAVE_FAIL_NOW = null, MERGE_PENDING = false, GONE_KEPT = {};   // GONE_KEPT: files of entries deleted unread, read into the undo steps first ('keep': damaged, so left on disk)
+// before a save removes the files of entries deleted unread, their texts are read into the undo steps that still hold those entries (Undo then brings them back whole);
+// a file that cannot be read stops the save; one that is damaged is left on disk, not removed
+function keepGoneTexts(paths) {
+  saving = true; setStatus('Saving…');
+  paths.reduce(function (pr, p) {
+    return pr.then(function () {
+      return hostCall({ op: 'read', path: p }).then(function (r) {
+        if (!r || !r.ok) throw new Error((r && r.error) || 'no answer');
+        var k = PATHKEY[p], ok = r.text == null;
+        if (r.text != null) { try { ok = isObj(JSON.parse(r.text)); } catch (x) { ok = false; } }
+        GONE_KEPT[p] = ok ? true : 'keep';
+        if (r.text == null || !ok || !k) return;
+        [hist, future].forEach(function (list) {
+          list.forEach(function (sn) { if (sn.files['entries/' + pieceName(k)] && sn.files[p] === undefined) sn.files[p] = r.text; });
+        });
+      });
+    });
+  }, Promise.resolve()).then(function () { saving = false; saveToApp(); }, function (e) {
+    saving = false;
+    saveFailed('the text of something you deleted could not be read before its file was removed (' + e.message + '); try again in a moment');
+    updateSaveBtn();
+  });
+}   // MERGE_PENDING: the merge window is open and waits for the person   // why the save just asked for could not start (read by the Mac app's __tlFlush)
 function saveFailed(msg) {
   SAVE_FAIL_NOW = msg || '';
   setStatus('NOT SAVED: ' + msg, 'err');
@@ -303,18 +326,26 @@ function saveFailed(msg) {
 }
 function saveToApp() {
   if (saving) { saveAgainAfter = true; return; }
-  var clean; try { clean = validateData(D); } catch (e) { saveFailed(e.message); return; }
-  var cuts = textCuts(D);   // never a save that quietly leaves out the end of a text, or a scene
+  if (MERGE_PENDING) { saveFailed('the merge window is open: choose what to keep there first, and the save goes on'); return; }
+  if (OPEN_CUTS.length) { saveFailed('when this story was opened, ' + OPEN_CUTS[0] + ', so it could not be shown whole; saving is off so the full version on disk is not written over'); return; }
+  var clean, cuts = [];   // never a save that quietly leaves out the end of a text, a scene, a comment or a link
+  try { clean = validateData(D, cuts); } catch (e) { saveFailed(e.message); return; }
   if (cuts.length) { saveFailed(cuts[0] + (cuts.length > 1 ? ' (and ' + (cuts.length - 1) + ' more)' : '') + '. Nothing was saved; shorten or split it, then save'); return; }
   clean.meta.id = clean.meta.id || EMBEDDED.meta.id || rand(16); D.meta.id = clean.meta.id;   // the story's identity is made once, not again on every save
   var pcs = toPieces(clean, true), texts = {}, writes = [], removed = [], by = writerName(), at = localISO(), fresh = FRESH, bases = {};
   Object.keys(pcs).forEach(function (p) { texts[p] = JSON.stringify(pcs[p], null, 1); if (fresh || texts[p] !== SAVED[p] || FORCE[p]) writes.push(p); });
   if (!fresh) Object.keys(SAVED).forEach(function (p) { if (!(p in texts)) removed.push(p); });
-  // an entry deleted before its text was read: its files go too
-  goneUnread(clean, texts).forEach(function (p) { if (removed.indexOf(p) < 0) removed.push(p); });
+  // an entry deleted before its text was read: its files go too, but first its text is read into the undo steps that still hold the entry, so Undo after this save brings it back whole
+  var gone = goneUnread(clean, texts).filter(function (p) { return GONE_KEPT[p] !== 'keep'; }), toRead = gone.filter(function (p) { return !GONE_KEPT[p]; });
+  if (toRead.length) { keepGoneTexts(toRead); return; }
+  gone.forEach(function (p) { if (removed.indexOf(p) < 0) removed.push(p); });
   writes.sort(function (a, b) { return (a === 'data.json') - (b === 'data.json'); });
   writes.concat(removed).forEach(function (p) { bases[p] = STAMPS[p] || null; });
-  var ops = writes.filter(function (p) { return p !== 'data.json'; }).map(function (p) { return ['write', p]; }).concat(removed.map(function (p) { return ['remove', p]; })).concat(writes.indexOf('data.json') >= 0 ? [['write', 'data.json']] : []);   // data.json last
+  // a rename that changes only capitals ("mira" -> "Mira"): on a Mac's disk the old and new file are one file, so the old one is removed first and the new one written
+  // after it (not checked at the start of the save: until the old one is gone the new name finds it)
+  var lowW = {}; writes.forEach(function (p) { lowW[p.toLowerCase()] = p; });
+  var first = removed.filter(function (p) { var w = lowW[p.toLowerCase()]; return w && w !== p; }), twins = first.map(function (p) { return lowW[p.toLowerCase()]; });
+  var ops = first.map(function (p) { return ['remove', p]; }).concat(writes.filter(function (p) { return p !== 'data.json'; }).map(function (p) { return ['write', p]; })).concat(removed.filter(function (p) { return first.indexOf(p) < 0; }).map(function (p) { return ['remove', p]; })).concat(writes.indexOf('data.json') >= 0 ? [['write', 'data.json']] : []);   // data.json last
   saving = true; sentSeq = editSeq; setStatus('Saving…'); var btn = $('#saveBtn'); if (btn) btn.disabled = true;
   // this save's turn ends early (someone else's change to merge first, or an error)
   var letGo = function () {
@@ -329,7 +360,6 @@ function saveToApp() {
     saveFailed(msg);
     updateSaveBtn();
   }, merge = function (paths) {
-    if (NATIVE) toApp({ type: 'saveEnded', ok: false, merging: true, msg: 'someone else changed the same part of the story a moment ago. Merge the two, then save' });
     return letGo().then(function () { return readConflicts(paths); }).then(function (conf) {
       saving = false;
       mergeConflicts(conf);
@@ -337,13 +367,14 @@ function saveToApp() {
   };
   // Google Drive: sign in again, then the save goes on
   var reauth = function () {
+    letGo();   // (the turn is let go of: after signing in again the save starts afresh)
     saving = false;
     askReauth({ type: 'resave' });
     setStatus('NOT SAVED: your Google sign-in has run out.', 'err');
     updateSaveBtn();
   };
   var wrote = [], found = [];
-  hostCall({ op: 'begin', paths: writes.concat(removed), bases: bases, fresh: fresh, migrate: fresh && LEGACY_DETAILS, backup: !fresh && (!sessionBackedUp || forceBackup), writer: by }).then(function (r) {
+  hostCall({ op: 'begin', paths: writes.concat(removed).filter(function (p) { return twins.indexOf(p) < 0; }), bases: bases, fresh: fresh, migrate: fresh && LEGACY_DETAILS, backup: !fresh && (!sessionBackedUp || forceBackup), writer: by }).then(function (r) {
     if (r.busy) {   // someone else is saving this story right now: saves take turns, so this one waits and tries again
       saving = false; updateSaveBtn();
       if (++busyTries > 45) {

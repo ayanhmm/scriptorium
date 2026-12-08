@@ -20,7 +20,7 @@
   "backupsKept": 60,
   "maxFileSize": 12000000,
   "maxSaveSize": 60000000,
-  "_textLimits": "How much a story may hold, checked by the page (page/js/02-arcs.js) and the local server alike: scenes in one chapter, characters in one scene or text, side notes on one entry, characters in one side note. A save that would go past one is refused with a message; nothing is ever cut.",
+  "_textLimits": "How much a story may hold, checked by the page (page/js/02-arcs.js) and the local server alike: scenes in one chapter, characters in one scene or text, side notes on one entry, characters in one side note. The page refuses a save, an import or a set of suggestions that goes past one, with a message. (The local server still cuts when it converts an older layout: kept for later.)",
   "maxScenes": 60,
   "maxText": 400000,
   "maxNotes": 200,

@@ -178,7 +178,9 @@ $('#fileIn').addEventListener('change', function (ev) {
   var rd = new FileReader();
   rd.onload = function () {
     var clean;
-    try { clean = validateData(JSON.parse(rd.result)); } catch (e) { alert('That file cannot be used: ' + e.message); return; }
+    var ic = [];
+    try { clean = validateData(JSON.parse(rd.result), ic); } catch (e) { alert('That file cannot be used: ' + e.message); return; }
+    if (ic.length) { alert('That file holds more than Scriptorium keeps: ' + ic[0] + (ic.length > 1 ? ' (and ' + (ic.length - 1) + ' more)' : '') + '. Nothing was imported, so nothing in it is cut.'); return; }
     if (!confirm('Replace everything with “' + file.name + '”? Undo brings your current version back.')) return;
     importCopy(clean);
   };

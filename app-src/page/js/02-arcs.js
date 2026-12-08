@@ -254,8 +254,16 @@ function freeTabId(list, base) {
   while (used[base]) base += 'x';
   return base;
 }
-function validateData(d) {
+function validateData(d, cuts) {   // cuts (an array, optional): every limit the story goes past is said there, so a save, an import or a read can refuse instead of cutting
   function bad(m) { throw new Error(m); }
+  function capL(list, n, what) { if (cuts && list.length > n) cuts.push('there are ' + list.length + ' ' + what() + ' (at most ' + n + ')'); return list.slice(0, n); }
+  function capS(s, n, what) { if (cuts && s.length > n) cuts.push(what() + ' is ' + s.length.toLocaleString('en') + ' characters long (at most ' + n.toLocaleString('en') + ')'); return s.slice(0, n); }
+  function who(key) {   // an entry, in words (only worked out when something is too long)
+    var i = key.indexOf(':'), kind = key.slice(0, i), id = key.slice(i + 1), ms = Array.isArray(d.moments) ? d.moments : [];
+    if (kind === 'episode') { var mi = ms.findIndex(function (m) { return m && m.id === id; }); return mi >= 0 ? 'chapter ' + (mi + 1) + (ms[mi].title ? ' “' + ms[mi].title + '”' : '') : 'a chapter'; }
+    if (kind === 'place') { var pl = (Array.isArray(d.places) ? d.places : []).filter(function (p) { return p && p.id === id; })[0]; return pl && pl.name ? '“' + pl.name + '”' : 'a location'; }
+    return '“' + id + '”';
+  }
   function str(v, f, n) { if (typeof v !== 'string') bad(f + ' must be text'); if (v.length > n) bad(f + ' is too long'); return v; }
   if (!d || typeof d !== 'object' || Array.isArray(d)) bad('this is not a story file');
   if (d.version !== 3 && d.version !== 4) bad('this story file is from an older version');
@@ -279,7 +287,7 @@ function validateData(d) {
   });
   var spans = cleanSpans(moments, d.arcs, d.subarcs);
   var plotlines = [], plIds = {};   // storylines you can put scenes on (like places or characters, a list of their own)
-  (Array.isArray(d.plotlines) ? d.plotlines : []).slice(0, 80).forEach(function (pl, i) {
+  capL(Array.isArray(d.plotlines) ? d.plotlines : [], 80, function () { return 'storylines'; }).forEach(function (pl, i) {
     if (!pl || typeof pl.id !== 'string' || !ID_RE.test(pl.id) || plIds[pl.id]) return; plIds[pl.id] = 1;
     plotlines.push({ id: pl.id, name: (typeof pl.name === 'string' ? pl.name : pl.id).trim().slice(0, 60) || pl.id, color: typeof pl.color === 'string' && HEXRE.test(pl.color) ? pl.color.toLowerCase() : ARC_COLORS[i % ARC_COLORS.length] });
     if (typeof pl.desc === 'string' && pl.desc.trim()) plotlines[plotlines.length - 1].desc = pl.desc.trim().slice(0, 400);
@@ -322,7 +330,7 @@ function validateData(d) {
   });
   ents.forEach(function (e) {   // weapons a character carries, each for a stretch of chapters (several at once are fine)
     var seenA = {}, arms = [];
-    (Array.isArray(armsRaw[e.id]) ? armsRaw[e.id] : []).slice(0, 200).forEach(function (a) {
+    capL(Array.isArray(armsRaw[e.id]) ? armsRaw[e.id] : [], 200, function () { return 'belongings held by “' + e.id + '”'; }).forEach(function (a) {
       if (!a || !wids[a.w] || !mids[a.m]) return; var o = { w: a.w, m: a.m }; if (typeof a.to === 'string' && mids[a.to]) o.to = a.to;
       var k = o.w + '|' + o.m + '|' + (o.to || ''); if (!seenA[k]) { seenA[k] = 1; arms.push(o); }
     });
@@ -438,10 +446,10 @@ function validateData(d) {
     var o = { text: {}, notes: [], images: [], scenes: {} };
     if (v.scenes && typeof v.scenes === 'object') Object.keys(v.scenes).forEach(function (tid) {
       if (!ID_RE.test(tid) || !Array.isArray(v.scenes[tid])) return; var list = [], sid = {};
-      v.scenes[tid].slice(0, MAX_SCENES).forEach(function (sc) {
+      capL(v.scenes[tid], MAX_SCENES, function () { return 'scenes in ' + who(key); }).forEach(function (sc) {
         if (sc && typeof sc.id === 'string' && ID_RE.test(sc.id) && !sid[sc.id] && typeof sc.text === 'string') {
           sid[sc.id] = 1;
-          var ns = { id: sc.id, title: (typeof sc.title === 'string' ? sc.title : '').slice(0, 120), text: sc.text.slice(0, MAX_TEXT) };
+          var ns = { id: sc.id, title: (typeof sc.title === 'string' ? sc.title : '').slice(0, 120), text: capS(sc.text, MAX_TEXT, function () { return 'the scene “' + (sc.title || 'untitled') + '” in ' + who(key); }) };
           if (statusOf(sc.status)) ns.status = sc.status;
           if (typeof sc.place === 'string' && pids[sc.place]) ns.place = sc.place;
           if (typeof sc.t === 'number' && isFinite(sc.t) && Math.abs(sc.t) < 1e9) ns.t = sc.t;
@@ -449,31 +457,31 @@ function validateData(d) {
         (Array.isArray(sc.plotlines) ? sc.plotlines : []).forEach(function (x) { if (typeof x === 'string' && plIds[x] && pls.indexOf(x) < 0) pls.push(x); });
         if (pls.length) ns.plotlines = pls;
           var sn = [];
-          (Array.isArray(sc.snaps) ? sc.snaps : []).slice(0, 30).forEach(function (q) {
-            if (q && typeof q.id === 'string' && ID_RE.test(q.id) && !sn.some(function (z) { return z.id === q.id; }) && typeof q.text === 'string') sn.push({ id: q.id, name: (typeof q.name === 'string' ? q.name : '').slice(0, 80), at: (typeof q.at === 'string' ? q.at : '').slice(0, 40), title: (typeof q.title === 'string' ? q.title : '').slice(0, 120), text: q.text.slice(0, MAX_TEXT) });
+          capL(Array.isArray(sc.snaps) ? sc.snaps : [], 30, function () { return 'snapshots of the scene “' + (sc.title || 'untitled') + '” in ' + who(key); }).forEach(function (q) {
+            if (q && typeof q.id === 'string' && ID_RE.test(q.id) && !sn.some(function (z) { return z.id === q.id; }) && typeof q.text === 'string') sn.push({ id: q.id, name: (typeof q.name === 'string' ? q.name : '').slice(0, 80), at: (typeof q.at === 'string' ? q.at : '').slice(0, 40), title: (typeof q.title === 'string' ? q.title : '').slice(0, 120), text: capS(q.text, MAX_TEXT, function () { return 'a snapshot of the scene “' + (sc.title || 'untitled') + '” in ' + who(key); }) });
           });
           if (sn.length) ns.snaps = sn;
           list.push(ns); } });
       if (list.length) o.scenes[tid] = list;
     });
-    if (v.text && typeof v.text === 'object') Object.keys(v.text).forEach(function (tid) { if (ID_RE.test(tid) && typeof v.text[tid] === 'string' && v.text[tid].trim()) o.text[tid] = v.text[tid].slice(0, MAX_TEXT); });
-    (Array.isArray(v.notes) ? v.notes : []).slice(0, MAX_NOTES).forEach(function (n) {
+    if (v.text && typeof v.text === 'object') Object.keys(v.text).forEach(function (tid) { if (ID_RE.test(tid) && typeof v.text[tid] === 'string' && v.text[tid].trim()) o.text[tid] = capS(v.text[tid], MAX_TEXT, function () { return 'a text of ' + who(key); }); });
+    capL(Array.isArray(v.notes) ? v.notes : [], MAX_NOTES, function () { return 'side notes on ' + who(key); }).forEach(function (n) {
       if (n && typeof n.id === 'string' && ID_RE.test(n.id) && typeof n.text === 'string') {
-        var on = { id: n.id, text: n.text.slice(0, MAX_NOTE) };
+        var on = { id: n.id, text: capS(n.text, MAX_NOTE, function () { return 'the side note “' + (n.title || 'untitled') + '” of ' + who(key); }) };
         if (typeof n.title === 'string' && n.title.trim()) on.title = n.title.trim().slice(0, 120);
       var cm = [];
-      (Array.isArray(n.comments) ? n.comments : []).slice(0, 100).forEach(function (c) {
-        if (c && typeof c.text === 'string' && c.text.trim() && typeof c.id === 'string' && ID_RE.test(c.id) && !cm.some(function (x) { return x.id === c.id; })) cm.push({ id: c.id, text: c.text.slice(0, 2000), at: typeof c.at === 'string' ? c.at.slice(0, 40) : '' });
+      capL(Array.isArray(n.comments) ? n.comments : [], 100, function () { return 'comments on the side note “' + (n.title || 'untitled') + '” of ' + who(key); }).forEach(function (c) {
+        if (c && typeof c.text === 'string' && c.text.trim() && typeof c.id === 'string' && ID_RE.test(c.id) && !cm.some(function (x) { return x.id === c.id; })) cm.push({ id: c.id, text: capS(c.text, 2000, function () { return 'a comment on a side note of ' + who(key); }), at: typeof c.at === 'string' ? c.at.slice(0, 40) : '' });
       });
       if (cm.length) on.comments = cm; o.notes.push(on); } });
-    (Array.isArray(v.images) ? v.images : []).slice(0, 60).forEach(function (im) { if (im && typeof im.f === 'string' && FILE_RE.test(im.f)) o.images.push({ f: im.f, cap: (typeof im.cap === 'string' ? im.cap : '').slice(0, 200) }); });
+    capL(Array.isArray(v.images) ? v.images : [], 60, function () { return 'pictures on ' + who(key); }).forEach(function (im) { if (im && typeof im.f === 'string' && FILE_RE.test(im.f)) o.images.push({ f: im.f, cap: (typeof im.cap === 'string' ? im.cap : '').slice(0, 200) }); });
     if (premiseMig[m[1]] && o.text.summary !== undefined && o.text.premise === undefined) { o.text.premise = o.text.summary; delete o.text.summary; }
     if (ownersMig && m[1] === 'weapon' && o.text.history !== undefined && o.text.owners === undefined) {
       o.text.owners = o.text.history;
       delete o.text.history;
     }
     o.appears = []; var aseen = {};
-    (Array.isArray(v.appears) ? v.appears : []).slice(0, 600).forEach(function (a) {
+    capL(Array.isArray(v.appears) ? v.appears : [], 600, function () { return 'appearances listed for ' + who(key); }).forEach(function (a) {
       if (!a || typeof a.id !== 'string' || ['char', 'weapon', 'place'].indexOf(a.k) < 0) return;
       var ex = a.k === 'char' ? names[a.id] : a.k === 'weapon' ? wids[a.id] : pids[a.id], ak = a.k + ':' + a.id; if (!ex || aseen[ak]) return; aseen[ak] = 1;
       var oa = { k: a.k, id: a.id };
@@ -515,7 +523,7 @@ function validateData(d) {
   // a position of one scene goes when its scene goes
   keys = keys.filter(function (k) { return !k.s || hasScene(k.m, k.s); });
   wkeys = wkeys.filter(function (k) { return !k.s || hasScene(k.m, k.s); });
-  (Array.isArray(d.links) ? d.links : []).slice(0, 600).forEach(function (l) {
+  capL(Array.isArray(d.links) ? d.links : [], 600, function () { return 'callback links'; }).forEach(function (l) {
     if (!l || typeof l.id !== 'string' || !ID_RE.test(l.id) || lids[l.id] || !l.a || !l.b) return;
     var am = typeof l.a.m === 'string' && mids[l.a.m] ? l.a.m : '', bm = typeof l.b.m === 'string' && mids[l.b.m] ? l.b.m : '';   // one end may be a chapter not chosen yet ('')
     if ((l.a.m && !am) || (l.b.m && !bm) || (!am && !bm)) return;
@@ -524,10 +532,10 @@ function validateData(d) {
     if (bm && typeof l.b.s === 'string' && hasScene(bm, l.b.s)) Bn.s = l.b.s;
     if (A.m === Bn.m && A.s === Bn.s) return;
     lids[l.id] = 1;
-    links.push({ id: l.id, a: A, b: Bn, note: (typeof l.note === 'string' ? l.note : '').slice(0, 600) });
+    links.push({ id: l.id, a: A, b: Bn, note: capS(typeof l.note === 'string' ? l.note : '', 600, function () { return 'the note of a callback link'; }) });
   });
   var relations = [], rids = {};   // how characters are related (a -> b, with a label) and where they sit on the Relationships page
-  (Array.isArray(d.relations) ? d.relations : []).slice(0, 1500).forEach(function (r) {
+  capL(Array.isArray(d.relations) ? d.relations : [], 1500, function () { return 'relationships'; }).forEach(function (r) {
     if (!r || typeof r.id !== 'string' || !ID_RE.test(r.id) || rids[r.id] || !(names[r.a] || wids[r.a]) || !(names[r.b] || wids[r.b]) || r.a === r.b) return;
     rids[r.id] = 1;
     var o = { id: r.id, a: r.a, b: r.b, label: (typeof r.label === 'string' ? r.label : '').trim().slice(0, 60) };
@@ -551,29 +559,8 @@ function validateData(d) {
   return { version: 4, meta: { nextId: nxt, saved: String(meta.saved || '').slice(0, 40), source: String(meta.source || '').slice(0, 120), id: String(meta.id || '').slice(0, 40), rev: String(meta.rev || '').slice(0, 40), title: String(meta.title || '').trim().slice(0, 120) },
     groups: groups, places: places, entities: ents, weapons: weapons, moments: moments, arcs: spans.arcs, subarcs: spans.subarcs, keys: keys, wkeys: wkeys, filters: filters, tabs: tabs, tabsRev: 12, placesRev: 1, plotlines: plotlines, links: links, relations: relations, relpos: relpos, details: details };
 }
-// What a save would have to cut (the limits above): [plain sentence], empty when everything fits. The editors say so as the limit comes; this makes sure nothing is ever lost
-function textCuts(doc) {
-  var out = [], det = (doc && doc.details) || {}, n = function (x) { return x.toLocaleString('en'); };
-  Object.keys(det).forEach(function (k) {
-    var e = det[k] || {}, who = keyName(k).trim();
-    Object.keys(e.scenes || {}).forEach(function (tid) {
-      var list = Array.isArray(e.scenes[tid]) ? e.scenes[tid] : [];
-      if (list.length > MAX_SCENES) out.push(who + ' has ' + list.length + ' scenes (at most ' + MAX_SCENES + ')');
-      list.forEach(function (sc) {
-        if (sc && typeof sc.text === 'string' && sc.text.length > MAX_TEXT) out.push('the scene “' + (sc.title || 'untitled') + '” in ' + who + ' is ' + n(sc.text.length) + ' characters long (at most ' + n(MAX_TEXT) + ')');
-      });
-    });
-    Object.keys(e.text || {}).forEach(function (tid) {
-      if (typeof e.text[tid] === 'string' && e.text[tid].length > MAX_TEXT) out.push('a text of ' + who + ' is ' + n(e.text[tid].length) + ' characters long (at most ' + n(MAX_TEXT) + ')');
-    });
-    var notes = Array.isArray(e.notes) ? e.notes : [];
-    if (notes.length > MAX_NOTES) out.push(who + ' has ' + notes.length + ' side notes (at most ' + MAX_NOTES + ')');
-    notes.forEach(function (nt, i) {
-      if (nt && typeof nt.text === 'string' && nt.text.length > MAX_NOTE) out.push('the side note “' + noteName(nt, i) + '” of ' + who + ' is ' + n(nt.text.length) + ' characters long (at most ' + n(MAX_NOTE) + ')');
-    });
-  });
-  return out;
-}
+// What a save would have to cut (every limit validateData applies): [plain sentence], empty when everything fits
+function textCuts(doc) { var c = []; validateData(doc, c); return c; }
 // room for one more scene in this list? Says so when there is not
 function roomForScene(list) {
   if ((list || []).length < MAX_SCENES) return true;

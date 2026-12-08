@@ -15,11 +15,16 @@ function moveDetails(kind, a, b) {
     (e.arms || []).forEach(function (x) { if (x.w === a) x.w = b; });
   });
   Object.keys(D.details || {}).forEach(function (k2) { (D.details[k2].appears || []).forEach(function (x) { if (x.k === kind && x.id === a) x.id = b; }); });
-  var ka = dKey(kind, a);
+  var ka = dKey(kind, a), kb = dKey(kind, b);
   if (D.details && D.details[ka]) {
-    D.details[dKey(kind, b)] = D.details[ka];
+    D.details[kb] = D.details[ka];
     delete D.details[ka];
-  } if (DT.kind === kind && DT.id === a) DT.id = b; }
+  }
+  // what is known about its text goes with it: an entry deleted unread under the new name must not lend it "not read yet" (its old file would be read into this one)
+  [BODY_LOADED, SNAPS_LOADED, SCACHE, READ_FAIL, LAST_USE].forEach(function (m) { if (ka in m) m[kb] = m[ka]; else delete m[kb]; delete m[ka]; });
+  Object.keys(PARAS).forEach(function (x) { if (x.indexOf(kb + '|') === 0) delete PARAS[x]; });
+  Object.keys(PARAS).forEach(function (x) { if (x.indexOf(ka + '|') === 0) { PARAS[kb + x.slice(ka.length)] = PARAS[x]; delete PARAS[x]; } });
+  if (DT.kind === kind && DT.id === a) DT.id = b; }
 function dropDetails(kind, id) { if (D.details) delete D.details[dKey(kind, id)]; if (DT.kind === kind && DT.id === id) closeDetail(); }
 function dInfo() {
   var k = DT.kind, id = DT.id; if (!k) return null;
