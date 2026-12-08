@@ -1,0 +1,27 @@
+const T = window.__tlTest;
+const shown = () => { const b = q('#capBtn'); return !!(b && b.offsetParent !== null && b.getBoundingClientRect().height > 0); };
+
+await wait(300);
+ck('Legend and help shows on the timeline chart', shown());
+ck('the chart is ?view=chart', T.viewKey() === 'chart' && /[?&]view=chart$/.test(T.viewHref('chart')));
+window.__tlMenu('board'); await wait(300);
+ck('it is hidden on the scenes board', !shown());
+ck('the scenes board is ?view=scenes', T.viewKey() === 'scenes' && /[?&]view=scenes$/.test(T.viewHref('scenes')));
+window.__tlMenu('board'); await wait(300);
+ck('it comes back on the chart', shown());
+window.__tlMenu('table'); await wait(300);
+ck('it is hidden in the table view', !shown());
+ck('the table is ?view=table', T.viewKey() === 'table');
+window.__tlMenu('table'); await wait(300);
+ck('it comes back on the chart after the table', shown());
+q('#relBtn').click(); await wait(400);
+ck('it is hidden on the connections view', !shown());
+ck('connections is ?view=connections', T.viewKey() === 'connections');
+q('#relBtn').click(); await wait(400);
+ck('it comes back after connections', shown());
+window.__tlMenu('writing'); await wait(400);
+ck('it is hidden on the writing desk', !shown());
+ck('the writing desk is ?view=writing', T.viewKey() === 'writing');
+window.__tlMenu('writing'); await wait(400);
+ck('it comes back after the writing desk', shown());
+note();

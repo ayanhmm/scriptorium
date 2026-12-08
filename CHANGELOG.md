@@ -712,3 +712,14 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
     - New web-store checks for 12, 14, 26, 30, 32, 33 and 36; new local-server checks for 10, 12, 26, 27, 29 and 30; source checks for 23, 24, 25, 34 and 37.
     - `tests/test-map.json` names the new tests.
 
+
+## F67 · Two separate folders: mac-app/ and web/
+*finished 2026-12-09*
+
+- The code is split into two folders that need nothing from each other: **`mac-app/`** (the Mac app: `src/`, `tests/`, and your stories in `mac-app/user-data/`) and **`web/`** (the website, built into `web/site/`, and the local browser tool `web/scriptorium.py`). Each has its own copy of the page, the stories screen, the demo story, the icon, `storage-rules.json`, the build and the checks. The story format is the same in both, so a story folder opens in either.
+- Each copy of a file both need kept its git history: the files were moved to one side on one branch and to the other side on another, and the two were merged, so `git log --follow` and `git blame` work on both copies.
+- The stories folder moved, untouched, from `Scriptorium/user-data/` to `mac-app/user-data/` (next to the app, where the app looks for it). The local browser tool now keeps its own stories in `web/user-data/`. `settings.txt` is now `web/settings.txt`.
+- The website builds into `web/site/` (was `web/`); `deploy-web.sh` uploads that, and `serve-web.py` serves it.
+- **The web version has its own page checks now:** `web/tests/browser-run.js` runs the page checks in the built website in a headless Chrome (a fresh profile each time, the test story in the browser's own storage), as the Mac app's test mode runs them in its window. Checks of the Mac app's own window, menus and folders stay in `mac-app/tests/`. The Mac checks no longer borrow the web's Python tool (`mac-app/tests/storyfiles.py` reads the version log itself).
+- Each side checks that it names no path into the other. Each has its own `--changed` test map.
+- Suggested commit: `refactor: split into mac-app/ and web/, each standing alone, with history kept for both copies`

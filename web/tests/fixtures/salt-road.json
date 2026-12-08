@@ -1,0 +1,961 @@
+{
+ "arcs": [
+  {
+   "desc": "Mira learns the harbour is not the whole world.",
+   "from": "m1",
+   "id": "a1",
+   "name": "Leaving home",
+   "to": "m3"
+  },
+  {
+   "desc": "Debts come due on the road.",
+   "from": "m4",
+   "id": "a2",
+   "name": "The crossing",
+   "to": "m6"
+  },
+  {
+   "desc": "Everything converges on the lighthouse.",
+   "from": "m7",
+   "id": "a3",
+   "name": "The tide turns",
+   "to": "m8"
+  }
+ ],
+ "details": {
+  "char:Mira": {
+   "appears": [],
+   "images": [],
+   "notes": [],
+   "scenes": {},
+   "text": {
+    "premise": "A net-mender who does not yet know she is Corvane's niece."
+   }
+  },
+  "episode:m1": {
+   "appears": [
+    {
+     "id": "Mira",
+     "k": "char"
+    },
+    {
+     "id": "Brann",
+     "k": "char"
+    },
+    {
+     "id": "Salt-iron knife",
+     "k": "weapon",
+     "src": "plot"
+    }
+   ],
+   "images": [],
+   "notes": [
+    {
+     "comments": [
+      {
+       "at": "2026-11-17T22:22:50",
+       "id": "c1",
+       "text": "Maybe hint at it in chapter 3 with a scar."
+      }
+     ],
+     "id": "n1",
+     "text": "Brann used to sail under Lady Corvane. Reveal this slowly; the reader should only suspect it until chapter 6.",
+     "title": "Brann's past"
+    },
+    {
+     "id": "n2",
+     "text": "Wren is pronounced like the bird.",
+     "title": "Names"
+    }
+   ],
+   "scenes": {
+    "plot": [
+     {
+      "id": "s1",
+      "place": "p1",
+      "plotlines": [
+       "pl1"
+      ],
+      "status": "final",
+      "t": 1,
+      "text": "Mira lowers the net and it comes up heavy: a lantern of green glass, still warm. She wraps it in her shawl and tells no one.\n\nThe gulls go quiet as she carries it up the quay.",
+      "title": "The lantern"
+     },
+     {
+      "id": "s2",
+      "place": "p1",
+      "plotlines": [
+       "pl1",
+       "pl2"
+      ],
+      "status": "revised",
+      "t": 2,
+      "text": "Brann turns the lantern in his hands and sets it down very gently. \"Put it out,\" he says. \"Then ask me who lit it.\"",
+      "title": "Brann's table"
+     }
+    ]
+   },
+   "text": {
+    "premise": "Mira, who mends nets on the Gull Quay, finds a stranger's lantern in the harbour. By night [Brann](#n:n1) tells her whose it was."
+   }
+  },
+  "episode:m2": {
+   "appears": [
+    {
+     "id": "Pip",
+     "k": "char"
+    },
+    {
+     "id": "Tomas",
+     "k": "char"
+    },
+    {
+     "id": "Silver compass",
+     "k": "weapon",
+     "src": "plot"
+    }
+   ],
+   "images": [],
+   "notes": [],
+   "scenes": {
+    "plot": [
+     {
+      "id": "s3",
+      "place": "p1",
+      "plotlines": [
+       "pl1"
+      ],
+      "status": "written",
+      "t": 1,
+      "text": "Tomas drags a stowaway out by the collar, and the stowaway drags a little silver compass out of his pocket. It points straight at Mira.",
+      "title": "The grain store"
+     }
+    ]
+   },
+   "text": {
+    "premise": "Pip is found in the grain store, and the lantern's glass turns out to be a compass."
+   }
+  },
+  "episode:m3": {
+   "appears": [
+    {
+     "id": "The Ferryman",
+     "k": "char"
+    },
+    {
+     "id": "Captain Hale",
+     "k": "char"
+    }
+   ],
+   "images": [],
+   "notes": [],
+   "scenes": {
+    "plot": [
+     {
+      "id": "s4",
+      "place": "p2",
+      "plotlines": [
+       "pl3"
+      ],
+      "status": "draft",
+      "t": 1,
+      "text": "They cross the white flats at night. Pip counts the stars; Tomas counts exits.",
+      "title": "First camp"
+     }
+    ]
+   },
+   "text": {
+    "premise": "The three leave on the salt road with Hale's men a day behind."
+   }
+  },
+  "episode:m4": {
+   "appears": [
+    {
+     "id": "Sister Ione",
+     "k": "char"
+    }
+   ],
+   "images": [],
+   "notes": [],
+   "scenes": {
+    "plot": [
+     {
+      "id": "s5",
+      "place": "p3",
+      "plotlines": [
+       "pl1"
+      ],
+      "status": "outlined",
+      "t": 1,
+      "text": "Sister Ione rings the evening bell herself. \"Who sent you?\" she asks, and the bell answers before Mira can.\"",
+      "title": "Ash and bells"
+     }
+    ]
+   },
+   "text": {
+    "premise": "The monastery will shelter them if Mira will answer one question truthfully."
+   }
+  },
+  "episode:m5": {
+   "appears": [],
+   "images": [],
+   "notes": [],
+   "scenes": {
+    "plot": [
+     {
+      "id": "s6",
+      "place": "p4",
+      "plotlines": [
+       "pl3"
+      ],
+      "status": "idea",
+      "t": 1,
+      "text": "The Ferryman does not want coin. He wants the knife.",
+      "title": "The toll"
+     }
+    ]
+   },
+   "text": {
+    "premise": "At the toll bridge Tomas must pay the Ferryman."
+   }
+  },
+  "episode:m6": {
+   "appears": [],
+   "images": [],
+   "notes": [],
+   "scenes": {},
+   "text": {
+    "premise": "Lady Corvane offers Mira a seat at her table."
+   }
+  },
+  "episode:m7": {
+   "appears": [],
+   "images": [],
+   "notes": [],
+   "scenes": {},
+   "text": {
+    "premise": "The lighthouse, where it began."
+   }
+  },
+  "episode:m8": {
+   "appears": [],
+   "images": [],
+   "notes": [],
+   "scenes": {},
+   "text": {
+    "premise": "The tide gives back what it kept."
+   }
+  },
+  "weapon:Silver compass": {
+   "appears": [],
+   "images": [],
+   "notes": [],
+   "scenes": {},
+   "text": {
+    "powers": "Points to what its holder most needs to find."
+   }
+  }
+ },
+ "entities": [
+  {
+   "aliases": [
+    {
+     "name": "Mira"
+    },
+    {
+     "m": "m6",
+     "name": "The Lantern Girl"
+    }
+   ],
+   "arms": [
+    {
+     "m": "m2",
+     "w": "Silver compass"
+    }
+   ],
+   "color": "#3b82f6",
+   "group": "crew",
+   "id": "Mira",
+   "name": "Mira",
+   "role": "Protagonist"
+  },
+  {
+   "arms": [
+    {
+     "m": "m1",
+     "w": "Salt-iron knife"
+    }
+   ],
+   "color": "#14b8a6",
+   "group": "crew",
+   "id": "Tomas",
+   "name": "Tomas",
+   "role": "Smuggler, then friend"
+  },
+  {
+   "color": "#eab308",
+   "group": "crew",
+   "id": "Pip",
+   "name": "Pip",
+   "role": "Stowaway"
+  },
+  {
+   "aliases": [
+    {
+     "name": "Old Brann"
+    },
+    {
+     "m": "m4",
+     "name": "Captain Brannoch",
+     "to": "m5"
+    }
+   ],
+   "color": "#f97316",
+   "group": "allies",
+   "id": "Brann",
+   "name": "Brann",
+   "role": "Mentor"
+  },
+  {
+   "color": "#a855f7",
+   "group": "allies",
+   "id": "Sister Ione",
+   "name": "Sister Ione",
+   "role": "Keeper of the monastery"
+  },
+  {
+   "color": "#ef4444",
+   "group": "court",
+   "id": "Lady Corvane",
+   "name": "Lady Corvane",
+   "role": "Antagonist"
+  },
+  {
+   "color": "#be123c",
+   "group": "court",
+   "id": "Captain Hale",
+   "name": "Captain Hale",
+   "role": "Antagonist"
+  },
+  {
+   "color": "#94a3b8",
+   "group": "other",
+   "id": "The Ferryman",
+   "name": "The Ferryman",
+   "role": "Neutral"
+  }
+ ],
+ "filters": [
+  {
+   "id": "f1",
+   "members": [
+    "Mira",
+    "Tomas",
+    "Pip"
+   ],
+   "name": "The crew"
+  }
+ ],
+ "groups": [
+  {
+   "color": "",
+   "icon": "circle",
+   "id": "crew",
+   "kind": "char",
+   "label": "The crew",
+   "slot": 1
+  },
+  {
+   "color": "",
+   "icon": "square",
+   "id": "allies",
+   "kind": "char",
+   "label": "Allies",
+   "slot": 2
+  },
+  {
+   "color": "",
+   "icon": "invtriangle",
+   "id": "court",
+   "kind": "char",
+   "label": "The Corvane court",
+   "slot": 3
+  },
+  {
+   "color": "",
+   "icon": "ring",
+   "id": "other",
+   "kind": "char",
+   "label": "Others",
+   "slot": 4
+  }
+ ],
+ "keys": [
+  {
+   "e": "Mira",
+   "m": "m1",
+   "p": "p1"
+  },
+  {
+   "e": "Mira",
+   "m": "m3",
+   "p": "p2"
+  },
+  {
+   "e": "Mira",
+   "m": "m4",
+   "p": "p3"
+  },
+  {
+   "e": "Mira",
+   "m": "m5",
+   "p": "p4"
+  },
+  {
+   "e": "Mira",
+   "m": "m6",
+   "p": "p5"
+  },
+  {
+   "e": "Mira",
+   "m": "m7",
+   "p": "p6"
+  },
+  {
+   "e": "Tomas",
+   "m": "m1",
+   "p": "p1"
+  },
+  {
+   "e": "Tomas",
+   "m": "m3",
+   "p": "p2"
+  },
+  {
+   "e": "Tomas",
+   "m": "m4",
+   "p": "p3"
+  },
+  {
+   "e": "Tomas",
+   "m": "m5",
+   "p": "p4"
+  },
+  {
+   "e": "Tomas",
+   "m": "m7",
+   "p": "p6"
+  },
+  {
+   "e": "Pip",
+   "m": "m2",
+   "p": "p1"
+  },
+  {
+   "e": "Pip",
+   "m": "m3",
+   "p": "p2"
+  },
+  {
+   "e": "Pip",
+   "m": "m4",
+   "p": "p3"
+  },
+  {
+   "e": "Pip",
+   "m": "m5",
+   "p": "p4"
+  },
+  {
+   "e": "Pip",
+   "m": "m6",
+   "p": "p5"
+  },
+  {
+   "e": "Pip",
+   "m": "m7",
+   "p": "p6"
+  },
+  {
+   "e": "Brann",
+   "m": "m1",
+   "p": "p1"
+  },
+  {
+   "e": "Brann",
+   "m": "m3",
+   "p": "p2"
+  },
+  {
+   "e": "Brann",
+   "m": "m4",
+   "p": "p3"
+  },
+  {
+   "e": "Brann",
+   "m": "m7",
+   "p": "p6"
+  },
+  {
+   "e": "Sister Ione",
+   "m": "m1",
+   "p": "p3"
+  },
+  {
+   "e": "Lady Corvane",
+   "m": "m1",
+   "p": "p5"
+  },
+  {
+   "e": "Captain Hale",
+   "m": "m1",
+   "p": "p5"
+  },
+  {
+   "e": "Captain Hale",
+   "m": "m3",
+   "p": "p4"
+  },
+  {
+   "e": "Captain Hale",
+   "m": "m6",
+   "p": "p5"
+  },
+  {
+   "e": "Captain Hale",
+   "m": "m7",
+   "p": "p6"
+  },
+  {
+   "e": "The Ferryman",
+   "m": "m1",
+   "p": "p2"
+  },
+  {
+   "e": "The Ferryman",
+   "m": "m4",
+   "p": "p4"
+  }
+ ],
+ "links": [
+  {
+   "a": {
+    "m": "m1",
+    "s": "s1"
+   },
+   "b": {
+    "m": "m7"
+   },
+   "id": "lk1",
+   "note": "The lamp Mira lights here is the one she must relight in the lighthouse."
+  },
+  {
+   "a": {
+    "m": "m2",
+    "s": "s3"
+   },
+   "b": {
+    "m": "m6"
+   },
+   "id": "lk2",
+   "note": "The compass points at Corvane Keep before anyone knows why."
+  }
+ ],
+ "meta": {
+  "id": "",
+  "nextId": 102,
+  "rev": "",
+  "saved": "",
+  "source": "",
+  "title": "The Salt Road"
+ },
+ "moments": [
+  {
+   "id": "m1",
+   "title": "The harbour at dusk"
+  },
+  {
+   "id": "m2",
+   "title": "A map without a sea"
+  },
+  {
+   "id": "m3",
+   "title": "The salt road"
+  },
+  {
+   "id": "m4",
+   "title": "Ash and bells"
+  },
+  {
+   "id": "m5",
+   "title": "The toll bridge"
+  },
+  {
+   "id": "m6",
+   "title": "Corvane's offer"
+  },
+  {
+   "id": "m7",
+   "title": "The lighthouse"
+  },
+  {
+   "id": "m8",
+   "title": "What the tide kept"
+  }
+ ],
+ "places": [
+  {
+   "aliases": [
+    {
+     "name": "The Gull Quay"
+    }
+   ],
+   "group": "",
+   "id": "p1",
+   "name": "Wren harbour"
+  },
+  {
+   "group": "",
+   "id": "p2",
+   "name": "The salt road"
+  },
+  {
+   "group": "",
+   "id": "p3",
+   "name": "Monastery of Ash"
+  },
+  {
+   "group": "",
+   "id": "p4",
+   "name": "Toll bridge"
+  },
+  {
+   "group": "",
+   "id": "p5",
+   "name": "Corvane Keep"
+  },
+  {
+   "group": "",
+   "id": "p6",
+   "name": "The lighthouse"
+  },
+  {
+   "group": "",
+   "id": "p100",
+   "name": "Not born"
+  },
+  {
+   "group": "",
+   "id": "p101",
+   "name": "Dead"
+  }
+ ],
+ "placesRev": 1,
+ "plotlines": [
+  {
+   "color": "#2a78d6",
+   "desc": "Who made it, who wants it.",
+   "id": "pl1",
+   "name": "The compass"
+  },
+  {
+   "color": "#eb6834",
+   "desc": "A rivalry that is really a family secret.",
+   "id": "pl2",
+   "name": "Mira and Corvane"
+  },
+  {
+   "color": "#2f9e6b",
+   "desc": "What he owes the Ferryman.",
+   "id": "pl3",
+   "name": "Tomas's debt"
+  }
+ ],
+ "relations": [
+  {
+   "a": "Mira",
+   "b": "Brann",
+   "id": "r1",
+   "label": "Student of"
+  },
+  {
+   "a": "Mira",
+   "b": "Lady Corvane",
+   "id": "r2",
+   "label": "Rival of"
+  },
+  {
+   "a": "Tomas",
+   "b": "The Ferryman",
+   "id": "r3",
+   "label": "Owes"
+  },
+  {
+   "a": "Mira",
+   "b": "Silver compass",
+   "id": "r4",
+   "label": "Owns"
+  },
+  {
+   "a": "Lady Corvane",
+   "b": "Captain Hale",
+   "id": "r5",
+   "label": "Employs"
+  },
+  {
+   "a": "Pip",
+   "b": "Tomas",
+   "id": "r6",
+   "label": "Friend of"
+  }
+ ],
+ "relpos": {
+  "Brann": {
+   "x": 300,
+   "y": 200
+  },
+  "Captain Hale": {
+   "x": 960,
+   "y": 300
+  },
+  "Lady Corvane": {
+   "x": 760,
+   "y": 200
+  },
+  "Mira": {
+   "x": 520,
+   "y": 300
+  },
+  "Pip": {
+   "x": 300,
+   "y": 580
+  },
+  "Silver compass": {
+   "x": 520,
+   "y": 480
+  },
+  "The Ferryman": {
+   "x": 100,
+   "y": 400
+  },
+  "Tomas": {
+   "x": 300,
+   "y": 400
+  }
+ },
+ "subarcs": [
+  {
+   "desc": "Finding the compass and what it wants.",
+   "from": "m1",
+   "id": "sa1",
+   "name": "The map",
+   "to": "m2"
+  }
+ ],
+ "tabs": {
+  "char": [
+   {
+    "id": "premise",
+    "label": "Premise",
+    "type": "text"
+   },
+   {
+    "id": "aliases",
+    "label": "Aliases",
+    "type": "aliases"
+   },
+   {
+    "id": "appearance",
+    "label": "Appearance",
+    "type": "text"
+   },
+   {
+    "id": "abilities",
+    "label": "Belongings & abilities",
+    "type": "weapons"
+   },
+   {
+    "id": "backstory",
+    "label": "Backstory",
+    "type": "text"
+   },
+   {
+    "id": "notes",
+    "label": "Notes",
+    "type": "text"
+   },
+   {
+    "id": "sidenotes",
+    "label": "Side notes",
+    "type": "notes"
+   },
+   {
+    "id": "images",
+    "label": "Pictures",
+    "type": "images"
+   }
+  ],
+  "episode": [
+   {
+    "id": "premise",
+    "label": "Premise",
+    "type": "text"
+   },
+   {
+    "id": "plot",
+    "label": "Plot",
+    "type": "plot"
+   },
+   {
+    "id": "appears",
+    "label": "Appearances",
+    "type": "appearances"
+   },
+   {
+    "id": "foreshadow",
+    "label": "Callbacks",
+    "type": "foreshadow"
+   },
+   {
+    "id": "sidenotes",
+    "label": "Side notes",
+    "type": "notes"
+   }
+  ],
+  "place": [
+   {
+    "id": "premise",
+    "label": "Premise",
+    "type": "text"
+   },
+   {
+    "id": "aliases",
+    "label": "Aliases",
+    "type": "aliases"
+   },
+   {
+    "id": "appearance",
+    "label": "Appearance",
+    "type": "text"
+   },
+   {
+    "id": "history",
+    "label": "History",
+    "type": "text"
+   },
+   {
+    "id": "notes",
+    "label": "Notes",
+    "type": "text"
+   },
+   {
+    "id": "sidenotes",
+    "label": "Side notes",
+    "type": "notes"
+   },
+   {
+    "id": "images",
+    "label": "Pictures",
+    "type": "images"
+   }
+  ],
+  "weapon": [
+   {
+    "id": "premise",
+    "label": "Premise",
+    "type": "text"
+   },
+   {
+    "id": "aliases",
+    "label": "Aliases",
+    "type": "aliases"
+   },
+   {
+    "id": "appearance",
+    "label": "Appearance",
+    "type": "text"
+   },
+   {
+    "id": "powers",
+    "label": "Powers",
+    "type": "text"
+   },
+   {
+    "id": "owners",
+    "label": "Owners",
+    "type": "owners"
+   },
+   {
+    "id": "notes",
+    "label": "Notes",
+    "type": "text"
+   },
+   {
+    "id": "sidenotes",
+    "label": "Side notes",
+    "type": "notes"
+   },
+   {
+    "id": "images",
+    "label": "Pictures",
+    "type": "images"
+   }
+  ]
+ },
+ "tabsRev": 12,
+ "version": 4,
+ "weapons": [
+  {
+   "group": "",
+   "id": "Silver compass",
+   "note": "Points to what its holder most needs to find, not to north."
+  },
+  {
+   "group": "",
+   "id": "Salt-iron knife",
+   "note": "Tomas's blade; it cuts only what is bound by an oath."
+  }
+ ],
+ "wkeys": [
+  {
+   "m": "m2",
+   "p": "p1",
+   "w": "Silver compass"
+  },
+  {
+   "m": "m3",
+   "p": "p2",
+   "w": "Silver compass"
+  },
+  {
+   "m": "m5",
+   "p": "p4",
+   "w": "Silver compass"
+  },
+  {
+   "m": "m6",
+   "p": "p5",
+   "w": "Silver compass"
+  },
+  {
+   "m": "m7",
+   "p": "p6",
+   "w": "Silver compass"
+  },
+  {
+   "m": "m1",
+   "p": "p1",
+   "w": "Salt-iron knife"
+  },
+  {
+   "m": "m4",
+   "p": "p3",
+   "w": "Salt-iron knife"
+  },
+  {
+   "m": "m7",
+   "p": "p6",
+   "w": "Salt-iron knife"
+  }
+ ]
+}

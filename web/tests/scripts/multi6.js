@@ -1,0 +1,11 @@
+const post = m => window.webkit.messageHandlers.tl.postMessage(m);
+const titles = () => qa(".card:not(.new) h2").map(e => e.textContent);
+const card = name => qa(".card:not(.new)").find(c => c.querySelector("h2").textContent === name);
+const rows = () => qa("#folderList .fr").map(r => r.querySelector(".fn").firstChild.textContent);
+const base = () => window.__LIB.folders[0].path.replace(/\/lib$/, "");
+ck('a copy is made in the same folder as the original', !!card('Harbour Notes copy') && /in lib ·/.test(card('Harbour Notes copy').textContent));
+q('#choose').click(); await wait(200);
+const rm = qa('#folderList .fr')[1].querySelectorAll('button')[1];
+ck('Remove is available while there is more than one folder', !rm.disabled);
+note(); rm.click(); await wait(2000);
+return 'navigated';

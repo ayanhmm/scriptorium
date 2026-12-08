@@ -1,13 +1,13 @@
-# PRIVATE: your story lives here. Never commit it.
+# PRIVATE: your stories live here (mac-app/user-data/, and web/user-data/ for the local browser tool). Never commit them.
 user-data/
 
 # working snapshots used to rebuild the history (see COMMIT-PLAN.md)
 history/
 
-# built or generated (python3 app-src/build.py recreates them)
-*.app/
-scriptorium.py
-web/
+# built or generated (each folder's build.py recreates them)
+mac-app/*.app/
+web/site/
+web/scriptorium.py
 __pycache__/
 *.pyc
 .DS_Store
@@ -15,9 +15,9 @@ __pycache__/
 # a local process note (it describes how the history was built)
 COMMIT-PLAN.md
 
-# the host's own settings: addresses and ids for the web version (the template is app-src/web-settings.txt)
-settings.txt
+# the host's own settings: addresses and ids for the web version (the template is web/src/web-settings.txt)
+web/settings.txt
 
 # the tests' own record of what passed last (run-tests.py --changed)
-tests/.last-pass.json
-tests/.last-full.json
+*/tests/.last-pass.json
+*/tests/.last-full.json
