@@ -95,6 +95,32 @@
     ],
     "tests/scripts/": [
       "sources"
+    ],
+    "src/main/java/scriptorium/Site.java": [
+      "website"
+    ],
+    "static/landing.html": [
+      "website"
+    ],
+    "static/privacy.html": [
+      "website"
+    ],
+    "static/import.html": [
+      "website"
+    ],
+    "static/404.html": [
+      "website"
+    ],
+    "static/doc.css": [
+      "website"
+    ],
+    "static/site.js": [
+      "website"
+    ],
+    "static/page/ai-guide.md": [
+      "basics",
+      "website",
+      "sources"
     ]
   }
 }

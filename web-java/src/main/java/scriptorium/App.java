@@ -16,6 +16,7 @@ public final class App {
     final Versions versions;
     final Library lib;
     final Store store;
+    final Site site;
     final String writer;   // this Mac's user, saved with each change so people sharing a story see who changed what
     final String demo;   // the example story's names (defaults/demo-story.json), for New story with the box ticked
 
@@ -26,6 +27,7 @@ public final class App {
         this.versions = new Versions(rules);
         this.lib = new Library(cfg.library, rules, versions);
         this.store = new Store(lib);
+        this.site = new Site(cfg, pages);
         this.writer = macUser();
         this.demo = Disk.readText(cfg.defaults.resolve("demo-story.json"));
         lib.migrateLegacy();   // one story kept directly in the stories folder (the layout before there were several) gets a folder of its own
@@ -105,8 +107,9 @@ public final class App {
             h.send(303, new byte[0], "text/html; charset=utf-8", Map.of("Set-Cookie", "tl=" + token + "; Path=/; HttpOnly; SameSite=Strict", "Location", "/"));
             return;
         }
+        if (site.serve(h)) return;   // the website's pages: nothing private in them
         if (!h.authed(token)) {
-            h.html(401, "<p style='font:16px system-ui;margin:40px'>Open the link that was printed in the terminal when Scriptorium started (it carries a secret, so only you can use it).</p>");
+            h.html(401, "<p style='font:16px system-ui;margin:40px'>Open the link that was printed in the terminal when Scriptorium started (it carries a secret, so only you can use it). <a href='/homepage'>What is Scriptorium?</a></p>");
             return;
         }
         if (h.path.equals("/")) {
@@ -151,7 +154,7 @@ public final class App {
             h.send(200, Files.readAllBytes(f), MIMES.getOrDefault(ext, "application/octet-stream"), Map.of("Cache-Control", "private, max-age=3600"));
             return;
         }
-        h.text(404, "Not found");
+        h.html(404, site.notFound);
     }
 
     private void post(Http h, String token) throws IOException {

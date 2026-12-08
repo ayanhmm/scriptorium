@@ -37,3 +37,12 @@ Every step of building it, dated, with what it gives you. The plan is [docs/PLAN
 - The page's own checks (the Mac app's 56 tests, with their scripts) now run against the Java server: each starts the server on a scratch copy of the test story, opens the page in a headless Chrome (`tests/browser-run.js`, the secret link first), runs its scripts and checks what they report and what is on disk. **41 tests run here**; the 15 that test the Mac app's own window, menus and folders are left to the Mac app's checks. Two needed a copy that knows this host: the read counter watches the page's requests to `/api/call`, and pictures come from `/img/…`. The rest pass unchanged. (`tests/page_test.py`, with `--changed` and `tests/page-map.json`.)
 - The command line: `./run.sh --list` and `./run.sh --viewable DIR [--story NAME]` (a story kept in pieces goes into its copy whole). Checked by a new `cli` group.
 - The checks can name the writer (`SCRIPTORIUM_WRITER=Tester`, as the Mac app's test mode does); otherwise it is the Mac user's name.
+
+## Step 6 · The website's pages
+*2026-12-09*
+
+- The Java server also serves the website's pages, at the same clean addresses as the web version: the front page (`/homepage`, and `/homepage/<section>`: the same page, kept out of search, scrolled to that section), the privacy page (`/privacy`, `/privacy/<section>`), the import guide (`/import`, with the guide for AI agents shown as a page, and `/AI-IMPORT-SKILL.md` as a file), the 404 page, the front page's pictures and clips. An address with `.html` or a closing slash goes to the clean one; *Open Scriptorium* (`/choose-story`) goes to the stories screen.
+- They need no secret (nothing private is in them); everything else still does. `/` stays the stories screen, and without the secret it says how to get in, with a link to the front page.
+- `/config.js` is written from `settings.txt` when the server starts (the feedback form, the contact address, Google's addresses), as the web build writes it.
+- In Java: `Site` (the pages put together once at start, the little Markdown of the guide turned into HTML).
+- Tests: a `website` group (18 checks, the web version's own checks of its pages, asked over HTTP).
