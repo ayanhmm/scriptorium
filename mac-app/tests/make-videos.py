@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Records the short feature clips for the browser version's front page, from the real app on an invented story.
 
-    python3 app-src/build.py && python3 tests/make-videos.py [clip ...]
+    python3 mac-app/src/build.py && python3 mac-app/tests/make-videos.py [clip ...]
 
 Each clip is a script in tests/videos/ run in the app's hidden test mode after lib.js (which draws a cursor and a caption inside the
 page and takes one picture per step). The pictures become a small silent MP4 plus a poster (docs/videos/<clip>.mp4, <clip>-poster.webp).
@@ -20,7 +20,7 @@ def story(kind, tmp):
     d = f"{tmp}/story"
     os.makedirs(d)
     if kind == "demo":   # the names-only example story: an empty chart
-        data = json.load(open(f"{ROOT}/app-src/demo-story.json", encoding="utf-8"))
+        data = json.load(open(f"{ROOT}/src/demo-story.json", encoding="utf-8"))
         data["meta"]["title"] = "The Salt Road"
     else:
         data = json.load(open(f"{ROOT}/tests/fixtures/salt-road.json", encoding="utf-8"))

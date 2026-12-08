@@ -1,20 +1,23 @@
 #!/usr/bin/env python3
-"""Rebuilds everything in the Scriptorium folder from the sources in this folder:
+"""Rebuilds the web version in the web folder from the sources in this folder (web/src/):
 
-    scriptorium.py                          the command-line tool, with the page embedded
-    web/                                    the static web version (plain files, no server; stories live in a folder on the author's computer)
-    <Product name>.app                   the app (a window around the page, saving straight into user-data/data.json)
+    site/                                   the static website (plain files, no server; stories live in a folder on the author's computer or their Google Drive)
+    scriptorium.py                          the local browser tool and command-line tool, with the page embedded (its stories live in web/user-data/)
+    AI-IMPORT-SKILL.md                      the guide for AI agents, as a ready-made skill file
 
-The product name is APP_NAME in the page (page/js/00-opening.js); the name of the story is data (meta.title in user-data/data.json).
-Your own files (data.json, backups/, images/) live in user-data/; this script never touches them.
+The product name is APP_NAME in the page (page/js/00-opening.js); the name of a story is data (meta.title in its data.json).
+This folder is the web version only: the Mac app is built from mac-app/, which has its own copy of the page.
 
-Run:  python3 app-src/build.py        (needs the Xcode command line tools: swiftc, codesign, iconutil)
-Sources: page/ (the page: page.html joins style.css, ai-guide.md and js/*.js in order), main.swift (the app), scriptorium.src.py (the command-line tool).
+Run:  python3 web/src/build.py           (Pillow draws the icons and the front page's pictures)
+      python3 web/src/build.py --web     only the website (site/), not scriptorium.py
+Sources: page/ (the page: page.html joins style.css, ai-guide.md and js/*.js in order), webstore.js and webdrive.js (where the website keeps stories),
+web-*.html (the website's other pages), scriptorium.src.py (the local tool), storage-rules.json (the story format's rules).
 """
-import glob, math, os, plistlib, re, shutil, subprocess, sys, tempfile
+import glob, math, os, re, shutil, sys
 
 SRC = os.path.dirname(os.path.abspath(__file__))
-TL = os.path.dirname(SRC)                                   # the Scriptorium folder
+TL = os.path.dirname(SRC)                                   # the web folder
+SITE = os.path.join(TL, "site")                             # the built website
 PAGE_DIR = os.path.join(SRC, "page")
 INCLUDE = re.compile(r"<!--#include ([\w./-]+)-->\n")
 
@@ -39,8 +42,6 @@ def page_html():
 
 
 PRODUCT = re.search(r"var APP_NAME = '([^']+)'", page_html()).group(1)   # the product's name lives in the page
-APP = os.path.join(TL, PRODUCT + ".app")
-NAME = re.sub(r"[^A-Za-z0-9]", "", PRODUCT) or "Scriptorium"
 
 
 def step(msg):
@@ -65,7 +66,7 @@ def embed_script():
     s = s.replace(marker, "# The editor page (HTML + CSS + JS). __TOKEN__ and __DATA__ are filled in when the page is written or served.\nPAGE = r\'\'\'" + tpl + "\'\'\'")
     s = s.replace("HOME = None  # __HOME__ (the stories screen, filled in when this script is packaged)", "HOME = r'''" + home + "'''").replace("DEMO = None  # __DEMO__ (the names-only example story, filled in when this script is packaged)", "DEMO = r'''" + demo + "'''")
     s = s.replace('PRODUCT_NAME = "Scriptorium"', f"PRODUCT_NAME = {PRODUCT!r}")
-    icon_b64 = (icon_data_uri(192) or ",").split(",", 1)[1]   # the icon, for the browser version's tab
+    icon_b64 = (icon_data_uri(192) or ",").split(",", 1)[1]   # the icon, for the local tool's tab
     s = s.replace("ICON = None  # __ICON__ (the app icon as base64 PNG, filled in when this script is packaged)", f'ICON = "{icon_b64}"')
     open(f"{TL}/scriptorium.py", "w", encoding="utf-8").write(s)
 
@@ -147,7 +148,7 @@ def master_icon():
 
 
 def icon_data_uri(px=96):
-    """The app icon as a data: address, for pages with no icon file beside them (the Mac app and the local server)."""
+    """The app icon as a data: address, for pages with no icon file beside them (the local tool)."""
     try:
         import base64, io
         from PIL import Image
@@ -161,8 +162,8 @@ def icon_data_uri(px=96):
 
 
 def home_html(inline_icon=False):
-    """The stories screen, with the AI guide put in (its "Import a story" window offers it). inline_icon: the app icon is put in the page itself (the Mac app and
-    the local server have no icon file beside the page; the website has icon-192.png)."""
+    """The stories screen, with the AI guide put in (its "Import a story" window offers it). inline_icon: the app icon is put in the page itself (the local
+    tool has no icon file beside the page; the website has icon-192.png)."""
     home = open(f"{SRC}/home.html", encoding="utf-8").read()
     g = ai_guide()
     assert home.count("<!--__AIGUIDE__-->") == 1 and "</script" not in g.lower() and "'''" not in g
@@ -232,7 +233,7 @@ def md_html(md):
 
 def write_ai_guide(*dirs):
     """The guide for AI agents (how a story is kept, and how to import one word for word) lives in the page, which shows it under Legend and help; it is also written
-    out as a ready-made skill file next to the app and in the web version."""
+    out as a ready-made skill file in the web folder and on the website."""
     g = ai_guide()
     for d in dirs:
         with open(os.path.join(d, "AI-IMPORT-SKILL.md"), "w", encoding="utf-8") as f:
@@ -251,7 +252,7 @@ RULE_REGEXES = ("piecePath", "versionName", "loggedVersion", "fingerprint", "con
 
 
 def rules_blocks():
-    """The storage rules (storage-rules.json) as each engine writes them: Python, JavaScript (the web store) and Swift (the Mac app)."""
+    """The storage rules (storage-rules.json) as each engine here writes them: Python (the local tool), JavaScript (the web store) and the page's limits."""
     import json
     r = json.load(open(f"{SRC}/storage-rules.json", encoding="utf-8"))
     for k in RULE_REGEXES:
@@ -281,23 +282,11 @@ def rules_blocks():
            f"  var SUGGEST_DIR = {q(r['suggestionsFolder'])}, PRESENCE_DIR = {q(r['presenceFolder'])}, PRESENCE_OLD_MS = {r['presenceStaleSeconds'] * 1000};",
            f"  var VERSIONS_KEPT = {r['versionsKept']}, BACKUPS_KEPT = {r['backupsKept']}, MAX_FILE = {r['maxFileSize']}, MAX_SAVE = {r['maxSaveSize']};",
            "  // " + RULES_END]
-    sq = lambda s: '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
-    sw = [head.format(c="//"),
-          "enum Rules {",
-          "    static let pieceDirs = [" + ", ".join(sq(x) for x in r["pieceDirs"]) + "]",
-          "    static let oldPieceDirs = [" + ", ".join(sq(x) for x in r["oldPieceDirs"]) + "]"]
-    sw += [f'    static let {k} = #"{r[k]}"#' for k in RULE_REGEXES]   # (Swift uses the rules' own names)
-    sw += [f"    static let lockFile = {sq(r['lockFile'])}, lockMs = {float(r['lockMs'])}",
-           f"    static let removedMark = {sq(r['removedMark'])}",
-           f"    static let suggestionsFolder = {sq(r['suggestionsFolder'])}, presenceFolder = {sq(r['presenceFolder'])}, presenceStaleSeconds = {float(r['presenceStaleSeconds'])}",
-           f"    static let versionsKept = {r['versionsKept']}, backupsKept = {r['backupsKept']}, maxFileSize = {r['maxFileSize']}, maxSaveSize = {r['maxSaveSize']}",
-           "}",
-           "// " + RULES_END]
-    return {"scriptorium.src.py": "\n".join(py), "webstore.js": "\n".join(js), "main.swift": "\n".join(sw), "page/js/02-arcs.js": "\n".join(page)}
+    return {"scriptorium.src.py": "\n".join(py), "webstore.js": "\n".join(js), "page/js/02-arcs.js": "\n".join(page)}
 
 
 def sync_rules(check=False):
-    """Writes the storage rules into the three engines (between their 'rules: begin' and 'rules: end' lines). check: only answer which are out of step."""
+    """Writes the storage rules into the local tool, the web store and the page (between their 'rules: begin' and 'rules: end' lines). check: only answer which are out of step."""
     stale = []
     for name, block in rules_blocks().items():
         text = open(f"{SRC}/{name}", encoding="utf-8").read()
@@ -328,9 +317,9 @@ def sync_fingerprint():
 
 def build_web():
     """The static web version: a folder of plain files (no server) that can be put on any free static host. Stories are kept in a folder on the author's own computer."""
-    out = os.path.join(TL, "web")
+    out = SITE
     os.makedirs(out, exist_ok=True)
-    # everything is made again from the sources, so nothing left in web/ (a test file, a debug copy) is ever published; the pictures, clips and icons
+    # everything is made again from the sources, so nothing left in site/ (a test file, a debug copy) is ever published; the pictures, clips and icons
     # are tidied by their own steps below (they need Pillow or recorded clips, so they are kept when those are missing)
     for old in os.listdir(out):
         if old in ("img", "video", "favicon.png", "apple-touch-icon.png", "icon-192.png", "icon-512.png"):
@@ -346,7 +335,7 @@ def build_web():
     make_section_pages(out)
     write_ai_guide(out, TL)
     shots = {"chart": "22-chart", "connections": "18-relationships", "callbacks": "16-callbacks", "export": "13-export", "light": "15-light-theme"}
-    try:   # the front page's pictures: the guide's screenshots, as light WebP files
+    try:   # the front page's pictures: the guide's screenshots (web/docs/screenshots), as light WebP files
         from PIL import Image
         os.makedirs(f"{out}/img", exist_ok=True)
         for old in glob.glob(f"{out}/img/*"):   # pictures a page no longer uses
@@ -358,7 +347,7 @@ def build_web():
             im.save(f"{out}/img/{name}.webp", "WEBP", quality=86, method=6)
     except ImportError:
         print("  (Pillow is missing: the front page's pictures were not made)")
-    clips = sorted(glob.glob(f"{TL}/docs/videos/*.mp4"))   # the short feature clips (recorded by tests/make-videos.py) and their posters
+    clips = sorted(glob.glob(f"{TL}/docs/videos/*.mp4"))   # the short feature clips and their posters (web/docs/videos: recorded with the Mac app's make-videos.py and copied in)
     if clips:
         os.makedirs(f"{out}/video", exist_ok=True)
         for old in glob.glob(f"{out}/video/*"):
@@ -367,7 +356,7 @@ def build_web():
             shutil.copyfile(f, f"{out}/video/{os.path.basename(f)}")
             shutil.copyfile(f.replace(".mp4", "-poster.webp"), f"{out}/video/{os.path.basename(f).replace('.mp4', '-poster.webp')}")
     else:
-        print("  (no clips in docs/videos: run python3 tests/make-videos.py to record them)")
+        print("  (no clips in web/docs/videos: record them with the Mac app (mac-app/tests/make-videos.py) and copy them in)")
     master = master_icon()   # the same icon as the Mac app: tab icon and home-screen icons
     if master is not None:
         from PIL import Image
@@ -377,72 +366,15 @@ def build_web():
     for n in notes:
         step("settings.txt: " + n)
     open(f"{out}/config.js", "w", encoding="utf-8").write(config_js(cfg))
-    step("wrote web/ (the static web version: upload this folder to any static host)")
-
-
-def make_icon(iconset):
-    """The Mac app's icon, from the design named in icon.txt (see icons.py)."""
-    master = master_icon()
-    if master is None:
-        return False
-    from PIL import Image
-    os.makedirs(iconset, exist_ok=True)
-    for base in (16, 32, 128, 256, 512):
-        master.resize((base, base), Image.LANCZOS).save(f"{iconset}/icon_{base}x{base}.png")
-        master.resize((base * 2, base * 2), Image.LANCZOS).save(f"{iconset}/icon_{base}x{base}@2x.png")
-    return True
-
-
-def build_app():
-    work = tempfile.mkdtemp(prefix="scriptorium-build-")
-    swift = open(f"{SRC}/main.swift", encoding="utf-8").read()
-    open(f"{work}/main.swift", "w", encoding="utf-8").write(swift)
-    step("compiling the app (Swift, system frameworks only)")
-    subprocess.run(["swiftc", "-swift-version", "5", "-O", "-target", "arm64-apple-macos12.0", "-o", f"{work}/{NAME}", f"{work}/main.swift",
-                    "-framework", "Cocoa", "-framework", "WebKit", "-framework", "UniformTypeIdentifiers", "-framework", "CryptoKit"], check=True)
-    assert APP.endswith(".app") and os.path.dirname(APP) == TL
-    if os.path.exists(APP):
-        shutil.rmtree(APP)
-    os.makedirs(f"{APP}/Contents/MacOS")
-    os.makedirs(f"{APP}/Contents/Resources")
-    shutil.copy2(f"{work}/{NAME}", f"{APP}/Contents/MacOS/{NAME}")
-    open(f"{APP}/Contents/Resources/template.html", "w", encoding="utf-8").write(page_html())
-    open(f"{APP}/Contents/Resources/home.html", "w", encoding="utf-8").write(home_html(inline_icon=True))
-    shutil.copy2(f"{SRC}/demo-story.json", f"{APP}/Contents/Resources/demo-story.json")   # the example story offered by "New story"
-    plist = {
-        "CFBundleName": PRODUCT, "CFBundleDisplayName": PRODUCT,
-        "CFBundleIdentifier": "local.scriptorium", "CFBundleExecutable": NAME, "CFBundlePackageType": "APPL",
-        "CFBundleShortVersionString": "1.0", "CFBundleVersion": "1", "LSMinimumSystemVersion": "12.0",
-        "NSHighResolutionCapable": True, "NSPrincipalClass": "NSApplication",
-        "LSApplicationCategoryType": "public.app-category.productivity",
-        "NSSupportsSuddenTermination": False, "NSSupportsAutomaticTermination": False,
-        "NSDesktopFolderUsageDescription": "Your stories are kept in the user-data folder next to the app, if that folder is on the Desktop.",
-        "NSDocumentsFolderUsageDescription": "Your stories are kept in the user-data folder next to the app.",
-    }
-    iconset = f"{work}/AppIcon.iconset"
-    if make_icon(iconset) and subprocess.run(["iconutil", "-c", "icns", iconset, "-o", f"{APP}/Contents/Resources/AppIcon.icns"]).returncode == 0:
-        plist["CFBundleIconFile"] = "AppIcon"
-        step("drew the app icon")
-    else:
-        step("no icon (Pillow missing): the app keeps the default one")
-    with open(f"{APP}/Contents/Info.plist", "wb") as f:
-        plistlib.dump(plist, f)
-    step("signing (ad-hoc, so macOS will run it)")
-    subprocess.run(["codesign", "--force", "--deep", "--sign", "-", APP], check=True, stderr=subprocess.DEVNULL)
-    subprocess.run(["codesign", "--verify", "--deep", "--strict", APP], check=True)
-    shutil.rmtree(work)
+    step("wrote web/site/ (the static web version: upload this folder to any static host)")
 
 
 if __name__ == "__main__":
     sync_rules()
     sync_fingerprint()
-    if "--web" in sys.argv:   # only the static web version (no app rebuild)
-        check_css()
-        build_web()
-        raise SystemExit(0)
-    step("writing scriptorium.py from the page source")
     check_css()
-    embed_script()
+    if "--web" not in sys.argv:   # --web: only the website
+        step("writing scriptorium.py from the page source")
+        embed_script()
     build_web()
-    build_app()
-    print(f"\nDone: {APP}\nThe app finds its data in the user-data folder next to it.")
+    print(f"\nDone: {SITE}" + ("" if "--web" in sys.argv else f" and {TL}/scriptorium.py"))

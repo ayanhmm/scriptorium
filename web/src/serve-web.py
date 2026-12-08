@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Serves the web/ folder on this computer the way Cloudflare Pages does, so the clean addresses work while you try it:
+"""Serves the built website (web/site/) on this computer the way Cloudflare Pages does, so the clean addresses work while you try it:
 /choose-story is choose-story.html, /privacy/google-drive is privacy/google-drive.html, an address with .html or a closing slash goes to the clean one,
 and an unknown address shows 404.html. Only this computer can reach it (127.0.0.1).
 
-    python3 app-src/serve-web.py [port]        default port 8792; open http://scriptorium.localhost:8792/ (any name ending in .localhost is this computer)
+    python3 web/src/serve-web.py [port]        default port 8792; open http://scriptorium.localhost:8792/ (any name ending in .localhost is this computer)
 """
 import http.server, os, sys, urllib.parse
 
-ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web")
+ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "site")
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):

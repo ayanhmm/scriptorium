@@ -1,7 +1,7 @@
 """The icon of Scriptorium, drawn in code (Pillow), in many designs. The chosen one is named in icon.txt (one word).
 
-    python3 app-src/icons.py             # writes docs/icons/<name>.png and the option sheets docs/icons/options*.png
-    python3 app-src/icons.py <name>      # writes just that design
+    python3 web/src/icons.py             # writes docs/icons/<name>.png and the option sheets docs/icons/options*.png
+    python3 web/src/icons.py <name>      # writes just that design
 
 Each design draws a 1024x1024 macOS-style icon: a rounded square on a transparent canvas. build.py uses render() for the Mac app's
 icon and for the web version's tab and home-screen icons.

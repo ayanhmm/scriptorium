@@ -883,7 +883,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
     func applicationDidFinishLaunching(_ n: Notification) {
         guard let url = Bundle.main.url(forResource: "template", withExtension: "html"), let t = try? String(contentsOf: url, encoding: .utf8),
               let hurl = Bundle.main.url(forResource: "home", withExtension: "html"), let ht = try? String(contentsOf: hurl, encoding: .utf8) else {
-            fatal("The app is missing one of its pages (template.html, home.html). Rebuild it with app-src/build.py."); return
+            fatal("The app is missing one of its pages (template.html, home.html). Rebuild it with mac-app/src/build.py."); return
         }
         template = t; homeTemplate = ht
         if let d = opts.dataDir {   // checks: open one story folder directly

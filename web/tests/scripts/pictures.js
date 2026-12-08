@@ -13,7 +13,7 @@ ck('no picture is loaded until Fetch image is pressed', qa('img[data-f]').length
 ck('no picture was requested from the folder', !performance.getEntriesByType('resource').some(e => /tlimg:/.test(e.name)));
 qa(body + ' .pget .btn')[0].click(); await wait(500);
 const shown = qa(body + ' img[data-f]');
-ck('Fetch image fetches that one picture and shows it', shown.length === 1 && shown[0].getAttribute('data-f') === n1 && /^tlimg:/.test(shown[0].src) && shown[0].complete && shown[0].naturalWidth > 0);
+ck('Fetch image fetches that one picture and shows it', shown.length === 1 && shown[0].getAttribute('data-f') === n1 && /^(tlimg:|blob:|data:)/.test(shown[0].src) && shown[0].complete && shown[0].naturalWidth > 0);
 ck('the other picture is still only a caption and a Fetch image button', qa(body + ' .pget').length === 1 && qa(body + ' .plab')[0].textContent === 'Picture 2');
 ck('the caption can still be edited under a shown picture', qa(body + ' .thumb input').length === 2);
 T.openTab('char', 'Mira', 'images'); await wait(250);

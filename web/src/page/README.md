@@ -9,6 +9,6 @@ The story page (the chart, the board, the writing desk… everything inside a st
 | `ai-guide.md` | The guide for AI agents (shown under Legend and help, and written out as SKILL.md, AI-IMPORT-SKILL.md and the website's /import) |
 | `js/NN-name.js` | The script, one part per area, in the order they run. Together they are one script (one function scope, opened in `00-opening.js` and closed in `39-start.js`), so a part can use anything defined in another |
 
-`app-src/build.py` joins them (`page_html()`) into the single page every version uses. To add a part, make `js/NN-name.js` (ending with a line break) and add its include line to `page.html`; the build refuses a part that is not included.
+`web/src/build.py` joins them (`page_html()`) into the single page. (The Mac app, in `mac-app/src/page/`, has its own copy of the page.) To add a part, make `js/NN-name.js` (ending with a line break) and add its include line to `page.html`; the build refuses a part that is not included.
 
-Long lines: `node --expose-internals app-src/tools/split-long-lines.js FILE` breaks long one-line statements apart and proves, by comparing syntax trees, that the code still does the same thing.
+Long lines: `node --expose-internals web/src/tools/split-long-lines.js FILE` breaks long one-line statements apart and proves, by comparing syntax trees, that the code still does the same thing.

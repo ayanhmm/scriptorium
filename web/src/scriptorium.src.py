@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Scriptorium data tool: the story's data (who was where, and when, and the rest). (Nothing in this file is specific to one story: the story itself is the data in user-data/.)
 
-The app is the way to use it: double-click the app (built by app-src/build.py), pick or start a story, edit in its window,
-and every change is saved into that story's folder, user-data/<story>/data.json (the last 60 versions are kept in its backups/).
-Everything you create lives in user-data/ (one folder per story); the rest of this folder is the app and its sources.
+It is the web version's local tool (built by web/src/build.py into web/scriptorium.py): run it with --serve and use Scriptorium in your browser; every change
+is saved into that story's folder in web/user-data/ (one folder per story, kept in small files, with versions and backups).
+The Mac app is a separate folder (mac-app/) with its own stories; a story folder can be opened by either.
 
 This script is the command-line side:
 

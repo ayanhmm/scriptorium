@@ -1,5 +1,6 @@
 const T = window.__tlTest;
 try {
+try { localStorage.setItem('scriptorium:writer', 'Tester'); } catch (e) {}   // (the website asks your name on the first Save, and autosaves only once it knows it: here, a writer who has saved before)
 await wait(400); await T.loadAll();
 const mira = () => T.data().details['char:Mira'];
 mira().text.premise = 'Autosave first change'; T.edit(); T.flush();

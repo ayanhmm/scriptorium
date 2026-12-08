@@ -1,7 +1,7 @@
 // Tests for fixes of the fourth review with a damaged text file (chapter 3's is cut short; 2026-12-08): 2 no endless retries, 15 the refusal says what and why,
 // 22 a premise not read yet is not "not written"
 const T = window.__tlTest, sent = [];
-const R = window.__tlReply; window.__tlReply = function (t, r) { if (r && 'text' in r) sent.push('read'); else sent.push('other'); return R.apply(this, arguments); };   // every answer from the Mac app (reads carry a text)
+const C = window.WS.call; window.WS.call = function (story, msg) { sent.push(msg && msg.op === 'read' ? 'read' : 'other'); return C.apply(this, arguments); };   // every request to the web store (the website's host)
 try {
 await wait(500);
 await T.host({ op: 'read', path: 'data.json' });

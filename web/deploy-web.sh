@@ -4,5 +4,5 @@
 # Usage:  ./deploy-web.sh [project-name]      (the project name is the one you gave Cloudflare; default: scriptorium)
 set -e
 cd "$(dirname "$0")"
-python3 app-src/build.py --web
-npx wrangler pages deploy web --project-name "${1:-scriptorium}" --branch main
+python3 src/build.py --web
+npx wrangler pages deploy site --project-name "${1:-scriptorium}" --branch main

@@ -1,5 +1,5 @@
 // Breaks up long one-line statements in a JavaScript source, without changing what it does.
-//   node --expose-internals app-src/tools/split-long-lines.js FILE [--max N] [--script-in-html] [--check]
+//   node --expose-internals mac-app/src/tools/split-long-lines.js FILE [--max N] [--script-in-html] [--check]
 // A line longer than N characters (default 160) is split after its semicolons, and around a { … } block on it that holds
 // more than one statement; each piece is indented by its depth in braces. A comment at the end of a split line moves above it.
 // The tokens come from Node's own copy of the acorn parser, so a break can never fall inside a string, a regular expression or a

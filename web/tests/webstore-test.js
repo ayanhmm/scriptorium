@@ -1,4 +1,4 @@
-// Checks the folder store of the web version (app-src/webstore.js) against a fake folder in memory.
+// Checks the folder store of the web version (web/src/webstore.js) against a fake folder in memory.
 // Run by tests/run-tests.py; prints {"checks": {...}} on the last line.
 const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..');
@@ -315,8 +315,8 @@ async function core(WS, root, ck, demo) {
 }
 
 (async () => {
-  require(path.join(ROOT, 'app-src/webstore.js')); require(path.join(ROOT, 'app-src/webdrive.js')); const WS = globalThis.WS, WD = globalThis.WSDrive;
-  const demo = JSON.parse(fs.readFileSync(path.join(ROOT, 'app-src/demo-story.json'), 'utf8'));
+  require(path.join(ROOT, 'src/webstore.js')); require(path.join(ROOT, 'src/webdrive.js')); const WS = globalThis.WS, WD = globalThis.WSDrive;
+  const demo = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/demo-story.json'), 'utf8'));
   const checks = {}, ck = (n, c) => { checks[n] = !!c; };
 
   // 1. a folder on the computer

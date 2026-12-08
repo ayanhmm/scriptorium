@@ -19,5 +19,5 @@ COMMIT-PLAN.md
 web/settings.txt
 
 # the tests' own record of what passed last (run-tests.py --changed)
-tests/.last-pass.json
-tests/.last-full.json
+*/tests/.last-pass.json
+*/tests/.last-full.json

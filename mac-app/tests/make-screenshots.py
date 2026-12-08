@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Retakes the pictures in docs/screenshots/ from the invented story in tests/fixtures (never from your own stories).
 
-    python3 app-src/build.py && python3 tests/make-screenshots.py
+    python3 mac-app/src/build.py && python3 mac-app/tests/make-screenshots.py
 
 The story screens come from tests/shots/story.js (one step per picture, numbered like the files), the stories screen and the
 new-story window from a temporary library. Pictures are scaled to 1500 px wide.
@@ -46,7 +46,7 @@ def main():
             put(f, os.path.basename(f)[2:-4])
         # 2. the stories screen: three stories at different ages
         lib = f"{tmp}/lib"
-        for folder, title, src in (("the-salt-road", "The Salt Road", FIX), ("harbour-notes", "Harbour Notes", f"{ROOT}/app-src/demo-story.json"), ("a-quiet-ending", "A Quiet Ending", None)):
+        for folder, title, src in (("the-salt-road", "The Salt Road", FIX), ("harbour-notes", "Harbour Notes", f"{ROOT}/src/demo-story.json"), ("a-quiet-ending", "A Quiet Ending", None)):
             os.makedirs(f"{lib}/{folder}")
             d = json.load(open(src, encoding="utf-8")) if src else {"version": 4, "meta": {"nextId": 1, "saved": "", "id": "", "rev": "", "source": ""}, "groups": [], "places": [], "entities": [], "weapons": [], "moments": [], "keys": [], "wkeys": [], "filters": []}
             d["meta"]["title"] = title

@@ -1,4 +1,4 @@
-// A stand-in for the small part of Google Drive's REST API that app-src/webdrive.js uses, so the store can be tested without Google.
+// A stand-in for the small part of Google Drive's REST API that web/src/webdrive.js uses, so the store can be tested without Google.
 // Supports: about, list (children of a folder, or the app folder in root), create folder, download, metadata, trash/move/rename
 // (PATCH), delete, multipart create and media update. It can also misbehave on purpose: listings that lag, an expired token,
 // "slow down" answers.

@@ -1,7 +1,7 @@
 # Settings for the web version of Scriptorium (the copy of this file named settings.txt is the one that counts).
 #
 # One setting per line:   name = value      Lines starting with # are notes. An empty value switches that feature off.
-# After changing anything, run   python3 app-src/build.py --web   (or ./deploy-web.sh), which writes web/config.js from this file.
+# After changing anything, run   python3 web/src/build.py --web   (or ./deploy-web.sh), which writes web/site/config.js from this file.
 # Every address the web version contacts is here, not in the code. Nothing in this file is secret: visitors' browsers see it all.
 
 # The Google OAuth client ID that lets people keep their stories in their own Google Drive (make one: docs/google-drive-setup.md).
