@@ -188,7 +188,7 @@ function openSuggestionSet(set) {
     if (ac.length) { toast('The agent’s suggestions hold more than Scriptorium keeps: ' + ac[0] + '. Nothing was compared, so nothing in them is cut.'); return; }
     try { clean = validateData(D); } catch (e) { return; }
     now = toPieces(clean, false); sug = toPieces(agent, false);
-    var units = sugUnits(now, sug);
+    var units = sugUnits(now, sug), openedD = D, openedSeq = editSeq;   // the story the choices were worked out against (review 2026-12-09 mac/web #5)
     var look = {
       place: function (id) {
         var p = (agent.places || []).concat(clean.places || []).filter(function (x) { return x.id === id; })[0];
@@ -224,23 +224,24 @@ function openSuggestionSet(set) {
     });
     if (units.length) body.appendChild(bulk);
     var list = h('div'); body.appendChild(list);
+    var refocus = function (sel) { var el = list.querySelector(sel); if (el) el.focus(); };
     var paint = function () {
       list.replaceChildren(); var areas = [];
       units.forEach(function (u) { var a = sugArea(u); if (areas.indexOf(a) < 0) areas.push(a); });
       var ORDER = ['Characters and groups', 'Locations', 'Belongings', 'Chapters and arcs', 'Storylines', 'Positions on the chart', 'Callbacks and relationships', 'Details of chapters, characters, belongings and locations', 'Texts', 'Story settings', 'Other'];
       areas.sort(function (x, y) { return ORDER.indexOf(x) - ORDER.indexOf(y); });
       areas.forEach(function (a) {
-        var us = units.filter(function (u) { return sugArea(u) === a; }), all = h('input', { type: 'checkbox', 'aria-label': 'Keep every change in ' + a });
+        var us = units.filter(function (u) { return sugArea(u) === a; }), all = h('input', { type: 'checkbox', 'aria-label': 'Keep every change in ' + a, 'data-area': a });
         all.checked = us.every(function (u) { return u.keep; }); all.indeterminate = !all.checked && us.some(function (u) { return u.keep; });
-        all.addEventListener('change', function () { us.forEach(function (u) { u.keep = all.checked; }); paint(); });
+        all.addEventListener('change', function () { us.forEach(function (u) { u.keep = all.checked; }); paint(); refocus('[data-area="' + CSS.escape(a) + '"]'); });
         list.appendChild(h('h4', { 'class': 'sughead' }, [all, document.createTextNode(' ' + a + ' · ' + us.length)]));
         var ul = h('div', { 'class': 'revlist sugl' });
         us.forEach(function (u) {
-          var cb = h('input', { type: 'checkbox', 'aria-label': 'Keep this change' });
+          var cb = h('input', { type: 'checkbox', 'data-u': String(units.indexOf(u)) });   // named by the row's own words (its label), not "Keep this change" for every row (review 2026-12-09 mac/web #21)
           cb.checked = !!u.keep;
           cb.addEventListener('change', function () {
             u.keep = cb.checked;
-            paint();
+            paint(); refocus('[data-u="' + units.indexOf(u) + '"]');   // the list is drawn again: the keyboard stays on this row
           });
           var row = h('div', { 'class': 'sugrow op-' + u.op }, [h('label', { 'class': 'sugl1' }, [cb, h('span', { text: sugDescribe(u, look) })])]);
           if (u.op === 'text') {
@@ -274,6 +275,10 @@ function openSuggestionSet(set) {
     var cancel = h('button', { 'class': 'btn', type: 'button', id: 'sugCancel', text: 'Close without changes' });
     cancel.addEventListener('click', function () { d.close(); });
     apply.addEventListener('click', function () {
+      if (D !== openedD || editSeq !== openedSeq) {   // a save merged someone else's changes in (or an undo) while this window was open: applying would put back the story as it was
+        toast('The story changed while this window was open (a save brought in someone else’s changes). Close it and open the suggestions again: nothing was applied.');
+        return;
+      }
       var r2 = sugApply(now, units);
       if (r2.error) {
         toast('These choices do not fit together (' + r2.error + '). Keep what the others need, for example the location a position uses.');
@@ -513,6 +518,9 @@ function areaReveal(ar) {   // take the person to where the change is
   }
 }
 function stepHistory(dir) {   // dir: 'undo' or 'redo'
+  if (document.querySelector('dialog[open], #colPop')) {   // a window or pop-up holds parts of the story as they are now: undo would leave it editing a copy no longer in use (review 2026-12-09 mac/web #7)
+    undoNote('Close the open window first, then ' + (dir === 'undo' ? 'undo' : 'redo') + '.'); return;
+  }
   if (dir === 'undo') {
     if (hist.length < 2) {
       undoNote('Nothing to undo.');

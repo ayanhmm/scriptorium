@@ -108,7 +108,7 @@ func friendly(_ error: Error) -> String {
 
 // MARK: - the data folder
 enum StoreError: LocalizedError {
-    case missing(String), tooLarge, notATimeline, noBackup, busy(String)
+    case missing(String), tooLarge, notATimeline, noBackup, busy(String), linked
     var errorDescription: String? {
         switch self {
         case .missing(let p): return "There is no data.json at \(p)."
@@ -116,6 +116,7 @@ enum StoreError: LocalizedError {
         case .noBackup: return "The story as it is now could not be kept as a backup first, so nothing was changed."
         case .notATimeline: return "That is not a story file."
         case .busy(let by): return "\(by.isEmpty ? "Someone" : by) is saving this story right now. Try again in a moment."
+        case .linked: return "That backup is, or holds, a shortcut (symbolic link), which could point anywhere on this Mac, so it is not restored. Nothing was changed."
         }
     }
 }
@@ -436,6 +437,14 @@ final class Store {
     var presenceId: String?   // this window's own file in .presence/, taken away when the story is closed
     func leavePresence() { if let i = presenceId { try? fm.removeItem(at: dir.appendingPathComponent(Rules.presenceFolder + "/" + i + ".json")); presenceId = nil } }
     static func isLink(_ u: URL) -> Bool { (try? u.resourceValues(forKeys: [.isSymbolicLinkKey]))?.isSymbolicLink == true }
+    /// A file or folder that is a shortcut, or a folder holding one anywhere inside (review 2026-12-09 mac/web #3: a backup planted as a shortcut made Restore
+    /// move another folder's story into this one).
+    static func holdsLink(_ u: URL) -> Bool {
+        if isLink(u) { return true }
+        guard let en = FileManager.default.enumerator(at: u, includingPropertiesForKeys: [.isSymbolicLinkKey]) else { return false }
+        for case let f as URL in en where isLink(f) { return true }
+        return false
+    }
     /// A story's file, read only if neither it nor its folder is a shortcut (review 2026-12-09 #21: a shortcut planted in bodies/ was read and shown).
     static func readNoLink(_ u: URL) -> Data? {
         if isLink(u) || isLink(u.deletingLastPathComponent()) { return nil }
@@ -952,10 +961,10 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
         web.evaluateJavaScript("window.__tlDirty ? window.__tlDirty() : false") { [weak self] r, _ in
             guard let self = self else { return }
             let close = { self.leaveOK = true; self.window.performClose(nil) }
-            if (r as? Bool) != true { close(); return }
+            if (r as? Bool) != true { self.whenSaveIdle(close); return }
             switch self.askToSave() {
             case .alertFirstButtonReturn: self.saveThen(close)
-            case .alertSecondButtonReturn: close()
+            case .alertSecondButtonReturn: self.whenSaveIdle(close)
             default: break
             }
         }
@@ -1152,15 +1161,26 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
 
     /// Nothing is saved on its own: before the open story is left (back to the stories, reload, restoring a version) a person with unsaved changes is asked
     /// whether to save them, throw them away, or stay. `go` runs when they may leave; `cancel` when they chose to stay.
+    /// Goes on once no save is writing files (review 2026-12-09 mac/web #4: "Don't Save", or nothing left to save, while an autosave was half way through its
+    /// files cut it in half). Checks every tenth of a second, for 30 seconds at most.
+    func whenSaveIdle(_ go: @escaping () -> Void, tries: Int = 0) {
+        guard screen == .story, web != nil else { go(); return }
+        web.evaluateJavaScript("window.__tlSaving ? window.__tlSaving() : false") { [weak self] r, _ in
+            guard let self = self else { return }
+            if (r as? Bool) == true && tries < 300 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { self.whenSaveIdle(go, tries: tries + 1) }; return }
+            go()
+        }
+    }
+    var testAnswer: String?   // checks only: the answer to the next "save the changes?" question ("dontSave")
     func whenSettled(_ go: @escaping () -> Void, cancel: @escaping () -> Void = {}) {
         guard screen == .story, web != nil else { go(); return }
         web.evaluateJavaScript("window.__tlDirty ? window.__tlDirty() : false") { [weak self] result, _ in
             guard let self = self else { return }
-            if (result as? Bool) != true { go(); return }
-            if self.opts.testMode { self.saveThen(go); return }   // checks run with no one to ask: leaving saves
+            if (result as? Bool) != true { self.whenSaveIdle(go); return }
+            if self.opts.testMode { if self.testAnswer == "dontSave" { self.testAnswer = nil; self.whenSaveIdle(go); return }; self.saveThen(go); return }   // checks run with no one to ask: leaving saves (unless a check answers "Don't Save")
             switch self.askToSave() {
             case .alertFirstButtonReturn: self.saveThen(go)
-            case .alertSecondButtonReturn: go()
+            case .alertSecondButtonReturn: self.whenSaveIdle(go)
             default: cancel()
             }
         }
@@ -1181,6 +1201,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
         var out: [BackupInfo] = []
         for n in names {
             let u = store.backupsURL.appendingPathComponent(n)
+            if Store.holdsLink(u) { continue }   // a backup that is (or holds) a shortcut is never offered (review 2026-12-09 mac/web #3)
             var isDir: ObjCBool = false
             if FileManager.default.fileExists(atPath: u.path, isDirectory: &isDir), isDir.boolValue {   // a folder copy of a story kept in pieces
                 func j(_ rel: String) -> [String: Any] { (try? Data(contentsOf: u.appendingPathComponent(rel))).flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any] } ?? [:] }
@@ -1232,6 +1253,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
                 let (lock, busy) = store.takeLock("Restore")
                 guard let token = lock else { throw StoreError.busy((busy?["by"] as? String) ?? "") }
                 defer { store.dropLock(token) }
+                if Store.holdsLink(backup) || Store.isLink(store.backupsURL) { throw StoreError.linked }   // never through a shortcut: it could point at any story on this Mac (review 2026-12-09 mac/web #3)
                 try fm.createDirectory(at: store.backupsURL, withIntermediateDirectories: true)
                 if store.layout() == 4 { guard store.snapshotBackup("-before-restore") != nil else { throw StoreError.noBackup } }   // what is there now is kept first (and if it cannot be, nothing is replaced): a folder copy (kept in pieces) or one whole-story file (older layouts)
                 else if let now = store.wholeStoryText(), !now.isEmpty {
@@ -1244,6 +1266,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
                     let stage = store.dir.appendingPathComponent(".restoring", isDirectory: true)
                     try? fm.removeItem(at: stage)
                     do { try fm.copyItem(at: backup, to: stage) } catch { try? fm.removeItem(at: stage); throw error }
+                    if Store.holdsLink(stage) { try? fm.removeItem(at: stage); throw StoreError.linked }   // (one made between the check and the copy)
                     guard fm.fileExists(atPath: stage.appendingPathComponent("data.json").path) else { try? fm.removeItem(at: stage); throw StoreError.notATimeline }
                     let before = store.pieceBytes()
                     _ = try fm.replaceItemAt(store.dataURL, withItemAt: stage.appendingPathComponent("data.json"))
@@ -1388,6 +1411,8 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
         case "version":
             guard let store = store, let token = body["token"] as? String, let p = body["path"] as? String, let name = body["name"] as? String else { return }
             web.evaluateJavaScript("window.__tlVersion && window.__tlVersion(\(jsLit(token)), \(store.version(p, name).map { jsLit($0) } ?? "null"))")
+        case "answerNext":   // checks only: how the next "save the changes?" question is answered
+            if opts.testMode { testAnswer = body["answer"] as? String }
         case "restoreTest":   // checks only
             guard opts.testMode, let store = store, let f = body["file"] as? String, f.range(of: "^data-[A-Za-z0-9._-]+$", options: .regularExpression) != nil else { return }   // a whole-story file or a folder copy
             restore(store.backupsURL.appendingPathComponent(f))
@@ -1514,12 +1539,12 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
         if opts.testMode || web == nil || screen == .home || leaveOK { return .terminateNow }
         web.evaluateJavaScript("window.__tlDirty ? window.__tlDirty() : false") { [weak self] result, _ in
             guard let self = self else { return }
-            if (result as? Bool) != true { NSApp.reply(toApplicationShouldTerminate: true); return }
+            if (result as? Bool) != true { self.whenSaveIdle { NSApp.reply(toApplicationShouldTerminate: true) }; return }
             switch self.askToSave() {
             case .alertFirstButtonReturn:
                 self.waitingToQuit = true
                 self.flushPage()
-            case .alertSecondButtonReturn: NSApp.reply(toApplicationShouldTerminate: true)
+            case .alertSecondButtonReturn: self.whenSaveIdle { NSApp.reply(toApplicationShouldTerminate: true) }
             default: NSApp.reply(toApplicationShouldTerminate: false)
             }
         }

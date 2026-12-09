@@ -746,3 +746,27 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - **Tests:** the browser driver reports a script error whatever its words (12); the runner records files as they were when the run began (11), removes every scratch folder whatever happens (31), and talks to the port the server prints (32). Two older checks that expected a fresh save to clear a story already in pieces now check the safe behaviour.
 - Each new check failed on the code before its fix. 770 checks pass.
 - Suggested commit: `fix(web): the web-java review's fixes 1, 3, 4, 5, 17, 21 and the runner's, each with a test`
+
+## F70 · Mac app and web: review fixes 1–21 (High and Medium)
+*finished 2026-12-09, from the review in `handover/log/code-review-2026-12-09-mac-and-web.md`*
+
+- **1. A refused first save merges against the story as the page opened it**: after another window split a new story, the late window's edited lines are no longer kept twice and its deletions no longer come back.
+- **2. The merge and "lost save" windows build on the story as it is when you press the button**, never on the copy taken when they opened: a text read meanwhile is no longer saved empty, and a merge finished meanwhile stays.
+- **3. Mac app: Restore never lists or restores a backup that is, or holds, a shortcut** (it could point at another story on the Mac).
+- **4. Mac app: "Don't Save" (leaving, closing, quitting) waits for a save that is writing its files**, instead of cutting it in half.
+- **5. Applying agent suggestions refuses if the story changed while the window was open** (a merged co-writer's change was overwritten).
+- **6. ▲/▼ in Elements ▸ Chapters move a chapter the way the chart does**: an arc it crosses is kept, not silently deleted.
+- **7. Undo and redo wait while a window or pop-up is open**, and a merge redraws open editing windows (they were left editing a copy no longer in use).
+- **8. Names and lines like "constructor" and "toString"**: a location or a line of text with such words saves; a character or belonging with such a name (its id) is refused with a plain message instead of every save failing with "duplicate … name".
+- **9. Website: a viewable copy escapes every "<"**, so a story with `<!--<script>` opens.
+- **10. Arc and mini-icon colours are checked before they reach a style**, even in a story that opened unvalidated.
+- **11–14. Website store:** Delete keeps the save turn while it copies and removes a story on a device folder (and the copy has no lock); a folder backup that fails part way is removed and the save goes on; History lists everything when one kept version is damaged; on Google Drive a story opens from folder listings (a 102-file story: under 60 requests instead of over 300) and a rename of a story in pieces reads nothing extra.
+- **15. Google Drive's limit is said where Drive is chosen** (a Drive story is used from the website only), in the import steps and on the front page.
+- **16. Local server: the secret's cookie is named after the port**, so a second server (another run, or the Java version) no longer logs the first one's pages out; a refusal says to open the link again.
+- **17. The AI guide gives the local server its own folder**, and the server's start-up message names it.
+- **18. The website runs its page tests that only needed a host-neutral line** ("saves only what changed", the merge-window and page fixes); only tests of the Mac app's own window and Restore are skipped, by name, and `--changed` says when it skips one.
+- **19. Keyboard:** "Link to…" in a card's menu on the Connections page, and "Move to chapter…" on an opened board card.
+- **20. Contrast:** white words on the main buttons, blue words and the stories screen's grey read at 4.5:1 or more in light and dark.
+- **21. The agent suggestions list** names each checkbox by its change and keeps the keyboard on it after a tick.
+- Tests: 10 new page tests in the Mac app (and the two-windows test extended), 8 of them on the website too, plus store, server and source checks; each new check failed on the code before its fix (#4 by taking only its wait out; the old server refused the tests' per-port cookie from the start).
+- Suggested commit: `fix(mac-app, web): review 2026-12-09 findings 1–21, each with a test`

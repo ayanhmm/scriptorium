@@ -281,9 +281,9 @@
       });
     } return next();
   }
-  function copyTree(src, dst) {
+  function copyTree(src, dst, skip) {   // skip(name): a top-level name left out (the save lock, when a story is moved)
     return names(src).then(function (list) {
-      return list.reduce(function (p, n) {
+      return list.filter(function (n) { return !(skip && skip(n)); }).reduce(function (p, n) {
         return p.then(function () {
           return src.getDirectoryHandle(n).then(function (d) {
             return sub(dst, n, true).then(function (dd) { return copyTree(d, dd); });
@@ -498,17 +498,20 @@
       return sub(x.root, TRASH, true).then(function (t) {
         var pick2 = function () { return freeName(t, x.folder, function (n) { return x.folder + ' ' + n; }); };
         if (x.root.moveEntry) return pick2().then(function (name) { return x.root.moveEntry(x.folder, t, name); }).then(function () { return true; });   // Google Drive: one call moves the whole story
-        return pick2().then(function (name) { return Promise.all([storyDir(x), sub(t, name, true)]); }).then(function (r) { return copyTree(r[0], r[1]); }).then(function () { return x.root.removeEntry(x.folder, { recursive: true }); }).then(function () { return true; });
+        return pick2().then(function (name) { return Promise.all([storyDir(x), sub(t, name, true)]); }).then(function (r) { return copyTree(r[0], r[1], function (n) { return n === LOCK; }); }).then(function () { return x.root.removeEntry(x.folder, { recursive: true }); }).then(function () { return true; });
       });
     });
   }
 
   /* ---------- saving a story ---------- */
+  function safeJson(json) {   // JSON put inside a page's script: no "<" at all (so "<!--<script" or "</script" in a story can never end or bend the block), and no line separators
+    return json.replace(/</g, '\\u003c').replace(/[\u2028\u2029]/g, function (c) { return c === '\u2028' ? '\\u2028' : '\\u2029'; });
+  }
   function viewableCopy(text) {   // a viewable application copy: the page with the story inside, read-only, as one HTML text (made only when asked for, never on a save). Answers null if it cannot be made.
     var o; try { o = JSON.parse(text); } catch (e) { return Promise.resolve(null); }
     if (typeof g.fetch !== 'function' || !g.location || !o || typeof o !== 'object') return Promise.resolve(null);
     return g.fetch('story-page.html', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.text() : null; }).then(function (t) {
-      return t ? t.replace('__SERVER__', 'null').replace('__DATA__', function () { return JSON.stringify(o).replace(/<\//g, '<\\/'); }) : null;
+      return t ? t.replace('__SERVER__', 'null').replace('__DATA__', function () { return safeJson(JSON.stringify(o)); }) : null;   // (every "<" escaped, as the website's own page is: review 2026-12-09 mac/web #9)
     }).catch(function () { return null; });
   }
   var oldCopyGone = {};   // stories whose old automatic story.html has been looked for in this visit
@@ -534,11 +537,31 @@
     });
     return out;
   }
+  function openFromDrive(d, dataText) {   // a story in pieces on Google Drive, as the page opens it: what it shows at once, and every file's stamp and fingerprint from the listings
+    var files = { 'data.json': dataText }, stamps = {}, fps = { 'data.json': fingerprint(dataText) };
+    return pieceStamp(d, 'data.json').then(function (st) { stamps['data.json'] = st; }).then(function () {
+      return PIECE_DIRS.reduce(function (p, sub) {
+        return p.then(function () {
+          return d.getDirectoryHandle(sub).then(function (sd) {
+            return sd.infoList().then(function (list) {
+              return list.filter(function (f) { return f.kind === 'file' && PIECE_OK.test(sub + '/' + f.name); }).reduce(function (q, f) {
+                var rel = sub + '/' + f.name, lazy = sub === 'bodies' || sub === 'snaps';
+                stamps[rel] = f.modified + ':' + f.size; if (f.sha256) fps[rel] = f.sha256.slice(0, 16);
+                if (lazy && f.sha256) return q;   // read when it is needed
+                return q.then(function () { return (sd.readQuick ? sd.readQuick(f.name) : readText(sd, f.name)).then(function (txt) { if (!lazy) files[rel] = txt; fps[rel] = fingerprint(txt); }, function () { delete stamps[rel]; delete fps[rel]; }); });
+              }, Promise.resolve());
+            });
+          }, function (e) { if (!notFound(e)) throw e; });
+        });
+      }, Promise.resolve());
+    }).then(function () { return JSON.stringify({ __pieces: 4, files: files, stamps: stamps, fps: fps, lazy: true }); });
+  }
   function readWholeText(d) {   // the whole story as one JSON text: data.json as it is (the old layout); layout 3 (an index of descriptions + bodies/ + snaps/) and layout 2 (details/) put back together
     return readText(d, 'data.json').then(function (t) {
       var o; try { o = JSON.parse(t); } catch (e) { return t; }
       var layout = o && typeof o === 'object' && o.meta ? o.meta.layout : null;
       // the text and snapshots are read when needed; their stamps say they are there
+      if (layout === 4 && d.infoList) return openFromDrive(d, t);   // Google Drive: one listing per folder, no text downloaded to stamp it (review 2026-12-09 mac/web #14)
       if (layout === 4) return allPieces(d).then(function (all) {
         var stamps = {}, files = {};
         Object.keys(all).forEach(function (n) { if (!/^(bodies|snaps)\//.test(n)) files[n] = all[n]; });
@@ -589,7 +612,7 @@
     });
   }
   function wholeStoryText(d) {   // the single-file text a backup is kept in (no layout mark, so a restored backup is read as a whole story, never as an index); none for layout 4, which only the page puts together
-    return readWholeText(d).then(function (t) {
+    return layoutOf(d).then(function (l) { return l === 4 ? '{"__pieces":4}' : readWholeText(d); }).then(function (t) {   // (layout 4 answers at once, nothing read: review 2026-12-09 mac/web #14)
       if (/^\{"__pieces":4/.test(t)) return null;
       try {
         var o = JSON.parse(t);
@@ -925,10 +948,11 @@
             return VERSION_OK.test(n) && !(lm && lm[2] === TOMB_FP);
           }).reduce(function (q, n) {
             return q.then(function () {
+              var lm = LOGGED.exec(n);
               return readText(vd, n).then(function (t) {
-                var o = {}, lm = LOGGED.exec(n);
+                var o = {};
                 try { o = JSON.parse(t); } catch (e) {} out.push({ path: p, name: n, by: String(o._by || ''), at: String(o._at || ''), fp: lm ? lm[2] : null });
-              });
+              }, function () { out.push({ path: p, name: n, by: '', at: '', fp: lm ? lm[2] : null }); });   // one that is not readable text is listed without its details, never emptying the list (review 2026-12-09 mac/web #13, as the local server does)
             });
           }, Promise.resolve());
         }); }, function () {});
@@ -943,8 +967,8 @@
     return readText(dir, 'data.json').then(function (t) {
       var o; try { o = JSON.parse(t); } catch (e) { return false; } if (!o || !o.meta || o.meta.layout !== 4) return false;
       return sub(dir, 'backups', true).then(function (bd) {
-        var base = 'data-' + stampName();
-        return freeName(bd, base, function (n) { return base + '-' + n; }).then(function (nm) { return sub(bd, nm, true); }).then(function (dest) {
+        var base = 'data-' + stampName(), made = null;
+        return freeName(bd, base, function (n) { return base + '-' + n; }).then(function (nm) { made = nm; return sub(bd, nm, true); }).then(function (dest) {
           return write(dest, 'data.json', t).then(function () {
             return PIECE_DIRS.reduce(function (p, f) {
               return p.then(function () {
@@ -954,7 +978,10 @@
               });
             }, Promise.resolve());
           });
-        }).then(function () { return keepNewest(bd, 'directory', BACKUPS_KEPT, isBackup); }).then(function () { return true; });   // the newest 60 folder copies (whole-story files are trimmed on their own, by Save)
+        }).then(function () { return keepNewest(bd, 'directory', BACKUPS_KEPT, isBackup); }).then(function () { return true; }, function () {
+          // a copy that failed part way is taken away (Restore never offers a half copy), and the save goes on without it, as in the Mac app and the local server (review 2026-12-09 mac/web #12)
+          return (made ? bd.removeEntry(made, { recursive: true, permanent: true }).catch(function () {}) : Promise.resolve()).then(function () { return false; });
+        });   // the newest 60 folder copies (whole-story files are trimmed on their own, by Save)
       });
     });
   }
@@ -1206,8 +1233,12 @@
             var run = kind === 'rename' ? function () { return rename(ref, m.title).then(function (r) { return { ok: r }; }); }
               : kind === 'duplicate' ? function () { return duplicate(ref).then(function (r) { return { ok: !!r }; }); }
               : null;
-            if (!run) return dropLock(d, lk.token).then(function () { return trash(ref); }).then(function () { return { ok: true }; });   // (its turn goes first: the story leaves whole, without a stray lock)
-            return run().then(function (r) { return dropLock(d, lk.token).then(function () { return r; }); }, function (e) { return dropLock(d, lk.token).then(function () { throw e; }); });
+            var renew = setInterval(function () { holdLock(d, lk.token).catch(function () {}); }, 5000), done = function () { clearInterval(renew); };   // a long copy keeps its turn (it lapses after 20 s)
+            if (!run) return need(ref).then(function (x) {
+              if (x.root.moveEntry) { done(); return dropLock(d, lk.token).then(function () { return trash(ref); }); }   // Google Drive: one request moves the whole story (its turn goes first, so it leaves without one)
+              return trash(ref).then(function () { done(); releaseTab(lk.token); }, function (e) { done(); return dropLock(d, lk.token).then(function () { throw e; }); });   // a folder on the device: copied (without the lock) and then removed, all while holding the turn, so no save lands in between (review 2026-12-09 mac/web #11)
+            }).then(function () { return { ok: true }; });
+            return run().then(function (r) { done(); return dropLock(d, lk.token).then(function () { return r; }); }, function (e) { done(); return dropLock(d, lk.token).then(function () { throw e; }); });
           });
         });
       });

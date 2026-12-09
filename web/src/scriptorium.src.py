@@ -1720,10 +1720,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return False
         return host in ("127.0.0.1", "localhost", SITE_HOST)
 
+    def _cookie_name(self):
+        """The secret's cookie is named after this server's port (review 2026-12-09 mac/web #16): browsers keep cookies per host, not per port, so with one name a
+        second server on scriptorium.localhost (another run, or the Java version) replaced the first one's secret and its open pages could no longer save."""
+        return f"tl{self.server.server_address[1]}"
+
     def _authed(self):
         for part in (self.headers.get("Cookie") or "").split(";"):
             k, _, v = part.strip().partition("=")
-            if k == "tl" and secrets.compare_digest(v, self.server.token):
+            if k == self._cookie_name() and secrets.compare_digest(v.encode("utf-8", "replace"), self.server.token.encode()):
                 return True
         return False
 
@@ -1739,7 +1744,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if u.path in ("/favicon.png", "/apple-touch-icon.png", "/favicon.ico") and ICON:   # just the icon: nothing private, and browsers ask for it without the cookie
             return self._send(200, base64.b64decode(ICON), "image/png", {"Cache-Control": "public, max-age=3600"})
         if u.path == "/" and q.get("t") == [self.server.token]:   # the link from the terminal: remember it in a cookie, then show the stories
-            return self._send(303, "", headers={"Set-Cookie": f"tl={self.server.token}; Path=/; HttpOnly; SameSite=Strict", "Location": "/"})
+            return self._send(303, "", headers={"Set-Cookie": f"{self._cookie_name()}={self.server.token}; Path=/; HttpOnly; SameSite=Strict", "Location": "/"})
         if not self._authed():
             return self._send(401, "<p style='font:16px system-ui;margin:40px'>Open the link that was printed in the terminal when Scriptorium started (it carries a secret that keeps other websites out).</p>")
         if u.path == "/":
@@ -1775,7 +1780,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def do_POST(self):
         if not self._host_ok() or self.headers.get("X-TL") != "1" or not self._authed():
-            return self._json(403, {"error": "Not allowed."})
+            return self._json(403, {"error": "Not allowed. Open the link that was printed in the Terminal when Scriptorium started again, then save."})
         n = int(self.headers.get("Content-Length") or 0)
         if n > 30_000_000:
             return self._json(413, {"error": "Too large."})
@@ -1886,7 +1891,7 @@ def serve(port=0, open_browser=True):
     httpd.lib, httpd.token = lib, secrets.token_urlsafe(24)
     url = f"http://{SITE_HOST}:{httpd.server_address[1]}/?t={httpd.token}"
     print(f"Scriptorium is running in your browser: {url}", flush=True)
-    print("It only answers this Mac. Press Ctrl+C here (or close this window) to stop it. Close the Mac app first, or only edit a story in one place at a time.", flush=True)
+    print(f"It only answers this Mac. Press Ctrl+C here (or close this window) to stop it. Its stories are in {lib.root}; a story open in several places at once is safe (saves take turns, and changes are merged).", flush=True)
     if open_browser:
         import webbrowser
         webbrowser.open(url)

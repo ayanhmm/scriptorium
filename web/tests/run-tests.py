@@ -634,6 +634,14 @@ def setup_library(tmp):   # two stories in folders of their own (the website doe
     write_json(f"{tmp}/lib/harbour-notes/data.json", story("Harbour Notes"))
 
 
+def setup_bad_colour(tmp):   # review 2026-12-09 mac/web #10: a story that fails validation (a character listed twice), with arc and mini-icon colours that carry a cursor:url(…)
+    def m(d):
+        d["entities"].append(dict(d["entities"][1]))   # (Tomas twice: the story fails validation and opens as it is)
+        d["arcs"][0]["color"] = "#ffffff;cursor:url(https://example.invalid/x.png),auto"
+        d["entities"][0]["miniColor"] = "#ffffff;cursor:url(https://example.invalid/y.png),auto"
+    write_json(f"{tmp}/story/data.json", story(mutate=m))
+
+
 def setup_two_libraries(tmp):   # two folders of stories, the way the Mac app can keep them
     write_json(f"{tmp}/lib/harbour-notes/data.json", story("Harbour Notes"))
     write_json(f"{tmp}/lib2/far-island/data.json", story("Far Island"))
@@ -756,6 +764,14 @@ TESTS = [
     ("tests for the 2026-12-01 review: a lost save that renamed a scene counts as a change", "story", setup_lost_scene, ["old_fix3.js"], None),
     ("tests for the 2026-12-01 review: a restore while someone saves is refused (Mac app)", "story", setup_split_restore, ["old_fix4.js"], verify_old_fix4),
     ("tests for the 2026-12-01 review on the stories screen: folder names, the card's button, a copy's chapters, renaming (Mac app)", "lib", setup_old_fix_lib, ["old_fix_lib1.js", "old_fix_lib2.js"], verify_old_fix_lib),
+    ("tests for the 2026-12-09 mac/web review #2: a merge window keeps a text read while it was open", "story", setup_pieces4, ["review_merge_now1.js"], None),
+    ("tests for the 2026-12-09 mac/web review #5: Apply refuses when the story changed while the suggestions were open", "story", setup_suggest, ["review_sugg_now1.js"], None),
+    ("tests for the 2026-12-09 mac/web review #6: moving a chapter in Chapters… keeps every arc", "story", setup_story, ["review_chap_move1.js"], None),
+    ("tests for the 2026-12-09 mac/web review #7: undo with the Chapters window open does not cut it off from the story", "story", setup_story, ["review_undo_dlg1.js"], None),
+    ("tests for the 2026-12-09 mac/web review #8: names and lines like \"constructor\" save", "story", setup_story, ["review_proto1.js"], None),
+    ("tests for the 2026-12-09 mac/web review #10: unchecked arc and mini-icon colours never reach a style", "story", setup_bad_colour, ["review_colour1.js"], None),
+    ("tests for the 2026-12-09 mac/web review #19: a link and a scene move made from the keyboard", "story", setup_story, ["review_keyboard1.js"], None),
+    ("tests for the 2026-12-09 mac/web review #21: the suggestions list names each change and keeps the keyboard in place", "story", setup_suggest, ["review_sugg_a11y1.js"], None),
     ("saves take turns, and a save replaced at the same moment is merged back", "story", setup_turns, ["turns1.js"], None),
     ("lost saves and conflicted copies are found on opening and merged back", "story", setup_found, ["found1.js"], verify_found),
     ("a story in the older pieces layout is converted by its first save", "story", setup_layout2, ["layout2.js"], verify_layout2),
@@ -780,11 +796,14 @@ TESTS = [
 
 # Page checks that test the Mac app itself (its window, menus, file chooser and folders), not the page: they run in mac-app/tests only.
 # A check is the Mac app's when its name says so, or when its scripts talk to the Mac app directly (window.webkit). WEB_SKIP: others, with the reason.
-WEB_SKIP = {}
+WEB_SKIP = {   # the Mac app's File ▸ Restore (a step of the Mac app's own, restoreTest): the website has no such host step
+    "restoring a version of a story kept in pieces", "restoring a folder copy: the saves it replaced are not brought back as lost saves", "restore a previous version"}
 
 
 def mac_only(name, scripts):
-    return "(Mac app)" in name or name in WEB_SKIP or any("webkit.messageHandlers" in open(f"{SCRIPTS}/{x}", encoding="utf-8").read() for x in scripts)
+    """Tests of the Mac app's own window, menus and folders: named "(Mac app)" or listed in WEB_SKIP (review 2026-12-09 mac/web #18: no longer every test whose
+    script mentions the Mac app's message handler, which silently skipped page tests the website needs)."""
+    return "(Mac app)" in name or name in WEB_SKIP
 
 
 def with_prelude(tmp, name):
@@ -1019,7 +1038,7 @@ def server_checks():
             c = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
             h = dict(headers or {})
             if cookie:
-                h["Cookie"] = "tl=" + token
+                h["Cookie"] = f"tl{port}=" + token
             if host:
                 h["Host"] = host
             c.request(method, path, body=body, headers=h)
@@ -1031,7 +1050,8 @@ def server_checks():
         ck["it answers at scriptorium.localhost (and still at 127.0.0.1 and localhost), and refuses any other name"] = req("GET", "/", host=f"scriptorium.localhost:{port}")[0] == 200 and req("GET", "/", host=f"localhost:{port}")[0] == 200 and req("GET", "/")[0] == 200 and req("GET", "/", host=f"evil.example:{port}")[0] in (400, 403, 421)
         ck["no secret, no access"] = req("GET", "/", cookie=False)[0] == 401
         st, hd, _ = req("GET", "/?t=" + token, cookie=False)
-        ck["the link sets a cookie and goes to the stories"] = st == 303 and "tl=" in hd.get("Set-Cookie", "") and "HttpOnly" in hd.get("Set-Cookie", "")
+        ck["the link sets a cookie and goes to the stories"] = st == 303 and f"tl{port}=" in hd.get("Set-Cookie", "") and "HttpOnly" in hd.get("Set-Cookie", "")
+        ck["#16 (2026-12-09) the secret's cookie is named after this server's port, so another server's cookie on scriptorium.localhost does not replace it"] = req("GET", "/", cookie=False, headers={"Cookie": f"tl{port + 1}=someone-elses; tl{port}={token}"})[0] == 200 and req("GET", "/", cookie=False, headers={"Cookie": f"tl={token}"})[0] == 401
         st, _, body = req("GET", "/")
         ck["the stories screen lists the story"] = st == 200 and b"The Salt Road" in body and b"__LIB" in body
         def put_card(path, v):
@@ -1344,6 +1364,18 @@ def web_checks():
     """The static web version: the folder store against a fake folder (Node), and the files the build makes."""
     found = {}
     runner, driver = open(f"{ROOT}/tests/run-tests.py", encoding="utf-8").read(), open(f"{ROOT}/tests/browser-run.js", encoding="utf-8").read()
+    _hm, _land, _guide, _srv = (open(f"{ROOT}/src/{n}", encoding="utf-8").read() for n in ("home.html", "web-landing.html", "page/ai-guide.md", "scriptorium.src.py"))
+    found["(review 2026-12-09 mac/web #15) where Drive is chosen, and on the front page, it says a Drive story is used from this website only"] = "A story in Google Drive is used from this website only" in _hm and "+ DRIVE_ONLY_HERE" in _hm and "the website cannot see files an assistant puts in Drive" in _hm and "(or in Google Drive, used from this website)" in _land
+    found["(review 2026-12-09 mac/web #17) the AI guide gives the local server its own folder, and the server no longer says to close the Mac app"] = "the `user-data` folder next to it (`web/user-data/`), not the Mac app's" in _guide and "the same `user-data` folder as the Mac app" not in _guide and "Close the Mac app first" not in _srv
+    import re as _re
+    def _lum(hx):
+        c = [int(hx[i:i + 2], 16) / 255 for i in (1, 3, 5)]; c = [x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+    _ratio = lambda a, b: (max(_lum(a), _lum(b)) + 0.05) / (min(_lum(a), _lum(b)) + 0.05)
+    _css = open(f"{ROOT}/src/page/style.css", encoding="utf-8").read()
+    _themes = _re.findall(r"--page: (#\w{6}); --surface-1: (#\w{6}); --card: (#\w{6});[^}]*?--grid: (#\w{6});[^}]*?--action: (#\w{6}); --link: (#\w{6});", _css, _re.S)
+    _home = open(f"{ROOT}/src/home.html", encoding="utf-8").read(); _hm = _re.search(r"html\.look \{[^}]*--page: (#\w{6});[^}]*--text-muted: (#\w{6})", _home)
+    found["(review 2026-12-09 mac/web #20) white words on the main buttons, and blue words, read at 4.5:1 or more in light and dark; so does the stories screen's grey"] = len(_themes) >= 2 and all(_ratio("#ffffff", t[4]) >= 4.5 and all(_ratio(t[5], bg) >= 4.5 for bg in t[:4]) for t in _themes) and all(r in _css for r in ("#confDone.dirty { background: var(--action)", "#ask .btn:first-of-type { background: var(--action)", ".helptabs .btn.on { background: var(--action)", "text-transform: uppercase; color: var(--link)", "a.nlink { color: var(--link)")) and bool(_hm) and _ratio(_hm.group(2), "#ffffff") >= 4.5 and _ratio(_hm.group(2), _hm.group(1)) >= 4.5
     found["the runner records the files as they were when the run began (review 2026-12-09 #11)"] = "    tested = source_files()   #" in runner and "        now, last = tested, load_json(LAST_PASS, None)" in runner
     found["the runner removes each scratch folder whatever happens, and sweeps old ones (review 2026-12-09 #31)"] = "        try:   # (the scratch folder goes whatever happens" in runner and "    sweep()\n" in runner
     found["the server checks use the port in the link the server prints (review 2026-12-09 #32)"] = "        port = int(m.group(1)) if m else port" in runner
@@ -1537,6 +1569,8 @@ def main():
             continue
         if mac_only(name, scripts):
             skipped.append(name)
+            if only is not None and set(scripts) & only[0]:   # chosen for a changed file, but only the Mac app runs it: said, never passed in silence (review 2026-12-09 mac/web #18)
+                print(f"SKIP {name}  (the Mac app's own: run it in mac-app/tests)")
             continue
         if only is not None and "page" not in only[1] and not (set(scripts) & only[0]):
             continue

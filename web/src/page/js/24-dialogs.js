@@ -26,10 +26,10 @@ function dlgShell(dlg, title) {
   box.appendChild(h('div', { 'class': 'dlg-h' }, [h('h2', { text: title }), closeBtn(dlg)])); box.appendChild(body); dlg.appendChild(box);
   return { body: body, restore: function () { body.scrollTop = keep; } };
 }
-function moveButtons(arr, i, again) {
+function moveButtons(arr, i, again, move) {   // move(i, -1 | 1), when given, does the moving itself (chapters: the arc-safe moveChapter, review 2026-12-09 mac/web #6)
   var up = h('button', { 'class': 'btn small', type: 'button', text: '▲', 'aria-label': 'Move up' }), dn = h('button', { 'class': 'btn small', type: 'button', text: '▼', 'aria-label': 'Move down' });
-  up.addEventListener('click', function () { if (swap(arr, i, i - 1)) { touch({ now: true }); again(); } });
-  dn.addEventListener('click', function () { if (swap(arr, i, i + 1)) { touch({ now: true }); again(); } });
+  up.addEventListener('click', function () { if (move ? move(i, -1) : swap(arr, i, i - 1)) { if (!move) touch({ now: true }); again(); } });
+  dn.addEventListener('click', function () { if (move ? move(i, 1) : swap(arr, i, i + 1)) { if (!move) touch({ now: true }); again(); } });
   return [up, dn];
 }
 function bulkAdd(label, placeholder, onAdd) {
@@ -59,7 +59,7 @@ function fillMoments() {
     var del = removeBtn(function () { if (removeMoment(m.id)) fillMoments(); });
     tr.appendChild(h('td', { text: String(i + 1) }));
     tr.appendChild(h('td', {}, [inp]));
-    tr.appendChild(h('td', { style: 'white-space:nowrap' }, moveButtons(D.moments, i, fillMoments)));
+    tr.appendChild(h('td', { style: 'white-space:nowrap' }, moveButtons(D.moments, i, fillMoments, function (k, dir) { return moveChapter(D.moments[k].id, dir < 0 ? k - 1 : k + 2); })));   // (an arc it crosses into keeps its chapters, never dropped: review 2026-12-09 mac/web #6)
     tr.appendChild(h('td', {}, [after]));
     tr.appendChild(h('td', {}, [del]));
     tbody.appendChild(tr);
@@ -269,6 +269,7 @@ function fillWeapons() {
   var nn = h('input', { type: 'text', placeholder: 'New belonging', maxlength: 80, 'aria-label': 'New belonging' }), nb = h('button', { 'class': 'btn', type: 'button', text: 'Add' });
   addRow(nn, nb, function () {
     var nm = nn.value.trim(); if (!nm) return;
+    if (reservedName(nm)) { alert(reservedSay(nm)); return; }
     if (nameTaken(nm)) {
       alert('That name is already used.');
       return;

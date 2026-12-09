@@ -11,7 +11,7 @@ module.exports = function fakeDrive() {
     const buf = Buffer.isBuffer(body) ? body : Buffer.from(typeof body === 'string' ? body : JSON.stringify(body ?? {}));
     return { ok: status >= 200 && status < 300, status, json: async () => JSON.parse(buf.toString()), text: async () => buf.toString(), arrayBuffer: async () => buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) };
   };
-  const meta = f => ({ id: f.id, name: f.name, mimeType: f.mimeType, modifiedTime: new Date(f.modified).toISOString(), size: String(f.content.length), trashed: f.trashed, createdTime: new Date(f.created || 0).toISOString() });
+  const meta = f => ({ id: f.id, name: f.name, mimeType: f.mimeType, modifiedTime: new Date(f.modified).toISOString(), size: String(f.content.length), sha256Checksum: f.mimeType === 'application/vnd.google-apps.folder' ? undefined : require('crypto').createHash('sha256').update(f.content).digest('hex'), trashed: f.trashed, createdTime: new Date(f.created || 0).toISOString() });
   const bodyBuf = async b => b == null ? Buffer.alloc(0) : Buffer.isBuffer(b) ? b : typeof b === 'string' ? Buffer.from(b) : Buffer.from(await b.arrayBuffer());
   function multipart(buf, ct) {
     const b = /boundary=(.+)$/.exec(ct)[1], delim = Buffer.from('--' + b), parts = []; let pos = buf.indexOf(delim);

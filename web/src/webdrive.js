@@ -111,6 +111,30 @@
       return Object.keys(self._kids).map(function (n) { return [n, self._kids[n]]; });
     });
   };
+  // every file in this folder with its time, size and SHA-256 (as Google keeps them), in one listing: a story opens without downloading each file to stamp and
+  // fingerprint it (review 2026-12-09 mac/web #14). [{ name, kind, modified, size, sha256 }]
+  Dir.prototype.infoList = function () {
+    var self = this, base = api() + 'files?q=' + encodeURIComponent("'" + self._id + "' in parents and trashed=false") + '&fields=' + encodeURIComponent('nextPageToken,files(id,name,mimeType,modifiedTime,size,sha256Checksum)') + '&pageSize=1000';
+    function page(tok, acc) {
+      return http(self._ctx, base + (tok ? '&pageToken=' + encodeURIComponent(tok) : '')).then(jsonOf).then(function (j) {
+        acc = acc.concat(j.files || []);
+        return j.nextPageToken ? page(j.nextPageToken, acc) : acc;
+      });
+    }
+    return page('', []).then(function (files) {
+      return files.map(function (f) {
+        var kind = f.mimeType === FOLDER ? 'directory' : 'file', old = self._kids[f.name];
+        if (!old || old.id !== f.id) self._kids[f.name] = { id: f.id, kind: kind, t: 0, obj: null };
+        return { name: f.name, kind: kind, modified: Date.parse(f.modifiedTime) || 0, size: Number(f.size) || 0, sha256: typeof f.sha256Checksum === 'string' ? f.sha256Checksum.toLowerCase() : null };
+      });
+    });
+  };
+  // a file's words, straight from Google by the id the last listing gave (one request instead of two; for opening a story, review 2026-12-09 mac/web #14)
+  Dir.prototype.readQuick = function (name) {
+    var k = this._kids[name];
+    if (!k || !k.id || k.kind !== 'file') return Promise.reject(err('NotFoundError'));
+    return http(this._ctx, api() + 'files/' + k.id + '?alt=media').then(function (r) { return r.arrayBuffer(); }).then(function (b) { return new TextDecoder('utf-8', { fatal: true }).decode(b); });
+  };
   Dir.prototype._handle = function (name, kid) {
     if (!kid.obj) kid.obj = kid.kind === 'directory' ? new Dir(this._ctx, kid.id, name) : new FileH(this, name, kid);
     return kid.obj;

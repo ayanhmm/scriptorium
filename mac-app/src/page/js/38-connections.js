@@ -226,19 +226,7 @@ function buildRel() {
       if (cancel) return;
       var tgt = nodeAt(pt(ev), d.id);
       if (!tgt) return;
-      var anchorEl = svg2.querySelector('.rnode[data-id="' + CSS.escape(tgt) + '"] rect') || svg2;
-      // a belonging always hangs off its owner
-      var from = d.id, to = tgt, fW = relEnt(from).kind === 'weapon', tW = relEnt(to).kind === 'weapon';
-      if (fW && !tW) {
-        from = tgt;
-        to = d.id;
-      }
-      relPicker(anchorEl, relEnt(from).name + ' → ' + relEnt(to).name, function (label, dir) {
-        D.relations.push({ id: nextId(D.relations, 'r'), a: from, b: to, label: label });
-        if (!dir) D.relations[D.relations.length - 1].dir = false;
-        touch({ noRender: true });
-        buildRel();
-      }, '', (fW !== tW) ? BELONG_PRESETS : null);
+      relLink(d.id, tgt, svg2.querySelector('.rnode[data-id="' + CSS.escape(tgt) + '"] rect') || svg2);
       return; }
     if (d.moved) { touch({ noRender: true }); buildRel(); return; }
     if (!cancel) relNodeMenu(d.g.querySelector('rect'), d.id);
@@ -270,9 +258,30 @@ function relEdit(anchor, r) {
     buildRel();
   }, { style: 'color:var(--critical)' }));
 }
+function relLink(a, b, anchorEl) {   // a link between two cards (by dragging from one to the other, or from a card's menu): what it says is chosen, then it is drawn
+  var from = a, to = b, fW = relEnt(from).kind === 'weapon', tW = relEnt(to).kind === 'weapon';
+  if (fW && !tW) {   // a belonging always hangs off its owner
+    from = b;
+    to = a;
+  }
+  relPicker(anchorEl, relEnt(from).name + ' → ' + relEnt(to).name, function (label, dir) {
+    D.relations.push({ id: nextId(D.relations, 'r'), a: from, b: to, label: label });
+    if (!dir) D.relations[D.relations.length - 1].dir = false;
+    touch({ noRender: true });
+    buildRel();
+  }, '', (fW !== tW) ? BELONG_PRESETS : null);
+}
 function relNodeMenu(anchor, id) {
   openPop(anchor, relEnt(id).name, function (pop) {
     pop.appendChild(menuItem('Open details', function () { closePop(); openDetail(relEnt(id).kind === 'weapon' ? 'weapon' : 'char', id); }));
+    pop.appendChild(menuItem('Link to…', function () {   // a link made without dragging, for the keyboard and switch access (review 2026-12-09 mac/web #19)
+      var others = Array.prototype.map.call(document.querySelectorAll('.rnode'), function (g) { return g.getAttribute('data-id'); }).filter(function (o) { return o && o !== id; });
+      closePop();
+      if (!others.length) { toast('Put another character or belonging on this page first.'); return; }
+      openPop(anchor, 'Link ' + relEnt(id).name + ' to', function (pop2) {
+        others.forEach(function (o) { pop2.appendChild(menuItem(relEnt(o).name, function () { closePop(); relLink(id, o, anchor); })); });
+      }, false, true);
+    }));
     pop.appendChild(menuItem('Take off this page', function () {
       var n = D.relations.filter(function (r) { return r.a === id || r.b === id; }).length;
       closePop();

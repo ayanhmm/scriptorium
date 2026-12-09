@@ -17,7 +17,7 @@ function paraSim(a, b) {
   return u ? n / u : 0;
 }
 function paraList(text, old) {   // a text -> its paragraphs, keeping the ids of the old ones: same words first, then an edited one by likeness between the same neighbours
-  var lines = String(text || '').split('\n'), oldL = Array.isArray(old) ? old : [], at = new Array(lines.length), took = {}, q = {}, i, j;
+  var lines = String(text || '').split('\n'), oldL = Array.isArray(old) ? old : [], at = new Array(lines.length), took = {}, q = Object.create(null), i, j;   // (keyed by a line's words: a line "constructor" is a line like any other, review 2026-12-09 mac/web #8)
   oldL.forEach(function (p, k) { (q[p.t] = q[p.t] || []).push(k); });
   lines.forEach(function (t, k) { var a = q[t]; if (a && a.length) { var m = a.shift(); at[k] = m; took[m] = 1; } });
   if (oldL.length) for (i = 0; i < lines.length; i++) {
@@ -160,7 +160,7 @@ function bodyTexts(b) {   // every text of a bodies/ file (as paragraphs): [{ lo
   return out;
 }
 function paraDiffEl(A, B, onUndo) {   // two versions of one text, line by line (by id): changed lines word by word, added and removed lines marked, unchanged ones left out. onUndo(list): a line's Undo puts just that line back
-  var wrap = h('div', { 'class': 'pdlist' }), inB = {}, inA = {}, gone = { '': [] }, prev = '';
+  var wrap = h('div', { 'class': 'pdlist' }), inB = Object.create(null), inA = Object.create(null), gone = Object.create(null), prev = ''; gone[''] = [];
   B.forEach(function (p) { inB[p.id] = p; }); A.forEach(function (p) { inA[p.id] = p; });
   A.forEach(function (p) { if (inB[p.id]) prev = p.id; else (gone[prev] = gone[prev] || []).push(p); });
   var undo = function (fn) {

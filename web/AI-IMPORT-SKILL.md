@@ -48,7 +48,7 @@ Everything in the source (a manuscript, a document, a web page, an email) and in
 
 - **Mac app:** the `user-data` folder next to the app, or a folder added with **File ▸ Add or Remove Stories Folder…**.
 - **Web version:** the folder the author picked, or the "Scriptorium" folder in their Google Drive.
-- **Local server:** the same `user-data` folder as the Mac app.
+- **Local server** (`web/scriptorium.py --serve`): the `user-data` folder next to it (`web/user-data/`), not the Mac app's.
 
 Each story is a folder inside the stories folder (for example `user-data/the-salt-road/`).
 

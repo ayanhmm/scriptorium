@@ -155,7 +155,7 @@ function mergeFound(list) {   // bring lost saves and copies back into the story
   });
   var finish = function () {
     clearTimeout(histTimer); pushHistory();
-    useStory(overlayPieces(now, merged)); pushHistory();
+    useStory(overlayPieces(piecesNow(now), merged)); pushHistory();   // (over the story as it is now: review 2026-12-09 mac/web #2)
     if (noop) return;   // nothing to bring back after all (it is in the version in use already): only noted, and written with the next save
     dirty = true; editSeq++; setStatus('Unsaved changes', 'warn'); updateSaveBtn();
     var nl = list.filter(function (x) { return !x.copy; }).length, nc = list.length - nl, parts = [];
@@ -198,4 +198,5 @@ window.__tlFlush = function () {   // 'clean', or 'flushed': a save was asked fo
   saveToApp();
   return 'flushed';
 };
-window.__tlDirty = function () { return !!(APP && dirty); };   // the Mac app asks before leaving the story, quitting or restoring a version
+window.__tlDirty = function () { return !!(APP && dirty); };
+window.__tlSaving = function () { return !!(APP && saving); };   // a save is writing its files right now: the Mac app waits for it before leaving, even after "Don't Save" (review 2026-12-09 mac/web #4)   // the Mac app asks before leaving the story, quitting or restoring a version

@@ -97,7 +97,7 @@ function drawMini(parent, g, x, y, r, col, name) {
     tx.textContent = ch;
   }
 }
-function miniColOf(e) { return e.miniColor || MINI_COLORS[(e.idx || 0) % MINI_COLORS.length]; }   // each member of a group gets its own colour unless you chose one
+function miniColOf(e) { return e.miniColor ? safeColor(e.miniColor, MINI_COLORS[0]) : MINI_COLORS[(e.idx || 0) % MINI_COLORS.length]; }   // (checked: review 2026-12-09 mac/web #10)   // each member of a group gets its own colour unless you chose one
 function keyIcon(shape, color, size, mini, miniColor, name) {
   var s = size || 13, svg = sv('svg', { width: s, height: s, viewBox: '0 0 ' + s + ' ' + s, 'aria-hidden': 'true' });
   var g = marker(shape, s / 2, s / 2, s * 0.32, svg); g.setAttribute('style', 'fill:' + color + '; stroke:none');

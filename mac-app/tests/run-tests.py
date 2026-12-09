@@ -648,6 +648,7 @@ def verify_two_windows(tmp):
     mira = load_json(f"{tmp}/story/bodies/" + detail_file("char:Mira"), {})
     return {"#1 the other window's character is still in the story (its pieces were not cleared)": os.path.isfile(f"{tmp}/story/entries/" + detail_file("char:Zed")) and "Zed" in json.dumps(load_json(f"{tmp}/story/index/cast.json", {})),
             "#1 the late window's own change is saved too": "Written in the late window" in json.dumps(mira),
+            "(mac/web #1) on disk: Mira's old line is not kept beside the new one, and the deleted character is not back": "net-mender" not in json.dumps(mira) and "Brann" not in json.dumps(load_json(f"{tmp}/story/index/cast.json", {}).get("entities", [])),
             "the story is in pieces": d.get("meta", {}).get("layout") == 4}
 
 
@@ -697,6 +698,35 @@ def verify_review_lib(tmp):
             "#5 copying waited for Priya's save: no copy was made": not any("copy" in n for n in os.listdir(f"{tmp}/lib")),
             "#5 delete waited for Priya's save: the story is still there, and Priya still holds her turn": os.path.isfile(f"{tmp}/lib/busy/data.json") and load_json(f"{tmp}/lib/busy/.saving", {}).get("token") == "priyas-turn",
             "#4 renaming a story whose versions/ is a shortcut wrote nothing through it, and left the title": os.listdir(f"{tmp}/outside-versions") == [] and load_json(f"{tmp}/lib/linked-versions/data.json", {}).get("meta", {}).get("title") == "Linked versions"}
+
+
+def setup_restore_link(tmp):   # review 2026-12-09 mac/web #3: a story kept in pieces whose backups hold a shortcut to another story's folder, and one to another story's file
+    write_layout4(f"{tmp}/story", story())
+    write_layout4(f"{tmp}/private", story("PRIVATE"))
+    write_json(f"{tmp}/private-whole.json", story("PRIVATE"))
+    os.makedirs(f"{tmp}/story/backups", exist_ok=True)
+    os.symlink(f"{tmp}/private", f"{tmp}/story/backups/data-20991231-000000")
+    os.symlink(f"{tmp}/private-whole.json", f"{tmp}/story/backups/data-20991231-000001.json")
+
+
+def verify_restore_link(tmp):
+    return {"#3 the other story's folder is untouched (nothing was moved out of it)": os.path.isfile(f"{tmp}/private/data.json") and os.path.isfile(f"{tmp}/private/index/cast.json"),
+            "#3 this story's data.json is not the other story's": "PRIVATE" not in open(f"{tmp}/story/data.json", encoding="utf-8").read()}
+
+
+def verify_dontsave(tmp):   # review 2026-12-09 mac/web #4
+    cast = [e["id"] for e in load_json(f"{tmp}/story/index/cast.json", {}).get("entities", [])]
+    whole = all("Saved whole: " + i in json.dumps(load_json(f"{tmp}/story/bodies/" + detail_file("char:" + i), {})) for i in cast)
+    return {"#4 the save that was writing when \"Don't Save\" was chosen finished: every character's text is on disk": bool(cast) and whole,
+            "#4 and its save turn was let go": not os.path.exists(f"{tmp}/story/.saving")}
+
+
+def setup_bad_colour(tmp):   # review 2026-12-09 mac/web #10: a story that fails validation (a character listed twice), with arc and mini-icon colours that carry a cursor:url(…)
+    def m(d):
+        d["entities"].append(dict(d["entities"][1]))   # (Tomas twice: the story fails validation and opens as it is)
+        d["arcs"][0]["color"] = "#ffffff;cursor:url(https://example.invalid/x.png),auto"
+        d["entities"][0]["miniColor"] = "#ffffff;cursor:url(https://example.invalid/y.png),auto"
+    write_json(f"{tmp}/story/data.json", story(mutate=m))
 
 
 def setup_two_libraries(tmp):   # two folders of stories, the way the Mac app can keep them
@@ -826,6 +856,16 @@ TESTS = [
     ("tests for the 2026-12-01 review: a restore while someone saves is refused (Mac app)", "story", setup_split_restore, ["old_fix4.js"], verify_old_fix4),
     ("tests for the 2026-12-01 review on the stories screen: folder names, the card's button, a copy's chapters, renaming (Mac app)", "lib", setup_old_fix_lib, ["old_fix_lib1.js", "old_fix_lib2.js"], verify_old_fix_lib),
     ("tests for the 2026-12-09 web-java review, ported: two windows' first saves keep both windows' work", "story", setup_two_windows, ["review_fresh1.js"], verify_two_windows),
+    ("tests for the 2026-12-09 mac/web review #2: a merge window keeps a text read while it was open", "story", setup_pieces4, ["review_merge_now1.js"], None),
+    ("tests for the 2026-12-09 mac/web review #4: \"Don't Save\" waits for a save that is writing (Mac app)", "story", setup_pieces4, ["review_dontsave1.js"], verify_dontsave),
+    ("tests for the 2026-12-09 mac/web review #5: Apply refuses when the story changed while the suggestions were open", "story", setup_suggest, ["review_sugg_now1.js"], None),
+    ("tests for the 2026-12-09 mac/web review #6: moving a chapter in Chapters… keeps every arc", "story", setup_story, ["review_chap_move1.js"], None),
+    ("tests for the 2026-12-09 mac/web review #7: undo with the Chapters window open does not cut it off from the story", "story", setup_story, ["review_undo_dlg1.js"], None),
+    ("tests for the 2026-12-09 mac/web review #8: names and lines like \"constructor\" save", "story", setup_story, ["review_proto1.js"], None),
+    ("tests for the 2026-12-09 mac/web review #10: unchecked arc and mini-icon colours never reach a style", "story", setup_bad_colour, ["review_colour1.js"], None),
+    ("tests for the 2026-12-09 mac/web review #19: a link and a scene move made from the keyboard", "story", setup_story, ["review_keyboard1.js"], None),
+    ("tests for the 2026-12-09 mac/web review #21: the suggestions list names each change and keeps the keyboard in place", "story", setup_suggest, ["review_sugg_a11y1.js"], None),
+    ("tests for the 2026-12-09 mac/web review #3: a backup that is a shortcut is never restored (Mac app)", "story", setup_restore_link, ["review_restore_link1.js"], verify_restore_link),
     ("tests for the 2026-12-09 web-java review, ported: the first save into pieces keeps the story whole first", "story", setup_new_story, ["review_split1.js"], verify_first_split),
     ("tests for the 2026-12-09 web-java review, ported: shortcuts in a story's folder are not read through, and nothing is written through one (Mac app)", "story", setup_review_links, ["review_links1.js"], verify_review_links),
     ("tests for the 2026-12-09 web-java review, ported: the stories screen waits for a save and writes nothing through a shortcut (Mac app)", "lib", setup_review_lib, ["review_lib1.js", "review_lib2.js"], verify_review_lib),
@@ -911,6 +951,17 @@ def source_checks():
     found["the storage rules are one file (storage-rules.json), written into the Mac app and the page, in step"] = bm.sync_rules(check=True) == [] and f"{rules['versionsKept']}" in bm.rules_blocks()["main.swift"] and rules["lockFile"] in bm.rules_blocks()["main.swift"]
     found["the story page is built from its parts in src/page/ (every part included, in order)"] = built_page == bm.page_html() and built_page.count("<script>") == 1 and "<!--#include" not in built_page
     found["mac-app/ needs nothing from web/ (no path into it in the sources, the build or the checks)"] = not [f for f in source_files() if re.search(r"\.\./web\b|['\"/]web/(src|site|tests)\b|\"web\", \"(src|site|tests)\"", open(os.path.join(ROOT, f), encoding="utf-8", errors="ignore").read()) and f != "tests/run-tests.py"]
+    import re as _re
+    def _lum(hx):
+        c = [int(hx[i:i + 2], 16) / 255 for i in (1, 3, 5)]; c = [x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+    _ratio = lambda a, b: (max(_lum(a), _lum(b)) + 0.05) / (min(_lum(a), _lum(b)) + 0.05)
+    _css = open(f"{ROOT}/src/page/style.css", encoding="utf-8").read()
+    _themes = _re.findall(r"--page: (#\w{6}); --surface-1: (#\w{6}); --card: (#\w{6});[^}]*?--grid: (#\w{6});[^}]*?--action: (#\w{6}); --link: (#\w{6});", _css, _re.S)
+    _home = open(f"{ROOT}/src/home.html", encoding="utf-8").read(); _hm = _re.search(r"html\.look \{[^}]*--page: (#\w{6});[^}]*--text-muted: (#\w{6})", _home)
+    found["(review 2026-12-09 mac/web #20) white words on the main buttons, and blue words, read at 4.5:1 or more in light and dark; so does the stories screen's grey"] = len(_themes) >= 2 and all(_ratio("#ffffff", t[4]) >= 4.5 and all(_ratio(t[5], bg) >= 4.5 for bg in t[:4]) for t in _themes) and all(r in _css for r in ("#confDone.dirty { background: var(--action)", "#ask .btn:first-of-type { background: var(--action)", ".helptabs .btn.on { background: var(--action)", "text-transform: uppercase; color: var(--link)", "a.nlink { color: var(--link)")) and bool(_hm) and _ratio(_hm.group(2), "#ffffff") >= 4.5 and _ratio(_hm.group(2), _hm.group(1)) >= 4.5
+    _guide = open(f"{ROOT}/src/page/ai-guide.md", encoding="utf-8").read()
+    found["(review 2026-12-09 mac/web #17) the AI guide gives the local server its own folder, not the Mac app's"] = "the `user-data` folder next to it (`web/user-data/`), not the Mac app's" in _guide and "the same `user-data` folder as the Mac app" not in _guide
     runner = open(f"{ROOT}/tests/run-tests.py", encoding="utf-8").read()
     found["the runner records the files as they were when the run began (review 2026-12-09 #11)"] = "    tested = source_files()   #" in runner and "        now, last = tested, load_json(LAST_PASS, None)" in runner
     found["the runner removes each scratch folder whatever happens, and sweeps old ones (review 2026-12-09 #31)"] = "        try:   # (the scratch folder goes whatever happens" in runner and "    sweep()\n" in runner

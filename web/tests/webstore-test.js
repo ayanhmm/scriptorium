@@ -330,6 +330,30 @@ async function core(WS, root, ck, demo) {
     await WS.call(nf, { op: 'end', lock: busy.lock });
     const rn2 = await WS.act({ type: 'rename', folder: nf, title: 'Renamed after' });
     ck('#5 (2026-12-09) once the save is over, rename goes ahead and leaves no turn behind', rn2.ok && JSON.parse(await text(root, R(nf), 'data.json')).meta.title === 'Renamed after' && !(await exists(root, R(nf), '.saving')));
+    if (!root._drive) {   // #11 (mac/web review): on a folder on the device, Delete copies the story and then removes it: the save turn is held all the while, and the copy has no lock of its own
+      const victim = (await WS.act({ type: 'new', title: 'Delete while held', demo: true }, demo)).open;
+      const tr = await root.getDirectoryHandle(WS.TRASH, { create: true }), g0 = tr.getDirectoryHandle; let heldDuringCopy = null;
+      tr.getDirectoryHandle = async (n, o) => { if (o && o.create && heldDuringCopy === null) heldDuringCopy = await exists(root, R(victim), '.saving'); return g0(n, o); };
+      const dv = await WS.act({ type: 'delete', folder: victim }); tr.getDirectoryHandle = g0;
+      ck('#11 (2026-12-09) Delete holds the story\'s save turn while it copies the story into "Deleted stories", and the copy carries no lock', dv.ok && heldDuringCopy === true && !(await exists(root, WS.TRASH, R(victim), '.saving')) && !(await exists(root, R(victim), 'data.json')));
+      {   // #12 (mac/web review): one file that fails while the visit's folder backup is copied: the half copy is taken away and the save still begins
+        const sd = await root.getDirectoryHandle(R(nf)), cast = await (await sd.getDirectoryHandle('index')).getFileHandle('cast.json'), g1 = cast.getFile;
+        const before = (await entries(root, R(nf), 'backups')).filter(n => !/\.json$/.test(n)).length;
+        cast.getFile = async () => { throw Object.assign(new Error('Google Drive answered 503.'), { name: 'DriveError' }); };
+        const st = await WS.pieceStampOf(nf, 'data.json'), bb = await WS.call(nf, { op: 'begin', paths: ['data.json'], bases: { 'data.json': st }, backup: true, writer: 'A' });
+        cast.getFile = g1; if (bb.lock) await WS.call(nf, { op: 'end', lock: bb.lock });
+        const after = (await entries(root, R(nf), 'backups')).filter(n => !/\.json$/.test(n)).length;
+        ck('#12 (2026-12-09) a folder backup that fails part way is taken away, and the save still begins (without a backup)', bb.ok === true && bb.backedUp === false && after === before);
+      }
+      {   // #13 (mac/web review): a damaged text kept as an earlier version does not empty History
+        const sd = await root.getDirectoryHandle(R(nf)), bo = await sd.getDirectoryHandle('bodies', { create: true }), fh = await bo.getFileHandle('x.json', { create: true }), w = await fh.createWritable();
+        await w.write(new Uint8Array([0x7b, 0xff, 0xfe, 0x7d])); await w.close();
+        const b2 = await WS.call(nf, { op: 'begin', paths: ['bodies/x.json'], bases: { 'bodies/x.json': await WS.pieceStampOf(nf, 'bodies/x.json') }, writer: 'A' });
+        await WS.call(nf, { op: 'write', lock: b2.lock, path: 'bodies/x.json', text: JSON.stringify({ key: 'c:1', text: { a: 'hello' } }) }); await WS.call(nf, { op: 'end', lock: b2.lock });
+        const hv = await WS.versions(nf, ['bodies/x.json', 'data.json']).catch(() => null);
+        ck('#13 (2026-12-09) History still lists everything when one kept version is not readable text (that one too, without its details)', Array.isArray(hv) && hv.some(v => v.path === 'bodies/x.json') && hv.some(v => v.path === 'data.json'));
+      }
+    }
   }
   return { a, b, im };
 }
@@ -420,8 +444,9 @@ async function core(WS, root, ck, demo) {
   // the viewable application copy: made only when asked for
   const fetch0 = globalThis.fetch; globalThis.location = { href: 'https://x.test/choose-story' };
   globalThis.fetch = async u => u === 'story-page.html' ? { ok: true, text: async () => '<html><body>__SERVER__|__DATA__</body></html>' } : { ok: false };
-  const vc = await WS.viewableCopy(JSON.stringify({ version: 4, meta: { title: 'A </script> title' }, moments: [], places: [], entities: [], weapons: [] }));
-  ck('a viewable copy is the page with the story inside and no server settings', /^<html><body>null\|\{/.test(vc) && vc.includes('A <\\/script> title') && !vc.includes('</script>'));
+  const vc = await WS.viewableCopy(JSON.stringify({ version: 4, meta: { title: 'A </script> title <!--<script> too\u2028' }, moments: [], places: [], entities: [], weapons: [] }));
+  ck('a viewable copy is the page with the story inside and no server settings', /^<html><body>null\|\{/.test(vc) && vc.includes('A \\u003c/script> title') && !vc.includes('</script>'));
+  ck('#9 (2026-12-09) a viewable copy escapes every "<" in the story ("<!--<script>" too) and line separators, as the website\'s own page does', vc.includes('\\u003c!--\\u003cscript>') && !/<!--|\u2028/.test(vc.slice(vc.indexOf('|'))) && JSON.parse(vc.slice(vc.indexOf('|') + 1, vc.lastIndexOf('</body>'))).meta.title.endsWith('\u2028'));
   ck('a viewable copy is not made from something that is not JSON', (await WS.viewableCopy('nope')) === null);
   globalThis.fetch = fetch0; delete globalThis.location;
   ck('without the page to build from there is simply no copy', (await WS.viewableCopy('{"a":1}')) === null);
@@ -434,6 +459,18 @@ async function core(WS, root, ck, demo) {
   const droot = WD.dir({ email: fake.email, folderId: 'APP' }, 'd1');
   const ckD = (n, c) => ck('Google Drive: ' + n, c);
   const r = await core(WS, droot, ckD, demo);
+  {   // #14 (mac/web review): a story in pieces on Drive opens and is renamed without downloading every text one by one
+    const big = await WS.create('Big on Drive', null), files = { 'data.json': JSON.stringify({ version: 4, meta: { layout: 4, title: 'Big on Drive' } }), 'index/chapters.json': '{"moments":[]}' };
+    for (let i = 0; i < 50; i++) { files['bodies/c--' + i + '.json'] = JSON.stringify({ key: 'c:' + i, text: { a: 'x'.repeat(200) } }); files['entries/c--' + i + '.json'] = JSON.stringify({ key: 'c:' + i }); }
+    await WS.save(big, { files, removed: [], bases: {}, fresh: true });
+    const dr2 = WD.dir({ email: fake.email, folderId: 'APP' }, 'd1'); await WS.init({ handle: dr2 });
+    const ref2 = (await WS.list()).find(s => /big-on-drive$/.test(s.folder)).folder;
+    let c0 = fake.calls.length; const op = JSON.parse((await WS.openStory(ref2)).text), opened = fake.calls.length - c0;
+    c0 = fake.calls.length; const rn = await WS.act({ type: 'rename', folder: ref2, title: 'Big, renamed' }), renamed = fake.calls.length - c0;
+    ckD('#14 (2026-12-09) a story of 102 files opens with far fewer requests than files (texts are not downloaded to stamp them), with every stamp and fingerprint', opened < 60 && Object.keys(op.stamps).length === 102 && Object.keys(op.fps).length === 102 && op.fps['bodies/c--3.json'] === WS.fingerprint(files['bodies/c--3.json']) && !Object.keys(op.files).some(p => p.startsWith('bodies/')));
+    ckD('#14 (2026-12-09) renaming it does not read the whole story', rn.ok && renamed < 40);
+    await WS.init({ handle: droot });
+  }
   {   // two lock files of one name made at the same instant (Drive allows it): the earliest made wins, the other is taken away
     const sd = await droot.getDirectoryHandle('lock-test', { create: true }), fh = await sd.getFileHandle('.saving', { create: true }), w = await fh.createWritable(); await w.write('{"token":"mine"}'); await w.close();
     fake.files.set('early', { id: 'early', name: '.saving', mimeType: 'application/json', parents: [sd._id], trashed: false, content: Buffer.from('{"token":"theirs"}'), modified: Date.now(), created: 1 });
