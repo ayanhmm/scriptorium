@@ -45,6 +45,7 @@ if [ ! -f "$STAMP" ] || [ "$LIST" != "$(cat "$CLASSES/.sources" 2>/dev/null)" ] 
 fi
 [ "$1" = "--build-only" ] && exit 0
 
-# Small memory settings: a light server on an 8 GB Mac.
-exec "$JAVA" -Xms16m -Xmx192m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k \
+# Memory: it starts small and may grow to 768 MB, enough for the largest request it takes (30 MB of story, held several times while it is
+# read and written); review 2026-12-09 #6 (192 MB ran out at about 20 MB). SCRIPTORIUM_HEAP sets another ceiling (the checks use a small one).
+exec "$JAVA" -Xms16m -Xmx"${SCRIPTORIUM_HEAP:-768m}" -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k \
   -Dscriptorium.home="$PWD" -cp "$CLASSES" scriptorium.Main "$@"

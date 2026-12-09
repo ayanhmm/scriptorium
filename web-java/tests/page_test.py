@@ -17,7 +17,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPTS = f"{ROOT}/tests/scripts"
 FIXTURE = json.load(open(f"{ROOT}/tests/fixtures/salt-road.json", encoding="utf-8"))
 CHROME = os.environ.get("SCRIPTORIUM_CHROME") or "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-CLASSES = os.path.join(tempfile.gettempdir(), "scriptorium-java-test-classes")   # (the same build api_test.py makes)
+CLASSES = os.path.join(tempfile.gettempdir(), "scriptorium-java-classes-page")   # this runner's own build (review 2026-12-09 #10: api_test.py builds its own, so the two never swap each other's)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from testkit import map_entry   # noqa: E402
 
 
 def detail_file(key):   # the file a detail entry is kept in (the same name the page makes)
@@ -545,6 +547,26 @@ def verify_old_fix_lib(tmp):
             "renaming a story (Mac app) leaves no lost save behind": load_json(f"{tmp}/lib/split/data.json", {}).get("meta", {}).get("title") == "Split Story renamed" and storyfiles.lost_saves(f"{tmp}/lib/split", "data.json") == []}
 
 
+def setup_two_windows(tmp):   # review 2026-12-09 #1: the story is one file when the page opens it; a few seconds later another window has saved it into pieces, with Zed
+    setup_story(tmp)
+    import threading
+    def other_window():
+        time.sleep(6)
+        d = story()
+        d["entities"].append({"id": "Zed", "group": d["entities"][0]["group"], "role": "added by the other window"})
+        d["details"]["char:Zed"] = {"text": {"premise": "Only the other window knows Zed."}}
+        write_layout4(f"{tmp}/story", d, by="Other window")
+    threading.Thread(target=other_window, daemon=True).start()
+
+
+def verify_two_windows(tmp):
+    d = load_json(f"{tmp}/story/data.json", {})
+    mira = load_json(f"{tmp}/story/bodies/" + detail_file("char:Mira"), {})
+    return {"#1 the other window's character is still in the story (its pieces were not cleared)": os.path.isfile(f"{tmp}/story/entries/" + detail_file("char:Zed")) and "Zed" in json.dumps(load_json(f"{tmp}/story/index/cast.json", {})),
+            "#1 the late window's own change is saved too": "Written in the late window" in json.dumps(mira),
+            "the story is in pieces": d.get("meta", {}).get("layout") == 4}
+
+
 def setup_without(*ids, lib=False):
     """A story (or, lib, a stories folder), with every add-on of the app's own folder except these (they are taken out)."""
     def setup(tmp):
@@ -782,6 +804,7 @@ TESTS = [
     ("restoring a folder copy: the saves it replaced are not brought back as lost saves", "story", setup_restore_folder, ["restore_folder1.js", "restore_folder2.js"], None),
     ("copying and renaming a story kept in pieces", "lib", setup_split_library, ["splitlib1.js", "splitlib2.js", "splitlib3.js"], verify_split_library),
     ("saving only when the Save button is pressed", "story", setup_story, ["savebtn.js"], verify_savebtn),
+    ("review 2026-12-09 #1: a new story saved from two windows keeps both windows' work", "story", setup_two_windows, ["review_fresh1.js"], verify_two_windows),
     ("without the scene board add-on: its places say to contact the app administrator, the rest works", "story", setup_without("scene-board"), ["noaddon_board.js"], verify_saved_without),
     ("without the connections page add-on: its places say to contact the app administrator, the rest works", "story", setup_without("connections"), ["noaddon_connections.js"], verify_saved_without),
     ("without the writing desk add-on: its places say to contact the app administrator, the rest works", "story", setup_without("writing-desk"), ["noaddon_writing.js"], verify_saved_without),
@@ -891,18 +914,20 @@ def source_files():
     out = {}
     for top in ("src", "static", "defaults", "tests", "user-additional-features"):
         for d, dirs, files in os.walk(f"{ROOT}/{top}"):
-            dirs[:] = [x for x in dirs if x not in ("__pycache__", "img", "video", "icons", "fixtures")]
+            dirs[:] = [x for x in dirs if x not in ("__pycache__", "img", "video", "icons", "user-data")]   # (review 2026-12-09 #13: tests/fixtures/ counts: every test starts from it)
             for n in files:
                 if n.startswith(".") or n.endswith((".pyc", ".png", ".jpg", ".mp4", ".webp")):
                     continue
                 full = os.path.join(d, n)
                 out[os.path.relpath(full, ROOT)] = hashlib.sha256(open(full, "rb").read()).hexdigest()
+    out["run.sh"] = hashlib.sha256(open(f"{ROOT}/run.sh", "rb").read()).hexdigest()   # (it builds and starts every server the tests use)
     return out
 
 
-def changed_selection():
-    """--changed: what to run for the files changed since the tests last passed. Answers (changed files, scripts to run, groups to run, run everything?)."""
-    now, last = source_files(), load_json(LAST_PASS, None)
+def changed_selection(now):
+    """--changed: what to run for the files changed since the tests last passed (now: the files as fingerprinted before anything ran). Answers (changed files,
+    scripts to run, groups to run, run everything?)."""
+    last = load_json(LAST_PASS, None)
     if not isinstance(last, dict):
         return sorted(now), set(), set(), True   # never passed here yet: everything
     changed = sorted(p for p in set(now) | set(last) if now.get(p) != last.get(p))
@@ -923,8 +948,8 @@ def changed_selection():
     for p in changed:
         if p.startswith("tests/scripts/") and p.endswith(".js"):
             scripts.add(os.path.basename(p))
-        elif p in files or any(k.endswith("/") and p.startswith(k) for k in files):
-            for v in files.get(p) or next(files[k] for k in files if k.endswith("/") and p.startswith(k)):
+        elif map_entry(p, files) is not None:   # (review 2026-12-09 #8: an empty entry means nothing to run, never a crash)
+            for v in map_entry(p, files):
                 add(v)
         else:
             full = True   # a file the map does not know: everything, so nothing is skipped by accident
@@ -934,12 +959,13 @@ def changed_selection():
 def main():
     keep = "--keep" in sys.argv
     pick = sys.argv[sys.argv.index("-k") + 1].lower() if "-k" in sys.argv else ""
+    tested = source_files()   # the files as they are tested: what a pass records (review 2026-12-09 #11)
     r = subprocess.run([f"{ROOT}/run.sh", "--build-only"], capture_output=True, text=True, env=dict(os.environ, SCRIPTORIUM_CLASSES=CLASSES))
     if r.returncode != 0:
         sys.exit("The Java did not build:\n" + r.stdout + r.stderr)
     only = None   # --changed: (scripts, groups) to run; None runs what -k picks (or everything)
     if "--changed" in sys.argv:
-        changed, scripts, flags, full = changed_selection()
+        changed, scripts, flags, full = changed_selection(tested)
         lf = load_json(LAST_FULL, {}) or {}
         due = lf.get("runs", 0) >= FULL_EVERY_RUNS or time.time() - lf.get("at", 0) > FULL_EVERY_DAYS * 86400
         if not changed and not due:
@@ -984,12 +1010,26 @@ def main():
             print("     kept: " + tmp)
         else:
             shutil.rmtree(tmp, ignore_errors=True)
+    if only is None and (not pick or "runner" in pick):   # the runner itself (review 2026-12-09 #12): a script error is reported, whatever its words
+        tmp = tempfile.mkdtemp(prefix="scriptorium-test-")
+        try:
+            setup_story(tmp)
+            open(f"{SCRIPTS}/_runner_error.js", "w").write("throw new Error(\"Cannot read properties of null (reading 'getContext')\");\n")
+            found, problem = run_java(tmp, "story", ["_runner_error.js"])
+        finally:
+            os.remove(f"{SCRIPTS}/_runner_error.js")
+            shutil.rmtree(tmp, ignore_errors=True)
+        bad = [] if problem and "TEST SCRIPT FAILED" in problem and "getContext" in problem else ["#12 a script error whose words mention a context is reported as a failure, not taken for a page change"]
+        total += 1; failed += len(bad)
+        print(("PASS " if not bad else "FAIL ") + "the runner reports every script error  (1 check)")
+        for b in bad:
+            print("     ✗ " + b)
     if skipped:
         print(f"(left to the Mac app's checks: {len(skipped)} tests of its own window, menus and folders)")
     print(f"\n{total - failed} of {total} checks passed" + ("" if not failed else f", {failed} failed"))
     # all passed: remembered, so --changed next time runs only what changed after this (a run picked with -k proves too little to count)
     if not failed and total and not pick:
-        now, last = source_files(), load_json(LAST_PASS, None)
+        now, last = tested, load_json(LAST_PASS, None)
         if only is None or not isinstance(last, dict):
             keep_hashes = now
         else:

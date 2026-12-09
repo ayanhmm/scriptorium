@@ -162,8 +162,9 @@ public final class Disk {
     /** Is this a plain file (not a shortcut)? */
     public static boolean isFile(Path p) { return Files.isRegularFile(p, LinkOption.NOFOLLOW_LINKS); }
 
-    /** Makes a folder and the ones above it, unless there; a shortcut in the way is an error. */
+    /** Makes a folder and the ones above it, unless there; a shortcut in the way is an error (review 2026-12-09 #4: it was followed). */
     public static void mkdirs(Path p) throws IOException {
+        if (Files.isSymbolicLink(p)) throw new IOException(p.getFileName() + " is a shortcut (symbolic link), so nothing is written into it");
         try {
             Files.createDirectories(p);
         } catch (FileAlreadyExistsException e) {

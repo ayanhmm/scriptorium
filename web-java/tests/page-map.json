@@ -359,6 +359,15 @@
     ],
     "user-additional-features/timeline-chart/": [
       "@app"
+    ],
+    "run.sh": [
+      "@all"
+    ],
+    "tests/fixtures/": [
+      "@all"
+    ],
+    "tests/testkit.py": [
+      "@all"
     ]
   }
 }

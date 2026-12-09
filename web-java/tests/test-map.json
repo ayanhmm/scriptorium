@@ -131,6 +131,9 @@
     "user-additional-features/": [
       "addons",
       "server"
+    ],
+    "tests/testkit.py": [
+      "@all"
     ]
   }
 }

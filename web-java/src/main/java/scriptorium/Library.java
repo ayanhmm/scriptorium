@@ -215,7 +215,8 @@ public final class Library {
 
     /** A new title (the folder keeps its name). The title's earlier version is kept, and the new one is logged as built on it, as a save's is. */
     boolean rename(String folder, String title) throws IOException {
-        Map<String, Object> o = read(folder);
+        byte[] was = Disk.readBytes(path(folder).resolve("data.json"));   // review 2026-12-09 #5: the title is changed in exactly the bytes that were read, and the new version is logged as built on those
+        Map<String, Object> o = Json.object(Disk.utf8(was));
         String t = title == null ? "" : title.strip();
         if (t.length() > 120) t = t.substring(0, 120);
         if (o == null || t.isEmpty()) return false;
@@ -223,7 +224,7 @@ public final class Library {
         Files.createDirectories(bdir);
         String whole = wholeText(story);
         if (whole != null) Disk.writeAtomic(bdir.resolve("data-" + Disk.timeName() + "-before-rename.json"), whole);   // an older layout: the whole story, in one file
-        String oldFp = versions.keepUnlogged(story, "data.json", null);
+        String oldFp = versions.keepUnlogged(story, "data.json", was);
         Map<String, Object> meta = Json.map(o.get("meta")) == null ? new LinkedHashMap<>() : new LinkedHashMap<>(Json.map(o.get("meta")));
         meta.put("title", t);
         o.put("meta", meta);

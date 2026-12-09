@@ -240,6 +240,8 @@ public final class Store {
                 r.put("path", rel);
                 return r;
             }
+            List<String> links = lib.links(path);   // review 2026-12-09 #4: the copy is kept among the versions: never through a shortcut
+            if (!links.isEmpty()) return no("error", String.format(Library.LINK_REFUSED, links.get(0)));
             if (data != null) {
                 versions.keepUnlogged(path, rel, data);   // kept with the file's versions before it goes
                 try {
@@ -260,6 +262,12 @@ public final class Store {
 
     /** The rest of begin, once this save holds the story's turn (its caller lets the turn go if anything here fails). */
     private Map<String, Object> begin(String folder, Path path, Map<String, Object> m, List<Object> paths, Map<String, Object> bases, String token) throws IOException {
+        if (Json.truthy(m.get("fresh")) && Long.valueOf(4).equals(lib.layoutOf(path))) {   // review 2026-12-09 #1: "fresh" (this page's first save into pieces), but another window or writer
+            Map<String, Object> conflicts = new LinkedHashMap<>();   // has split the story since: clearing the pieces would lose their save, so every file on disk goes back to be merged
+            for (String p : allPieces(path).keySet()) conflicts.put(p, Disk.stamp(path.resolve(p)));
+            dropLock(path, token);
+            return no("conflicts", conflicts);
+        }
         if (!Json.truthy(m.get("fresh"))) {
             Map<String, Object> conflicts = new LinkedHashMap<>();
             for (Object p : paths) {
@@ -272,12 +280,9 @@ public final class Store {
                 return no("conflicts", conflicts);
             }
         }
-        if (Json.truthy(m.get("migrate"))) {
+        if (Json.truthy(m.get("migrate")) || Json.truthy(m.get("fresh"))) {   // review 2026-12-09 #3: every first save into pieces keeps the story as it was, whole (not only the oldest layout's)
             String whole = lib.wholeText(path);
-            if (whole != null) {
-                Disk.mkdirs(path.resolve("backups"));
-                Disk.writeAtomic(path.resolve("backups").resolve("data-" + Disk.timeName() + "-before-split.json"), whole);
-            }
+            if (whole != null) putBackup(path.resolve("backups"), whole, "-before-split");
         }
         boolean backed = Json.truthy(m.get("backup")) && snapshotBackup(folder, "");
         if (Json.truthy(m.get("fresh"))) lib.clearOldPieces(path);   // an older layout: nothing of it may stay
@@ -527,6 +532,20 @@ public final class Store {
         }
         Path path = lib.path(folder);
         List<String> touched = new ArrayList<>(files.keySet());
+        if (Json.truthy(m.get("fresh")) && Long.valueOf(4).equals(lib.layoutOf(path))) {   // (review 2026-12-09 #1, as in begin)
+            Map<String, Object> conflicts = new LinkedHashMap<>();
+            for (String p : allPieces(path).keySet()) {
+                Map<String, Object> c = new LinkedHashMap<>();
+                c.put("text", Disk.readText(path.resolve(p)));
+                c.put("stamp", Disk.stamp(path.resolve(p)));
+                conflicts.put(p, c);
+            }
+            Map<String, Object> r = new LinkedHashMap<>();
+            r.put("ok", false);
+            r.put("error", "Someone else changed this story.");
+            r.put("conflicts", conflicts);
+            return new Object[] {409, r};
+        }
         for (Object p : removed) touched.add((String) p);
         if (!Json.truthy(m.get("fresh"))) {
             Map<String, Object> conflicts = new LinkedHashMap<>();
@@ -549,9 +568,9 @@ public final class Store {
             }
         }
         Path bdir = path.resolve("backups");
-        if (Json.truthy(m.get("migrate"))) {
+        if (Json.truthy(m.get("migrate")) || Json.truthy(m.get("fresh"))) {
             String whole = lib.wholeText(path);
-            if (whole != null) putBackup(bdir, whole, "-before-split");   // the story as it was, whole, whatever older layout it was in
+            if (whole != null) putBackup(bdir, whole, "-before-split");   // the story as it was, whole, whatever older layout it was in (review 2026-12-09 #3: every first save)
         }
         if (backup != null) putBackup(bdir, (String) backup, "");
         Disk.keepNewest(bdir, rules.backupsKept, n -> n.startsWith("data-2") && n.endsWith(".json"));   // the newest 60 whole-story files (folder copies are trimmed on their own)

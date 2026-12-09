@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -80,12 +81,24 @@ public final class App {
     void handle(Http h, String token) {
         try {
             route(h, token);
-        } catch (Exception e) {
-            try {
-                h.json(500, Map.of("error", "Something went wrong on this Mac: " + e.getClass().getSimpleName()));
+        } catch (OutOfMemoryError e) {   // review 2026-12-09 #6: a story too large for the memory this server may use gets an answer, never a request left hanging
+            answerOrClose(h, 507, "This story is too large for the memory Scriptorium may use on this Mac. Nothing was changed.");
+        } catch (Exception | StackOverflowError e) {
+            answerOrClose(h, 500, "Something went wrong on this Mac: " + e.getClass().getSimpleName());
+        }
+    }
+
+    private static void answerOrClose(Http h, int code, String msg) {
+        try {
+            try (java.io.InputStream in = h.ex.getRequestBody()) {   // what is left of the request is read and dropped first (kept nowhere): answering while the browser is still sending would reach it as a broken connection
+                byte[] sink = new byte[8192];
+                while (in.read(sink) >= 0) { /* dropped */ }
             } catch (IOException ignored) {
-                h.ex.close();
+                // (already read)
             }
+            h.json(code, Map.of("error", msg));
+        } catch (Throwable ignored) {   // (the answer was already under way, or there is no memory left even for it: the request is closed)
+            h.ex.close();
         }
     }
 
@@ -228,12 +241,36 @@ public final class App {
                 h.json(404, Map.of("error", "No such story."));
                 return;
             }
-            if ("rename".equals(kind)) h.json(200, Map.of("ok", lib.rename(folder, Json.str(m.get("title")))));
-            else if ("duplicate".equals(kind)) h.json(200, Map.of("ok", lib.duplicate(folder) != null));
-            else if ("delete".equals(kind)) {
-                if (lib.trash(folder)) h.json(200, Map.of("ok", true));
-                else h.json(500, Map.of("error", "The story could not be moved to the Trash."));
-            } else h.json(404, Map.of("error", "Not found."));
+            if (!List.of("rename", "duplicate", "delete").contains(kind)) {
+                h.json(404, Map.of("error", "Not found."));
+                return;
+            }
+            Path story = lib.path(folder);
+            List<String> links = lib.links(story);   // review 2026-12-09 #4: nothing is written through a shortcut in a story's folder (as a save refuses)
+            if (!links.isEmpty() && !"delete".equals(kind)) {
+                h.json(200, Map.of("error", String.format(Library.LINK_REFUSED, links.get(0))));
+                return;
+            }
+            Object[] turn = store.takeLock(story, "the stories screen");   // review 2026-12-09 #5: renaming, copying and deleting take the story's turn, as a save does
+            if (turn[0] == null) {
+                Map<String, Object> busy = Json.map(turn[1]);
+                String by = busy == null || !Json.truthy(busy.get("by")) ? "Someone" : String.valueOf(busy.get("by"));
+                h.json(200, Map.of("error", by + " is saving this story right now. Try again in a moment."));
+                return;
+            }
+            boolean moved = false;
+            try {
+                if ("rename".equals(kind)) h.json(200, Map.of("ok", lib.rename(folder, Json.str(m.get("title")))));
+                else if ("duplicate".equals(kind)) h.json(200, Map.of("ok", lib.duplicate(folder) != null));
+                else {
+                    Files.deleteIfExists(story.resolve(rules.lockFile));   // (its turn goes with it: the story leaves the folder whole, without a stray lock)
+                    moved = lib.trash(folder);
+                    if (moved) h.json(200, Map.of("ok", true));
+                    else h.json(500, Map.of("error", "The story could not be moved to the Trash."));
+                }
+            } finally {
+                if (!moved) store.dropLock(story, turn[0]);
+            }
         } catch (IOException e) {
             h.json(500, Map.of("error", String.valueOf(e.getMessage())));
         }

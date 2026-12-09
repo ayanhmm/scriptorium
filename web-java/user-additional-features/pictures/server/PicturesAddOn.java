@@ -25,7 +25,7 @@ public final class PicturesAddOn implements AddOns.Server {
             String[] parts = h.path.substring("/img/".length()).split("/", -1);
             String folder = parts.length == 2 ? app.story(parts[0]) : null;
             String name = parts.length == 2 ? Http.decode(parts[1]) : "";
-            Path f = folder != null && app.rules.imageName.matcher(name).matches() ? app.lib.path(folder).resolve("images").resolve(name) : null;
+            Path f = folder != null && app.rules.imageName.matcher(name).matches() && !Files.isSymbolicLink(app.lib.path(folder).resolve("images")) ? app.lib.path(folder).resolve("images").resolve(name) : null;   // (review 2026-12-09 #4: never through a shortcut)
             if (f == null || !Disk.isFile(f)) {
                 h.text(404, "");
                 return true;
@@ -58,6 +58,7 @@ public final class PicturesAddOn implements AddOns.Server {
             return null;
         }
         Path imgs = app.lib.path(folder).resolve("images");
+        if (!app.lib.links(app.lib.path(folder)).isEmpty()) return null;   // review 2026-12-09 #4: a story whose folder holds a shortcut takes no pictures
         Disk.mkdirs(imgs);
         String name = "img-" + System.currentTimeMillis() + "-" + Store.hex(2) + "." + ext;
         Disk.writeNew(imgs.resolve(name), raw);

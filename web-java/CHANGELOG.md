@@ -115,3 +115,16 @@ Every step of building it, dated, with what it gives you. The plan is [docs/PLAN
 - The guide, the add-ons table, the plan's status and the top-level `Scriptorium/README.md` say what is in; the handover notes have a `web-java.md` (choices, how it is made, tests, bugs found, commits, what is open); the owner's preferences folder has the Java-without-libraries note and how to turn a feature into an add-on.
 - Checked by hand on the final build: the stories screen, a story on the chart and on the writing desk (both add-ons), the website pages; no console errors.
 - Final counts: **196 server checks** and **434 page checks** pass.
+
+## Review fixes 1–14 (High and Medium)
+*2026-12-09, from the review in the handover's `log/code-review-2026-12-09-web-java.md`*
+
+- **1. Two windows' first saves keep both windows' work.** A save that says it is the page's first into pieces ("fresh"), on a story another window has split since, is refused with every file to merge (begin and the older one-request save); the page then merges theirs and saves file by file. Before, it cleared the other window's pieces.
+- **2. A half-installed add-on is left out.** An add-on whose page part is missing, or whose Java isn't built, no longer counts as installed (its places say "cannot connect", and the server says why when it starts). Before, the page could fail to open.
+- **3. The first save into pieces keeps the story whole first** (`-before-split` backup), for every older layout, not only the oldest.
+- **4. Nothing is written through a shortcut folder:** rename, dropping a conflicted copy, and both picture addresses refuse a story whose folder holds a shortcut; making a folder refuses one that is a shortcut.
+- **5. Rename, Duplicate and Delete take the story's turn**: while someone is saving they say who and wait; rename changes the title in exactly the bytes it read.
+- **6. A story too large for the memory is answered, never left hanging** (507, and the server goes on); the memory ceiling is 768 MB (it was 192 MB, which ran out at about 20 MB of story).
+- **7–13. The test runners:** both maps are looked up the same way (a file's own entry first, then the longest folder; `tests/testkit.py`), so a website page selects the website checks and an empty entry no longer crashes `page_test --changed`; each runner builds into its own folder, outside what the clean-up sweeps; a pass records the files as they were when the run began; a script error is reported whatever its words (only the browser's own words mean "the page changed"); a change to the test story or `run.sh` re-runs the page checks.
+- **14. The guide** gives web-java's own commands and paths.
+- Tests: a `review` group (12 checks) and a `runner` group (7) in `api_test.py`, a page test of two windows' first saves, and a runner check in `page_test.py`; each new check was run against the code before its fix, and failed there.

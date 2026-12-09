@@ -377,6 +377,7 @@ function saveToApp() {
     saveFailed(msg);
     updateSaveBtn();
   }, merge = function (paths) {
+    if (fresh) FRESH = false;   // review 2026-12-09 #1: this page's first save into pieces was refused because another window has split the story since; from now on it saves file by file, merging theirs
     handOver();
     return letGo().then(function () { return readConflicts(paths); }).then(function (conf) {
       saving = false;

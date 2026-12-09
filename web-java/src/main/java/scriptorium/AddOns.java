@@ -54,6 +54,7 @@ public final class AddOns {
                 notes.add(n + "/addon.json ignored (it needs an id of lowercase letters, digits and dashes, used once)");
                 continue;
             }
+            boolean whole = true;   // review 2026-12-09 #2: an add-on with a part or its server missing is left out (its places then say "cannot connect"), never half installed
             Map<String, List<String>> page = new LinkedHashMap<>();
             Map<String, Object> pg = Json.map(j.get("page"));
             for (String kind : List.of("js", "css", "html")) {
@@ -61,7 +62,10 @@ public final class AddOns {
                 List<Object> l = pg == null ? null : Json.list(pg.get(kind));
                 for (Object o : l == null ? List.of() : l) {
                     if (o instanceof String && PART.matcher((String) o).matches() && !((String) o).contains("..") && Disk.isFile(f.resolve((String) o))) parts.add((String) o);
-                    else notes.add(n + ": the page part " + o + " is not a file in its folder, so it was left out");
+                    else {
+                        notes.add(n + ": the page part " + o + " is not a file in its folder");
+                        whole = false;
+                    }
                 }
                 page.put(kind, parts);
             }
@@ -71,8 +75,13 @@ public final class AddOns {
                 try {
                     server = (Server) Class.forName(cls).getDeclaredConstructor().newInstance();
                 } catch (ReflectiveOperationException | ClassCastException | LinkageError e) {
-                    notes.add(n + ": its server part " + cls + " could not be started (" + e.getClass().getSimpleName() + "); run ./run.sh to build it");
+                    notes.add(n + ": its server part " + cls + " could not be loaded (" + e.getClass().getSimpleName() + "); run ./run.sh to build it");
+                    whole = false;
                 }
+            }
+            if (!whole) {
+                notes.add(n + ": left out until it is complete (its places say it cannot connect)");
+                continue;
             }
             String name = Json.str(j.get("name")), what = Json.str(j.get("what"));
             installed.put(id, new AddOn(id, name == null ? id : name, what == null ? "" : what, f, page, server));

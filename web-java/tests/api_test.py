@@ -26,10 +26,11 @@ import tempfile
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from testkit import map_entry   # noqa: E402
 from storyfixtures import AREAS, story, split3, split4, write_json, write_layout4, write_layout3, write_layout2, load_json, detail_file, disk_stamp, save4, pieces, pt   # noqa: E402
 
 HOME = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # web-java/
-CLASSES = os.path.join(tempfile.gettempdir(), "scriptorium-java-test-classes")
+CLASSES = os.path.join(tempfile.gettempdir(), "scriptorium-java-classes-api")   # this runner's own build (review 2026-12-09 #9, #10: not shared with page_test.py, not swept as scratch)
 LAST_PASS = f"{HOME}/tests/.last-pass.json"
 LAST_FULL = f"{HOME}/tests/.last-full.json"
 FULL_EVERY_RUNS, FULL_EVERY_DAYS = 10, 7   # the owner: mostly only the tests of what changed, everything once in a while
@@ -181,6 +182,8 @@ def group_sources():
         if re.search(r"\.\./(web|mac-app)\b|['\"/](web|mac-app)/(src|site|tests|user-data)\b", t) and f != "tests/api_test.py":
             out.append(f)
     ck["web-java/ needs nothing from web/ or mac-app/ (no path into them in its sources, pages or tests)"] = out == []
+    guide = open(f"{HOME}/README.md", encoding="utf-8").read()
+    ck["#14 the guide gives web-java's own commands and paths, not the web version's"] = not any(x in guide for x in ("web/scriptorium.py", "web/tests/run-tests.py", "`user-data/images/`", "rebuilding the web version")) and "./run.sh --list" in guide and "page_test.py --changed" in guide
     ck["nothing of the user's is in git (user-data/, settings.txt, build/ ignored)"] = all(subprocess.run(["git", "check-ignore", "-q", f"{HOME}/{p}"], cwd=HOME).returncode == 0 for p in ("user-data/x.json", "settings.txt", "build/classes/x.class"))
     return ck
 
@@ -259,7 +262,7 @@ def group_library():
     ck["Duplicate makes \"… copy\" with every piece and picture, and its card keeps the chapters"] = a == {"ok": True} and os.path.isdir(cp2) and load_json(f"{cp2}/data.json", {})["meta"]["title"] == "In Pieces, renamed copy" and sorted(os.listdir(f"{cp2}/bodies")) == sorted(os.listdir(f"{lib}/in-pieces/bodies")) and os.path.isfile(f"{cp2}/images/img-1.png") and load_json(f"{cp2}/card.json", {}).get("chapters") == 8
     ck["the copy is a new story: no id or rev carried over"] = load_json(f"{cp2}/data.json", {})["meta"].get("id") == "" and load_json(f"{cp2}/data.json", {})["meta"].get("rev") == ""
     os.symlink(f"{home}/.Trash", f"{lib}/the-salt-road/images")
-    ck["a story whose folder holds a shortcut is not copied (nothing goes through it)"] = api({"type": "duplicate", "folder": "the-salt-road"})[1] == {"ok": False} and not os.path.exists(f"{lib}/the-salt-road-renamed-copy")
+    ck["a story whose folder holds a shortcut is not copied (nothing goes through it), and the stories screen is told why"] = "shortcut" in (api({"type": "duplicate", "folder": "the-salt-road"})[1].get("error") or "") and not os.path.exists(f"{lib}/the-salt-road-renamed-copy")
     os.remove(f"{lib}/the-salt-road/images")
     # delete
     st, a = api({"type": "delete", "folder": "fresh-one-2"})
@@ -384,7 +387,13 @@ def group_server():
         ck["a file the page says is gone is deleted (and kept as an earlier version)"] = st == 200 and not os.path.exists(f"{SR}/{m2}") and os.path.isdir(f"{SR}/versions/bodies/episode--m2")
         os.makedirs(f"{SR}/details", exist_ok=True); open(f"{SR}/details/stray.json", "w").write("{}")
         st, _, body = req("POST", "/api/save/the-salt-road", save4(SR, d, fresh=True), {"X-TL": "1"})
-        ck["a first save into pieces (fresh) clears the older layout's folders, then writes every file"] = st == 200 and not os.path.exists(f"{SR}/details") and sorted(os.listdir(f"{SR}/bodies")) == sorted(detail_file(k) for k in d["details"])
+        # (web-java, review 2026-12-09 #1: this story is already in pieces, so a "fresh" save is refused and clears nothing; the Python scenario expected it to go through)
+        ck["a \"fresh\" save on a story already in pieces is refused and clears nothing (web-java, review 2026-12-09 #1)"] = st == 409 and os.path.exists(f"{SR}/details/stray.json") and os.path.isdir(f"{SR}/bodies")
+        OLD = f"{lib}/older-layout"
+        write_layout3(OLD, d)
+        os.makedirs(f"{OLD}/details", exist_ok=True); open(f"{OLD}/details/stray.json", "w").write("{}")
+        st, _, body = req("POST", "/api/save/older-layout", save4(OLD, d, fresh=True), {"X-TL": "1"})
+        ck["a first save into pieces (fresh) clears the older layout's folders, then writes every file"] = st == 200 and not os.path.exists(f"{OLD}/details") and sorted(os.listdir(f"{OLD}/bodies")) == sorted(detail_file(k) for k in d["details"])
         bad_names = [req("POST", "/api/save/the-salt-road", json.dumps({"files": {nm: json.dumps({"key": "a:b"})}, "bases": {}}), {"X-TL": "1"})[0] for nm in ("../x.json", "bodies/a.txt", "sub/x.json", "bodies/.hidden.json", "char--Mira.json", "bodies/../x.json", "index/other.json", "chart/../x.json")]
         ck["files with unsafe or unknown names are refused"] = bad_names == [400] * 8 and not os.path.exists(f"{lib}/the-salt-road/x.json")
         ck["a file that is not a JSON object is refused, and data.json must be a story"] = req("POST", "/api/save/the-salt-road", json.dumps({"files": {mira: "[1]"}, "bases": {}}), {"X-TL": "1"})[0] == 400 and req("POST", "/api/save/the-salt-road", json.dumps({"files": {"data.json": "{}"}, "bases": {}}), {"X-TL": "1"})[0] == 400
@@ -736,6 +745,7 @@ def group_addons():
     st, r = s.post("/api/call/tale", {"op": "testEcho", "x": "hello"})
     ck["it answers its own save-time requests, for the story asked about"] = r == {"ok": True, "echo": "hello", "story": "tale"}
     ck["a folder deeper than user-additional-features/<folder> is ignored"] = "Too deep" not in page and '"storylines"' not in m.group(1)
+    ck["#2 an add-on with a page part missing, or its server part not built, is left out (not half installed), and the server says why"] = '"storylines"' not in m.group(1) and '"pictures"' not in m.group(1) and any("half-storylines: left out until it is complete" in l for l in s.lines) and any("half-pictures: left out until it is complete" in l for l in s.lines)
     ck["a folder whose addon.json has a bad id is named when the server starts, and ignored"] = any("Bad-Id/addon.json ignored" in l for l in s.lines)
     s.stop()
     empty = tempfile.mkdtemp(prefix=TMP_PREFIX)
@@ -764,7 +774,123 @@ def group_addons():
     return ck
 
 
-GROUPS = {"basics": group_basics, "settings": group_settings, "sources": group_sources, "library": group_library, "server": group_server, "edges": group_edges, "cli": group_cli, "website": group_website, "addons": group_addons}
+def group_review():
+    """Fixes from the 2026-12-09 review, seen from outside (each check fails on the code before its fix)."""
+    ck = {}
+    lib = tempfile.mkdtemp(prefix=TMP_PREFIX)
+    home = tempfile.mkdtemp(prefix=TMP_PREFIX)
+    os.makedirs(f"{home}/.Trash")
+    s = Server(lib, env={"HOME": home})
+    call = lambda f, m: s.post(f"/api/call/{f}", m)[1]
+    # 1. a "fresh" save on a story another window has split since: refused, every file listed, nothing removed
+    write_layout4(f"{lib}/split", story("Split"))
+    before = sorted(os.path.relpath(os.path.join(d, n), f"{lib}/split") for d, _, fs in os.walk(f"{lib}/split") for n in fs)
+    b = call("split", {"op": "begin", "paths": [], "bases": {}, "fresh": True, "writer": "Late tab"})
+    after = sorted(os.path.relpath(os.path.join(d, n), f"{lib}/split") for d, _, fs in os.walk(f"{lib}/split") for n in fs)
+    ck["#1 a first save from a page opened before another window split the story is refused, with every piece to merge, and nothing is removed"] = b.get("ok") is False and "entries/" + detail_file("char:Mira") in (b.get("conflicts") or {}) and "data.json" in (b.get("conflicts") or {}) and after == before and not os.path.exists(f"{lib}/split/.saving")
+    st, a = s.post("/api/save/split", {"files": {}, "removed": [], "bases": {}, "fresh": True})
+    ck["#1 the older one-request save refuses it too (409, the files to merge)"] = st == 409 and "data.json" in (a.get("conflicts") or {}) and os.path.isdir(f"{lib}/split/entries")
+    # 3. the first save of a story still in one file keeps that file whole first
+    write_json(f"{lib}/single/data.json", story("Single"))
+    whole = open(f"{lib}/single/data.json", encoding="utf-8").read()
+    b = call("single", {"op": "begin", "paths": [], "bases": {}, "fresh": True, "writer": "A"})
+    call("single", {"op": "end", "lock": b.get("lock")})
+    kept = [n for n in os.listdir(f"{lib}/single/backups")] if os.path.isdir(f"{lib}/single/backups") else []
+    ck["#3 the first save into pieces of a one-file story keeps it whole first (a before-split backup), even when the page doesn't ask"] = b.get("ok") is True and any(n.endswith("-before-split.json") for n in kept) and json.load(open(f"{lib}/single/backups/" + [n for n in kept if n.endswith("-before-split.json")][0], encoding="utf-8"))["meta"]["title"] == "Single"
+    # 4. nothing is written through a shortcut folder: rename, dropping a conflicted copy, pictures
+    outside = tempfile.mkdtemp(prefix=TMP_PREFIX)
+    write_layout4(f"{lib}/linked", story("Linked"))
+    os.symlink(outside, f"{lib}/linked/versions")
+    st, a = s.post("/api/library", {"type": "rename", "folder": "linked", "title": "Linked, renamed"})
+    write_json(f"{lib}/linked/data 2.json", load_json(f"{lib}/linked/data.json", {}))
+    r = call("linked", {"op": "dropCopy", "copy": "data 2.json"})
+    os.makedirs(f"{outside}/pics"); open(f"{outside}/pics/secret.png", "wb").write(b"\x89PNG secret")
+    write_layout4(f"{lib}/pics", story("Pics")); os.symlink(f"{outside}/pics", f"{lib}/pics/images")
+    stp, ap = s.post("/api/image/pics", {"ext": "png", "data": "iVBORw0KGgo="})
+    sti = s.get("/img/pics/secret.png")[0]
+    ck["#4 renaming a story whose versions/ folder is a shortcut is refused, and says why"] = "shortcut" in (a.get("error") or "") and load_json(f"{lib}/linked/data.json", {})["meta"]["title"] == "Linked"
+    ck["#4 dropping a conflicted copy there is refused too"] = r.get("ok") is False and "shortcut" in r.get("error", "") and os.path.exists(f"{lib}/linked/data 2.json")
+    ck["#4 a story whose images/ folder is a shortcut neither takes nor sends pictures through it"] = stp == 400 and sti == 404 and sorted(os.listdir(f"{outside}/pics")) == ["secret.png"]
+    ck["#4 nothing was written outside the story"] = os.listdir(outside) == ["pics"]
+    # 5. rename, duplicate and delete take the story's turn: refused while someone saves
+    write_layout4(f"{lib}/busy", story("Busy"))
+    b = call("busy", {"op": "begin", "paths": [], "bases": {}, "writer": "Priya"})
+    rn = s.post("/api/library", {"type": "rename", "folder": "busy", "title": "Renamed while Priya saves"})[1]
+    du = s.post("/api/library", {"type": "duplicate", "folder": "busy"})[1]
+    de = s.post("/api/library", {"type": "delete", "folder": "busy"})[1]
+    ck["#5 while someone is saving a story, Rename, Duplicate and Delete wait their turn and say who is saving"] = all("Priya is saving this story" in (x.get("error") or "") for x in (rn, du, de)) and load_json(f"{lib}/busy/data.json", {})["meta"]["title"] == "Busy" and not os.path.exists(f"{lib}/busy-copy") and os.path.isdir(f"{lib}/busy")
+    call("busy", {"op": "end", "lock": b.get("lock")})
+    rn2 = s.post("/api/library", {"type": "rename", "folder": "busy", "title": "Renamed after"})[1]
+    de2 = s.post("/api/library", {"type": "delete", "folder": "busy"})[1]
+    ck["#5 once the save is over they go ahead, and leave no turn held behind"] = rn2 == {"ok": True} and de2 == {"ok": True} and os.path.isdir(f"{home}/.Trash/busy") and not os.path.exists(f"{home}/.Trash/busy/.saving")
+    # 6. a story too large for the memory gets an answer, and the server goes on (here with a small ceiling); with the normal ceiling it is fine
+    big = story("Big")
+    big["details"]["char:Mira"]["text"]["premise"] = "Mira’s note. " * 1_700_000   # about 20 MB, with a curly quote (two bytes a letter inside Java)
+    body = json.dumps(big, ensure_ascii=False)
+    s.stop()
+    small = Server(lib, env={"HOME": home, "SCRIPTORIUM_HEAP": "96m"})
+    t0 = time.time()
+    try:
+        st6 = small.req("POST", "/api/viewable/linked", body)[0]
+    except OSError:
+        st6 = None
+    ck["#6 a story too large for the memory the server may use is answered (507), not left hanging"] = st6 == 507 and time.time() - t0 < 15
+    ck["#6 and the server goes on answering"] = small.get("/")[0] == 200
+    small.stop()
+    s = Server(lib, env={"HOME": home})
+    st7, hd7, b7 = s.req("POST", "/api/viewable/linked", body)
+    ck["#6 with the normal memory ceiling a 20 MB story is fine"] = st7 == 200 and len(b7) > 20_000_000
+    s.stop()
+    shutil.rmtree(lib, ignore_errors=True); shutil.rmtree(home, ignore_errors=True); shutil.rmtree(outside, ignore_errors=True)
+    return ck
+
+
+def group_runner():
+    """The two test runners themselves (review 2026-12-09 #7-#13): which tests a change selects, what they record, where they build."""
+    global LAST_PASS
+    ck = {}
+    tm = load(f"{HOME}/tests/test-map.json", {}).get("files", {})
+    pm = load(f"{HOME}/tests/page-map.json", {}).get("files", {})
+    ck["#7 a change to a website page selects the website checks (its own map entry wins over the static/ folder's)"] = all("website" in (map_entry(p, tm) or []) for p in ("static/privacy.html", "static/landing.html", "static/404.html", "static/site.js"))
+    saved = LAST_PASS
+    tmpd = tempfile.mkdtemp(prefix=TMP_PREFIX)
+    try:
+        now = fingerprints()
+        LAST_PASS = f"{tmpd}/last.json"
+        json.dump(dict(now, **{"static/privacy.html": "an older version"}), open(LAST_PASS, "w"))
+        changed, wanted, full = changed_groups(now)
+        ck["#7 and --changed runs them for that change"] = changed == ["static/privacy.html"] and "website" in wanted and not full
+    finally:
+        LAST_PASS = saved
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("page_test_for_runner_checks", f"{HOME}/tests/page_test.py")
+    pt_mod = importlib.util.module_from_spec(spec)
+    old_argv = sys.argv; sys.argv = ["x"]
+    try:
+        spec.loader.exec_module(pt_mod)
+    finally:
+        sys.argv = old_argv
+    pnow = pt_mod.source_files()
+    pt_mod.LAST_PASS = f"{tmpd}/page-last.json"
+    json.dump(dict(pnow, **{"tests/page-map.json": "older", "static/page/README.md": "older"}), open(pt_mod.LAST_PASS, "w"))
+    try:
+        sel = pt_mod.changed_selection(pnow)
+        ok8 = sel[0] == ["static/page/README.md", "tests/page-map.json"] and not sel[3]
+    except Exception as e:   # (it raised StopIteration before the fix)
+        ok8 = False
+    ck["#8 editing the page map (an entry with nothing to run) selects nothing and doesn't crash"] = ok8
+    json.dump(dict(pnow, **{"tests/fixtures/salt-road.json": "older", "run.sh": "older"}), open(pt_mod.LAST_PASS, "w"))
+    sel = pt_mod.changed_selection(pnow)
+    ck["#13 a change to the test story or run.sh re-runs every page check"] = "tests/fixtures/salt-road.json" in pnow and "run.sh" in pnow and sel[3] is True
+    ck["#9 the build folder is not one the clean-up sweeps"] = not os.path.basename(CLASSES).startswith(TMP_PREFIX)
+    ck["#10 each runner builds into its own folder"] = CLASSES != pt_mod.CLASSES
+    src = open(f"{HOME}/tests/api_test.py", encoding="utf-8").read() + open(f"{HOME}/tests/page_test.py", encoding="utf-8").read()
+    ck["#11 a pass records the files as they were when the run began (fingerprinted before building)"] = "    tested = fingerprints()   # the files as they are tested" in src and "        now = tested\n" in src and "    tested = source_files()   # the files as they are tested" in src and "        now, last = tested, load_json" in src
+    shutil.rmtree(tmpd, ignore_errors=True)
+    return ck
+
+
+GROUPS = {"basics": group_basics, "settings": group_settings, "sources": group_sources, "library": group_library, "server": group_server, "edges": group_edges, "cli": group_cli, "website": group_website, "addons": group_addons, "review": group_review, "runner": group_runner}
 
 
 # ----- which groups to run: --changed
@@ -794,20 +920,17 @@ def load(path, default):
         return default
 
 
-def changed_groups():
-    """Answers (changed files, groups to run, everything?). A file the map does not know runs everything, so nothing is skipped by accident."""
-    now, last = fingerprints(), load(LAST_PASS, None)
+def changed_groups(now):
+    """Answers (changed files, groups to run, everything?) for the files as they are now (fingerprinted before anything ran). A file the map does not know runs
+    everything, so nothing is skipped by accident."""
+    last = load(LAST_PASS, None)
     if not isinstance(last, dict):
         return sorted(now), set(GROUPS), True
     changed = sorted(p for p in set(now) | set(last) if now.get(p) != last.get(p))
     tm = load(f"{HOME}/tests/test-map.json", {}).get("files", {})
     groups, full = set(), False
     for p in changed:
-        hit = None
-        for pattern, gs in tm.items():
-            if p == pattern or (pattern.endswith("/") and p.startswith(pattern)):
-                hit = gs
-                break
+        hit = map_entry(p, tm)   # (review 2026-12-09 #7: its own entry first, then the longest folder: "static/" no longer hides "static/privacy.html")
         if hit is None:
             full = True
         elif "@all" in hit:
@@ -834,9 +957,10 @@ def main():
         print("\n".join(GROUPS))
         return 0
     sweep()
+    tested = fingerprints()   # the files as they are tested: what a pass records (review 2026-12-09 #11: a file changed during the run is not counted as passed)
     full, changed = not args, []
     if "--changed" in sys.argv:
-        changed, wanted, full = changed_groups()
+        changed, wanted, full = changed_groups(tested)
         lf = load(LAST_FULL, {}) or {}
         due = lf.get("runs", 0) >= FULL_EVERY_RUNS or time.time() - lf.get("at", 0) > FULL_EVERY_DAYS * 86400
         if not changed and not due:
@@ -868,7 +992,7 @@ def main():
     print(f"\n{total - failed} of {total} checks passed" + ("" if not failed else f", {failed} failed"))
     picked = not full and "--changed" not in sys.argv   # groups named by hand prove too little to count as "passed"
     if not failed and total and not picked:
-        now = fingerprints()
+        now = tested
         last = load(LAST_PASS, None)
         if full or not isinstance(last, dict):
             json.dump(now, open(LAST_PASS, "w"), indent=0, sort_keys=True)
