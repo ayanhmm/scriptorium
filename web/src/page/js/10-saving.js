@@ -201,6 +201,7 @@ function renderAll() {
     if (!dInfo()) closeDetail();
     else buildDetailHead();
   }
+  if (WR && (CIDX[WR.mid] === undefined || !scenesOfChapter(WR.mid).some(function (x) { return x.id === WR.sid; }))) leaveWriting();   // its chapter or scene is gone (Import a Copy, undo, deleting it): the desk closes, never left on, empty (review 2026-12-09 mac/web #34)
 }
 function scheduleSave() {   // a change was made: it waits for the person to press Save (nothing is written on its own)
   if (!APP) return;

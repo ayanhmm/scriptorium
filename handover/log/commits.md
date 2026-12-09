@@ -146,5 +146,8 @@ To see a commit's changes (only when the owner asks for git work): `git -C Scrip
 | `8761abf` | 2026-12-09 | fix: web-java review, Low 15–35 (23 left as is) |
 | `0c371ab` | 2026-12-09 | fix(mac-app): the web-java review's fixes 1, 3, 4, 5, 21, each with a test |
 | `4005243` | 2026-12-09 | fix(web): the web-java review's fixes 1, 3, 4, 5, 17, 21 and the runner's, each with a test |
+| `d0deee3` | 2026-12-09 | docs: the handover notes into git, as Scriptorium/handover/ |
+| `4c2069d` | 2026-12-09 | fix(mac-app, web): review 2026-12-09 findings 1–21, each with a test |
+| (the commit after `4c2069d`) | 2026-12-09 | fix(mac-app, web): review 2026-12-09 findings 22–43, each with a test |
 
 When new commits are made on this project, add them here (newest at the bottom of the last phase, or a new phase).

@@ -341,7 +341,7 @@
   }
   function storyDir(x) { return x.root.getDirectoryHandle(x.folder); }
   function isStoryIn(root, folder) {
-    return FOLDER_OK.test(folder || '') && folder !== TRASH ? root.getDirectoryHandle(folder).then(function (d) { return has(d, 'data.json'); }, function (e) {
+    return FOLDER_OK.test(folder || '') && folder !== TRASH && folder !== SUGGEST_DIR ? root.getDirectoryHandle(folder).then(function (d) { return has(d, 'data.json'); }, function (e) {
       if (notFound(e)) return false;
       throw e;
     }) : Promise.resolve(false);
@@ -365,10 +365,10 @@
   function readCard(d, folder) {
     return readText(d, 'card.json').then(function (t) {
       var c = JSON.parse(t);
-      return c && c.v === 1 && c.folder === folder && typeof c.title === 'string' && Number.isInteger(c.chapters) ? { title: c.title, chapters: c.chapters } : null;
+      return c && c.v === 1 && c.folder === folder && typeof c.title === 'string' && Number.isInteger(c.chapters) ? { title: c.title, chapters: c.chapters, saved: typeof c.saved === 'number' ? c.saved : 0 } : null;
     }).catch(function () { return null; });
   }
-  function writeCard(d, folder, title, chapters) { return write(d, 'card.json', JSON.stringify({ v: 1, folder: folder, title: title, chapters: chapters }) + '\n').catch(function () {}); }
+  function writeCard(d, folder, title, chapters) { return write(d, 'card.json', JSON.stringify({ v: 1, folder: folder, title: title, chapters: chapters, saved: Date.now() }) + '\n').catch(function () {}); }   // saved: when (review 2026-12-09 mac/web #39)
   function cardAfterSave(ref, dir, folder, o) {
     var now = { title: titleOf(o), chapters: (o.moments || []).length };
     return (cardKnown.hasOwnProperty(ref) ? Promise.resolve(cardKnown[ref]) : readCard(dir, folder)).then(function (k) {
@@ -380,7 +380,7 @@
     var ref = r.id + '/' + folder;
     return r.handle.getDirectoryHandle(folder).then(function (d) {
       return Promise.all([fileInfo(d, 'data.json'), readCard(d, folder)]).then(function (x) {
-        var mod = x[0] ? x[0].modified : 0, c = x[1];
+        var mod = x[0] ? x[0].modified : 0, c = x[1]; if (c && c.saved > mod) mod = c.saved;   // (the last save's time, as the card keeps it: a save of a story in pieces rarely writes data.json, review 2026-12-09 mac/web #39)
         var mk = function (title, chapters) { return { folder: ref, root: r.id, rootName: label, title: title, chapters: chapters, modified: mod }; };
         if (c) { cardKnown[ref] = c; return mk(c.title, c.chapters); }
         return readStory(ref).then(function (o0) {
@@ -425,7 +425,8 @@
     return Promise.all(granted().map(function (r) { return r.kind === 'drive' ? false : has(r.handle, 'data.json'); })).then(function (a) { return a.length > 0 && a.every(Boolean); });
   }
   function unique(root, title) {
-    var base = slug(title); return freeName(root, base, function (n) { return base + '-' + n; });
+    var base = slug(title); if (base === SUGGEST_DIR || base === slug(TRASH)) base += '-story';   // never the suggestions or deleted-stories folder's name (review 2026-12-09 mac/web #38)
+    return freeName(root, base, function (n) { return base + '-' + n; });
   }
   function create(title, demo, rootId) {   // in the folder rootId (the first connected one if none is named); answers the story's reference
     title = String(title || '').trim().slice(0, 120) || 'Untitled story';
@@ -480,7 +481,7 @@
     }).then(function (txt) {
       var o = JSON.parse(txt), text = txt;
       return sub(dir, 'backups', true).then(function (b) {
-        return wholeStoryText(dir).then(function (whole) { return whole ? write(b, 'data-' + stampName() + '-before-rename.json', whole) : null; });
+        return wholeStoryText(dir).then(function (whole) { return whole ? putBackup(b, whole, '-before-rename').then(function () { return keepNewest(b, 'file', BACKUPS_KEPT, function (n) { return isBackup(n) && isJson(n); }); }) : null; });   // (a unique name, and the newest 60 whole-story files: review 2026-12-09 mac/web #27)
       }).then(function () { return keepUnlogged(dir, 'data.json', text); }).then(function (oldFp) {   // the title's earlier version, kept; the new one is built on it, as a save's is
         o.meta = Object.assign({}, o.meta || {}, { title: title });
         if (oldFp) o._parent = oldFp;
@@ -837,7 +838,7 @@
   function suggestionFiles(root, folder, name) {
     if (typeof name !== 'string' || !SUGGEST_OK.test(name)) return Promise.resolve(null);
     var files = {}, total = 0, base;
-    var take = function (d, n, rel) { return readText(d, n).then(function (t) { total += t.length; if (total <= MAX_SAVE) files[rel] = t; }, function () {}); };
+    var take = function (d, n, rel) { return readText(d, n).then(function (t) { total += utf8Size(t); files[rel] = t; }, function () {}); };   // (bytes, as the other versions count: review 2026-12-09 mac/web #40)
     return suggestDir(root, folder).then(function (sd) { return sd.getDirectoryHandle(name); }).then(function (d) {
       base = d; return has(d, 'data.json');
     }).then(function (ok) {
@@ -852,7 +853,7 @@
             });
           }, function () {});
         }); }, Promise.resolve());
-      }).then(function () { return files; });
+      }).then(function () { return total > MAX_SAVE ? 'too large' : files; });   // refused whole, never handed back cut short
     }, function (e) { if (notFound(e)) return null; throw e; });
   }
   /* ---------- who has a story open: one small file per open window in .presence/, refreshed every minute or so; files an hour old are cleared away ---------- */
@@ -900,6 +901,9 @@
   function splitSince(d, fresh, withText) {   // review 2026-12-09 #1: a save that says "fresh" (the page's first save into pieces) on a story another window or writer has split since:
     if (!fresh) return Promise.resolve(null);   // every file on disk goes back to be merged ({ path: stamp }, or with withText { path: { text, stamp } }), instead of the pieces being cleared
     return layoutOf(d).then(function (l) {
+      if (l === null) return Promise.all(['index', 'entries', 'chart'].map(function (n) { return d.getDirectoryHandle(n).then(function () { return true; }, function () { return false; }); })).then(function (there) { return there.indexOf(true) >= 0 ? 4 : null; });   // (data.json unreadable for a moment while the story is split: still split, review 2026-12-09 mac/web #22)
+      return l;
+    }).then(function (l) {
       if (l !== 4) return null;
       return allPieces(d).then(function (all) {
         var out = {};
@@ -992,8 +996,8 @@
   function afterSave(ref, dir, xr, c) {   // a save finished: the stories screen's card follows the title and the number of chapters; an older version's automatic story.html and timeline.html go (as the local server does)
     c = c || {};
     if (typeof c.title === 'string' && Number.isInteger(c.chapters)) {
-      var now = { title: c.title.trim() || 'Untitled story', chapters: c.chapters }, k = cardKnown[ref];
-      if (!k || k.title !== now.title || k.chapters !== now.chapters) {
+      var now = { title: c.title.trim() || 'Untitled story', chapters: c.chapters, saved: Date.now() }, k = cardKnown[ref];
+      if (!k || k.title !== now.title || k.chapters !== now.chapters || !(Date.now() - (k.saved || 0) < 60000)) {   // (and once a minute, for the time of the last save)
         cardKnown[ref] = now;
         writeCard(dir, xr.folder, now.title, now.chapters);
       }
@@ -1036,7 +1040,7 @@
           }, Promise.resolve({}))).then(function (conflicts) {
             if (Object.keys(conflicts).length) return dropLock(dir, mine).then(function () { return { ok: false, conflicts: conflicts }; });
             return (m.migrate || m.fresh ? wholeStoryText(dir).then(function (old) {   // review 2026-12-09 #3: every first save into pieces keeps the story as it was, whole
-              return old ? sub(dir, 'backups', true).then(function (bd) { return putBackup(bd, old, '-before-split'); }) : null;
+              return old ? sub(dir, 'backups', true).then(function (bd) { return putBackup(bd, old, '-before-split').then(function () { return keepNewest(bd, 'file', BACKUPS_KEPT, function (n) { return isBackup(n) && isJson(n); }); }); }) : null;   // (the newest 60 whole-story files: review 2026-12-09 mac/web #27)
             }) : Promise.resolve()).then(function () {
               return m.backup ? snapshotBackup(dir) : false;
             }).then(function (backed) {
@@ -1111,7 +1115,7 @@
           .then(function () { return syncCopies(dir); }).then(function (copies) { return { ok: true, lost: lost, copies: copies }; });
       }
       if (m.op === 'suggestions') return suggestionSets(xr.root, xr.folder).then(function (sets) { return { ok: true, sets: sets, folder: xr.folder }; });   // what AI agents suggested, in agent-suggestions/ beside the stories
-      if (m.op === 'suggestion') return suggestionFiles(xr.root, xr.folder, m.name).then(function (files) { return files ? { ok: true, files: files } : { ok: false, error: 'There is no such set of suggestions.' }; });
+      if (m.op === 'suggestion') return suggestionFiles(xr.root, xr.folder, m.name).then(function (files) { return files === 'too large' ? { ok: false, error: 'That set of suggestions is larger than 60 MB, which looks wrong, so it was not read.' } : files ? { ok: true, files: files } : { ok: false, error: 'There is no such set of suggestions.' }; });
       if (m.op === 'presence' || m.op === 'leave') return presence(dir, m.me, m.op === 'leave').then(function (people) { return { ok: true, now: Date.now(), people: people }; });   // who else has the story open, and leaving it
       if (m.op === 'readCopy' || m.op === 'dropCopy') {
         var rel = copyOk(m.copy); if (!rel) return { ok: false, error: 'No such file.' };
@@ -1124,56 +1128,7 @@
       });
     }).catch(function (e) { releaseTab(tk); return { ok: false, error: plainError(e), reauth: !!(e && e.name === 'AuthExpired') }; });   // a step of a save that failed (a sign-in that ran out, Drive out of reach) lets go of this tab's turn
   }
-  function save(ref, msg) {   // msg: { files, removed, bases, backup, fresh, migrate, card } as the page sends it (layout 4). Answers { ok, time, stamps }, { ok:false, conflicts } or { ok:false, error }
-    var bad = Promise.resolve({ ok: false, error: 'That is not a story file.' });
-    if (!msg || typeof msg.files !== 'object' || !msg.files) return bad;
-    var files = msg.files, removed = msg.removed || [], bases = msg.bases || {}, fnames = Object.keys(files);
-    if (!Array.isArray(removed) || !fnames.concat(removed).every(function (n) { return typeof n === 'string' && PIECE_OK.test(n); }) || (msg.backup != null && typeof msg.backup !== 'string')) return bad;
-    for (var i = 0; i < fnames.length; i++) {
-      var t = files[fnames[i]], j;
-      if (typeof t !== 'string' || utf8Size(t) > MAX_FILE) return bad;
-      try { j = JSON.parse(t); } catch (e) { return bad; } if (!j || typeof j !== 'object' || Array.isArray(j) || (fnames[i] === 'data.json' && !(Number.isInteger(j.version) && j.version >= 3))) return bad;
-    }
-    var dir, xr, bd, order = fnames.filter(function (n) { return n !== 'data.json'; }).concat(fnames.indexOf('data.json') >= 0 ? ['data.json'] : []);
-    return need(ref).then(function (x) { xr = x; return storyDir(x); }).then(function (d) { dir = d;
-      var check = msg.fresh ? splitSince(dir, true, true).then(function (s) { return s || {}; }) : fnames.concat(removed).reduce(function (p, n) { return p.then(function (c) { return pieceStamp(dir, n).then(function (now) {
-        if (now === (bases[n] == null ? null : bases[n])) return c;
-        return pieceText(dir, n).then(function (cur) { c[n] = { text: cur, stamp: now }; return c; });
-      }); }); }, Promise.resolve({}));   // (a fresh save on a story split since: review 2026-12-09 #1, as in begin)
-      return check.then(function (conflicts) {
-        if (Object.keys(conflicts).length) return { ok: false, error: 'Someone else changed this story.', conflicts: conflicts };   // nothing is written: the page merges and saves again
-        return sub(dir, 'backups', true).then(function (b) { bd = b;
-          return msg.migrate || msg.fresh ? wholeStoryText(dir).then(function (old) { return old ? putBackup(bd, old, '-before-split') : null; }, function () {}) : null;   // the story as it was, whole, whatever older layout it was in (review 2026-12-09 #3: every first save)
-        }).then(function () { return msg.backup ? putBackup(bd, msg.backup, '') : null; }).then(function () {
-          return keepNewest(bd, 'file', BACKUPS_KEPT, function (n) { return isBackup(n) && isJson(n); });   // the newest 60 whole-story files (folder copies are trimmed on their own)
-        }).then(function () {
-          var chain = Promise.resolve();
-          // an older layout: nothing of it may stay
-          if (msg.fresh) OLD_PIECE_DIRS.forEach(function (f) {
-            chain = chain.then(function () { return dir.removeEntry(f, { recursive: true, permanent: true }).catch(function () {}); });
-          });
-          order.forEach(function (n) {
-            chain = chain.then(function () { return msg.fresh ? null : keepVersion(dir, n); }).then(function () { return at(dir, n, true); }).then(function (x) { return write(x[0], x[1], files[n]); });
-          });
-          // only "already gone" is fine: a failed write before it still fails the save
-          removed.forEach(function (n) {
-            chain = chain.then(function () { return keepVersion(dir, n); }).then(function () { return at(dir, n, false); }).then(function (x) { return x[0].removeEntry(x[1], { permanent: true }); }, goneOk);
-          });
-          return chain;
-        }).then(function () {
-          afterSave(ref, dir, xr, msg.card);
-          var stamps = {};
-          return fnames.concat(removed).reduce(function (p, n) {
-            return p.then(function () {
-              return pieceStamp(dir, n).then(function (s) { stamps[n] = s; });
-            });
-          }, Promise.resolve()).then(function () {
-            return { ok: true, time: clockNow(), stamps: stamps };
-          });
-        });
-      });
-    }).catch(function (e) { return { ok: false, error: plainError(e), reauth: !!(e && e.name === 'AuthExpired') }; });
-  }
+
   function openStory(ref) {   // what the page needs to start: the story's text
     return isStory(ref).then(function (ok) {
       if (!ok) return null;
@@ -1246,7 +1201,7 @@
   }
 
   g.WS = {
-    releasePictures: releasePictures, fingerprint: fingerprint, slowSteps: slowSteps, supported: supported, init: init, ready: whenReady, state: state, folders: folders, addFolder: addFolder, addDrive: addDrive, prepareDrive: prepareDrive, testMode: testMode, driveReady: function () { return !!(g.WSDrive && g.google && g.google.accounts && g.google.accounts.oauth2); }, driveAvailable: driveAvailable, reauth: grantFolder, removeFolder: removeFolder, grantFolder: grantFolder, list: list, create: create, duplicate: duplicate, rename: rename, trash: trash, save: save, openStory: openStory, addImage: addImage, viewableCopy: viewableCopy, versions: versions, readVersion: readVersion, call: call, pieceStampOf: function (ref, rel) {
+    releasePictures: releasePictures, fingerprint: fingerprint, slowSteps: slowSteps, supported: supported, init: init, ready: whenReady, state: state, folders: folders, addFolder: addFolder, addDrive: addDrive, prepareDrive: prepareDrive, testMode: testMode, driveReady: function () { return !!(g.WSDrive && g.google && g.google.accounts && g.google.accounts.oauth2); }, driveAvailable: driveAvailable, reauth: grantFolder, removeFolder: removeFolder, grantFolder: grantFolder, list: list, create: create, duplicate: duplicate, rename: rename, trash: trash, openStory: openStory, addImage: addImage, viewableCopy: viewableCopy, versions: versions, readVersion: readVersion, call: call, pieceStampOf: function (ref, rel) {
       return need(ref).then(storyDir).then(function (d) { return pieceStamp(d, rel); });
     }, imgUrl: imgUrl, act: act, looksLikeStory: looksLikeStory, readStory: readStory, TRASH: TRASH, slug: slug
   };

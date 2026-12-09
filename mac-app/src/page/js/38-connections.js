@@ -372,6 +372,8 @@ $('#toolsBtn').addEventListener('click', function () { openToolsMenu($('#toolsBt
 $('#wrPrev').addEventListener('click', function () { writingStep(-1); });
 $('#wrNext').addEventListener('click', function () { writingStep(1); });
 document.addEventListener('keydown', function (ev) {
+  var tg = ev.target;   // (an Esc that Search or a text box already used, closing itself, does not also leave the desk: review 2026-12-09 mac/web #33)
+  if (ev.defaultPrevented || (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.tagName === 'SELECT' || (tg.closest && tg.closest('#search'))))) return;
   if (WR && ev.key === 'Escape' && !document.querySelector('#colPop, dialog[open]')) {
     ev.preventDefault();
     leaveWriting();

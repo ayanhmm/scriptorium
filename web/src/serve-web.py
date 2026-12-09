@@ -41,9 +41,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         q = ("?" + u.query) if u.query else ""
         if path.endswith(".html") and path not in ("/404.html",) and os.path.isfile(fs):
             clean = path[:-len("index.html")] if path.endswith("/index.html") else path[:-5]   # /index.html -> /, /privacy.html -> /privacy
-            return self._redirect((clean or "/") + q)
+            return self._redirect("/" + (clean or "/").lstrip("/") + q)   # (one slash: "//privacy" would send the browser to a host called privacy, review 2026-12-09 mac/web #28)
         if path != "/" and path.endswith("/") and os.path.isfile(fs.rstrip(os.sep) + ".html"):
-            return self._redirect(path.rstrip("/") + q)
+            return self._redirect("/" + path.strip("/") + q)
         if path != "/" and not path.endswith("/") and os.path.isfile(fs + ".html"):
             self.path = urllib.parse.quote(path) + ".html" + q
         return super().do_GET()
@@ -72,7 +72,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8792
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", port), Handler)
-    print(f"Serving {ROOT} at http://scriptorium.localhost:{port}/   (Ctrl+C to stop)")
+    print(f"Serving {ROOT} at http://scriptorium.localhost:{srv.server_address[1]}/   (Ctrl+C to stop)", flush=True)   # (the port it really took: 0 asks for any free one)
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

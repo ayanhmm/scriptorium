@@ -770,3 +770,25 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - **21. The agent suggestions list** names each checkbox by its change and keeps the keyboard on it after a tick.
 - Tests: 10 new page tests in the Mac app (and the two-windows test extended), 8 of them on the website too, plus store, server and source checks; each new check failed on the code before its fix (#4 by taking only its wait out; the old server refused the tests' per-port cookie from the start).
 - Suggested commit: `fix(mac-app, web): review 2026-12-09 findings 1–21, each with a test`
+
+## F71 · Mac app and web: review fixes 22–43 (Low)
+*finished 2026-12-09, from the same review*
+
+- **22. A first save is refused when the story is split but its data.json can't be read for a moment** (all three hosts), instead of clearing the other window's pieces.
+- **23. History, lost saves and suggestions never read through a shortcut** (Mac app and local server; the folders above them too).
+- **24. Mac app: Restore is all or nothing**: the story's own files are moved aside first and put back if any step fails.
+- **25. The shortcut check no longer walks every backup and version on each save** (backups are checked when listed or restored; version folders where they can be written through).
+- **26. Mac app: whole-story backups get unique names and are trimmed to the newest 60**; an unused function removed.
+- **27. The one-request save the page never used is gone** (the local server's `/api/save`, the store's `save`, the page's two branches); the tests now save the way the page does, file by file. Whole-story backups made by a first save or a rename are trimmed to 60 where that save used to do it.
+- **28. Local server: bad input is answered, never a dropped connection** (a hand-copied story with odd fields, a bad length, any unexpected error); its pages can't be framed; the website's dev server no longer redirects `//privacy` to a host called privacy.
+- **29. `--adopt` takes the story's save turn**, and refuses a story holding a shortcut or a folder that isn't there.
+- **30–36. The page:** a selection too long to link is refused with a message; a callback can't be edited onto its own place; lost saves found while a batch is handled wait their turn; Esc in Search no longer leaves the Writing Desk; the desk closes when its chapter is removed; the whole script's words are counted once per edit; longer messages stay longer.
+- **37. Screen readers:** the writing bar's and panel's icon buttons have names; search results are announced as the arrows move; the picture viewer takes focus and describes its picture; a cast row's name is its button; the stories screen's folder messages are announced.
+- **38. A story titled "Agent suggestions" keeps a folder of its own** (all three hosts).
+- **39. The stories screen shows when a story was last saved**: the card keeps that time (`saved`, written at most once a minute), as a save of a story in pieces rarely writes data.json.
+- **40. A set of suggestions over 60 MB is refused with a message**, counted in bytes in all three, never handed back cut short.
+- **41. Mac app: copying a story that holds a shortcut says why.**
+- **42. Tests:** problem messages on the Mac stories screen are no longer counted as passed checks (the tests that expect one assert it, with a control story that does rename); the two-windows test waits for the page instead of a fixed time; the website's map runs the server checks for the stories screen and the page; its site server's port is read from what it prints, and a server that doesn't start is said.
+- **43. Docs:** the handover's build and test notes rewritten for the two folders; the READMEs' "old chart" line, the AI guide's side-note limit, the privacy page (the Google account's name and email, the writer's name) and an import sentence corrected.
+- Tests: new page tests in both folders, store, server and source checks; each new check failed on the code before its fix.
+- Suggested commit: `fix(mac-app, web): review 2026-12-09 findings 22–43, each with a test`

@@ -145,7 +145,7 @@ Required: `version` (4), and the lists `moments`, `entities`, `places`, `weapons
 
 - **Ids**: letters, digits, `_` or `-`, at most 20 characters, unique in their list (`m1`, `s1`, `p1`, `n1`…). A character's or belonging's id is its name. Keep every existing id exactly as it is.
 - **`moments`**: the chapters, in reading order, each `{ id, title }` (title up to 120 characters).
-- **`details["episode:<chapter id>"]`**: `scenes.plot` (the scenes, in order: `id`, `title`, `text`, and optionally `status`, `place`, `plotlines`), `text` (the chapter's own columns, such as `premise`), `notes` (side notes: `id`, `text`, optional `title`, up to 24,000 characters), and `appears`.
+- **`details["episode:<chapter id>"]`**: `scenes.plot` (the scenes, in order: `id`, `title`, `text`, and optionally `status`, `place`, `plotlines`), `text` (the chapter's own columns, such as `premise`), `notes` (side notes: `id`, `text`, optional `title`, up to 100,000 characters), and `appears`.
 - **`groups`**: `{ "id": "main", "label": "Main characters", "kind": "char", "icon": "circle" }`; `kind` is `char`, `place` or `weapon`. Icons: circle, ring, square, diamond, triangle, invtriangle, pentagon, hexagon, star, burst, cross, heart, moon, drop, bolt, flame, shield, crown, flag, mountain, house, tower, tree, sword, spear, book, eye, gem. A story without groups gets four character groups: `main`, `support`, `antag`, `other`.
 - Scene `status`: `idea`, `outlined`, `draft`, `written`, `revised` or `final`.
 

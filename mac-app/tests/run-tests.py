@@ -168,7 +168,7 @@ def verify_viewcopy(tmp):
         "the File menu command makes one viewable copy named after the story": len(files) == 1 and "viewable-copy-test-viewable-" in files[0],
         "the copy is the page with the changed story inside, read-only": "Viewable copy test" in html and "var SERVER = null;" in html and "</html>" in html,
         "a save left no story.html or timeline.html, and removed the old ones": not os.path.exists(f"{tmp}/story/story.html") and not os.path.exists(f"{tmp}/story/timeline.html"),
-        "the save changed the title, so it wrote the story's card (version, folder, title, chapters)": (lambda c: c == {"v": 1, "folder": "story", "title": "Viewable copy test", "chapters": 8})(json.load(open(f"{tmp}/story/card.json", encoding="utf-8")) if os.path.exists(f"{tmp}/story/card.json") else {}),
+        "the save changed the title, so it wrote the story's card (version, folder, title, chapters, when saved)": (lambda c: isinstance(c.pop("saved", None), (int, float)) and c == {"v": 1, "folder": "story", "title": "Viewable copy test", "chapters": 8})(json.load(open(f"{tmp}/story/card.json", encoding="utf-8")) if os.path.exists(f"{tmp}/story/card.json") else {}),
         "the save itself reached data.json": json.load(open(f"{tmp}/story/data.json", encoding="utf-8"))["meta"]["title"] == "Viewable copy test",
         "the Mac File menu has the item, and the page has no button for it": '"Export a Viewable Application Copy…", #selector(menuExportView)' in swift and 'id="viewable"' not in open(f"{APPS[0]}/Contents/Resources/template.html", encoding="utf-8").read(),
     }
@@ -634,8 +634,12 @@ def setup_library(tmp):   # the layout of earlier versions (one story directly i
 def setup_two_windows(tmp):   # review 2026-12-09 #1: the story is one file when the page opens it; a few seconds later another window has saved it into pieces, with Zed
     setup_story(tmp)
     import threading
-    def other_window():
-        time.sleep(6)
+    def other_window():   # (once this page has the story open, as its presence file says: not a fixed wait, review 2026-12-09 mac/web #42)
+        for _ in range(300):
+            if os.path.isdir(f"{tmp}/story/.presence") and os.listdir(f"{tmp}/story/.presence"):
+                break
+            time.sleep(0.1)
+        time.sleep(1.5)
         d = story()
         d["entities"].append({"id": "Zed", "group": d["entities"][0]["group"], "role": "added by the other window"})
         d["details"]["char:Zed"] = {"text": {"premise": "Only the other window knows Zed."}}
@@ -691,10 +695,21 @@ def setup_review_lib(tmp):   # review 2026-12-09 #5, #4, #21: a story someone is
     os.symlink(f"{tmp}/outside-versions", f"{tmp}/lib/linked-versions/versions")
     write_json(f"{tmp}/lib/fine/data.json", story("Fine"))
     os.symlink(f"{tmp}/lib/fine", f"{tmp}/lib/linked-story")
+    write_json(f"{tmp}/lib/plain/data.json", story("Plain"))
+
+
+def home_problems(tmp):   # what the stories screen said went wrong (checks only), read once and taken away
+    f = f"{tmp}/home-problems.txt"
+    if not os.path.exists(f):
+        return []
+    lines = open(f, encoding="utf-8").read().splitlines(); os.remove(f)
+    return lines
 
 
 def verify_review_lib(tmp):
-    return {"#5 rename waited for Priya's save: the title is unchanged": load_json(f"{tmp}/lib/busy/data.json", {}).get("meta", {}).get("title") == "Busy",
+    probs = home_problems(tmp)
+    return {"(mac/web #42) the stories screen said why: rename, copy and delete each said Priya is saving, and the shortcut rename said so": sum("Priya is saving" in l for l in probs) == 3 and any("shortcut" in l for l in probs) and len(probs) == 4,
+            "(mac/web #42) a story nobody is saving is renamed, as a control": load_json(f"{tmp}/lib/plain/data.json", {}).get("meta", {}).get("title") == "Plain renamed","#5 rename waited for Priya's save: the title is unchanged": load_json(f"{tmp}/lib/busy/data.json", {}).get("meta", {}).get("title") == "Busy",
             "#5 copying waited for Priya's save: no copy was made": not any("copy" in n for n in os.listdir(f"{tmp}/lib")),
             "#5 delete waited for Priya's save: the story is still there, and Priya still holds her turn": os.path.isfile(f"{tmp}/lib/busy/data.json") and load_json(f"{tmp}/lib/busy/.saving", {}).get("token") == "priyas-turn",
             "#4 renaming a story whose versions/ is a shortcut wrote nothing through it, and left the title": os.listdir(f"{tmp}/outside-versions") == [] and load_json(f"{tmp}/lib/linked-versions/data.json", {}).get("meta", {}).get("title") == "Linked versions"}
@@ -727,6 +742,101 @@ def setup_bad_colour(tmp):   # review 2026-12-09 mac/web #10: a story that fails
         d["arcs"][0]["color"] = "#ffffff;cursor:url(https://example.invalid/x.png),auto"
         d["entities"][0]["miniColor"] = "#ffffff;cursor:url(https://example.invalid/y.png),auto"
     write_json(f"{tmp}/story/data.json", story(mutate=m))
+
+
+def setup_fresh_unreadable(tmp):   # review 2026-12-09 mac/web #22: one file when the page opens it; then another window splits it, and data.json is gone for a moment
+    setup_story(tmp)
+    import threading
+    def other_window():
+        for _ in range(300):
+            if os.path.isdir(f"{tmp}/story/.presence") and os.listdir(f"{tmp}/story/.presence"):
+                break
+            time.sleep(0.1)
+        time.sleep(1)
+        write_layout4(f"{tmp}/story", story(), by="Other window")
+        os.remove(f"{tmp}/story/data.json")
+    threading.Thread(target=other_window, daemon=True).start()
+
+
+def verify_fresh_unreadable(tmp):
+    return {"#22 the other window's pieces are still there (a fresh save did not clear them)": os.path.isfile(f"{tmp}/story/index/cast.json") and len(os.listdir(f"{tmp}/story/entries")) > 0}
+
+
+def setup_version_links(tmp):   # review 2026-12-09 mac/web #23, #25: a planted version that is a shortcut, the suggestions folder a shortcut, and a shortcut deep inside a backup
+    write_layout4(f"{tmp}/story", story())
+    os.makedirs(f"{tmp}/outside/set"); write_json(f"{tmp}/outside/secret.json", {"meta": {"title": "OUTSIDE SECRET"}, "_by": "OUTSIDE SECRET"})
+    write_json(f"{tmp}/outside/set/data.json", {"version": 4, "meta": {"title": "OUTSIDE SET"}})
+    os.makedirs(f"{tmp}/story/versions/data", exist_ok=True)
+    os.symlink(f"{tmp}/outside/secret.json", f"{tmp}/story/versions/data/20991231-000000-0123456789abcdef-0.json")
+    os.makedirs(f"{tmp}/outside/sugg"); os.symlink(f"{tmp}/outside/set", f"{tmp}/outside/sugg/linked-set")
+    os.makedirs(f"{tmp}/agent-suggestions"); os.symlink(f"{tmp}/outside/sugg", f"{tmp}/agent-suggestions/story")
+
+
+def setup_backup_deep_link(tmp):   # review 2026-12-09 mac/web #25: a shortcut deep inside an old backup does not stop saves (it is checked when the backup is used)
+    write_layout4(f"{tmp}/story", story())
+    os.makedirs(f"{tmp}/story/backups/data-20260101-120000/entries")
+    os.symlink("/etc/hosts", f"{tmp}/story/backups/data-20260101-120000/entries/x.json")
+
+
+def setup_restore_locked(tmp):   # review 2026-12-09 mac/web #24: a folder copy to restore, while the story's own entries/ folder holds files that cannot be deleted
+    write_layout4(f"{tmp}/story", story("Now"))
+    write_layout4(f"{tmp}/story/backups/data-20260101-120000", story("From the backup", lambda d: d["entities"].append({"id": "Only in backup", "group": d["entities"][0]["group"]})))
+    for x in ("versions", "card.json", ".saving"):
+        p = f"{tmp}/story/backups/data-20260101-120000/{x}"
+        shutil.rmtree(p, ignore_errors=True) if os.path.isdir(p) else (os.remove(p) if os.path.exists(p) else None)
+    os.chmod(f"{tmp}/story/entries", 0o555)
+
+
+def verify_restore_locked(tmp):
+    os.chmod(f"{tmp}/story/entries", 0o755)
+    for d, ds, fs in os.walk(f"{tmp}/story"):
+        for x in ds: os.chmod(os.path.join(d, x), 0o755)
+    title = load_json(f"{tmp}/story/data.json", {}).get("meta", {}).get("title")
+    backup_entries = sorted(os.listdir(f"{tmp}/story/backups/data-20260101-120000/entries"))
+    story_entries = sorted(os.listdir(f"{tmp}/story/entries"))
+    whole_backup = title == "From the backup" and story_entries == backup_entries
+    whole_now = title == "Now" and "Only in backup" not in json.dumps(load_json(f"{tmp}/story/index/cast.json", {}))
+    return {"#24 a restore that meets a file it cannot move is all or nothing: the story is wholly the backup, or wholly as it was": whole_backup or whole_now,
+            "#24 nothing half made is left in the story's folder": not os.path.exists(f"{tmp}/story/.restoring")}
+
+
+def setup_trim_whole(tmp):   # review 2026-12-09 mac/web #26: a story in one file with 60 whole-story backups already
+    write_json(f"{tmp}/lib/old/data.json", story("Old layout"))
+    os.makedirs(f"{tmp}/lib/old/backups")
+    for i in range(60):
+        open(f"{tmp}/lib/old/backups/data-2000{i // 28 + 1:02d}{i % 28 + 1:02d}-000000-before-rename.json", "w").write("{}")
+    write_layout4(f"{tmp}/lib/linked", story("Linked"))
+    os.symlink("/etc", f"{tmp}/lib/linked/images")
+
+
+def verify_trim_whole(tmp):
+    probs = home_problems(tmp)
+    whole = [n for n in os.listdir(f"{tmp}/lib/old/backups") if n.endswith(".json")]
+    return {"#26 renaming keeps the newest 60 whole-story backups, as the website does": load_json(f"{tmp}/lib/old/data.json", {}).get("meta", {}).get("title") == "Old renamed" and len(whole) == 60 and not os.path.exists(f"{tmp}/lib/old/backups/data-20000101-000000-before-rename.json"),
+            "#41 copying a story that holds a shortcut says why": any("could not be copied" in l and "shortcut" in l for l in probs)}
+
+
+def setup_low_hosts(tmp):   # review 2026-12-09 mac/web #39, #40: a story in pieces whose card is old and data.json older; beside it a set of suggestions over 60 MB
+    write_layout4(f"{tmp}/story", story())
+    write_json(f"{tmp}/story/card.json", {"v": 1, "folder": "story", "title": "The Salt Road", "chapters": 8})
+    os.utime(f"{tmp}/story/data.json", (1, 1))
+    sg = f"{tmp}/agent-suggestions/story/huge"; os.makedirs(f"{sg}/bodies")
+    write_json(f"{sg}/data.json", {"version": 4, "meta": {"title": "Huge"}})
+    for i in range(7):
+        open(f"{sg}/bodies/x{i}.json", "w", encoding="utf-8").write('{"a": "' + "é" * 4_500_000 + '"}')
+
+
+def verify_low_hosts(tmp):
+    c = load_json(f"{tmp}/story/card.json", {})
+    return {"#39 after a save, the card keeps when it was saved (the stories screen sorts by it)": isinstance(c.get("saved"), int) and c["saved"] > (time.time() - 600) * 1000}
+
+
+def setup_reserved_name(tmp):   # review 2026-12-09 mac/web #38: a library, ready for a story titled "Agent suggestions"
+    write_json(f"{tmp}/lib/other/data.json", story("Other"))
+
+
+def verify_reserved_name(tmp):
+    return {"#38 a story titled \"Agent suggestions\" gets a folder of its own, not the suggestions folder": os.path.isfile(f"{tmp}/lib/agent-suggestions-story/data.json") and not os.path.exists(f"{tmp}/lib/agent-suggestions/data.json")}
 
 
 def setup_two_libraries(tmp):   # two folders of stories, the way the Mac app can keep them
@@ -770,9 +880,9 @@ def verify_cards(tmp):
             return {}
     a, b, c = card("alpha"), card("bravo"), card("charlie")
     return {
-        "a story with no card gets one: version, folder, title, number of chapters, nothing else": sorted(a) == ["chapters", "folder", "title", "v"] and a.get("folder") == "alpha" and a.get("title") == "Alpha" and a.get("chapters") == 8,
+        "a story with no card gets one: version, folder, title, number of chapters, when last saved, nothing else": sorted(a) == ["chapters", "folder", "saved", "title", "v"] and isinstance(a.get("saved"), int) and a.get("folder") == "alpha" and a.get("title") == "Alpha" and a.get("chapters") == 8,
         "a card that is right is left as it was": b == {"v": 1, "folder": "bravo", "title": "Bravo from the card", "chapters": 8},
-        "a card that names another folder is rewritten from the story": c == {"v": 1, "folder": "charlie", "title": "Charlie", "chapters": 8},
+        "a card that names another folder is rewritten from the story": {k: v for k, v in c.items() if k != "saved"} == {"v": 1, "folder": "charlie", "title": "Charlie", "chapters": 8},
         "the story files themselves were not changed by listing": json.load(open(f"{tmp}/lib/bravo/data.json", encoding="utf-8"))["meta"]["title"] == "Bravo",
     }
 
@@ -865,6 +975,15 @@ TESTS = [
     ("tests for the 2026-12-09 mac/web review #10: unchecked arc and mini-icon colours never reach a style", "story", setup_bad_colour, ["review_colour1.js"], None),
     ("tests for the 2026-12-09 mac/web review #19: a link and a scene move made from the keyboard", "story", setup_story, ["review_keyboard1.js"], None),
     ("tests for the 2026-12-09 mac/web review #21: the suggestions list names each change and keeps the keyboard in place", "story", setup_suggest, ["review_sugg_a11y1.js"], None),
+    ("tests for the 2026-12-09 mac/web review #22: a first save is refused when the story was split and its data.json is unreadable for a moment", "story", setup_fresh_unreadable, ["review_fresh_unreadable1.js"], verify_fresh_unreadable),
+    ("tests for the 2026-12-09 mac/web review #23: History and suggestions never read through a shortcut (Mac app)", "story", setup_version_links, ["review_version_links1.js"], None),
+    ("tests for the 2026-12-09 mac/web review #25: a shortcut deep inside a backup does not stop saving", "story", setup_backup_deep_link, ["review_backup_link1.js"], None),
+    ("tests for the 2026-12-09 mac/web review #24: a restore is all or nothing (Mac app)", "story", setup_restore_locked, ["review_restore_locked1.js"], verify_restore_locked),
+    ("tests for the 2026-12-09 mac/web review #26, #41: whole-story backups are trimmed, and a refused copy says why (Mac app)", "lib", setup_trim_whole, ["review_trim1.js", "review_trim2.js"], verify_trim_whole),
+    ("tests for the 2026-12-09 mac/web review #30, #33, #34, #36: long links refused, Esc in Search, the desk without its chapter, long messages", "story", setup_story, ["review_page_low1.js"], None),
+    ("tests for the 2026-12-09 mac/web review #37: names for screen readers (icon buttons, search, cast rows)", "story", setup_story, ["review_a11y1.js"], None),
+    ("tests for the 2026-12-09 mac/web review #39, #40: the card keeps the last save's time; an oversize set of suggestions is refused (Mac app)", "story", setup_low_hosts, ["review_low_hosts1.js"], verify_low_hosts),
+    ("tests for the 2026-12-09 mac/web review #38: a story titled \"Agent suggestions\" keeps its own folder (Mac app)", "lib", setup_reserved_name, ["review_reserved1.js", "review_reserved2.js"], verify_reserved_name),
     ("tests for the 2026-12-09 mac/web review #3: a backup that is a shortcut is never restored (Mac app)", "story", setup_restore_link, ["review_restore_link1.js"], verify_restore_link),
     ("tests for the 2026-12-09 web-java review, ported: the first save into pieces keeps the story whole first", "story", setup_new_story, ["review_split1.js"], verify_first_split),
     ("tests for the 2026-12-09 web-java review, ported: shortcuts in a story's folder are not read through, and nothing is written through one (Mac app)", "story", setup_review_links, ["review_links1.js"], verify_review_links),
@@ -903,7 +1022,7 @@ def run_app(tmp, kind, scripts):
     args = ["--data-dir", f"{tmp}/story"] if kind == "story" else ["--library", f"{tmp}/lib"] + (["--extra-library", f"{tmp}/lib2"] if kind == "multi" else [])
     cmd = [APP] + args + ["--test-script", ",".join(with_prelude(tmp, s) for s in scripts), "--size", "1300x800"]
     try:
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=120, env=dict(os.environ, SCRIPTORIUM_PROBLEMS=f"{tmp}/home-problems.txt"))   # (problem dialogs on the stories screen are written here: review 2026-12-09 mac/web #42)
     except subprocess.TimeoutExpired:
         return {}, "timed out"
     out = r.stdout
@@ -962,7 +1081,11 @@ def source_checks():
     found["(review 2026-12-09 mac/web #20) white words on the main buttons, and blue words, read at 4.5:1 or more in light and dark; so does the stories screen's grey"] = len(_themes) >= 2 and all(_ratio("#ffffff", t[4]) >= 4.5 and all(_ratio(t[5], bg) >= 4.5 for bg in t[:4]) for t in _themes) and all(r in _css for r in ("#confDone.dirty { background: var(--action)", "#ask .btn:first-of-type { background: var(--action)", ".helptabs .btn.on { background: var(--action)", "text-transform: uppercase; color: var(--link)", "a.nlink { color: var(--link)")) and bool(_hm) and _ratio(_hm.group(2), "#ffffff") >= 4.5 and _ratio(_hm.group(2), _hm.group(1)) >= 4.5
     _guide = open(f"{ROOT}/src/page/ai-guide.md", encoding="utf-8").read()
     found["(review 2026-12-09 mac/web #17) the AI guide gives the local server its own folder, not the Mac app's"] = "the `user-data` folder next to it (`web/user-data/`), not the Mac app's" in _guide and "the same `user-data` folder as the Mac app" not in _guide
+    found["(review 2026-12-09 mac/web #43) the docs match: no old chart in user-data/backups, the side-note limit, the import sentence"] = "data-before-reset" not in open(f"{ROOT}/README.md", encoding="utf-8").read() and "24,000" not in _guide and "100,000" in _guide and "unclear, and never writes" in open(f"{ROOT}/src/home.html", encoding="utf-8").read()
+    found["(review 2026-12-09 mac/web #27) the page has no branch for the one-request save it never used"] = "case 'save'" not in open(f"{ROOT}/src/page/js/00-opening.js", encoding="utf-8").read()
     runner = open(f"{ROOT}/tests/run-tests.py", encoding="utf-8").read()
+    _js = "".join(open(f"{ROOT}/src/page/js/{n}", encoding="utf-8").read() for n in sorted(os.listdir(f"{ROOT}/src/page/js")))
+    found["(review 2026-12-09 mac/web #31, #32, #35) a callback's ends can't be edited onto one place; lost saves found mid-batch wait their turn; the script's word count is kept until an edit"] = "var bothHere = function (o0, m0)" in _js and "if (bothHere(o0, me.s)) return;" in _js and "FOUND_LATER.push([lost || [], copies || []])" in _js and "nextFound();" in _js and "if (WR_TOTAL.key !== key)" in _js
     found["the runner records the files as they were when the run began (review 2026-12-09 #11)"] = "    tested = source_files()   #" in runner and "        now, last = tested, load_json(LAST_PASS, None)" in runner
     found["the runner removes each scratch folder whatever happens, and sweeps old ones (review 2026-12-09 #31)"] = "        try:   # (the scratch folder goes whatever happens" in runner and "    sweep()\n" in runner
     return found
@@ -1077,6 +1200,8 @@ def main():
                 remove(tmp)
             raise
         bad = [k for k, v in found.items() if not v]
+        if os.path.exists(f"{tmp}/home-problems.txt"):   # a problem dialog no check expected (a check that expects one reads and removes the file)
+            bad.append("a problem was shown on the stories screen: " + open(f"{tmp}/home-problems.txt", encoding="utf-8").read().strip()[:300])
         if problem or not found:
             bad.append(problem or "no results came back")
         total += len(found); failed += len(bad)

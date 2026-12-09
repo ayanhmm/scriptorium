@@ -1,16 +1,15 @@
 # The tests, one by one
 
-> **Since 2026-12-09:** two suites. `mac-app/tests/run-tests.py` (the page checks in the built Mac app, as below, plus source checks; 487 checks; helper `storyfiles.py` for the version log instead of borrowing the web's Python tool). `web/tests/run-tests.py`: the same page checks, run in the built website in **headless Chrome** by `web/tests/browser-run.js` (fresh profile per test, the test folder put into the browser's own storage, the web store's test mode, read back afterwards for the checks on disk), leaving out the Mac app's own checks (named "(Mac app)" or using `window.webkit`); then `webstore-test.js`, the command-line tool, the local server, and the built site. Both have `--changed` with their own `test-map.json` (Mac groups `@app`, `@source`; web groups `@page`, `@web`, `@server`, `@python`, `@shortcut`). Each folder's `prelude.js` differs only in `note()` (Mac host message vs. console line).
-> Where the website behaves differently by design, the **web copies** of the tests say so (2026-12-09): the stories-screen setup puts both stories in folders (the website doesn't adopt the old one-story layout) and expects the *Read the guide* link; exports are caught as downloads and checked under the page's own names (no `test-export-` prefix); the writer is named Tester by the runner's answer to the name prompt, and autosave's test sets the name first (the website autosaves only once it knows your name); pictures come from `blob:` addresses; the damaged-text test counts reads at `WS.call` instead of the Mac's `__tlReply`. Left to the Mac suite: the 15 tests named "(Mac app)" or talking to `window.webkit` (restores, several folders, leave requests, the Mac's message spies in `pieces1`, `fix_page1`, `fix_merge1`, `old_fix1`).
-
-
-Run everything: `python3 tests/run-tests.py` (about 693 checks, ~5 minutes) and `node tests/webstore-test.js` (about 196). One test: `python3 tests/run-tests.py -k "<words from its name>"`; `--keep` keeps its scratch folder for a look.
+Two suites, one per folder (rewritten for the two folders by review 2026-12-09 mac/web #43):
+- **Mac app:** `python3 mac-app/tests/run-tests.py`: the page tests in the built Mac app (as below) plus source checks. Helper `mac-app/tests/storyfiles.py` writes the version log as the app does. Problem messages on the stories screen are written to a file the runner names (`SCRIPTORIUM_PROBLEMS`); a test that expects one reads and removes it, and any left over fails the test.
+- **Website and local tool:** `python3 web/tests/run-tests.py`: the same page tests in headless Chrome against the built website (`tests/browser-run.js`, the test story in the browser's own storage), `node tests/webstore-test.js` (the folder and Drive store, run by the suite), the local tool and its server over HTTP (saves made the way the page makes them, file by file at `/api/call`), and the website's files. Tests of the Mac app's own window, menus, folders and Restore are skipped by name (`(Mac app)` or `WEB_SKIP`), and `--changed` says when it skips one it chose.
+- One test: `-k "<words from its name>"`; `--keep` keeps its scratch folder for a look. Counts change as tests are added: the handover's README has the latest.
 
 ## How a page test works
 Each entry of `TESTS` in `tests/run-tests.py` is `(name, kind, setup, [scripts], verify)`:
 - **kind**: `story` (the app opens one story: `--data-dir`), `lib` (the stories screen: `--library`), `multi` (two stories folders).
 - **setup(tmp)** writes scratch data (helpers: `story()` the sample story, `write_layout4`, `write_layout2`, `write_json`, `detail_file(key)`).
-- **scripts** run inside the built Mac app's offscreen window (`--test-script`), use `window.__tlTest` (T) and `window.__tlMenu`, and report `ck(name, bool)` results with `postMessage({type:'testNote', text})`.
+- **scripts** run inside the built Mac app's offscreen window (`--test-script`), or in Chrome for the website, use `window.__tlTest` (T) and `window.__tlMenu`, and report `ck(name, bool)` results (`note()` hands them to the runner). Page functions are not reachable from a script: use T, the menus and the dialogs, as a person would.
 - **The shared helpers** (`wait`, `q`, `qa`, `checks`, `ck`, `note`, `until`) are in `tests/prelude.js`: the runner (`with_prelude`) puts it in front of each script and runs the script inside its own block, so a script can still define its own variant (some use a longer `until`). Don't copy them into scripts.
 - **verify(tmp)** reads the files on disk afterwards and returns more checks.
 
@@ -52,8 +51,8 @@ Each entry of `TESTS` in `tests/run-tests.py` is `(name, kind, setup, [scripts],
 | several folders (Mac app) | multi1–8 | folders |
 | new story and examples | newstory1–4 | New story |
 
-## Other checks in run-tests.py
-- `python_tool_checks`: the local server over HTTP (secret link, host names incl. `scriptorium.localhost`, saves, every op, versions, presence, suggestions per story with decoys, a non-UTF-8 file answers an error).
+## Other checks in web/tests/run-tests.py
+- `server_checks`: the local server over HTTP (secret link, host names incl. `scriptorium.localhost`, saves, every op, versions, presence, suggestions per story with decoys, a non-UTF-8 file answers an error).
 - `web_checks`: the built website (pages, clips, settings, no external requests).
 
 ## webstore-test.js

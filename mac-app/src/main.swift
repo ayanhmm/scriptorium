@@ -231,32 +231,30 @@ final class Store {
     }
     /// Every file of a story kept in pieces: data.json and the JSON files in its piece folders, as { path: text }.
     func allPieces() -> [String: String] { pieceBytes().compactMapValues { String(data: $0, encoding: .utf8) } }   // (a file that is not UTF-8 text is left out)
-    /// Keeps the file at `rel` as an earlier version (versions/<path>/<time>.json, newest 30) before it is replaced or removed.
-    func keepVersion(_ rel: String) {
-        let src = dir.appendingPathComponent(rel)
-        guard fm.fileExists(atPath: src.path), let data = try? Data(contentsOf: src) else { return }
-        let vdir = dir.appendingPathComponent("versions", isDirectory: true).appendingPathComponent(String(rel.dropLast(5)), isDirectory: true)
-        try? fm.createDirectory(at: vdir, withIntermediateDirectories: true)
-        let t = utcTimeName(), u = uniqueURL { n in vdir.appendingPathComponent(n.map { "\(t)-\($0).json" } ?? "\(t).json") }
-        try? data.write(to: u, options: .atomic)
-        keepNewest(vdir, Rules.versionsKept) { $0.hasSuffix(".json") }
-    }
     /// The earlier versions of some pieces, newest first: [{ path, name, by, at }].
     func versions(_ paths: [String]) -> [[String: Any]] {
         var out = [[String: Any]]()
-        for p in paths where Store.validPath(p) {
-            let vdir = dir.appendingPathComponent("versions", isDirectory: true).appendingPathComponent(String(p.dropLast(5)), isDirectory: true)
+        for p in paths where Store.validPath(p) && versionsReadable(p) {
+            let vdir = versionDir(p)
             let logged = Dictionary(loggedVersions(p).map { ($0.name, $0.fp) }, uniquingKeysWith: { a, _ in a })
             for f in ((try? fm.contentsOfDirectory(atPath: vdir.path)) ?? []) where f.range(of: Store.versionRE, options: .regularExpression) != nil && logged[f] != Store.tombFP {
-                let o = (try? Data(contentsOf: vdir.appendingPathComponent(f))).flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any] } ?? [:]
+                let o = Store.readNoLink(vdir.appendingPathComponent(f)).flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any] } ?? [:]
                 out.append(["path": p, "name": f, "by": (o["_by"] as? String) ?? "", "at": (o["_at"] as? String) ?? "", "fp": logged[f] as Any? ?? NSNull()])
             }
         }
         return out.sorted { (($0["at"] as? String) ?? "", ($0["name"] as? String) ?? "") > (($1["at"] as? String) ?? "", ($1["name"] as? String) ?? "") }
     }
     func version(_ p: String, _ name: String) -> String? {
-        guard Store.validPath(p), name.range(of: Store.versionRE, options: .regularExpression) != nil else { return nil }
-        return try? String(contentsOf: dir.appendingPathComponent("versions", isDirectory: true).appendingPathComponent(String(p.dropLast(5)), isDirectory: true).appendingPathComponent(name), encoding: .utf8)
+        guard Store.validPath(p), name.range(of: Store.versionRE, options: .regularExpression) != nil, versionsReadable(p) else { return nil }
+        return Store.readNoLink(versionDir(p).appendingPathComponent(name)).flatMap { String(data: $0, encoding: .utf8) }
+    }
+    /// A file's earlier versions are read only if no folder on the way to them is a shortcut (review 2026-12-09 mac/web #23: one planted in versions/ was read
+    /// when the story opened, as a lost save, and shown).
+    func versionsReadable(_ rel: String) -> Bool {
+        var u = dir.appendingPathComponent("versions", isDirectory: true)
+        if Store.isLink(u) { return false }
+        for part in String(rel.dropLast(5)).split(separator: "/") { u = u.appendingPathComponent(String(part), isDirectory: true); if Store.isLink(u) { return false } }
+        return true
     }
 
     /// Fingerprints, every saved version kept, and turns for saving: see the local server (scriptorium.src.py) for the same rules, which all three versions share.
@@ -410,6 +408,7 @@ final class Store {
     static func suggestNameOK(_ n: String) -> Bool { n.range(of: Rules.suggestionSetName, options: .regularExpression) != nil }
     func suggestionSets() -> [[String: Any]] {
         var out = [[String: Any]]()
+        if Store.isLink(suggestURL) || Store.isLink(suggestURL.deletingLastPathComponent()) { return out }   // (review 2026-12-09 mac/web #23)
         for n in ((try? fm.contentsOfDirectory(atPath: suggestURL.path)) ?? []).sorted() where Store.suggestNameOK(n) && !Store.isLink(suggestURL.appendingPathComponent(n)) {   // (never through a shortcut: review 2026-12-09 #21)
             let dj = suggestURL.appendingPathComponent(n).appendingPathComponent("data.json")
             guard let d = Store.readNoLink(dj) else { continue }
@@ -424,12 +423,12 @@ final class Store {
     func suggestionFiles(_ name: String) -> [String: String]? {
         guard Store.suggestNameOK(name) else { return nil }
         let base = suggestURL.appendingPathComponent(name, isDirectory: true)
-        guard !Store.isLink(base), fm.fileExists(atPath: base.appendingPathComponent("data.json").path) else { return nil }   // (review 2026-12-09 #21)
+        guard !Store.isLink(suggestURL), !Store.isLink(suggestURL.deletingLastPathComponent()), !Store.isLink(base), fm.fileExists(atPath: base.appendingPathComponent("data.json").path) else { return nil }   // (review 2026-12-09 #21; the folders above it too: mac/web #23)
         var rels = ["data.json", "about.json"], files = [String: String](), total = 0
         for sub in Store.pieceDirs { rels += ((try? fm.contentsOfDirectory(atPath: base.appendingPathComponent(sub).path)) ?? []).sorted().filter { $0.hasSuffix(".json") }.map { "\(sub)/\($0)" } }
         for rel in rels {
             guard let d = Store.readNoLink(base.appendingPathComponent(rel)) else { continue }
-            total += d.count; if total > Rules.maxSaveSize { break }
+            total += d.count; if total > Rules.maxSaveSize { return ["__tooLarge": ""] }   // refused whole, never handed back cut short (review 2026-12-09 mac/web #40)
             files[rel] = String(decoding: d, as: UTF8.self)
         }
         return files
@@ -458,6 +457,14 @@ final class Store {
         for t in ["data.json", "card.json", Rules.lockFile, Rules.presenceFolder, "images", "versions", "backups"] + Store.pieceDirs + Store.oldPieceDirs.filter({ !Store.pieceDirs.contains($0) }) {
             let u = dir.appendingPathComponent(t)
             if Store.isLink(u) { out.append(t); continue }
+            if t == "backups" { continue }   // (each backup is checked when it is listed or restored, never written through: review 2026-12-09 mac/web #25)
+            if t == "versions" {   // versions/<area>/<file>/: only its folders can be written through (each version file is new, and read with no shortcut followed)
+                for a in ((try? fm.contentsOfDirectory(atPath: u.path)) ?? []) {
+                    let au = u.appendingPathComponent(a); if Store.isLink(au) { out.append("versions/" + a); continue }
+                    for f in ((try? fm.contentsOfDirectory(atPath: au.path)) ?? []) where Store.isLink(au.appendingPathComponent(f)) { out.append("versions/\(a)/\(f)") }
+                }
+                continue
+            }
             guard let en = fm.enumerator(at: u, includingPropertiesForKeys: [.isSymbolicLinkKey]) else { continue }
             for case let f as URL in en where Store.isLink(f) { out.append(t + "/" + f.path.dropFirst(u.path.count + 1)) }
         }
@@ -519,7 +526,7 @@ final class Store {
             if let l = links().first { return ["ok": false, "error": String(format: Store.linkRefused, l)] }
             let (lock, busy) = takeLock((b["writer"] as? String) ?? "")
             guard let mine = lock else { return ["ok": false, "busy": busy ?? [:]] }
-            if fresh && layout() == 4 {   // review 2026-12-09 #1: "fresh" (this page's first save into pieces), but another window or writer has split the story since:
+            if fresh && (layout() == 4 || (layout() == nil && ["index", "entries", "chart"].contains { fm.fileExists(atPath: dir.appendingPathComponent($0).path) })) {   // (data.json unreadable for a moment while the story is split: still refused, review 2026-12-09 mac/web #22)   // review 2026-12-09 #1: "fresh" (this page's first save into pieces), but another window or writer has split the story since:
                 var conflicts = [String: Any]()   // clearing the pieces would lose their save, so every file on disk goes back to be merged
                 for p in allPieces().keys { conflicts[p] = stamp(p) as Any? ?? NSNull() }
                 dropLock(mine); return ["ok": false, "conflicts": conflicts]
@@ -532,7 +539,9 @@ final class Store {
             do {
                 if (b["migrate"] as? Bool) == true || fresh, let old = wholeStoryText() {   // review 2026-12-09 #3: every first save into pieces keeps the story as it was, whole
                     try fm.createDirectory(at: backupsURL, withIntermediateDirectories: true)
-                    try Data(old.utf8).write(to: backupsURL.appendingPathComponent("data-\(timeName())-before-split.json"), options: .atomic)
+                    let t = timeName(), keep = uniqueURL { n in self.backupsURL.appendingPathComponent("data-\(t)-before-split" + (n.map { "-\($0)" } ?? "") + ".json") }   // (never two in one second over each other: review 2026-12-09 mac/web #26)
+                    try Data(old.utf8).write(to: keep, options: .atomic)
+                    trimBackups(folders: false)
                 }
                 let backed = (b["backup"] as? Bool) == true && snapshotBackup() != nil
                 if fresh { clearOldPieces() }   // an older layout: nothing of it may stay
@@ -590,6 +599,7 @@ final class Store {
             return ["ok": true, "sets": suggestionSets(), "folder": dir.lastPathComponent]
         case "suggestion":
             guard let n = b["name"] as? String, let files = suggestionFiles(n) else { return ["ok": false, "error": "There is no such set of suggestions."] }
+            if files["__tooLarge"] != nil { return ["ok": false, "error": "That set of suggestions is larger than 60 MB, which looks wrong, so it was not read."] }
             return ["ok": true, "files": files]
         case "presence", "leave":   // who else has the story open (each window says so every minute or so), and leaving it
             let people = presence(b["me"] as? [String: Any], leave: op == "leave")
@@ -609,18 +619,19 @@ final class Store {
         }
     }
 
-    private var cardKey: (title: String, chapters: Int)?, cardKeyFor = ""
+    private var cardKey: (title: String, chapters: Int)?, cardKeyFor = "", cardSaved: Double?
     /// The card is rewritten only when a save changes the title or the number of chapters (the first save of a visit reads the card once to know what it holds).
     func updateCard(_ obj: [String: Any]) { updateCard(title: Card.title(obj), chapters: (obj["moments"] as? [Any])?.count ?? 0) }
     func updateCard(title t0: String, chapters: Int) {
         let t1 = t0.trimmingCharacters(in: .whitespaces), title = t1.isEmpty ? "Untitled story" : t1
-        if cardKeyFor != dir.path { cardKeyFor = dir.path; cardKey = Card.read(dir) }
-        if let k = cardKey, k.title == title, k.chapters == chapters { return }
-        Card.write(dir, title: title, chapters: chapters); cardKey = (title, chapters)
+        if cardKeyFor != dir.path { cardKeyFor = dir.path; cardKey = Card.read(dir); cardSaved = Card.saved(dir) }
+        let fresh = Date().timeIntervalSince1970 * 1000 - (cardSaved ?? Card.saved(dir) ?? 0) < 60000   // (the card also keeps when the story was last saved, to the minute: review 2026-12-09 mac/web #39)
+        if let k = cardKey, k.title == title, k.chapters == chapters, fresh { return }
+        Card.write(dir, title: title, chapters: chapters); cardKey = (title, chapters); cardSaved = Date().timeIntervalSince1970 * 1000
     }
 
     /// The newest 60 of one kind of backup: folder copies (made when a save begins) or whole-story files (sent with a save). Each kind is trimmed on its own, so one never pushes out the other.
-    private func trimBackups(folders: Bool) {
+    func trimBackups(folders: Bool) {
         keepNewest(backupsURL, Rules.backupsKept) { $0.hasPrefix("data-2") && $0.hasSuffix(".json") != folders }
     }
     /// An older layout's folders (and a story kept in pieces' own), all cleared: before a fresh save or a restore writes the story again.
@@ -639,13 +650,18 @@ enum Card {
         let t = (((o["meta"] as? [String: Any])?["title"] as? String) ?? "").trimmingCharacters(in: .whitespaces)
         return t.isEmpty ? "Untitled story" : t
     }
+    /// When the card says the story was last saved (ms since 1970), or nil (an older card): review 2026-12-09 mac/web #39.
+    static func saved(_ dir: URL) -> Double? {
+        guard let d = Store.readNoLink(dir.appendingPathComponent("card.json")), let c = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] else { return nil }
+        return (c["saved"] as? NSNumber)?.doubleValue
+    }
     static func read(_ dir: URL) -> (title: String, chapters: Int)? {
-        guard let d = try? Data(contentsOf: dir.appendingPathComponent("card.json")), let c = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any],
+        guard let d = Store.readNoLink(dir.appendingPathComponent("card.json")), let c = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any],
               (c["v"] as? Int) == 1, (c["folder"] as? String) == dir.lastPathComponent, let t = c["title"] as? String, let n = c["chapters"] as? Int else { return nil }
         return (t, n)
     }
     static func write(_ dir: URL, title: String, chapters: Int) {
-        let c: [String: Any] = ["v": 1, "folder": dir.lastPathComponent, "title": title, "chapters": chapters]
+        let c: [String: Any] = ["v": 1, "folder": dir.lastPathComponent, "title": title, "chapters": chapters, "saved": Int(Date().timeIntervalSince1970 * 1000)]   // saved: when (review 2026-12-09 mac/web #39)
         if let d = try? JSONSerialization.data(withJSONObject: c, options: [.sortedKeys]) { try? (d + Data("\n".utf8)).write(to: dir.appendingPathComponent("card.json"), options: .atomic) }
     }
 }
@@ -679,7 +695,7 @@ final class Library {
     func url(_ folder: String) -> URL { root.appendingPathComponent(folder, isDirectory: true) }
     func isStory(_ folder: String) -> Bool { folder.range(of: Rules.storyFolder, options: .regularExpression) != nil && !folder.contains("/") && folder != "." && folder != ".." && !Store.isLink(url(folder)) && Store.hasData(url(folder)) }   // (a story folder that is a shortcut is not a story: review 2026-12-09 #21)
     func uniqueFolder(_ title: String) -> String {
-        let s = Library.slug(title), base = s.isEmpty ? "story" : s
+        let s = Library.slug(title), base0 = s.isEmpty ? "story" : s, base = [Rules.suggestionsFolder, "deleted-stories"].contains(base0) ? base0 + "-story" : base0   // never the suggestions folder's name (review 2026-12-09 mac/web #38)
         var name = base, n = 2
         while fm.fileExists(atPath: url(name).path) { name = "\(base)-\(n)"; n += 1 }
         return name
@@ -718,10 +734,13 @@ final class Library {
     func info(_ folder: String) -> StoryInfo {
         let dir = url(folder)
         let mod = (try? dir.appendingPathComponent("data.json").resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? Date.distantPast
-        if let c = Card.read(dir) { return StoryInfo(folder: folder, title: c.title, chapters: c.chapters, modified: mod) }
+        if let c = Card.read(dir) {   // the last save's time, as the card keeps it (a save of a story in pieces rarely writes data.json: review 2026-12-09 mac/web #39)
+            let s = Card.saved(dir).map { Date(timeIntervalSince1970: $0 / 1000) }
+            return StoryInfo(folder: folder, title: c.title, chapters: c.chapters, modified: max(mod, s ?? .distantPast))
+        }
         let o = readObject(folder) ?? [:]
         var chapters = (o["moments"] as? [Any])?.count ?? 0
-        if ((o["meta"] as? [String: Any])?["layout"] as? Int) == 4, let d = try? Data(contentsOf: dir.appendingPathComponent("index/chapters.json")), let c = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] { chapters = (c["moments"] as? [Any])?.count ?? 0 }
+        if ((o["meta"] as? [String: Any])?["layout"] as? Int) == 4, let d = Store.readNoLink(dir.appendingPathComponent("index/chapters.json")), let c = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] { chapters = (c["moments"] as? [Any])?.count ?? 0 }
         let title = Card.title(o)
         if !o.isEmpty { Card.write(dir, title: title, chapters: chapters) }
         return StoryInfo(folder: folder, title: title, chapters: chapters, modified: mod)
@@ -751,7 +770,8 @@ final class Library {
         return withTurn(folder, nil) { _ in duplicateNow(folder) }   // (never copied while a save is half done: review 2026-12-09 #5)
     }
     private func duplicateNow(_ folder: String) -> String? {
-        guard var o = readObject(folder), Store(dir: url(folder)).links().isEmpty else { return nil }   // (never copied through a shortcut)
+        if let l = Store(dir: url(folder)).links().first { lastError = String(format: Store.linkRefused, l); return nil }   // (never copied through a shortcut, and it says so: review 2026-12-09 mac/web #41)
+        guard var o = readObject(folder) else { return nil }
         let title = self.title(of: folder) + " copy", copy = uniqueFolder(title)
         var meta = (o["meta"] as? [String: Any]) ?? [:]; meta["title"] = title; meta["id"] = ""; meta["rev"] = ""; o["meta"] = meta
         do {
@@ -782,7 +802,10 @@ final class Library {
             try fm.createDirectory(at: backups, withIntermediateDirectories: true)
             let oldFP = st.keepUnlogged("data.json", was)   // the title's earlier version, kept (and the new one is built on it, as a save's is); older layouts also keep a whole backup:
             if let f = oldFP { o["_parent"] = f }
-            if let whole = Store(dir: url(folder)).wholeStoryText() { try? Data(whole.utf8).write(to: backups.appendingPathComponent("data-\(timeName())-before-rename.json"), options: .atomic) }   // the whole story, in one file
+            if let whole = Store(dir: url(folder)).wholeStoryText() {
+                let tn = timeName(), keep = uniqueURL { n in backups.appendingPathComponent("data-\(tn)-before-rename" + (n.map { "-\($0)" } ?? "") + ".json") }
+                try? Data(whole.utf8).write(to: keep, options: .atomic); st.trimBackups(folders: false)   // (the newest 60 whole-story files: review 2026-12-09 mac/web #26)
+            }   // the whole story, in one file
             let newData = try JSONSerialization.data(withJSONObject: o, options: [.sortedKeys])
             try newData.write(to: data, options: .atomic)
             if let f = oldFP { st.logVersion("data.json", newData, Store.fingerprint(newData), [f]) }
@@ -1204,7 +1227,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
             if Store.holdsLink(u) { continue }   // a backup that is (or holds) a shortcut is never offered (review 2026-12-09 mac/web #3)
             var isDir: ObjCBool = false
             if FileManager.default.fileExists(atPath: u.path, isDirectory: &isDir), isDir.boolValue {   // a folder copy of a story kept in pieces
-                func j(_ rel: String) -> [String: Any] { (try? Data(contentsOf: u.appendingPathComponent(rel))).flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any] } ?? [:] }
+                func j(_ rel: String) -> [String: Any] { Store.readNoLink(u.appendingPathComponent(rel)).flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any] } ?? [:] }
                 guard FileManager.default.fileExists(atPath: u.appendingPathComponent("data.json").path) else { continue }
                 var words = 0
                 for f in ((try? FileManager.default.contentsOfDirectory(atPath: u.appendingPathComponent("entries").path)) ?? []) where f.hasSuffix(".json") {
@@ -1215,7 +1238,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
                 continue
             }
             guard n.hasSuffix(".json") else { continue }
-            guard let d = try? Data(contentsOf: u), let o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any], ((o["version"] as? Int) ?? 0) >= 3,
+            guard let d = Store.readNoLink(u), let o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any], ((o["version"] as? Int) ?? 0) >= 3,
                   let moments = o["moments"] as? [Any], let ents = o["entities"] as? [Any], o["places"] is [Any], o["weapons"] is [Any] else { continue }   // old formats the app cannot open are left out
             let date = (try? u.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? Date.distantPast
             out.append(BackupInfo(url: u, date: date, chapters: moments.count, characters: ents.count, words: Library.counts(o).words))
@@ -1258,7 +1281,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
                 if store.layout() == 4 { guard store.snapshotBackup("-before-restore") != nil else { throw StoreError.noBackup } }   // what is there now is kept first (and if it cannot be, nothing is replaced): a folder copy (kept in pieces) or one whole-story file (older layouts)
                 else if let now = store.wholeStoryText(), !now.isEmpty {
                     let t = timeName(), keep = uniqueURL { n in store.backupsURL.appendingPathComponent("data-\(t)-before-restore" + (n.map { "-\($0)" } ?? "") + ".json") }
-                    try Data(now.utf8).write(to: keep, options: .atomic)
+                    try Data(now.utf8).write(to: keep, options: .atomic); store.trimBackups(folders: false)
                 }
                 var isDir: ObjCBool = false
                 if fm.fileExists(atPath: backup.path, isDirectory: &isDir), isDir.boolValue {   // a folder copy: its files take the place of the story's
@@ -1269,10 +1292,25 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
                     if Store.holdsLink(stage) { try? fm.removeItem(at: stage); throw StoreError.linked }   // (one made between the check and the copy)
                     guard fm.fileExists(atPath: stage.appendingPathComponent("data.json").path) else { try? fm.removeItem(at: stage); throw StoreError.notATimeline }
                     let before = store.pieceBytes()
-                    _ = try fm.replaceItemAt(store.dataURL, withItemAt: stage.appendingPathComponent("data.json"))
-                    store.clearOldPieces()
-                    for item in ((try? fm.contentsOfDirectory(atPath: stage.path)) ?? []) { try fm.moveItem(at: stage.appendingPathComponent(item), to: store.dir.appendingPathComponent(item)) }
-                    try? fm.removeItem(at: stage)
+                    // the story's own files are moved aside (renames), the backup's moved in, and only then is what was aside removed: if any step fails, everything
+                    // that came in goes and what was aside is put back, so the story is never half one and half the other (review 2026-12-09 mac/web #24)
+                    let aside = store.dir.appendingPathComponent(".restoring-old", isDirectory: true)
+                    try? fm.removeItem(at: aside); try fm.createDirectory(at: aside, withIntermediateDirectories: false)
+                    var went: [String] = [], came: [String] = []
+                    do {
+                        for n in ["data.json"] + Array(Set(Store.oldPieceDirs + Store.pieceDirs)).sorted() where fm.fileExists(atPath: store.dir.appendingPathComponent(n).path) {
+                            try fm.moveItem(at: store.dir.appendingPathComponent(n), to: aside.appendingPathComponent(n)); went.append(n)
+                        }
+                        for item in ((try? fm.contentsOfDirectory(atPath: stage.path)) ?? []) {
+                            try fm.moveItem(at: stage.appendingPathComponent(item), to: store.dir.appendingPathComponent(item)); came.append(item)
+                        }
+                    } catch {
+                        for n in came { try? fm.removeItem(at: store.dir.appendingPathComponent(n)) }
+                        for n in went { try? fm.moveItem(at: aside.appendingPathComponent(n), to: store.dir.appendingPathComponent(n)) }
+                        try? fm.removeItem(at: aside); try? fm.removeItem(at: stage)
+                        throw error
+                    }
+                    try? fm.removeItem(at: aside); try? fm.removeItem(at: stage)
                     store.recordRestore(before: before)
                     let title = Card.title((try? Data(contentsOf: store.dataURL)).flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any] } ?? [:])
                     let chapters = ((try? Data(contentsOf: store.dir.appendingPathComponent("index/chapters.json"))).flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any] }?["moments"] as? [Any])?.count ?? 0
@@ -1310,7 +1348,12 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
 
     /// A change on the stories screen that did nothing: says so, and why (someone saving it, a shortcut in its folder). The checks read it as a NOTE line.
     func homeProblem(_ what: String, _ why: String?) {
-        if opts.testMode { print("NOTE " + ((try? JSONSerialization.data(withJSONObject: ["home problem: " + what + " " + (why ?? ""): true])).flatMap { String(data: $0, encoding: .utf8) } ?? "{}")); return }
+        if opts.testMode {   // checks: written to the file the runner names (never a passed check: review 2026-12-09 mac/web #42); a test that expects it reads and removes it
+            if let f = ProcessInfo.processInfo.environment["SCRIPTORIUM_PROBLEMS"], let d = (what + " " + (why ?? "") + "\n").data(using: .utf8) {
+                if let h = FileHandle(forWritingAtPath: f) { h.seekToEndOfFile(); h.write(d); h.closeFile() } else { try? d.write(to: URL(fileURLWithPath: f)) }
+            }
+            return
+        }
         let a = NSAlert(); a.alertStyle = .warning; a.messageText = what; if let w = why { a.informativeText = w }; a.runModal()
     }
     func homeMessage(_ type: String, _ body: [String: Any]) {

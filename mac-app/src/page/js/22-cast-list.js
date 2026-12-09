@@ -18,7 +18,7 @@ function toast(msg) {
   n.textContent = msg;
   n.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(function () { n.hidden = true; }, 1900);
+  toastTimer = setTimeout(function () { n.hidden = true; }, Math.min(15000, Math.max(1900, 1900 + 55 * (String(msg).length - 30))));   // long enough to read: a longer message stays longer (review 2026-12-09 mac/web #36)
 }
 function selected(key) {
   var e = S.sel ? entOf(S.sel) : null;
@@ -232,7 +232,7 @@ function buildCast() {
   function membersOf(kind, gid) { return Array.from(kind === 'weapon' ? WEP.values() : ENT.values()).filter(function (e) { return (e.group || '') === gid; }); }
   function row(e, siblings) {
     var counts = e.kind === 'weapon' ? (KEYS_W.get(e.id) || []).length : (KEYS_C.get(e.id) || []).length;
-    var r = h('div', { 'class': 'crow' + (S.armed === e.id ? ' armed' : '') + (S.follow.has(e.id) ? ' follow' : '') + (S.hiddenEnt.has(e.id) ? ' off' : '') + (S.blackEnt.has(e.id) ? ' blk' : '') + (S.sel === e.id ? ' sel' : ''), role: 'button', tabindex: '0', 'data-id': e.id, title: S.edit ? 'Click to pick ' + e.name + ', then click the chart to place them. Double-click to rename; drag to rearrange.' : (APP ? 'Click to select ' + e.name + '. Double-click to rename; drag to rearrange or change group.' : 'Click to follow ' + e.name) });
+    var r = h('div', { 'class': 'crow' + (S.armed === e.id ? ' armed' : '') + (S.follow.has(e.id) ? ' follow' : '') + (S.hiddenEnt.has(e.id) ? ' off' : '') + (S.blackEnt.has(e.id) ? ' blk' : '') + (S.sel === e.id ? ' sel' : ''), 'data-id': e.id, title: S.edit ? 'Click to pick ' + e.name + ', then click the chart to place them. Double-click to rename; drag to rearrange.' : (APP ? 'Click to select ' + e.name + '. Double-click to rename; drag to rearrange or change group.' : 'Click to follow ' + e.name) });
     var gHid = S.hidden.has(e.kind === 'weapon' ? (e.group || '_w') : e.group), fOut = !!(FILTERSET && !FILTERSET.has(e.id)), outAny = gHid || fOut, inEx = S.extra.has(e.id), noFocus = !!(FOCUS && !FOCUS.set.has(e.id));
     var vs = noFocus ? 'out' : (outAny && !inEx ? 'out' : visState(e.id));   // the box shows what you actually see: not shown because of a filter / group / chapter focus => dashed +
     var why = noFocus ? 'Not in the chapter the chart is focused on (turn that off in Filters ▸ Chart).' : (fOut ? 'Not in the filter you have on. Click to show it too.' : 'Its group is switched off. Click to show just this one.');
@@ -261,7 +261,7 @@ function buildCast() {
     if (APP) { sw.addEventListener('click', function (ev) { ev.stopPropagation(); openColorPop(e.id, sw); }); keyable(sw, function () { openColorPop(e.id, sw); }); }
     r.appendChild(vb);
     r.appendChild(sw);
-    r.appendChild(h('span', { 'class': 'nm', text: e.name }));
+    r.appendChild(h('span', { 'class': 'nm', text: e.name, role: 'button', tabindex: '0' }));   // the name is the row's button (a row that is a button holding buttons is flattened for screen readers: review 2026-12-09 mac/web #37)
     r.appendChild(h('span', { 'class': 'ct', text: counts ? String(counts) : '' }));
     var act = function () { if (APP) arm(S.armed === e.id ? null : e.id); else toggleFollow(e.id); };
     if (APP) {

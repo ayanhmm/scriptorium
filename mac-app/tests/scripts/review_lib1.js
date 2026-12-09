@@ -11,5 +11,6 @@ post({ type: 'rename', folder: 'busy', title: 'Busy renamed' });
 post({ type: 'duplicate', folder: 'busy' });
 post({ type: 'delete', folder: 'busy' });
 post({ type: 'rename', folder: 'linked-versions', title: 'Linked renamed' });
+post({ type: 'rename', folder: 'plain', title: 'Plain renamed' });   // (a control: nobody is saving it)
 await wait(3000);
 return 'navigated';

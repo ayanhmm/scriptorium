@@ -20,7 +20,7 @@ Rules live in `validateData` (`page/js/01-validation.js`); the storage rules all
 | `snaps/<kind>--<id>.json` | its scenes' snapshots |
 | `versions/<path>/<time>-<fp16>-<parents>.json` | every saved version (newest 30 per file); a removal is `{"_removed": true}` |
 | `backups/` | folder copies (newest 60) and whole-story files (newest 60), each kind trimmed apart |
-| `card.json` | the stories screen's card (version, folder, title, chapters) |
+| `card.json` | the stories screen's card (version, folder, title, chapters, and since 2026-12-09 `saved`: when the story was last saved, in ms, rewritten at most once a minute; older readers ignore it, and a card without it falls back to data.json's time) |
 | `images/` | pictures |
 | `.saving` | the save lock, present only while saving |
 | `.presence/<window id>.json` | who has the story open (`name, open, editing, saved, t`); refreshed every 45 s; ignored after 150 s; cleared after an hour |

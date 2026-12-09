@@ -29,4 +29,4 @@ function verifyWrites(paths, last) {
     });
   });
 }
-var FOUND_BUSY = false;
+var FOUND_BUSY = false, FOUND_LATER = [];   // lost saves reported while a batch is being handled wait here for their turn (review 2026-12-09 mac/web #32)

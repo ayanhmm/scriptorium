@@ -731,6 +731,16 @@ def story_links(path):
         if os.path.islink(p):
             out.append(top)
             continue
+        if top == "backups":   # (each backup is checked when it is restored, never written through: review 2026-12-09 mac/web #25)
+            continue
+        if top == "versions":   # versions/<area>/<file>/: only its folders can be written through (each version file is new, and read with no shortcut followed)
+            for a in (sorted(os.listdir(p)) if os.path.isdir(p) else []):
+                ap = os.path.join(p, a)
+                if os.path.islink(ap):
+                    out.append(f"versions/{a}")
+                    continue
+                out += [f"versions/{a}/{n}" for n in (sorted(os.listdir(ap)) if os.path.isdir(ap) else []) if os.path.islink(os.path.join(ap, n))]
+            continue
         for d, dirs, files in (os.walk(p) if os.path.isdir(p) else []):
             out += [os.path.relpath(os.path.join(d, n), path) for n in dirs + files if os.path.islink(os.path.join(d, n))]
     return out
@@ -769,6 +779,19 @@ def read_bytes(path):
             return f.read()
         except OSError:
             return None
+
+
+def versions_readable(story_path, rel):
+    """A file's earlier versions are read only if no folder on the way to them is a shortcut (review 2026-12-09 mac/web #23: one planted in versions/ was read
+    when the story opened, as a lost save, and shown)."""
+    d = os.path.join(story_path, "versions")
+    if os.path.islink(d):
+        return False
+    for part in rel[:-5].split("/"):
+        d = os.path.join(d, part)
+        if os.path.islink(d):
+            return False
+    return True
 
 
 def read_json(path):
@@ -932,6 +955,8 @@ def suggestion_sets(story_path):
     """The sets of suggestions for this story, in <stories folder>/agent-suggestions/<this story's folder>/: each a folder with a data.json (a whole story,
     or a story's own small files). Another story's suggestions are never listed."""
     sd, out = os.path.join(os.path.dirname(story_path), SUGGEST_DIR, os.path.basename(story_path)), []
+    if os.path.islink(sd) or os.path.islink(os.path.dirname(sd)):   # (review 2026-12-09 mac/web #23)
+        return out
     try:
         names = sorted(os.listdir(sd))
     except OSError:
@@ -958,7 +983,7 @@ def suggestion_files(story_path, name):
     if not isinstance(name, str) or not SUGGEST_OK.match(name):
         return None
     base = os.path.join(os.path.dirname(story_path), SUGGEST_DIR, os.path.basename(story_path), name)
-    if os.path.islink(base) or not os.path.isfile(os.path.join(base, "data.json")):   # (review 2026-12-09 #21)
+    if any(os.path.islink(x) for x in (os.path.dirname(base), os.path.dirname(os.path.dirname(base)))) or os.path.islink(base) or not os.path.isfile(os.path.join(base, "data.json")):   # (review 2026-12-09 #21)
         return None
     files, total = {}, 0
     rels = ["data.json", "about.json"]
@@ -972,8 +997,8 @@ def suggestion_files(story_path, name):
         if data is None:
             continue
         total += len(data)
-        if total > MAX_SAVE:
-            break
+        if total > MAX_SAVE:   # refused whole, never handed back cut short (review 2026-12-09 mac/web #40)
+            return "too large"
         files[rel] = data.decode("utf-8", "replace")
     return files
 
@@ -1133,18 +1158,6 @@ def pieces_for_page(folder_path, lazy=True):
     return {"__pieces": 4, "files": files, "stamps": stamps, "fps": fps, "lazy": lazy}
 
 
-def keep_version(folder_path, rel):
-    """Keeps the file at rel as an earlier version (versions/<path>/<time>.json, newest 30) before it is replaced or removed."""
-    src = os.path.join(folder_path, rel)
-    if not os.path.isfile(src):
-        return
-    vdir = version_dir(folder_path, rel)
-    os.makedirs(vdir, exist_ok=True)
-    base = utc_time_name()
-    shutil.copy2(src, free_path(os.path.join(vdir, base + ".json"), lambda n: os.path.join(vdir, f"{base}-{n}.json")))
-    keep_newest(vdir, VERSIONS_KEPT, lambda x: x.endswith(".json"))
-
-
 def whole_text(folder_path):
     """The whole story as the single-file text a backup is kept in (no layout mark, so a restored backup is read as a whole story, never as an index)."""
     if layout_of(folder_path) == 4:
@@ -1171,6 +1184,22 @@ def adopt(path):
             new = validate(json.load(f))
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
         sys.exit(f"{path} cannot be used: {e}")
+    # review 2026-12-09 mac/web #29: a story that is there, holds no shortcut, and nobody is saving (its turn is taken, as a save takes it)
+    if not os.path.isdir(DATA_DIR):
+        sys.exit(f"There is no story folder at {DATA_DIR}. Name one with --story (a folder that holds a data.json).")
+    links = story_links(DATA_DIR)
+    if links:
+        sys.exit(LINK_REFUSED.format(links[0]))
+    token, busy = take_lock(DATA_DIR, "the command line (--adopt)")
+    if not token:
+        sys.exit(f"{(busy or {}).get('by') or 'Someone'} is saving this story right now. Try again in a moment.")
+    try:
+        _adopt_now(path, new)
+    finally:
+        drop_lock(DATA_DIR, token)
+
+
+def _adopt_now(path, new):
     if os.path.exists(DATA):
         if layout_of(DATA_DIR) == 4:   # kept in pieces: the whole story folder is kept first (its piece folders are cleared below)
             kept = Library(os.path.dirname(DATA_DIR)).snapshot_backup(os.path.basename(DATA_DIR), "-before-adopt")
@@ -1213,6 +1242,7 @@ class Library:
 
     def __init__(self, root):
         self.root = root
+        self.card_saved = {}   # folder -> when its card says it was last saved (ms), or None
         self.card_known = {}   # folder -> (title, chapters) the card holds, so a save compares in memory and rewrites the card only when one of them changed
 
     def path(self, folder):
@@ -1223,6 +1253,8 @@ class Library:
 
     def unique(self, title):
         base = slug(title)
+        if base in (SUGGEST_DIR, "deleted-stories"):   # never the agent-suggestions folder (a story there became every story's suggestions folder: review 2026-12-09 mac/web #38)
+            base += "-story"
         return os.path.basename(free_path(self.path(base), lambda n: self.path(f"{base}-{n}")))
 
     def read_whole(self, folder):
@@ -1253,6 +1285,7 @@ class Library:
             with open(os.path.join(self.path(folder), "card.json"), encoding="utf-8") as f:
                 c = json.load(f)
             if c.get("v") == 1 and c.get("folder") == folder and isinstance(c.get("title"), str) and isinstance(c.get("chapters"), int):
+                self.card_saved[folder] = c.get("saved") if isinstance(c.get("saved"), (int, float)) else None
                 return c["title"], c["chapters"]
         except (OSError, ValueError, AttributeError):
             pass
@@ -1263,10 +1296,10 @@ class Library:
         path = os.path.join(self.path(folder), "card.json")
         try:
             with open_tmp(path + ".tmp") as f:
-                json.dump({"v": 1, "folder": folder, "title": title, "chapters": chapters}, f, ensure_ascii=False)
+                json.dump({"v": 1, "folder": folder, "title": title, "chapters": chapters, "saved": int(time.time() * 1000)}, f, ensure_ascii=False)   # saved: when (review 2026-12-09 mac/web #39)
                 f.write("\n")
             os.replace(path + ".tmp", path)
-            self.card_known[folder] = (title, chapters)
+            self.card_known[folder] = (title, chapters); self.card_saved[folder] = int(time.time() * 1000)
         except OSError:
             pass
 
@@ -1275,7 +1308,8 @@ class Library:
         card = card if isinstance(card, dict) else {}
         if isinstance(card.get("title"), str) and isinstance(card.get("chapters"), int):
             now_card = (card["title"].strip() or "Untitled story", card["chapters"])
-            if self.card_known.get(folder) != now_card and self.card_read(folder) != now_card:
+            stale = time.time() * 1000 - (self.card_saved.get(folder) or 0) > 60000   # (the card also says when it was last saved, kept to the minute: review 2026-12-09 mac/web #39)
+            if (self.card_known.get(folder) != now_card and self.card_read(folder) != now_card) or stale:
                 self.card_write(folder, *now_card)
 
     def info(self, folder):
@@ -1283,10 +1317,10 @@ class Library:
         an older version's) is made from the story once. After that the card changes only when a save changes the title or the number of chapters."""
         mod = os.stat(os.path.join(self.path(folder), "data.json")).st_mtime * 1000
         c = self.card_read(folder)
-        if c:
-            return {"folder": folder, "title": c[0], "chapters": c[1], "modified": mod}
+        if c:   # the last save's time, as the card keeps it (data.json is rarely written by a save of a story in pieces: review 2026-12-09 mac/web #39)
+            return {"folder": folder, "title": c[0], "chapters": c[1], "modified": max(mod, self.card_saved.get(folder) or 0)}
         o = self.read(folder) or {}
-        title, chapters = self.card_title(o), len(o.get("moments") or [])
+        title, chapters = self.card_title(o), len(o.get("moments") if isinstance(o.get("moments"), list) else [])   # (a list, or none: review 2026-12-09 mac/web #28)
         if (o.get("meta") or {}).get("layout") == 4:
             try:
                 with open(os.path.join(self.path(folder), "index", "chapters.json"), encoding="utf-8") as f:
@@ -1302,7 +1336,13 @@ class Library:
             names = [n for n in os.listdir(self.root) if not n.startswith(".") and self.is_story(n)]
         except OSError:
             names = []
-        return sorted((self.info(n) for n in names), key=lambda i: -i["modified"])
+        out = []
+        for n in names:   # one story that can't be read is left out, never the whole list (review 2026-12-09 mac/web #28)
+            try:
+                out.append(self.info(n))
+            except (OSError, ValueError, TypeError, AttributeError):
+                continue
+        return sorted(out, key=lambda i: -i["modified"])
 
     def migrate_legacy(self):
         """One story kept directly in the library folder (the layout before there were several): move it into a folder of its own."""
@@ -1366,8 +1406,9 @@ class Library:
         os.makedirs(bdir, exist_ok=True)
         whole = whole_text(self.path(folder))
         if whole is not None:   # an older layout: the whole story, in one file
-            with open(os.path.join(bdir, f"data-{time_name()}-before-rename.json"), "w", encoding="utf-8") as bf:
+            with open(free_path(os.path.join(bdir, f"data-{time_name()}-before-rename.json"), lambda n: os.path.join(bdir, f"data-{time_name()}-before-rename-{n}.json")), "w", encoding="utf-8") as bf:
                 bf.write(whole)
+            keep_newest(bdir, BACKUPS_KEPT, lambda n: n.startswith("data-2") and n.endswith(".json"))
         old_fp = keep_unlogged(self.path(folder), "data.json", was)   # the title's earlier version, kept; the new one is built on it, as a save's is
         o["meta"] = dict(o.get("meta") or {}, title=title)
         if old_fp:
@@ -1390,78 +1431,6 @@ class Library:
         dest = free_path(os.path.join(trash, folder), lambda n: os.path.join(trash, f"{folder} {n}"))
         shutil.move(self.path(folder), dest)
         return True
-
-    def save(self, folder, text):
-        """Writes the pieces the page sends (layout 4). Each file is first checked against the stamp the page read it with: if someone else changed or removed it since, nothing
-        is written and the current files go back to be merged (409). Otherwise each file replaced or removed is kept as an earlier version, the new files are written (data.json
-        last), and the new stamps go back. fresh: an older layout, so its piece folders are cleared first; migrate: the story as it was is kept whole as a backup first;
-        backup: a whole-story copy from the page (once a visit), kept in backups/ (newest 60). Returns (status, answer)."""
-        if len(text.encode("utf-8")) > MAX_SAVE:   # (bytes, as the Mac app counts)
-            return 413, {"error": "The story is larger than 60 MB, which looks wrong."}
-        bad = (400, {"error": "That is not a story file."})
-        try:
-            m = json.loads(text)
-            files, removed, bases, backup = m["files"], m.get("removed") or [], m.get("bases") or {}, m.get("backup")
-        except (ValueError, KeyError, TypeError, AttributeError):
-            return bad
-        if not (isinstance(files, dict) and isinstance(removed, list) and isinstance(bases, dict) and (backup is None or isinstance(backup, str)) and all(isinstance(p, str) and PIECE_OK.match(p) for p in list(files) + removed)):
-            return bad
-        for p, t in files.items():
-            try:
-                j = json.loads(t)
-            except (ValueError, TypeError):
-                return bad
-            if not (isinstance(t, str) and len(t.encode("utf-8")) <= MAX_FILE and isinstance(j, dict)) or (p == "data.json" and not (isinstance(j.get("version"), int) and j["version"] >= 3)):
-                return bad
-        path = self.path(folder)
-        if m.get("fresh") and layout_of(path) == 4:   # (review 2026-12-09 #1, as in begin)
-            return 409, {"ok": False, "error": "Someone else changed this story.", "conflicts": {p: {"text": t, "stamp": piece_stamp(path, p)} for p, t in all_pieces(path).items()}}
-        if not m.get("fresh"):
-            conflicts = {}
-            for p in list(files) + removed:
-                now = piece_stamp(path, p)
-                if now != bases.get(p):
-                    try:
-                        with open(os.path.join(path, p), encoding="utf-8") as f:
-                            cur = f.read()
-                    except OSError:
-                        cur = None
-                    conflicts[p] = {"text": cur, "stamp": now}
-            if conflicts:
-                return 409, {"ok": False, "error": "Someone else changed this story.", "conflicts": conflicts}
-        bdir = os.path.join(path, "backups")
-
-        def put_backup(txt, tag):
-            os.makedirs(bdir, exist_ok=True)
-            base = f"data-{time_name()}{tag}"
-            with open(free_path(os.path.join(bdir, base + ".json"), lambda n: os.path.join(bdir, f"{base}-{n}.json")), "w", encoding="utf-8") as f:
-                f.write(txt)
-
-        if m.get("migrate") or m.get("fresh"):   # (review 2026-12-09 #3: every first save into pieces)
-            whole = whole_text(path)
-            if whole is not None:
-                put_backup(whole, "-before-split")   # the story as it was, whole, whatever older layout it was in
-        if backup:
-            put_backup(backup, "")
-        keep_newest(bdir, BACKUPS_KEPT, lambda n: n.startswith("data-2") and n.endswith(".json"))   # the newest 60 whole-story files (folder copies are trimmed on their own)
-        if m.get("fresh"):   # an older layout: nothing of it may stay
-            clear_old_pieces(path)
-        for p in [x for x in files if x != "data.json"] + (["data.json"] if "data.json" in files else []):   # data.json last
-            os.makedirs(os.path.dirname(os.path.join(path, p)), exist_ok=True)
-            if not m.get("fresh"):
-                keep_version(path, p)
-            with open_tmp(os.path.join(path, p) + ".tmp") as f:
-                f.write(files[p])
-            os.replace(os.path.join(path, p) + ".tmp", os.path.join(path, p))
-        for p in removed:
-            keep_version(path, p)
-            try:
-                os.remove(os.path.join(path, p))
-            except OSError:
-                pass
-        self.apply_card(folder, m.get("card"))
-        drop_old_copies(path)
-        return 200, {"ok": True, "time": time.strftime("%H:%M:%S"), "stamps": {p: piece_stamp(path, p) for p in list(files) + removed}}
 
     def snapshot_backup(self, folder, tag=""):
         """A copy of the story as it is on disk now (data.json and every piece folder) in backups/data-<time><tag>/, for a story kept in pieces: made here, so no
@@ -1493,7 +1462,7 @@ class Library:
 
     def _begin(self, folder, path, m, paths, bases, token):
         """The rest of begin, once this save holds the story's turn (its caller lets the turn go if anything here fails)."""
-        if m.get("fresh") and layout_of(path) == 4:   # review 2026-12-09 #1: "fresh" (this page's first save into pieces), but another window or writer has split the
+        if m.get("fresh") and (layout_of(path) == 4 or (layout_of(path) is None and any(os.path.isdir(os.path.join(path, d)) for d in ("index", "entries", "chart")))):   # (data.json unreadable for a moment while the story is split: refused too, review 2026-12-09 mac/web #22) review 2026-12-09 #1: "fresh" (this page's first save into pieces), but another window or writer has split the
             conflicts = {p: piece_stamp(path, p) for p in all_pieces(path)}   # story since: clearing the pieces would lose their save, so every file goes back to be merged
             drop_lock(path, token)
             return {"ok": False, "conflicts": conflicts}
@@ -1506,8 +1475,10 @@ class Library:
             whole = whole_text(path)
             if whole is not None:
                 os.makedirs(os.path.join(path, "backups"), exist_ok=True)
-                with open(os.path.join(path, "backups", f"data-{time_name()}-before-split.json"), "w", encoding="utf-8") as f:
+                bdir = os.path.join(path, "backups")
+                with open(free_path(os.path.join(bdir, f"data-{time_name()}-before-split.json"), lambda n: os.path.join(bdir, f"data-{time_name()}-before-split-{n}.json")), "w", encoding="utf-8") as f:
                     f.write(whole)
+                keep_newest(bdir, BACKUPS_KEPT, lambda n: n.startswith("data-2") and n.endswith(".json"))   # the newest 60 whole-story files (review 2026-12-09 mac/web #27: the one-request save that trimmed them is gone)
         backed = bool(m.get("backup")) and self.snapshot_backup(folder)
         if m.get("fresh"):   # an older layout: nothing of it may stay
             clear_old_pieces(path)
@@ -1610,6 +1581,8 @@ class Library:
             return {"ok": True, "sets": suggestion_sets(path), "folder": os.path.basename(path)}
         if op == "suggestion":
             files = suggestion_files(path, m.get("name"))
+            if files == "too large":
+                return {"ok": False, "error": "That set of suggestions is larger than 60 MB, which looks wrong, so it was not read."}
             return {"ok": True, "files": files} if files is not None else {"ok": False, "error": "There is no such set of suggestions."}
         if op in ("presence", "leave"):   # who else has the story open (each window says so every minute or so), and leaving it
             people = presence(path, m.get("me"), op == "leave")
@@ -1643,14 +1616,16 @@ class Library:
             if not (isinstance(p, str) and PIECE_OK.match(p)):
                 continue
             vdir = version_dir(self.path(folder), p)
+            if not versions_readable(self.path(folder), p):   # (no folder on the way is a shortcut: review 2026-12-09 mac/web #23)
+                continue
             for n in (os.listdir(vdir) if os.path.isdir(vdir) else []):
                 if not VERSION_OK.match(n):
                     continue
                 try:
-                    with open(os.path.join(vdir, n), encoding="utf-8") as f:
-                        o = json.load(f)
+                    o = read_json(os.path.join(vdir, n))
                 except (OSError, ValueError):
                     o = {}
+                o = o if isinstance(o, dict) else {}
                 lm = LOGGED.match(n)
                 if lm and lm.group(2) == TOMB_FP:
                     continue
@@ -1660,11 +1635,9 @@ class Library:
     def version(self, folder, p, name):
         if not (isinstance(p, str) and PIECE_OK.match(p) and isinstance(name, str) and VERSION_OK.match(name)):
             return None
-        try:
-            with open(os.path.join(version_dir(self.path(folder), p), name), encoding="utf-8") as f:
-                return f.read()
-        except (OSError, ValueError):   # (ValueError: not UTF-8 text)
+        if not versions_readable(self.path(folder), p):
             return None
+        return utf8_or_none(read_bytes(os.path.join(version_dir(self.path(folder), p), name)))   # (never through a shortcut; None when not UTF-8 text)
 
     def add_image(self, folder, ext, b64):
         ext = "jpg" if str(ext).lower() == "jpeg" else str(ext).lower()
@@ -1705,6 +1678,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("X-Frame-Options", "DENY")   # (never inside another page's frame: review 2026-12-09 mac/web #28)
         for k, v in (headers or {}).items():
             self.send_header(k, v)
         self.end_headers()
@@ -1736,6 +1710,24 @@ class Handler(http.server.BaseHTTPRequestHandler):
         return urllib.parse.unquote(folder) if self.server.lib.is_story(urllib.parse.unquote(folder)) else None
 
     def do_GET(self):
+        self._safely(self._do_get)
+
+    def do_POST(self):
+        self._safely(self._do_post)
+
+    def _safely(self, fn):
+        """Any error a request meets is answered (500), never left as a dropped connection (review 2026-12-09 mac/web #28)."""
+        try:
+            fn()
+        except (ConnectionError, BrokenPipeError):
+            pass
+        except Exception as e:   # noqa: BLE001 (the last safety net of a request)
+            try:
+                self._json(500, {"error": f"Something went wrong ({e.__class__.__name__}). Nothing was changed by this request."})
+            except OSError:
+                pass
+
+    def _do_get(self):
         if not self._host_ok():
             return self._send(403, "Forbidden", "text/plain")
         u = urllib.parse.urlparse(self.path)
@@ -1778,21 +1770,20 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self._send(200, raw, MIMES.get(name.rsplit(".", 1)[-1].lower(), "application/octet-stream"), {"Cache-Control": "private, max-age=3600"})
         return self._send(404, "Not found", "text/plain")
 
-    def do_POST(self):
+    def _do_post(self):
         if not self._host_ok() or self.headers.get("X-TL") != "1" or not self._authed():
             return self._json(403, {"error": "Not allowed. Open the link that was printed in the Terminal when Scriptorium started again, then save."})
-        n = int(self.headers.get("Content-Length") or 0)
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            n = -1
+        if n < 0:   # (review 2026-12-09 mac/web #28: a length that is not a number, or below zero, is answered, never waited on)
+            return self._json(400, {"error": "Bad request."})
         if n > 30_000_000:
             return self._json(413, {"error": "Too large."})
         body = self.rfile.read(n).decode("utf-8", "replace")
         lib = self.server.lib
         u = urllib.parse.urlparse(self.path)
-        if u.path.startswith("/api/save/"):
-            folder = self._story(u.path[len("/api/save/"):])
-            if not folder:
-                return self._json(404, {"error": "No such story."})
-            code, ans = lib.save(folder, body)
-            return self._json(code, ans)
         if u.path.startswith("/api/viewable/"):   # a viewable application copy of what the page holds now (nothing is written to the folder)
             folder = self._story(u.path[len("/api/viewable/"):])
             try:

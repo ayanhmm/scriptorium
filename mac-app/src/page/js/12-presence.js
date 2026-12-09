@@ -95,9 +95,12 @@ function runChecks() {
   if (!APP || !LOADED_SPLIT || FRESH) return;
   hostCall({ op: 'checks' }).then(function (r) { if (r && r.ok) handleFound(r.lost, r.copies); });
 }
+function nextFound() { if (FOUND_LATER.length) { var l = FOUND_LATER; FOUND_LATER = []; setTimeout(function () { handleFound([].concat.apply([], l.map(function (x) { return x[0]; })), [].concat.apply([], l.map(function (x) { return x[1]; }))); }, 0); } }
 function handleFound(lost, copies) {   // saves no later save was built on, and syncing services' conflicted copies: read them (and what they were built on), then merge them back in
   var items = (lost || []).map(function (x) { return { path: x.path, version: x.name, base: x.base }; }).concat((copies || []).map(function (x) { return { path: x.path, copy: x.copy, base: x.base }; })).filter(function (x) { return x && typeof x.path === 'string'; });
-  if (!items.length || FOUND_BUSY) return; FOUND_BUSY = true;
+  if (!items.length) return;
+  if (FOUND_BUSY) { FOUND_LATER.push([lost || [], copies || []]); return; }   // (never dropped: handled when this batch is done)
+  FOUND_BUSY = true;
   var got = [], ask = function (path, name) { return new Promise(function (res) { askVersion(path, name, res); }); };
   items.reduce(function (pr, x) { return pr.then(function () {
     return (x.copy ? hostCall({ op: 'readCopy', copy: x.copy }).then(function (r) { return r && r.ok ? r.text : null; }) : ask(x.path, x.version)).then(function (t) {
@@ -113,7 +116,7 @@ function handleFound(lost, copies) {   // saves no later save was built on, and 
       } if (k && keys.indexOf(k) < 0) keys.push(k);
     });
     return loadPieces(keys, true);
-  }).then(function () { FOUND_BUSY = false; if (got.length) mergeFound(got); }, function () { FOUND_BUSY = false; });
+  }).then(function () { FOUND_BUSY = false; if (got.length) mergeFound(got); nextFound(); }, function () { FOUND_BUSY = false; nextFound(); });
 }
 function blindBase(path, theirs, ours) {   // nothing kept says what a lost save or a copy was built on: every line that differs is a question (lines both have alike are kept)
   if (path.indexOf('bodies/') !== 0 || !isObj(theirs) || !isObj(ours)) return {};

@@ -104,15 +104,24 @@ function bodyForeshadow(body, tb, info) {
     if (APP) {
       var oc = h('select', { 'aria-label': 'The other chapter' }), os = h('select', { 'aria-label': 'Scene in the other chapter' }), ms = h('select', { 'aria-label': 'Scene in this chapter' });
       chapOpts2(oc, ot.m, true); sceneOpts(os, ot.m, ot.s); sceneOpts(ms, mid, me.s);
-      oc.addEventListener('change', function () { ot.m = oc.value; delete ot.s; redo(); });
+      var bothHere = function (o0, m0) {   // both ends at the same place (the save drops such a link): refused, as adding one is, and the old choice put back (review 2026-12-09 mac/web #31)
+        if (ot.m !== me.m || (ot.s || '') !== (me.s || '')) return false;
+        ot.m = o0.m; if (o0.s) ot.s = o0.s; else delete ot.s; if (m0) me.s = m0; else delete me.s;
+        toast('A callback needs two different places: pick another chapter, or two different scenes.'); redo(); return true;
+      };
+      oc.addEventListener('change', function () { var o0 = { m: ot.m, s: ot.s }; ot.m = oc.value; delete ot.s; if (bothHere(o0, me.s)) return; redo(); });
       os.addEventListener('change', function () {
+        var o0 = { m: ot.m, s: ot.s };
         if (os.value) ot.s = os.value;
         else delete ot.s;
+        if (bothHere(o0, me.s)) return;
         redo();
       });
       ms.addEventListener('change', function () {
+        var m0 = me.s;
         if (ms.value) me.s = ms.value;
         else delete me.s;
+        if (bothHere({ m: ot.m, s: ot.s }, m0)) return;
         redo();
       });
       card.appendChild(h('div', { 'class': 'lkgrid' }, [h('span', { 'class': 'muted', text: side === 'out' ? 'Pays off in' : 'Set up in' }), oc, h('span', { 'class': 'muted', text: 'scene there' }), os, h('span', { 'class': 'muted', text: 'scene here' }), ms]));

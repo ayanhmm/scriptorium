@@ -1,5 +1,7 @@
 # Code review: Scriptorium, the Mac app and the web version (2026-12-09)
 
+**Status (2026-12-09): all 43 fixed.** 1–21 in `4c2069d`, 22–43 in the commit after it; each fix has a test that failed on the old code. Left as noted: Google Drive's `drive.file` permission limit is documented, not solved; #31, #32 and #35 have source checks only. The same page bugs likely remain in web-java's own copy of the page.
+
 ## Summary
 Both folders are in good shape where safety is built in: every save is checked file by file, the save turn is held and given back on every failure, other people's text is never put into the page as HTML, and the page copies in `mac-app/` and `web/` are identical (no drift). The most important problems are in the moments around merging: today's port of fix #1 stops a late first save from deleting the other window's pieces, but the merge that follows has nothing to compare against, so edited lines come back doubled and deletions undone (1); a merge window that stays open while texts load or a second merge happens ends by restoring an old copy (2). On the Mac, Restore can be pointed at another folder through a shortcut planted in a shared story (3). The rest are edge cases, the website's Google Drive speed and permissions, accessibility, and stale docs and tests. Fit for daily use by its author; 1–3 should be fixed before sharing a story folder with others.
 

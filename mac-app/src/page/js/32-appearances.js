@@ -752,9 +752,9 @@ function addImageFiles(files) {
 }
 var PICS_GOT = {}, PICS_FOR = '';   // which pictures of the open item the person has fetched (nothing is read from the folder until Fetch image is pressed)
 function lightbox(src) {
-  var lb = h('div', { id: 'lightbox', role: 'dialog', 'aria-label': 'Picture' }, [h('img', { src: src })]);
-  lb.addEventListener('click', function () { lb.remove(); });
-  document.body.appendChild(lb);
+  var back = document.activeElement, lb = h('div', { id: 'lightbox', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Picture (Escape or a click closes it)', tabindex: '-1' }, [h('img', { src: src, alt: 'The picture, full size' })]);
+  lb.addEventListener('click', function () { lb.remove(); if (back && back.focus) back.focus(); });
+  document.body.appendChild(lb); lb.focus();   // (focus goes into it, and back to where it was: review 2026-12-09 mac/web #37)
 }
 document.addEventListener('keydown', function (ev) {
   if (ev.key === 'Escape') {

@@ -277,7 +277,8 @@
     "src/page/page.html": [
       "chart",
       "theme1.js",
-      "@web"
+      "@web",
+      "@server"
     ],
     "src/page/style.css": [
       "chart",
@@ -295,7 +296,8 @@
       "@shortcut"
     ],
     "src/serve-web.py": [
-      "@web"
+      "@web",
+      "@all"
     ],
     "src/webstore.js": [
       "@web"
@@ -306,7 +308,8 @@
     "src/home.html": [
       "library",
       "@web",
-      "old_fix_lib1.js"
+      "old_fix_lib1.js",
+      "@server"
     ],
     "src/web-404.html": [
       "@web"

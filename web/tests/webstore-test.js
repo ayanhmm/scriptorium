@@ -56,6 +56,27 @@ const S4 = async (ref, text, o = {}) => {   // a save message the way the page s
   if (!o.bases) for (const p of Object.keys(files).concat(removed)) bases[p] = await globalThis.WS.pieceStampOf(ref, p).catch(() => null);
   const d = JSON.parse(text); return { files, removed, bases, backup: o.backup || null, fresh: !!o.fresh, migrate: !!o.migrate, card: { title: (d.meta || {}).title || '', chapters: (d.moments || []).length } };
 };
+const saveVia = async (ref, msg) => {   // a save as the page makes it, file by file through WS.call (begin, each write, remove, end); a conflict answers each file's words and stamp
+  // (review 2026-12-09 mac/web #27: the one-request WS.save the page never used is gone)
+  if (!msg || typeof msg !== 'object' || !msg.files || typeof msg.files !== 'object' || Array.isArray(msg.files)) return { ok: false, error: 'That is not a story file.' };
+  const files = msg.files, removed = msg.removed || [], fresh = !!msg.fresh;
+  const b = await globalThis.WS.call(ref, { op: 'begin', paths: Object.keys(files).concat(removed), bases: msg.bases || {}, fresh, migrate: !!msg.migrate, writer: 'Tester' }).catch(e => ({ ok: false, error: String((e && e.message) || e) }));
+  if (!b.ok) {
+    if (!b.conflicts) return b;
+    const conflicts = {};
+    for (const p of Object.keys(b.conflicts)) { const r = await globalThis.WS.call(ref, { op: 'read', path: p }); conflicts[p] = { text: r.text == null ? null : r.text, stamp: b.conflicts[p] }; }
+    return { ok: false, error: 'Someone else changed this story.', conflicts };
+  }
+  const stamps = {};
+  for (const p of Object.keys(files).sort((x, y) => (x === 'data.json') - (y === 'data.json'))) {
+    const w = await globalThis.WS.call(ref, { op: 'write', path: p, text: files[p], lock: b.lock, fresh }).catch(e => ({ ok: false, error: String((e && e.message) || e) }));
+    if (!w.ok) { await globalThis.WS.call(ref, { op: 'end', lock: b.lock }).catch(() => {}); return w; }
+    stamps[p] = w.stamp;
+  }
+  for (const p of removed) { await globalThis.WS.call(ref, { op: 'remove', path: p, lock: b.lock }); stamps[p] = null; }
+  const e = await globalThis.WS.call(ref, { op: 'end', lock: b.lock, card: msg.card });
+  return { ok: true, time: e.time, stamps };
+};
 const openWhole = async (WS, ref) => {   // a story opened as the page would end up with it: the description files it opens with, plus every text and snapshot read on request
   const o = JSON.parse((await WS.openStory(ref)).text); if (!o.__pieces) return o;
   for (const p of Object.keys(o.stamps || {})) if (!(p in o.files)) { const r = await WS.call(ref, { op: 'read', path: p }); if (r.text != null) o.files[p] = r.text; }
@@ -98,7 +119,7 @@ async function core(WS, root, ck, demo) {
   const cardOf = async ref => { await settle(); return JSON.parse(await text(root, R(ref), 'card.json')); };
   const putCard = async (ref, v) => { const d = await root.getDirectoryHandle(R(ref)), fh = await d.getFileHandle('card.json', { create: true }), w = await fh.createWritable(); await w.write(typeof v === 'string' ? v : JSON.stringify(v)); await w.close(); };
   const cb = await cardOf(b);
-  ck('a story made with the app gets a small card.json: version, folder, title, number of chapters, and nothing else', JSON.stringify(Object.keys(cb).sort()) === JSON.stringify(['chapters', 'folder', 'title', 'v']) && cb.v === 1 && cb.folder === R(b) && cb.title === 'The Salt Road' && cb.chapters === demo.moments.length && JSON.stringify(cb).length < 200 && (await exists(root, R(a), 'card.json')) && (await exists(root, R(c), 'card.json')));
+  ck('a story made with the app gets a small card.json: version, folder, title, number of chapters, when last saved, and nothing else', JSON.stringify(Object.keys(cb).sort()) === JSON.stringify(['chapters', 'folder', 'saved', 'title', 'v']) && typeof cb.saved === 'number' && cb.v === 1 && cb.folder === R(b) && cb.title === 'The Salt Road' && cb.chapters === demo.moments.length && JSON.stringify(cb).length < 200 && (await exists(root, R(a), 'card.json')) && (await exists(root, R(c), 'card.json')));
   await putCard(b, Object.assign({}, cb, { title: 'From the card' }));
   const lc = (await WS.list()).find(s => s.folder === b);
   ck('the card is trusted: the stories screen does not open the story to draw its card', lc.title === 'From the card' && lc.chapters === demo.moments.length);
@@ -112,12 +133,12 @@ async function core(WS, root, ck, demo) {
   // a save changes the card only when the title or the number of chapters changed
   const oc = await WS.openStory(c), edc = whole(oc.text), cc0 = await cardOf(c);
   await putCard(c, Object.assign({}, cc0, { marker: 'untouched' }));
-  edc.meta.note = 'something else changed'; skew += 61000; let rs = await WS.save(c, await S4(c, JSON.stringify(edc))); await settle();
-  ck('a save that changes neither the title nor the number of chapters leaves the card alone', rs.ok && (await cardOf(c)).marker === 'untouched');
-  edc.meta.title = 'Café, edited at length'; skew += 61000; rs = await WS.save(c, await S4(c, JSON.stringify(edc))); await settle();
+  edc.meta.note = 'something else changed'; skew += 61000; let rs = await saveVia(c, await S4(c, JSON.stringify(edc))); await settle();
+  ck('a save that changes neither the title nor the number of chapters keeps them on the card (it is rewritten at most once a minute, for the time of the last save)', rs.ok && (await cardOf(c)).title === cc0.title && (await cardOf(c)).chapters === cc0.chapters);
+  edc.meta.title = 'Café, edited at length'; skew += 61000; rs = await saveVia(c, await S4(c, JSON.stringify(edc))); await settle();
   ck('a save that changes the title rewrites the card', rs.ok && (await cardOf(c)).title === 'Café, edited at length' && (await cardOf(c)).marker === undefined && (await WS.list()).find(s => s.folder === c).title === 'Café, edited at length');
   await putCard(c, Object.assign({}, await cardOf(c), { marker: 'again' })); const known0 = (await WS.list()).length;
-  edc.moments.push({ id: 'mx', title: 'A new chapter' }); skew += 61000; rs = await WS.save(c, await S4(c, JSON.stringify(edc))); await settle();
+  edc.moments.push({ id: 'mx', title: 'A new chapter' }); skew += 61000; rs = await saveVia(c, await S4(c, JSON.stringify(edc))); await settle();
   ck('a save that changes the number of chapters rewrites the card', rs.ok && (await cardOf(c)).chapters === 1 && (await cardOf(c)).marker === undefined && known0 === 3);
   const rn = await WS.act({ type: 'rename', folder: c, title: 'Renamed in the app' }, demo); await settle();
   ck('renaming a story updates its card', (await cardOf(c)).title === 'Renamed in the app' && (await cardOf(c)).chapters === 1);
@@ -127,38 +148,39 @@ async function core(WS, root, ck, demo) {
   const ed = whole(op.text); ed.meta.title = 'The Salt Road (edited)'; const edText = JSON.stringify(ed);
   const onDrive = !!root._drive;
   if (!onDrive) { const sd = await root.getDirectoryHandle(R(a)), fh = await sd.getFileHandle('story.html', { create: true }), w = await fh.createWritable(); await w.write('an old automatic copy'); await w.close(); }   // what older versions left behind in a folder on the computer (Drive never had one)
-  skew += 61000; const r1 = await WS.save(a, await S4(a, edText, { fresh: true, migrate: true }));
+  skew += 61000; const r1 = await saveVia(a, await S4(a, edText, { fresh: true, migrate: true }));
   ck('a save is written to the story file, and answers only that it worked and when', r1.ok && !('stamp' in r1) && /^\d\d:\d\d:\d\d$/.test(r1.time) && JSON.parse(await text(root, R(a), 'data.json')).meta.title === 'The Salt Road (edited)');
   ck('saving writes no story.html, and an old automatic copy is removed', !(await exists(root, R(a), 'story.html')));
   ck('nothing else appears in the story folder besides data.json, backups and images', (await root.getDirectoryHandle(R(a))).kind === 'directory' && !(await exists(root, R(a), 'timeline.html')));
   ck('the first save into pieces keeps the old single file as a backup (before-split)', (await entries(root, R(a), 'backups')).length === 1 && (await entries(root, R(a), 'backups')).every(n => /before-split/.test(n)));
   { const other = JSON.parse(edText); other.meta.title = 'Changed somewhere else'; const dd = await root.getDirectoryHandle(R(a)), fh = await dd.getFileHandle('data.json'), w = await fh.createWritable(); await w.write(JSON.stringify(other) + '\n'); await w.close(); }   // another window or the Mac app saved meanwhile
-  const r1b = await WS.save(a, await S4(a, edText));
+  const r1b = await saveVia(a, await S4(a, edText));
   ck('the older one-request save (still used by these checks) writes over a change made elsewhere when sent with fresh stamps, and the earlier version is in the backups', r1b.ok && JSON.parse(await text(root, R(a), 'data.json')).meta.title === 'The Salt Road (edited)');
-  const r2 = await WS.save(a, await S4(a, edText));
-  ck('a backup is written only when the page sends one: a save without one adds none', r2.ok && (await entries(root, R(a), 'backups')).length === 1);
-  skew += 61000; let r3 = await WS.save(a, await S4(a, edText, { backup: edText }));
-  ck('a save that carries a backup adds one, whole and named by the time', r3.ok && (await entries(root, R(a), 'backups')).length === 2 && (await entries(root, R(a), 'backups')).some(n => /^data-2\d{7}-\d{6}\.json$/.test(n)));
-  for (let i = 0; i < 70; i++) { skew += 61000; await WS.save(a, await S4(a, edText, { backup: edText })); }
-  ck('only the newest 60 backups are kept', (await entries(root, R(a), 'backups')).length === 60);
-  {   // a folder copy (made when a save begins) trims only folder copies: the 60 whole-story files above stay, and the next save trims only those
-    skew += 61000; const st = await WS.pieceStampOf(a, 'data.json'), bg = await WS.call(a, { op: 'begin', paths: ['data.json'], bases: { 'data.json': st }, backup: true }); await WS.call(a, { op: 'end' });
+  const r2 = await saveVia(a, await S4(a, edText));
+  ck('a save adds no backup by itself (the page asks for a folder copy once a visit)', r2.ok && (await entries(root, R(a), 'backups')).length === 1);
+  {   // a folder copy (made when a save begins) trims only folder copies: whole-story files stay
+    const bd = await root.getDirectoryHandle(R(a)).then(d => d.getDirectoryHandle('backups'));
+    for (let i = 0; i < 70; i++) { const fh = await bd.getFileHandle('data-2000' + String(Math.floor(i / 28) + 1).padStart(2, '0') + String(i % 28 + 1).padStart(2, '0') + '-000000.json', { create: true }), w = await fh.createWritable(); await w.write('{}'); await w.close(); }
+    skew += 61000; const st = await WS.pieceStampOf(a, 'data.json'), bg = await WS.call(a, { op: 'begin', paths: ['data.json'], bases: { 'data.json': st }, backup: true }); await WS.call(a, { op: 'end', lock: bg.lock });
     const bk = await entries(root, R(a), 'backups'), files = bk.filter(n => /\.json$/.test(n)), dirs = bk.filter(n => !/\.json$/.test(n));
-    ck('a folder copy trims only older folder copies, never the whole-story backups (each kind keeps its newest 60)', bg.ok && bg.backedUp && files.length === 60 && dirs.length === 1);
-    skew += 61000; await WS.save(a, await S4(a, edText, { backup: edText }));
-    const bk2 = await entries(root, R(a), 'backups');
-    ck('a save with a backup trims only whole-story files, and leaves folder copies alone', bk2.filter(n => /\.json$/.test(n)).length === 60 && bk2.filter(n => !/\.json$/.test(n)).length === 1);
+    ck('a folder copy trims only older folder copies, never the whole-story backups (each kind keeps its newest 60)', bg.ok && bg.backedUp && files.length === 71 && dirs.length === 1);
   }
-  ck('something that is not a save message is refused', !(await WS.save(a, 'nope')).ok && !(await WS.save(a, { index: 'nope' })).ok);
-  ck('an index that is not a story is refused', !(await WS.save(a, { index: '{"version":4}' })).ok && !(await WS.save(a, { index: '[1]' })).ok);
-  ck('a huge index is refused', !(await WS.save(a, { index: ' '.repeat(12000001) })).ok);
+  {   // the whole-story backup a first save into pieces keeps (before-split) trims whole-story files to the newest 60, as the removed one-request save did
+    const wb = (await WS.act({ type: 'new', title: 'Many backups', demo: false }, demo)).open, bd = await (await root.getDirectoryHandle(R(wb))).getDirectoryHandle('backups', { create: true });
+    for (let i = 0; i < 70; i++) { const fh = await bd.getFileHandle('data-2000' + String(Math.floor(i / 28) + 1).padStart(2, '0') + String(i % 28 + 1).padStart(2, '0') + '-000000.json', { create: true }), w = await fh.createWritable(); await w.write('{}'); await w.close(); }
+    skew += 61000; const sw = await saveVia(wb, await S4(wb, (await WS.openStory(wb)).text, { fresh: true }));
+    const bk = (await entries(root, R(wb), 'backups')).filter(n => /\.json$/.test(n));
+    ck('(review 2026-12-09 mac/web #27) a first save into pieces keeps the story whole and keeps only the newest 60 whole-story backups', sw.ok && bk.length === 60 && bk.some(n => /-before-split\.json$/.test(n)));
+  }
+  ck('something that is not a save message is refused', !(await saveVia(a, 'nope')).ok && !(await saveVia(a, { index: 'nope' })).ok);
+  ck('a file over the size limit is refused', !(await saveVia(a, { files: { 'data.json': ' '.repeat(12000001) }, bases: {} })).ok);
   ck('nothing was damaged by the refused saves', JSON.parse(await text(root, R(a), 'data.json')).meta.title === 'The Salt Road (edited)');
 
   // a story kept in pieces (layout 4): each area, chapter chart, description, text and snapshots in a file of its own
   const pb = await WS.openStory(c), pd = whole(pb.text); delete pd.meta.layout;
   pd.details = { 'char:Mira': { text: { premise: 'First premise' }, notes: [], images: [], scenes: {}, appears: [] }, 'episode:m1': { text: {}, notes: [], images: [], scenes: { plot: [{ id: 's1', title: 'One', text: 'Words of the scene', snaps: [{ id: 'q1', name: 'Draft', at: '', title: 'One', text: 'An earlier draft' }] }] }, appears: [] } };
   // (the story is already in pieces here, so the page saves it file by file, never "fresh": a fresh save on a story in pieces is refused, review 2026-12-09 #1)
-  const pr1 = await WS.save(c, await S4(c, JSON.stringify(pd))), fMira = detailFile('char:Mira'), fM1 = detailFile('episode:m1');
+  const pr1 = await saveVia(c, await S4(c, JSON.stringify(pd))), fMira = detailFile('char:Mira'), fM1 = detailFile('episode:m1');
   const dj = JSON.parse(await text(root, R(c), 'data.json')), ent1 = JSON.parse(await text(root, R(c), 'entries', fM1)).scenes.plot[0];
   ck('a story is kept in pieces (layout 4): data.json holds the title and settings; areas in index/, descriptions in entries/ (word count and preview, no text), text in bodies/, snapshots in snaps/', pr1.ok && dj.meta.layout === 4 && !('moments' in dj) && !('details' in dj) && dj._by === 'Tester' && (await exists(root, R(c), 'index', 'chapters.json')) && ent1.words === 4 && !('text' in ent1) && !('snaps' in ent1) && (await entries(root, R(c), 'bodies')).sort().join() === [fM1, fMira].sort().join() && (await entries(root, R(c), 'snaps')).join() === fM1);
   ck('a save answers with each written file\'s new stamp', pr1.stamps && pr1.stamps['data.json'] === await WS.pieceStampOf(c, 'data.json') && pr1.stamps['bodies/' + fMira] === await WS.pieceStampOf(c, 'bodies/' + fMira));
@@ -168,29 +190,29 @@ async function core(WS, root, ck, demo) {
       && JSON.parse(rb.text).text.premise === 'First premise' && rb.stamp === pr1.stamps['bodies/' + fMira] && JSON.parse(rs.text).scenes.plot[wsc.id][0].text === 'An earlier draft'); }
   { const dd = await (await root.getDirectoryHandle(R(c))).getDirectoryHandle('bodies'), fh = await dd.getFileHandle(fM1), w = await fh.createWritable(); await w.write(JSON.stringify(Object.assign(JSON.parse(await text(root, R(c), 'bodies', fM1)), { marker: 'untouched' }))); await w.close(); }
   pd.details['char:Mira'].text.premise = 'Second premise';
-  const pr2 = await WS.save(c, await S4(c, JSON.stringify(pd), { only: ['bodies/' + fMira] }));
-  const vl = await WS.versions(c, ['bodies/' + fMira, '../x.json']), vt = vl.length ? await WS.readVersion(c, vl[0].path, vl[0].name) : null;
+  const pr2 = await saveVia(c, await S4(c, JSON.stringify(pd), { only: ['bodies/' + fMira] }));
+  const vl = await WS.versions(c, ['bodies/' + fMira, '../x.json']), vts = await Promise.all(vl.map(v => WS.readVersion(c, v.path, v.name))), vt = vts.find(x => x && /First premise/.test(x)) || null;   // (every saved version is kept, the new one too)
   ck('a save writes only the files that changed; another is left exactly as it was', pr2.ok && JSON.parse(await text(root, R(c), 'bodies', fMira)).text.premise === 'Second premise' && JSON.parse(await text(root, R(c), 'bodies', fM1)).marker === 'untouched');
-  ck('the file it replaced is kept as an earlier version that can be listed (who, when) and read', vl.length === 1 && vl[0].by === 'Tester' && !!vt && JSON.parse(vt).text.premise === 'First premise' && (await WS.readVersion(c, '../x.json', vl[0].name)) === null);
+  ck('the file it replaced is kept as an earlier version that can be listed (who, when) and read', vl.length >= 1 && vl.every(v => v.path === 'bodies/' + fMira && v.by === 'Tester') && !!vt && JSON.parse(vt).text.premise === 'First premise' && (await WS.readVersion(c, '../x.json', vl[0].name)) === null);
   // a file someone else changed since it was read is never overwritten unseen
   const staleM = await WS.pieceStampOf(c, 'bodies/' + fMira); skew += 5;
   { const dd = await (await root.getDirectoryHandle(R(c))).getDirectoryHandle('bodies'), fh = await dd.getFileHandle(fMira), w = await fh.createWritable(); const o = JSON.parse(await text(root, R(c), 'bodies', fMira)); o.text.premise = 'Their premise'; o._by = 'Priya'; await w.write(JSON.stringify(o)); await w.close(); }
   pd.details['char:Mira'].text.premise = 'My premise';
-  const pr5 = await WS.save(c, await S4(c, JSON.stringify(pd), { only: ['bodies/' + fMira], bases: { ['bodies/' + fMira]: staleM } }));
+  const pr5 = await saveVia(c, await S4(c, JSON.stringify(pd), { only: ['bodies/' + fMira], bases: { ['bodies/' + fMira]: staleM } }));
   ck('a file someone else changed since it was read is refused, nothing is written, and their file and stamp come back to be merged', !pr5.ok && pr5.conflicts && /Their premise/.test(pr5.conflicts['bodies/' + fMira].text) && pr5.conflicts['bodies/' + fMira].stamp === await WS.pieceStampOf(c, 'bodies/' + fMira) && JSON.parse(await text(root, R(c), 'bodies', fMira)).text.premise === 'Their premise');
-  const pr6 = await WS.save(c, await S4(c, JSON.stringify(pd), { only: ['bodies/' + fMira], bases: { ['bodies/' + fMira]: pr5.conflicts['bodies/' + fMira].stamp } }));
+  const pr6 = await saveVia(c, await S4(c, JSON.stringify(pd), { only: ['bodies/' + fMira], bases: { ['bodies/' + fMira]: pr5.conflicts['bodies/' + fMira].stamp } }));
   ck('with their stamp (after merging) the save goes through', pr6.ok && JSON.parse(await text(root, R(c), 'bodies', fMira)).text.premise === 'My premise');
   delete pd.details['episode:m1'];
-  const pr3 = await WS.save(c, await S4(c, JSON.stringify(pd), { only: [], removed: ['bodies/' + fM1, 'snaps/' + fM1, 'entries/' + fM1] }));
-  ck('files the page says are gone are deleted (and kept as earlier versions)', pr3.ok && !(await exists(root, R(c), 'bodies', fM1)) && !(await exists(root, R(c), 'snaps', fM1)) && (await exists(root, R(c), 'bodies', fMira)) && (await WS.versions(c, ['bodies/' + fM1])).length === 1);
+  const pr3 = await saveVia(c, await S4(c, JSON.stringify(pd), { only: [], removed: ['bodies/' + fM1, 'snaps/' + fM1, 'entries/' + fM1] }));
+  ck('files the page says are gone are deleted (and kept as earlier versions)', pr3.ok && !(await exists(root, R(c), 'bodies', fM1)) && !(await exists(root, R(c), 'snaps', fM1)) && (await exists(root, R(c), 'bodies', fMira)) && (await WS.versions(c, ['bodies/' + fM1])).length >= 1);
   { const cd = await root.getDirectoryHandle(R(c)), dd = await cd.getDirectoryHandle('details', { create: true }), fh = await dd.getFileHandle('stray.json', { create: true }), w = await fh.createWritable(); await w.write('{}'); await w.close(); }
   { const cd = await root.getDirectoryHandle(R(c)), fh = await cd.getFileHandle('data.json'), w = await fh.createWritable(); await w.write(JSON.stringify(Object.assign({}, pd, { meta: Object.assign({}, pd.meta, { layout: 2 }) }))); await w.close(); }   // (the story as an older layout wrote it: a first save into pieces is for a story not yet in pieces, review 2026-12-09 #1)
-  const pr4 = await WS.save(c, await S4(c, JSON.stringify(pd), { fresh: true }));
+  const pr4 = await saveVia(c, await S4(c, JSON.stringify(pd), { fresh: true }));
   ck('a first save into pieces (fresh) clears the older layout\'s folders, then writes every file', pr4.ok && !(await exists(root, R(c), 'details', 'stray.json')) && (await entries(root, R(c), 'bodies')).join() === fMira);
   const badNames = [];
-  for (const nm of ['../x.json', 'bodies/a.txt', 'sub/x.json', 'bodies/.hidden.json', fMira, 'bodies/../x.json', 'index/other.json', 'chart/../x.json']) badNames.push((await WS.save(c, { files: { [nm]: JSON.stringify({ key: 'a:b' }) }, bases: {} })).ok);
+  for (const nm of ['../x.json', 'bodies/a.txt', 'sub/x.json', 'bodies/.hidden.json', fMira, 'bodies/../x.json', 'index/other.json', 'chart/../x.json']) badNames.push((await saveVia(c, { files: { [nm]: JSON.stringify({ key: 'a:b' }) }, bases: {} })).ok);
   ck('files with unsafe or unknown names are refused', badNames.every(x => !x));
-  ck('a file that is not a JSON object is refused, and data.json must be a story', !(await WS.save(c, { files: { ['bodies/' + fMira]: '[1]' }, bases: {} })).ok && !(await WS.save(c, { files: { 'data.json': '{}' }, bases: {} })).ok);
+  ck('a file that is not a JSON object is refused, and data.json must be a story', !(await saveVia(c, { files: { ['bodies/' + fMira]: '[1]' }, bases: {} })).ok && !(await saveVia(c, { files: { 'data.json': '{}' }, bases: {} })).ok);
   const rn0 = await WS.rename(c, 'Pieces renamed'), dv = await WS.versions(c, ['data.json']);
   ck('renaming a story kept in pieces keeps the title\'s earlier version, and keeps the layout', rn0 && dv.length >= 1 && JSON.parse(await text(root, R(c), 'data.json')).meta.layout === 4 && JSON.parse(await text(root, R(c), 'data.json')).meta.title === 'Pieces renamed');
   const dupc = await WS.duplicate(c);
@@ -289,7 +311,7 @@ async function core(WS, root, ck, demo) {
     ck('story folders with accented names are listed and open, as in the Mac app; a slash never passes', lsA.some(s => s.folder === pre + 'Récit dété') && lsA.some(s => s.folder === pre + 'Re\u0301cit') && !!oa && !!ob && (await WS.act({ type: 'delete', folder: 'a/b' })).error === 'No such story.');
     ck('story folder names follow the shared rule: Devanagari, apostrophes, brackets and dashes are listed and open', lsA.some(s => s.folder === pre + 'रामायण (old) — the owner\'s') && !!(await WS.openStory(pre + 'रामायण (old) — the owner\'s')));
     for (const nm of ['Récit dété', 'Re\u0301cit', 'रामायण (old) — the owner\'s']) await root.removeEntry(nm, { recursive: true, permanent: true });
-    delete w2.meta.layout; const cv = await WS.save(ref2, await S4(ref2, JSON.stringify(w2), { fresh: true, migrate: true }));
+    delete w2.meta.layout; const cv = await saveVia(ref2, await S4(ref2, JSON.stringify(w2), { fresh: true, migrate: true }));
     const bko = (await entries(root, 'older-layout', 'backups')).find(n => /before-split/.test(n));
     ck('its first save converts it: details/ is gone, bodies/ is written, and the story as it was is kept whole (before-split)', cv.ok && !(await exists(root, 'older-layout', 'details', 'episode--m1.json')) && (await exists(root, 'older-layout', 'bodies', 'episode--m1.json')) && JSON.parse(await text(root, 'older-layout', 'data.json')).meta.layout === 4 && !!bko && JSON.parse(await text(root, 'older-layout', 'backups', bko)).details['episode:m1'].scenes.plot[0].text === 'Old words');
     await WS.act({ type: 'delete', folder: ref2 }, demo);
@@ -316,11 +338,11 @@ async function core(WS, root, ck, demo) {
   {   // fixes of the 2026-12-09 web-java review, ported to the web store: #3 every first save into pieces keeps the story whole first; #1 a "fresh" save on a story
       // split since is refused with every file to merge; #5 renaming, copying and deleting wait for a save in progress
     const nf = (await WS.act({ type: 'new', title: 'Review fresh', demo: false }, demo)).open, nt = (await WS.openStory(nf)).text;
-    skew += 61000; const s1 = await WS.save(nf, await S4(nf, nt, { fresh: true }));
+    skew += 61000; const s1 = await saveVia(nf, await S4(nf, nt, { fresh: true }));
     const bk = (await entries(root, R(nf), 'backups').catch(() => [])).filter(n => /-before-split\.json$/.test(n));
     ck('#3 (2026-12-09) the first save of a new story into pieces keeps it whole first (before-split), though it had no texts', s1.ok && bk.length === 1 && JSON.parse(await text(root, R(nf), 'backups', bk[0])).meta.title === 'Review fresh');
     const late = JSON.parse(nt); late.meta.title = 'Late window';
-    skew += 61000; const s2 = await WS.save(nf, await S4(nf, JSON.stringify(late), { fresh: true }));
+    skew += 61000; const s2 = await saveVia(nf, await S4(nf, JSON.stringify(late), { fresh: true }));
     ck('#1 (2026-12-09) the older one-request save marked fresh, on a story split since, is refused with every file to merge (its pieces stay)', s2.ok === false && s2.conflicts && 'data.json' in s2.conflicts && 'index/cast.json' in s2.conflicts && JSON.parse(await text(root, R(nf), 'index', 'cast.json')) && JSON.parse(await text(root, R(nf), 'data.json')).meta.title === 'Review fresh');
     const b1 = await WS.call(nf, { op: 'begin', paths: [], bases: {}, fresh: true, writer: 'Late' });
     ck('#1 (2026-12-09) a save marked fresh on a story split since is refused at begin with every file to merge, and the pieces stay', b1.ok === false && b1.conflicts && 'index/cast.json' in b1.conflicts && await exists(root, R(nf), 'index', 'cast.json'));
@@ -330,6 +352,31 @@ async function core(WS, root, ck, demo) {
     await WS.call(nf, { op: 'end', lock: busy.lock });
     const rn2 = await WS.act({ type: 'rename', folder: nf, title: 'Renamed after' });
     ck('#5 (2026-12-09) once the save is over, rename goes ahead and leaves no turn behind', rn2.ok && JSON.parse(await text(root, R(nf), 'data.json')).meta.title === 'Renamed after' && !(await exists(root, R(nf), '.saving')));
+    {   // fixes of the 2026-12-09 mac/web review (Low) in the web store
+      // 38: "Agent suggestions" as a title never takes the suggestions folder
+      const ag = (await WS.act({ type: 'new', title: 'Agent suggestions', demo: false }, demo)).open;
+      ck('#38 (2026-12-09) a story titled "Agent suggestions" gets a folder of its own, not the suggestions folder', !!ag && R(ag) !== 'agent-suggestions');
+      // 39: the stories screen's time is the last save's, though a save of a story in pieces does not write data.json
+      const c0 = (await WS.list()).find(s => s.folder === nf).modified;
+      cardKnown0: { const cd = await root.getDirectoryHandle(R(nf)), fh = await cd.getFileHandle('card.json'), o = JSON.parse(await (await fh.getFile()).text()); o.saved = 1; const w = await fh.createWritable(); await w.write(JSON.stringify(o)); await w.close(); }
+      skew += 120000; const sb = await WS.call(nf, { op: 'begin', paths: [], bases: {}, writer: 'A' }); await WS.call(nf, { op: 'end', lock: sb.lock, card: { title: 'Renamed after', chapters: 0 } });
+      const c1 = (await WS.list()).find(s => s.folder === nf).modified;
+      ck('#39 (2026-12-09) the stories screen shows the last save\'s time, kept on the card', c1 > c0 && c1 >= Date.now() - 1000);
+      // 40: a set of suggestions over 60 MB is refused, never cut short
+      if (!root._drive) {
+        const sg = await (await (await root.getDirectoryHandle('agent-suggestions', { create: true })).getDirectoryHandle(R(nf), { create: true })).getDirectoryHandle('huge', { create: true });
+        const put = async (d, n, s) => { const fh = await d.getFileHandle(n, { create: true }), w = await fh.createWritable(); await w.write(s); await w.close(); };
+        await put(sg, 'data.json', JSON.stringify({ version: 4, meta: { title: 'Huge' } })); const bd = await sg.getDirectoryHandle('bodies', { create: true });
+        for (let i = 0; i < 7; i++) await put(bd, 'x' + i + '.json', '{"a":"' + 'é'.repeat(4500000) + '"}');
+        const hs = await WS.call(nf, { op: 'suggestion', name: 'huge' });
+        ck('#40 (2026-12-09) a set of suggestions over 60 MB (counted in bytes) is refused with a message, never cut short', hs.ok === false && /60 MB/.test(hs.error || ''));
+      }
+      // 22: a fresh save on a split story whose data.json is gone for a moment
+      const hf = (await WS.act({ type: 'new', title: 'Half there', demo: false }, demo)).open; skew += 61000; await saveVia(hf, await S4(hf, (await WS.openStory(hf)).text, { fresh: true }));
+      await (await root.getDirectoryHandle(R(hf))).removeEntry('data.json', { permanent: true });
+      const hb = await WS.call(hf, { op: 'begin', paths: [], bases: {}, fresh: true, writer: 'Late' }); if (hb.lock) await WS.call(hf, { op: 'end', lock: hb.lock });
+      ck('#22 (2026-12-09) a fresh save on a split story whose data.json is gone for a moment is refused, and its pieces stay', hb.ok === false && await exists(root, R(hf), 'index', 'cast.json') && await exists(root, R(hf), 'index', 'chapters.json'));   // (refused: with every file to merge, or as no story while data.json is gone; never cleared)
+    }
     if (!root._drive) {   // #11 (mac/web review): on a folder on the device, Delete copies the story and then removes it: the save turn is held all the while, and the copy has no lock of its own
       const victim = (await WS.act({ type: 'new', title: 'Delete while held', demo: true }, demo)).open;
       const tr = await root.getDirectoryHandle(WS.TRASH, { create: true }), g0 = tr.getDirectoryHandle; let heldDuringCopy = null;
@@ -416,7 +463,7 @@ async function core(WS, root, ck, demo) {
   ck('the same story name can live in two folders', x1 === 'r1/tale' && x2 === 'r2/tale' && await exists(f1, 'tale', 'data.json') && await exists(f2, 'tale', 'data.json'));
   const both = await WS.list();
   ck('the stories screen lists every folder together, each story knowing its folder', both.length === 2 && both.every(s => s.rootName.indexOf('Stories') === 0) && new Set(both.map(s => s.folder)).size === 2 && new Set(both.map(s => s.rootName)).size === 2);
-  const o2 = await WS.openStory(x2); const e2 = whole(o2.text); e2.meta.title = 'Second'; const sv = await WS.save(x2, await S4(x2, JSON.stringify(e2)));
+  const o2 = await WS.openStory(x2); const e2 = whole(o2.text); e2.meta.title = 'Second'; const sv = await saveVia(x2, await S4(x2, JSON.stringify(e2)));
   ck('saving goes to the right folder', sv.ok && JSON.parse(await text(f2, 'tale', 'data.json')).meta.title === 'Second' && JSON.parse(await text(f1, 'tale', 'data.json')).meta.title === 'Tale');
   const d2 = await WS.duplicate(x2); await WS.act({ type: 'delete', folder: d2 });
   ck('a copy stays in its own folder, and Deleted stories is per folder', d2 === 'r2/second-copy' && await exists(f2, WS.TRASH, 'second-copy', 'data.json') && !(await exists(f1, WS.TRASH, 'second-copy', 'data.json')) && !(await exists(f2, 'second-copy', 'data.json')));
@@ -430,14 +477,14 @@ async function core(WS, root, ck, demo) {
   await WS.removeFolder('r1');
   const left = await WS.list();
   ck('removing a folder only forgets it: its stories are no longer listed, and nothing inside it changed', WS.folders().length === 2 && left.every(s => s.root !== 'r1') && JSON.stringify(await entries(f1)) === before && await exists(f1, 'tale', 'data.json'));
-  ck('a story of a removed folder cannot be opened or saved', (await WS.openStory(x1)) === null && !(await WS.save(x1, await S4(x1, o2.text))).ok);
+  ck('a story of a removed folder cannot be opened or saved', (await WS.openStory(x1)) === null && !(await saveVia(x1, await S4(x1, o2.text))).ok);
   delete globalThis.showDirectoryPicker;
 
   // the folder itself
   const one = dirH('One story'); await (await one.getFileHandle('data.json', { create: true }));
   await WS.init({ handle: one }); ck('a folder that is itself a story is noticed', await WS.looksLikeStory());
   const bad = dirH('Lost'); bad.getDirectoryHandle = async () => { throw err('NotAllowedError'); };
-  await WS.init({ handle: bad }); const lost = await WS.save('r1/x', await S4('r1/x', JSON.stringify({ version: 4, meta: {}, places: [], moments: [], entities: [], weapons: [] })));
+  await WS.init({ handle: bad }); const lost = await saveVia('r1/x', await S4('r1/x', JSON.stringify({ version: 4, meta: {}, places: [], moments: [], entities: [], weapons: [] })));
   ck('lost permission is explained in plain words', !lost.ok && /Reconnect/.test(lost.error));
   ck('slugs are plain', WS.slug('  ¡Hola, Mundo! ') === 'hola-mundo' && WS.slug('日本語') === 'story' && WS.slug('x'.repeat(100)).length <= 40);
 
@@ -462,7 +509,7 @@ async function core(WS, root, ck, demo) {
   {   // #14 (mac/web review): a story in pieces on Drive opens and is renamed without downloading every text one by one
     const big = await WS.create('Big on Drive', null), files = { 'data.json': JSON.stringify({ version: 4, meta: { layout: 4, title: 'Big on Drive' } }), 'index/chapters.json': '{"moments":[]}' };
     for (let i = 0; i < 50; i++) { files['bodies/c--' + i + '.json'] = JSON.stringify({ key: 'c:' + i, text: { a: 'x'.repeat(200) } }); files['entries/c--' + i + '.json'] = JSON.stringify({ key: 'c:' + i }); }
-    await WS.save(big, { files, removed: [], bases: {}, fresh: true });
+    await saveVia(big, { files, removed: [], bases: {}, fresh: true });
     const dr2 = WD.dir({ email: fake.email, folderId: 'APP' }, 'd1'); await WS.init({ handle: dr2 });
     const ref2 = (await WS.list()).find(s => /big-on-drive$/.test(s.folder)).folder;
     let c0 = fake.calls.length; const op = JSON.parse((await WS.openStory(ref2)).text), opened = fake.calls.length - c0;
@@ -573,7 +620,7 @@ async function core(WS, root, ck, demo) {
   }
   const trashedStories = [...fake.files.values()].filter(f => f.trashed).length;
   ckD('a story deleted from Drive is moved, not destroyed', [...fake.files.values()].some(f => f.name === 'salt-copy' && !f.trashed && f.parents.some(p => fake.files.get(p) && fake.files.get(p).name === WS.TRASH)) && trashedStories === 0);
-  ckD('backups beyond the newest 60 are removed for good', [...fake.files.values()].filter(f => /^data-2.*\.json$/.test(f.name) && !/before/.test(f.name) && f.parents.some(p => fake.files.get(p) && fake.files.get(p).name === 'backups' && fake.files.get(fake.files.get(p).parents[0]).name === R(r.a))).length === 60);
+  // (backups beyond the newest 60: checked for every place in core(), with the whole-story backup a first save into pieces keeps)
   const imgFile = [...fake.files.values()].find(f => f.name === r.im.name);
   ckD('a picture arrives byte for byte', imgFile && Buffer.compare(imgFile.content, Buffer.from(png, 'base64')) === 0 && imgFile.mimeType === 'image/png');
   ckD('no automatic story.html copy is made, in Drive either', ![...fake.files.values()].some(f => f.name === 'story.html'));
@@ -586,12 +633,12 @@ async function core(WS, root, ck, demo) {
   ckD('"slow down" and server hiccups are retried quietly', slow.length > 0 && fake.fail.length === 0);
   // the sign-in running out
   const o3 = await WS.openStory(lagged); fake.token = 'expired';
-  const ex = await WS.save(lagged, await S4(lagged, o3.text));
+  const ex = await saveVia(lagged, await S4(lagged, o3.text));
   ckD('an expired sign-in is reported so the page can ask again', !ex.ok && ex.reauth === true && /Sign in again/.test(ex.error));
-  fake.token = 'tok1'; const back = await WS.save(lagged, await S4(lagged, o3.text));
+  fake.token = 'tok1'; const back = await saveVia(lagged, await S4(lagged, o3.text));
   ckD('saving works again once the sign-in is back', back.ok);
   WD.setToken('d1', 'tok1', -10);
-  ckD('a sign-in past its time is not used', !WD.hasToken('d1') && (await WS.save(lagged, await S4(lagged, o3.text))).reauth === true);
+  ckD('a sign-in past its time is not used', !WD.hasToken('d1') && (await saveVia(lagged, await S4(lagged, o3.text))).reauth === true);
   WD.setToken('d1', 'tok1', 1e9);
   // adding an account (Google's sign-in script stands in)
   let lastConf = null;
