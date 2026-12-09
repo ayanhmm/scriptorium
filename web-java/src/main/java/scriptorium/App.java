@@ -71,8 +71,6 @@ public final class App {
         return c;
     }
 
-    private static final Map<String, String> MIMES = Map.of("png", "image/png", "jpg", "image/jpeg", "jpeg", "image/jpeg", "gif", "image/gif", "webp", "image/webp");
-
     /** The story folder a request names (URL-encoded), when it is a story; null otherwise. */
     String story(String encoded) {
         String f = Http.decode(encoded.replace("+", "%2B"));
@@ -145,19 +143,6 @@ public final class App {
             h.html(200, pages.storyWith(data, serverCfg(folder)));
             return;
         }
-        if (h.path.startsWith("/img/")) {
-            String[] parts = h.path.substring("/img/".length()).split("/", -1);
-            String folder = parts.length == 2 ? story(parts[0]) : null;
-            String name = parts.length == 2 ? Http.decode(parts[1]) : "";
-            Path f = folder != null && rules.imageName.matcher(name).matches() ? this.lib.path(folder).resolve("images").resolve(name) : null;
-            if (f == null || !Disk.isFile(f)) {
-                h.text(404, "");
-                return;
-            }
-            String ext = name.contains(".") ? name.substring(name.lastIndexOf('.') + 1).toLowerCase() : "";
-            h.send(200, Files.readAllBytes(f), MIMES.getOrDefault(ext, "application/octet-stream"), Map.of("Cache-Control", "private, max-age=3600"));
-            return;
-        }
         for (AddOns.AddOn a : addOns.installed.values()) if (a.server() != null && a.server().route(h, null)) return;   // an add-on's own addresses
         h.html(404, site.notFound);
     }
@@ -220,14 +205,6 @@ public final class App {
             if (one) r.put("text", store.version(folder, m.get("path"), m.get("name")));
             else r.put("versions", store.versionList(folder, m.get("paths")));
             h.json(200, r);
-            return;
-        }
-        if (h.path.startsWith("/api/image/")) {
-            String folder = story(h.path.substring("/api/image/".length()));
-            Map<String, Object> m = Json.object(body);
-            String name = folder == null || m == null ? null : store.addImage(folder, m.get("ext"), m.get("data"));
-            if (name == null) h.json(400, Map.of("error", "That picture could not be read."));
-            else h.json(200, Map.of("ok", true, "name", name));
             return;
         }
         for (AddOns.AddOn a : addOns.installed.values()) if (a.server() != null && a.server().route(h, body)) return;   // an add-on's own requests

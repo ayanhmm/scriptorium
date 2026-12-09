@@ -1,0 +1,10 @@
+{
+  "id": "pictures",
+  "name": "Pictures",
+  "what": "Pictures in an item's Pictures tab: add them (choose or drop files), captions first and each picture fetched only when you press Fetch image, a lightbox; the server keeps them in the story's images/ folder.",
+  "page": {
+    "js": ["page/pictures.js"],
+    "css": ["page/pictures.css"]
+  },
+  "server": "scriptorium.PicturesAddOn"
+}

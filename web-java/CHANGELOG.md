@@ -85,3 +85,10 @@ Every step of building it, dated, with what it gives you. The plan is [docs/PLAN
 - Storylines (Elements ▸ Storylines…, a scene's storyline chips and ＋, Filters ▸ Storylines) are now the add-on `user-additional-features/storylines/`: the Storylines window and the scene's storyline picker. The core keeps showing a scene's storylines (read-only) and keeps them in the story: saving, merging, exports and search are unchanged.
 - Without it: the menu entry and the chips say *"Storylines cannot connect. Contact the app administrator to get it."*, Filters has no storyline section, and a storyline filter set earlier is not used (it could not be switched off).
 - Tests: a page test with it taken out (7 checks, 4 shown to fail with it installed; the other 3 check that the story keeps its storylines either way), the storylines still on disk after a save, and a server check that it is in the page.
+
+## Step 12 · Pictures become an add-on, with a server part
+*2026-12-09*
+
+- Pictures are now the add-on `user-additional-features/pictures/`: the Pictures tab, adding pictures and the lightbox (page), and the first add-on **server part**, `server/PicturesAddOn.java` (built with the app): `GET /img/<story>/<file>` and `POST /api/image/<story>` moved out of the core's `App` and `Store`.
+- Without it: an item's Pictures tab says *"Pictures cannot connect. Contact the app administrator to get it."*, and the server answers no picture address; the pictures stay in each story's `images/` folder and their captions in the story.
+- Tests: a page test with it taken out (6 checks, 5 shown to fail with it installed), and server checks with it (takes and sends a picture) and without it (neither, nothing deleted).

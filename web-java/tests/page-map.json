@@ -341,6 +341,12 @@
       "filters_cast.js",
       "split.js",
       "fix_page1.js"
+    ],
+    "user-additional-features/pictures/": [
+      "pictures.js",
+      "noaddon_pictures.js",
+      "fix_page1.js",
+      "fold1.js"
     ]
   }
 }

@@ -391,18 +391,6 @@ input.ntitle:focus { border-color: var(--s1); background: var(--surface-1); outl
 .ncard textarea { min-height: 90px !important; }
 .refs { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 0; }
 .refs button { border: 1px solid var(--ring); background: var(--surface-1); border-radius: 999px; padding: 1px 9px; cursor: pointer; font-size: 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; }
-.thumb { position: relative; background: var(--card); border: 1px solid var(--card-ring); border-radius: 10px; padding: 6px; }
-.thumb img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; cursor: zoom-in; display: block; background: var(--grid); }
-.thumb input { width: 100%; margin-top: 3px; background: var(--surface-1); border: 1px solid var(--ring); border-radius: 6px; padding: 2px 6px; font-size: 12px; }
-.thumb .x { position: absolute; top: 4px; right: 4px; background: rgba(0,0,0,.6); color: #fff; border: 0; border-radius: 999px; width: 20px; height: 20px; cursor: pointer; line-height: 1; }
-.thumb .pget { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border-radius: 8px; background: var(--grid); padding: 8px; text-align: center; }
-.thumb .plab { font-size: 12.5px; color: var(--text-secondary); overflow-wrap: anywhere; max-height: 4.6em; overflow: hidden; }
-.thumb .pget .btn { padding: 3px 12px; font-size: 12.5px; white-space: nowrap; }
-.dropzone { border: 1.5px dashed var(--baseline); border-radius: 10px; padding: 14px; text-align: center; color: var(--text-muted); margin-top: 10px; }
-.dropzone.over { border-color: var(--s1); background: var(--grid); }
-#lightbox { position: fixed; inset: 0; background: rgba(0,0,0,.82); z-index: 90; display: flex; align-items: center; justify-content: center; cursor: zoom-out; }
-#lightbox img { max-width: 92vw; max-height: 90vh; border-radius: 8px; }
 svg .mhit { cursor: pointer; }
 svg .mhit:hover { fill: var(--grid); opacity: .6; }
 #projTitle.untitled { font-style: italic; opacity: .6; }

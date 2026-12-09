@@ -129,7 +129,8 @@
       "addons"
     ],
     "user-additional-features/": [
-      "addons"
+      "addons",
+      "server"
     ]
   }
 }

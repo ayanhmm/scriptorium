@@ -783,6 +783,7 @@ TESTS = [
     ("without the connections page add-on: its places say to contact the app administrator, the rest works", "story", setup_without("connections"), ["noaddon_connections.js"], verify_saved_without),
     ("without the writing desk add-on: its places say to contact the app administrator, the rest works", "story", setup_without("writing-desk"), ["noaddon_writing.js"], verify_saved_without),
     ("without the storylines add-on: its places say to contact the app administrator, the rest works", "story", setup_without("storylines"), ["noaddon_storylines.js"], verify_saved_without_storylines),
+    ("without the pictures add-on: its places say to contact the app administrator, the rest works", "story", setup_without("pictures"), ["noaddon_pictures.js"], verify_saved_without),
     ("locations reorder only when asked (toolbar button)", "story", setup_story, ["rowsbtn.js"], None),
     ("light or dark from the page's own View menu", "story", setup_story, ["theme1.js"], None),
     ("legend and help only on the chart", "story", setup_story, ["legend.js"], None),

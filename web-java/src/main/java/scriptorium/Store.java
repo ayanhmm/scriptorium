@@ -12,7 +12,6 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.security.SecureRandom;
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
@@ -23,8 +22,8 @@ import java.util.regex.Matcher;
 /**
  * What the page asks of one story, file by file, while it saves (the same requests the Mac app and the web store answer):
  * begin (take the story's turn), read, write, remove, end; and unlock, stamps, checks (lost saves and conflicted copies),
- * readCopy and dropCopy, presence and leave, suggestions and suggestion. Plus the older one-request save, folder backups,
- * History, and pictures.
+ * readCopy and dropCopy, presence and leave, suggestions and suggestion. Plus the older one-request save, folder backups
+ * and History. (Pictures are the pictures add-on's: user-additional-features/pictures/.)
  */
 public final class Store {
     final Library lib;
@@ -675,24 +674,5 @@ public final class Store {
     String version(String folder, Object p, Object name) {
         if (!okPath(p) || !(name instanceof String) || !rules.versionName.matcher((String) name).matches()) return null;
         return Disk.readText(Versions.versionDir(lib.path(folder), (String) p).resolve((String) name));
-    }
-
-    /** A picture added to the story (png, jpg, gif, webp), saved in its images/ folder under a new name; answers the name, or null. */
-    String addImage(String folder, Object extObj, Object b64Obj) throws IOException {
-        String ext = String.valueOf(extObj).toLowerCase();
-        if (ext.equals("jpeg")) ext = "jpg";
-        String b64 = b64Obj instanceof String ? (String) b64Obj : "";
-        if (!List.of("png", "jpg", "gif", "webp").contains(ext) || b64.length() > 14_000_000) return null;
-        byte[] raw;
-        try {
-            raw = Base64.getDecoder().decode(b64);
-        } catch (IllegalArgumentException e) {
-            return null;
-        }
-        Path imgs = lib.path(folder).resolve("images");
-        Disk.mkdirs(imgs);
-        String name = "img-" + System.currentTimeMillis() + "-" + hex(2) + "." + ext;
-        Disk.writeNew(imgs.resolve(name), raw);
-        return name;
     }
 }

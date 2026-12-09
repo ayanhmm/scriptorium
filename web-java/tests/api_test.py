@@ -743,6 +743,9 @@ def group_addons():
     ck["without it, its places are empty and the page knows it is missing"] = "var ADDONS = {};" in page and "__testAddon" not in page and "<!--#addon" not in page
     ck["without it, its address and its requests are not answered"] = s.get("/addons/test/ping")[0] == 404 and s.post("/api/call/tale", {"op": "testEcho"})[1].get("error") == "Unknown request."
     ck["a missing add-on's place says to contact the app administrator"] = "cannot connect. Contact the app administrator to get it." in page and "function needAddon(id)" in page
+    png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+    os.makedirs(f"{lib}/tale/images", exist_ok=True); open(f"{lib}/tale/images/img-1.png", "wb").write(b"\x89PNG")
+    ck["without the pictures add-on the server neither takes nor sends pictures (they stay in the story's images/ folder)"] = s.post("/api/image/tale", {"ext": "png", "data": png})[0] == 404 and s.get("/img/tale/img-1.png")[0] == 404 and os.path.exists(f"{lib}/tale/images/img-1.png")
     s.stop()
     s = Server(lib)
     real = s.get("/story/tale")[2].decode("utf-8")
@@ -750,6 +753,8 @@ def group_addons():
     ck["the scene board add-on (user-additional-features/scene-board/) is installed and in the page, its styles too"] = '"scene-board": true' in real and "function buildBoard(" in real and ".bcard {" in real
     ck["the connections page add-on (user-additional-features/connections/) is installed and in the page, its styles too"] = '"connections": true' in real and "function buildRel(" in real and ".rnode {" in real
     ck["the writing desk add-on (user-additional-features/writing-desk/) is installed and in the page, its styles too"] = '"writing-desk": true' in real and "function enterWriting(" in real and "body.writing #writeBar {" in real
+    st, a2 = s.post("/api/image/tale", {"ext": "png", "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="})
+    ck["the pictures add-on (user-additional-features/pictures/) is installed, in the page, and its server part takes and sends pictures"] = '"pictures": true' in real and "function bodyImages(" in real and st == 200 and s.get(f"/img/tale/{a2.get('name', '')}")[0] == 200
     ck["the storylines add-on (user-additional-features/storylines/) is installed and in the page"] = '"storylines": true' in real and "function openPlotPicker(" in real and "function fillPlotlines(" in real
     s.stop()
     shutil.rmtree(lib, ignore_errors=True); shutil.rmtree(empty, ignore_errors=True)

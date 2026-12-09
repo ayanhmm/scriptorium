@@ -825,7 +825,7 @@ function buildDetailBody() {
     if (WR && WR.all) bodyScriptAll(body, tb);
     else bodyPlot(body, tb, info);
   } else if (tb.type === 'notes') bodyNotes(body, tb, info);
-  else if (tb.type === 'images') bodyImages(body, tb, info);
+  else if (tb.type === 'images') { if (ADDONS.pictures) bodyImages(body, tb, info); else body.appendChild(h('p', { 'class': 'muted', text: 'Pictures cannot connect. Contact the app administrator to get it. (The pictures and their captions are kept in the story.)' })); }
   else bodyText(body, tb, info);
   if (DT.kind !== 'episode' && tb.type !== 'appearances') appearsFooter(body, DT.kind, DT.id);
   var tl = h('div', { 'class': 'hintline', style: 'margin-top:14px' }), tbn = h('button', { 'class': 'btn small', type: 'button', title: 'List this column for every character, belonging, location or chapter that has it', text: '▦ Table of every “' + tb.label + '”' });
