@@ -552,7 +552,9 @@ def render_page(data, server=None):
     cfg = json.dumps(server).replace("<", "\\u003c") if server else "null"
     if server and ICON:   # the browser version: a tab icon (the read-only copies saved in story folders have none)
         page = page.replace("</head>", ICON_LINKS + "</head>", 1)
-    return page.replace("__TOKEN__", "").replace("__SERVER__", cfg).replace("__DATA__", json.dumps(data, ensure_ascii=False).replace("<", "\\u003c"))
+    blob = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
+    fill = {"__TOKEN__": "", "__SERVER__": cfg, "__DATA__": blob}   # filled in one pass (review 2026-12-09 #17: a folder or writer named "…__DATA__…" was filled again)
+    return re.sub(r"__TOKEN__|__SERVER__|__DATA__", lambda mt: fill[mt.group(0)], page)
 
 
 def write_data(data):
@@ -634,8 +636,7 @@ def _piece_files(folder_path, sub):
         if not n.endswith(".json") or n.startswith("."):
             continue
         try:
-            with open(os.path.join(d, n), encoding="utf-8") as f:
-                j = json.load(f)
+            j = read_json(os.path.join(d, n))
         except (OSError, ValueError):
             continue
         if isinstance(j, dict) and isinstance(j.get("key"), str):
@@ -646,8 +647,7 @@ def _piece_files(folder_path, sub):
 def read_whole(folder_path):
     """The whole story as a dict. A story in the old single data.json is returned as it is. Layout 3 (data.json is an index holding each entry's description; the text is in
     bodies/, scenes' snapshots in snaps/) and layout 2 (one file per entry in details/) have their pieces put back in."""
-    with open(os.path.join(folder_path, "data.json"), encoding="utf-8") as f:
-        o = json.load(f)
+    o = read_json(os.path.join(folder_path, "data.json"))
     layout = (o.get("meta") or {}).get("layout") if isinstance(o, dict) else None
     if layout == 2:
         o["details"] = {j["key"]: j["entry"] for j in _piece_files(folder_path, "details") if "entry" in j}
@@ -756,11 +756,27 @@ def utf8_or_none(data):
 
 
 def read_bytes(path):
+    """A story's file as bytes, or None. Never read through a shortcut: not when the file is one, nor when its folder is (review 2026-12-09 #21: a shortcut
+    planted in bodies/ was read and shown)."""
+    if os.path.islink(os.path.dirname(path)):
+        return None
     try:
-        with open(path, "rb") as f:
-            return f.read()
+        fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
     except OSError:
         return None
+    with os.fdopen(fd, "rb") as f:
+        try:
+            return f.read()
+        except OSError:
+            return None
+
+
+def read_json(path):
+    """A story's JSON file (never through a shortcut). Raises OSError when it can't be read, ValueError when it isn't JSON."""
+    data = read_bytes(path)
+    if data is None:
+        raise OSError(f"{os.path.basename(path)} could not be read")
+    return json.loads(data.decode("utf-8"))
 
 
 def parents_of(data):
@@ -922,17 +938,15 @@ def suggestion_sets(story_path):
         return out
     for n in names:
         dj = os.path.join(sd, n, "data.json")
-        if not SUGGEST_OK.match(n) or not os.path.isfile(dj):
+        if not SUGGEST_OK.match(n) or os.path.islink(os.path.join(sd, n)) or not os.path.isfile(dj):   # (never through a shortcut: review 2026-12-09 #21)
             continue
         title, about = "", ""
         try:
-            with open(dj, encoding="utf-8") as f:
-                title = str(((json.load(f).get("meta") or {}).get("title")) or "")[:120]
+            title = str(((read_json(dj).get("meta") or {}).get("title")) or "")[:120]
         except (OSError, ValueError, AttributeError):
             title = ""
         try:
-            with open(os.path.join(sd, n, "about.json"), encoding="utf-8") as f:
-                about = str(json.load(f).get("summary") or "")[:2000]
+            about = str(read_json(os.path.join(sd, n, "about.json")).get("summary") or "")[:2000]
         except (OSError, ValueError, AttributeError):
             about = ""
         out.append({"name": n, "title": title, "about": about, "at": int(os.path.getmtime(dj) * 1000)})
@@ -944,7 +958,7 @@ def suggestion_files(story_path, name):
     if not isinstance(name, str) or not SUGGEST_OK.match(name):
         return None
     base = os.path.join(os.path.dirname(story_path), SUGGEST_DIR, os.path.basename(story_path), name)
-    if not os.path.isfile(os.path.join(base, "data.json")):
+    if os.path.islink(base) or not os.path.isfile(os.path.join(base, "data.json")):   # (review 2026-12-09 #21)
         return None
     files, total = {}, 0
     rels = ["data.json", "about.json"]
@@ -1084,8 +1098,7 @@ def drop_lock(folder_path, token):
 
 def layout_of(folder_path):
     try:
-        with open(os.path.join(folder_path, "data.json"), encoding="utf-8") as f:
-            return (json.load(f).get("meta") or {}).get("layout")
+        return (read_json(os.path.join(folder_path, "data.json")).get("meta") or {}).get("layout")
     except (OSError, ValueError, AttributeError):
         return None
 
@@ -1103,11 +1116,9 @@ def all_pieces(folder_path):
     """Every file of a story kept in pieces (layout 4): data.json and the JSON files in its piece folders, as { path: text }."""
     out = {}
     for rel in ["data.json"] + [f"{d}/{n}" for d in PIECE_DIRS for n in (sorted(os.listdir(os.path.join(folder_path, d))) if os.path.isdir(os.path.join(folder_path, d)) else []) if PIECE_OK.match(f"{d}/{n}")]:   # a syncing service's "x 2.json" is not a story file
-        try:
-            with open(os.path.join(folder_path, rel), encoding="utf-8", newline="") as f:
-                out[rel] = f.read()
-        except (OSError, ValueError):   # unreadable, or not UTF-8 text: skipped, as the Mac app does
-            pass
+        text = utf8_or_none(read_bytes(os.path.join(folder_path, rel)))
+        if text is not None:   # unreadable, a shortcut, or not UTF-8 text: skipped, as the Mac app does
+            out[rel] = text
     return out
 
 
@@ -1208,7 +1219,7 @@ class Library:
         return os.path.join(self.root, folder)
 
     def is_story(self, folder):
-        return bool(FOLDER_OK.fullmatch(unicodedata.normalize("NFC", folder or ""))) and os.path.isfile(os.path.join(self.root, folder, "data.json"))
+        return bool(FOLDER_OK.fullmatch(unicodedata.normalize("NFC", folder or ""))) and not os.path.islink(os.path.join(self.root, folder)) and os.path.isfile(os.path.join(self.root, folder, "data.json"))   # (a story folder that is a shortcut is not a story: review 2026-12-09 #21)
 
     def unique(self, title):
         base = slug(title)
@@ -1223,8 +1234,7 @@ class Library:
 
     def read(self, folder):
         try:
-            with open(os.path.join(self.path(folder), "data.json"), encoding="utf-8") as f:
-                o = json.load(f)
+            o = read_json(os.path.join(self.path(folder), "data.json"))
             return o if isinstance(o, dict) else None
         except (OSError, ValueError):
             return None
@@ -1343,7 +1353,12 @@ class Library:
         return copy
 
     def rename(self, folder, title):
-        o = self.read(folder)
+        was = read_bytes(os.path.join(self.path(folder), "data.json"))   # review 2026-12-09 #5: read once; the new title is built on exactly these bytes
+        try:
+            o = json.loads(was.decode("utf-8")) if was is not None else None
+        except ValueError:
+            o = None
+        o = o if isinstance(o, dict) else None
         title = (title or "").strip()[:120]
         if o is None or not title:
             return False
@@ -1353,7 +1368,7 @@ class Library:
         if whole is not None:   # an older layout: the whole story, in one file
             with open(os.path.join(bdir, f"data-{time_name()}-before-rename.json"), "w", encoding="utf-8") as bf:
                 bf.write(whole)
-        old_fp = keep_unlogged(self.path(folder), "data.json")   # the title's earlier version, kept; the new one is built on it, as a save's is
+        old_fp = keep_unlogged(self.path(folder), "data.json", was)   # the title's earlier version, kept; the new one is built on it, as a save's is
         o["meta"] = dict(o.get("meta") or {}, title=title)
         if old_fp:
             o["_parent"] = old_fp
@@ -1399,6 +1414,8 @@ class Library:
             if not (isinstance(t, str) and len(t.encode("utf-8")) <= MAX_FILE and isinstance(j, dict)) or (p == "data.json" and not (isinstance(j.get("version"), int) and j["version"] >= 3)):
                 return bad
         path = self.path(folder)
+        if m.get("fresh") and layout_of(path) == 4:   # (review 2026-12-09 #1, as in begin)
+            return 409, {"ok": False, "error": "Someone else changed this story.", "conflicts": {p: {"text": t, "stamp": piece_stamp(path, p)} for p, t in all_pieces(path).items()}}
         if not m.get("fresh"):
             conflicts = {}
             for p in list(files) + removed:
@@ -1420,7 +1437,7 @@ class Library:
             with open(free_path(os.path.join(bdir, base + ".json"), lambda n: os.path.join(bdir, f"{base}-{n}.json")), "w", encoding="utf-8") as f:
                 f.write(txt)
 
-        if m.get("migrate"):
+        if m.get("migrate") or m.get("fresh"):   # (review 2026-12-09 #3: every first save into pieces)
             whole = whole_text(path)
             if whole is not None:
                 put_backup(whole, "-before-split")   # the story as it was, whole, whatever older layout it was in
@@ -1476,12 +1493,16 @@ class Library:
 
     def _begin(self, folder, path, m, paths, bases, token):
         """The rest of begin, once this save holds the story's turn (its caller lets the turn go if anything here fails)."""
+        if m.get("fresh") and layout_of(path) == 4:   # review 2026-12-09 #1: "fresh" (this page's first save into pieces), but another window or writer has split the
+            conflicts = {p: piece_stamp(path, p) for p in all_pieces(path)}   # story since: clearing the pieces would lose their save, so every file goes back to be merged
+            drop_lock(path, token)
+            return {"ok": False, "conflicts": conflicts}
         if not m.get("fresh"):
             conflicts = {p: piece_stamp(path, p) for p in paths if piece_stamp(path, p) != bases.get(p)}
             if conflicts:
                 drop_lock(path, token)
                 return {"ok": False, "conflicts": conflicts}
-        if m.get("migrate"):
+        if m.get("migrate") or m.get("fresh"):   # review 2026-12-09 #3: every first save into pieces keeps the story as it was, whole
             whole = whole_text(path)
             if whole is not None:
                 os.makedirs(os.path.join(path, "backups"), exist_ok=True)
@@ -1602,6 +1623,9 @@ class Library:
                 if data is not None and utf8_or_none(data) is None:
                     return {"ok": False, "error": "That copy is not readable text."}
                 return {"ok": True, "text": utf8_or_none(data), "path": rel}
+            links = story_links(path)
+            if links:   # (nothing written through a shortcut: review 2026-12-09 #4)
+                return {"ok": False, "error": LINK_REFUSED.format(links[0])}
             if data is not None:
                 keep_unlogged(path, rel, data)   # kept with the file's versions before it goes
                 try:
@@ -1649,6 +1673,8 @@ class Library:
         try:
             raw = base64.b64decode(b64, validate=True)
         except ValueError:
+            return None
+        if story_links(self.path(folder)):   # (nothing written through a shortcut: review 2026-12-09 #4)
             return None
         imgs = os.path.join(self.path(folder), "images")
         os.makedirs(imgs, exist_ok=True)
@@ -1741,10 +1767,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             folder = self._story(parts[0]) if len(parts) == 2 else None
             name = urllib.parse.unquote(parts[1]) if len(parts) == 2 else ""
             fp = os.path.join(lib.path(folder), "images", name) if folder and IMAGE_OK.match(name) else None
-            if not fp or not os.path.isfile(fp):
+            raw = read_bytes(fp) if fp and os.path.isfile(fp) else None   # (never through a shortcut, the picture's or its folder's: review 2026-12-09 #4, #21)
+            if raw is None:
                 return self._send(404, "", "text/plain")
-            with open(fp, "rb") as f:
-                return self._send(200, f.read(), MIMES.get(name.rsplit(".", 1)[-1].lower(), "application/octet-stream"), {"Cache-Control": "private, max-age=3600"})
+            return self._send(200, raw, MIMES.get(name.rsplit(".", 1)[-1].lower(), "application/octet-stream"), {"Cache-Control": "private, max-age=3600"})
         return self._send(404, "Not found", "text/plain")
 
     def do_POST(self):
@@ -1812,13 +1838,30 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     return self._json(200, {"open": lib.create(m.get("title"), bool(m.get("demo")))})
                 if not lib.is_story(folder):
                     return self._json(404, {"error": "No such story."})
-                if kind == "rename":
-                    return self._json(200, {"ok": lib.rename(folder, m.get("title"))})
-                if kind == "duplicate":
-                    return self._json(200, {"ok": bool(lib.duplicate(folder))})
-                if kind == "delete":
-                    ok = lib.trash(folder)
-                    return self._json(200 if ok else 500, {"ok": True} if ok else {"error": "The story could not be moved to the Trash."})
+                if kind not in ("rename", "duplicate", "delete"):
+                    return self._json(404, {"error": "Not found."})
+                path = lib.path(folder)
+                links = story_links(path)   # review 2026-12-09 #4: nothing is written through a shortcut in a story's folder (as a save refuses)
+                if links and kind != "delete":
+                    return self._json(200, {"error": LINK_REFUSED.format(links[0])})
+                token, busy = take_lock(path, "the stories screen")   # review 2026-12-09 #5: renaming, copying and deleting take the story's turn, as a save does
+                if not token:
+                    return self._json(200, {"error": f"{(busy or {}).get('by') or 'Someone'} is saving this story right now. Try again in a moment."})
+                moved = False
+                try:
+                    if kind == "rename":
+                        return self._json(200, {"ok": lib.rename(folder, m.get("title"))})
+                    if kind == "duplicate":
+                        return self._json(200, {"ok": bool(lib.duplicate(folder))})
+                    try:
+                        os.remove(os.path.join(path, LOCK_NAME))   # (its turn goes with it: the story leaves the folder whole, without a stray lock)
+                    except OSError:
+                        pass
+                    moved = lib.trash(folder)
+                    return self._json(200 if moved else 500, {"ok": True} if moved else {"error": "The story could not be moved to the Trash."})
+                finally:
+                    if not moved:
+                        drop_lock(path, token)
             except OSError as e:
                 return self._json(500, {"error": str(e)})
         return self._json(404, {"error": "Not found."})

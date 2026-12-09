@@ -981,10 +981,13 @@ def link_checks():
         status, _ = lb.save("tale", json.dumps({"files": {"bodies/char--Big.json": big}, "removed": [], "bases": {}}, ensure_ascii=False))
         ck["a file over 12 MB in UTF-8 (though fewer characters) is refused, as the Mac app counts it"] = status != 200
         # 27. a folder backup that fails part way is taken away (Restore never offers a half copy)
-        os.makedirs(f"{path}/snaps", exist_ok=True); open(f"{path}/snaps/x.json", "w").write("{}"); os.chmod(f"{path}/snaps", 0o000)
+        os.makedirs(f"{path}/snaps", exist_ok=True); open(f"{path}/snaps/x.json", "w").write("{}")
         before = set(os.listdir(f"{path}/backups")) if os.path.isdir(f"{path}/backups") else set()
-        ok = lb.snapshot_backup("tale")
-        os.chmod(f"{path}/snaps", 0o755)
+        os.chmod(f"{path}/snaps", 0o000)
+        try:
+            ok = lb.snapshot_backup("tale")
+        finally:   # (readable again whatever happens, or nothing could remove the scratch folder: review 2026-12-09 #31)
+            os.chmod(f"{path}/snaps", 0o755)
         after = set(os.listdir(f"{path}/backups")) if os.path.isdir(f"{path}/backups") else set()
         ck["a folder backup that fails part way is taken away, never left half made"] = ok is False and after == before
     return ck
@@ -1002,9 +1005,14 @@ def server_checks():
         s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()
         env = dict(os.environ, TIMELINE_DATA_DIR=lib, HOME=f"{tmp}/home")
         proc = subprocess.Popen([sys.executable, f"{ROOT}/scriptorium.py", "--serve", "--no-open", "--port", str(port)], stdout=subprocess.PIPE, text=True, env=env)
-        line = proc.stdout.readline()
-        m = re.search(r"\?t=([\w-]+)", line)
-        token = m.group(1) if m else ""
+        line = ""
+        while "?t=" not in line:   # (the secret is on whichever line prints the link, and the port is the one in it: review 2026-12-09 #32)
+            line = proc.stdout.readline()
+            if not line:
+                break
+        m = re.search(r":(\d+)/\?t=([\w-]+)", line)
+        token = m.group(2) if m else ""
+        port = int(m.group(1)) if m else port
         ck = {}
 
         def req(method, path, body=None, headers=None, cookie=True, host=None):
@@ -1099,7 +1107,13 @@ def server_checks():
         ck["a file the page says is gone is deleted (and kept as an earlier version)"] = st == 200 and not os.path.exists(f"{SR}/{m2}") and os.path.isdir(f"{SR}/versions/bodies/episode--m2")
         os.makedirs(f"{SR}/details", exist_ok=True); open(f"{SR}/details/stray.json", "w").write("{}")
         st, _, body = req("POST", "/api/save/the-salt-road", save4(SR, d, fresh=True), {"X-TL": "1"})
-        ck["a first save into pieces (fresh) clears the older layout's folders, then writes every file"] = st == 200 and not os.path.exists(f"{SR}/details") and sorted(os.listdir(f"{SR}/bodies")) == sorted(detail_file(k) for k in d["details"])
+        # (review 2026-12-09 #1: this story is already in pieces, so a "fresh" save is refused and clears nothing; this check used to expect it to go through)
+        ck["a \"fresh\" save on a story already in pieces is refused and clears nothing (review 2026-12-09 #1)"] = st == 409 and os.path.exists(f"{SR}/details/stray.json") and os.path.isdir(f"{SR}/bodies")
+        OLD = f"{lib}/older-layout"
+        write_layout3(OLD, d)
+        os.makedirs(f"{OLD}/details", exist_ok=True); open(f"{OLD}/details/stray.json", "w").write("{}")
+        st, _, body = req("POST", "/api/save/older-layout", save4(OLD, d, fresh=True), {"X-TL": "1"})
+        ck["a first save into pieces (fresh) clears the older layout's folders, then writes every file"] = st == 200 and not os.path.exists(f"{OLD}/details") and sorted(os.listdir(f"{OLD}/bodies")) == sorted(detail_file(k) for k in d["details"])
         bad_names = [req("POST", "/api/save/the-salt-road", json.dumps({"files": {nm: json.dumps({"key": "a:b"})}, "bases": {}}), {"X-TL": "1"})[0] for nm in ("../x.json", "bodies/a.txt", "sub/x.json", "bodies/.hidden.json", "char--Mira.json", "bodies/../x.json", "index/other.json", "chart/../x.json")]
         ck["files with unsafe or unknown names are refused"] = bad_names == [400] * 8 and not os.path.exists(f"{lib}/the-salt-road/x.json")
         ck["a file that is not a JSON object is refused, and data.json must be a story"] = req("POST", "/api/save/the-salt-road", json.dumps({"files": {mira: "[1]"}, "bases": {}}), {"X-TL": "1"})[0] == 400 and req("POST", "/api/save/the-salt-road", json.dumps({"files": {"data.json": "{}"}, "bases": {}}), {"X-TL": "1"})[0] == 400
@@ -1276,16 +1290,66 @@ def server_checks():
         r = json.loads(req("POST", AQ, json.dumps({"op": "begin", "paths": ["data.json"], "bases": {"data.json": disk_stamp(f"{lib}/Récit dété", "data.json")}, "backup": True}), {"X-TL": "1"})[2] or b"{}")
         req("POST", AQ, json.dumps({"op": "end"}), {"X-TL": "1"})
         ck["a folder copy trims only older folder copies, never the whole-story backups (each kind keeps its newest 60)"] = r.get("ok") and r.get("backedUp") and len([x for x in os.listdir(BK) if x.endswith(".json")]) == n_files >= 60 and len([x for x in os.listdir(BK) if os.path.isdir(f"{BK}/{x}")]) == 1
+        # fixes of the 2026-12-09 web-java review, ported to the local server (each check failed on the code before its fix)
+        call = lambda f, m: json.loads(req("POST", "/api/call/" + urllib.parse.quote(f), json.dumps(m), {"X-TL": "1"})[2] or b"{}")
+        write_json(f"{lib}/fresh-one/data.json", story("Fresh one", lambda x: x.__setitem__("details", {})))
+        b = call("fresh-one", {"op": "begin", "paths": [], "bases": {}, "fresh": True, "writer": "A"}); call("fresh-one", {"op": "end", "lock": b.get("lock")})
+        kept = [n for n in os.listdir(f"{lib}/fresh-one/backups")] if os.path.isdir(f"{lib}/fresh-one/backups") else []
+        ck["#3 (2026-12-09) every first save into pieces keeps the story whole first (before-split), a new story with no texts too"] = b.get("ok") is True and any(n.endswith("-before-split.json") for n in kept)
+        write_layout4(f"{lib}/split-since", story("Split since"))
+        b = call("split-since", {"op": "begin", "paths": [], "bases": {}, "fresh": True, "writer": "Late"})
+        ck["#1 (2026-12-09) a save marked fresh on a story split since is refused at begin with every file to merge, and its pieces stay"] = b.get("ok") is False and "index/cast.json" in (b.get("conflicts") or {}) and os.path.isfile(f"{lib}/split-since/index/cast.json") and not os.path.exists(f"{lib}/split-since/.saving")
+        write_json(f"{lib}/notes__DATA__/data.json", story("Underscores"))
+        page = req("GET", "/story/notes__DATA__")[2].decode("utf-8", "replace")
+        ck["#17 (2026-12-09) a story folder named \u201cnotes__DATA__\u201d opens: the page is filled in one pass"] = '"story": "notes__DATA__"' in page and page.count('<script id="data" type="application/json">{') == 1
+        out = f"{tmp}/outside"; os.makedirs(f"{out}/imgs"); os.makedirs(f"{out}/set"); os.makedirs(f"{out}/versions")
+        write_json(f"{out}/secret.json", {"key": "char:Mira", "text": {"premise": "OUTSIDE SECRET"}}); open(f"{out}/imgs/pic.png", "wb").write(b"\x89PNG")
+        write_json(f"{out}/set/data.json", {"version": 4, "meta": {"title": "OUTSIDE SET"}})
+        LK = f"{lib}/linked"; write_layout4(LK, story("Linked"))
+        mira_f = f"{LK}/bodies/" + detail_file("char:Mira"); shutil.copy(mira_f, f"{LK}/bodies/char--Mira 2.json"); os.remove(mira_f); os.symlink(f"{out}/secret.json", mira_f)
+        os.symlink(f"{out}/imgs", f"{LK}/images"); os.makedirs(f"{lib}/agent-suggestions/linked"); os.symlink(f"{out}/set", f"{lib}/agent-suggestions/linked/linked-set")
+        r = call("linked", {"op": "read", "path": "bodies/" + detail_file("char:Mira")})
+        ck["#21 (2026-12-09) a story's text file that is a shortcut is not read through"] = "OUTSIDE SECRET" not in json.dumps(r)
+        ck["#21 (2026-12-09) a set of suggestions that is a shortcut is not listed"] = "OUTSIDE SET" not in json.dumps(call("linked", {"op": "suggestions"}))
+        ck["#21 (2026-12-09) a picture is not served through a shortcut in place of images/"] = req("GET", "/img/linked/pic.png")[0] == 404
+        dc = call("linked", {"op": "dropCopy", "copy": "bodies/char--Mira 2.json"})
+        ck["#4 (2026-12-09) dropping a conflicted copy is refused while the folder holds a shortcut"] = dc.get("ok") is False and "shortcut" in (dc.get("error") or "") and os.path.isfile(f"{LK}/bodies/char--Mira 2.json")
+        st, _, body = req("POST", "/api/image/linked", json.dumps({"ext": "png", "data": base64.b64encode(b"\x89PNG").decode()}), {"X-TL": "1"})
+        ck["#4 (2026-12-09) adding a picture is refused while the folder holds a shortcut (nothing written where it points)"] = st != 200 and sorted(os.listdir(f"{out}/imgs")) == ["pic.png"]
+        LV = f"{lib}/linked-versions"; write_layout4(LV, story("Linked versions")); shutil.rmtree(f"{LV}/versions", ignore_errors=True); os.symlink(f"{out}/versions", f"{LV}/versions")
+        r = json.loads(req("POST", "/api/library", json.dumps({"type": "rename", "folder": "linked-versions", "title": "Renamed"}), {"X-TL": "1"})[2] or b"{}")
+        ck["#4 (2026-12-09) renaming a story whose versions/ is a shortcut is refused and writes nothing through it"] = "shortcut" in (r.get("error") or "") and os.listdir(f"{out}/versions") == [] and load_json(f"{LV}/data.json", {}).get("meta", {}).get("title") == "Linked versions"
+        write_json(f"{lib}/fine/data.json", story("Fine")); os.symlink(f"{lib}/fine", f"{lib}/linked-story")
+        ck["#21 (2026-12-09) a story folder that is a shortcut is not a story"] = req("GET", "/story/linked-story")[0] == 404
+        BZ = f"{lib}/busy"; write_layout4(BZ, story("Busy")); write_json(f"{BZ}/.saving", {"token": "priyas-turn", "by": "Priya", "until": (time.time() + 3600) * 1000, "at": "2026-12-09T10:00:00"})
+        rs = [json.loads(req("POST", "/api/library", json.dumps({"type": k, "folder": "busy", "title": "Busy renamed"}), {"X-TL": "1"})[2] or b"{}") for k in ("rename", "duplicate", "delete")]
+        ck["#5 (2026-12-09) rename, copy and delete wait while someone is saving the story, and say who"] = all("Priya is saving" in (x.get("error") or "") for x in rs) and load_json(f"{BZ}/data.json", {}).get("meta", {}).get("title") == "Busy" and not any(n.startswith("busy") and n != "busy" for n in os.listdir(lib)) and load_json(f"{BZ}/.saving", {}).get("token") == "priyas-turn"
+        if os.path.exists(f"{BZ}/.saving"):   # (gone with the story if a delete didn't wait)
+            os.remove(f"{BZ}/.saving")
+        r = json.loads(req("POST", "/api/library", json.dumps({"type": "delete", "folder": "busy"}), {"X-TL": "1"})[2] or b"{}")
+        trashed = os.listdir(f"{tmp}/home/.Trash")
+        ck["#5 (2026-12-09) once nobody is saving, delete goes ahead, and the story leaves without a lock of its own"] = r.get("ok") is True and "busy" in trashed and not os.path.exists(f"{tmp}/home/.Trash/busy/.saving")
         return ck
     finally:
         if proc:
             proc.terminate()
-        shutil.rmtree(tmp, ignore_errors=True)
+            try:
+                proc.wait(5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+        remove(tmp)
 
 
 def web_checks():
     """The static web version: the folder store against a fake folder (Node), and the files the build makes."""
     found = {}
+    runner, driver = open(f"{ROOT}/tests/run-tests.py", encoding="utf-8").read(), open(f"{ROOT}/tests/browser-run.js", encoding="utf-8").read()
+    found["the runner records the files as they were when the run began (review 2026-12-09 #11)"] = "    tested = source_files()   #" in runner and "        now, last = tested, load_json(LAST_PASS, None)" in runner
+    found["the runner removes each scratch folder whatever happens, and sweeps old ones (review 2026-12-09 #31)"] = "        try:   # (the scratch folder goes whatever happens" in runner and "    sweep()\n" in runner
+    found["the server checks use the port in the link the server prints (review 2026-12-09 #32)"] = "        port = int(m.group(1)) if m else port" in runner
+    pat = re.search(r"!/(.+?)/(i?)\.test\(failed\.message\)", driver)   # the pattern that says "the page changed under the script", tried on two real script errors
+    swallowed = pat and any(re.search(pat.group(1), x, re.I if pat.group(2) else 0) for x in ("Cannot read properties of null (reading 'getContext')", "navigator is not defined"))
+    found["the browser driver reports a script error whatever its words; only the browser's own words mean the page changed (review 2026-12-09 #12)"] = bool(pat) and not swallowed
     try:
         r = subprocess.run(["node", f"{ROOT}/tests/webstore-test.js"], capture_output=True, text=True, timeout=120)
         out = r.stdout.strip().splitlines()[-1] if r.stdout.strip() else ""
@@ -1382,6 +1446,19 @@ LAST_FULL = f"{ROOT}/tests/.last-full.json"   # when everything last ran, and ho
 FULL_EVERY_RUNS, FULL_EVERY_DAYS = 10, 7   # the owner: mostly only the tests of what changed, everything once in a while (after 10 such runs, or a week)
 
 
+def remove(d):
+    """A scratch folder removed, even a part a test left unreadable (review 2026-12-09 #31)."""
+    subprocess.run(["chmod", "-R", "u+rwx", d], capture_output=True)
+    shutil.rmtree(d, ignore_errors=True)
+
+
+def sweep():
+    """Scratch folders and browser profiles earlier runs left behind (stopped part way), once they are 10 minutes old."""
+    for d in glob.glob(os.path.join(tempfile.gettempdir(), "scriptorium-test-*")) + glob.glob(os.path.join(tempfile.gettempdir(), "scriptorium-chrome-*")):
+        if time.time() - os.path.getmtime(d) > 600:
+            remove(d)
+
+
 def source_files():
     """The files whose changes the tests cover: src/ and tests/ (not built output, pictures or caches), as {relative path: sha256}."""
     import hashlib
@@ -1451,6 +1528,8 @@ def main():
             only = (scripts, flags)
             print("Running only their tests: " + ", ".join(sorted(scripts) + ["@" + f for f in sorted(flags)]) + "\n")
     wanted = lambda group, word: (only is None and (not pick or word in pick)) or (only is not None and (group in only[1] or "page" in only[1] and group == "page"))
+    tested = source_files()   # the files as they are now, before anything runs: what a pass records (review 2026-12-09 #11: a file edited during a long run was recorded as passed)
+    sweep()
     failed = total = 0
     skipped = []
     for name, kind, setup, scripts, verify in TESTS:
@@ -1462,13 +1541,18 @@ def main():
         if only is not None and "page" not in only[1] and not (set(scripts) & only[0]):
             continue
         tmp = tempfile.mkdtemp(prefix="scriptorium-test-")
-        setup(tmp)
-        found, problem = run_browser(tmp, kind, scripts)
-        if verify:
-            try:
-                found.update({"on disk: " + k: v for k, v in verify(tmp).items()})
-            except (OSError, ValueError, KeyError, IndexError, TypeError) as e:   # what the page left is not what the check expects: a failure, not a stop
-                found["on disk: the checks could read what the page left (" + type(e).__name__ + ": " + str(e)[:120] + ")"] = False
+        try:   # (the scratch folder goes whatever happens, unless --keep: review 2026-12-09 #31)
+            setup(tmp)
+            found, problem = run_browser(tmp, kind, scripts)
+            if verify:
+                try:
+                    found.update({"on disk: " + k: v for k, v in verify(tmp).items()})
+                except (OSError, ValueError, KeyError, IndexError, TypeError) as e:   # what the page left is not what the check expects: a failure, not a stop
+                    found["on disk: the checks could read what the page left (" + type(e).__name__ + ": " + str(e)[:120] + ")"] = False
+        except BaseException:
+            if not keep:
+                remove(tmp)
+            raise
         bad = [k for k, v in found.items() if not v]
         if problem or not found:
             bad.append(problem or "no results came back")
@@ -1479,7 +1563,7 @@ def main():
         if keep:
             print("     kept: " + tmp)
         else:
-            shutil.rmtree(tmp, ignore_errors=True)
+            remove(tmp)
     if wanted("python", "python"):
         if os.path.exists(f"{ROOT}/scriptorium.py"):
             found = python_tool_checks(); bad = [k for k, v in found.items() if not v]
@@ -1510,7 +1594,7 @@ def main():
     print(f"\n{total - failed} of {total} checks passed" + ("" if not failed else f", {failed} failed"))
     # all passed: remembered, so --changed next time runs only what changed after this (a run picked with -k proves too little to count)
     if not failed and total and not pick:
-        now, last = source_files(), load_json(LAST_PASS, None)
+        now, last = tested, load_json(LAST_PASS, None)
         if only is None or not isinstance(last, dict):
             keep_hashes = now
         else:

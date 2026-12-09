@@ -871,6 +871,19 @@
       throw e;
     });
   }
+  function layoutOf(d) {   // the layout data.json says the story is kept in (4: in pieces), or null
+    return readText(d, 'data.json').then(function (t) { try { var o = JSON.parse(t); return o && o.meta && typeof o.meta.layout === 'number' ? o.meta.layout : null; } catch (e) { return null; } }, function () { return null; });
+  }
+  function splitSince(d, fresh, withText) {   // review 2026-12-09 #1: a save that says "fresh" (the page's first save into pieces) on a story another window or writer has split since:
+    if (!fresh) return Promise.resolve(null);   // every file on disk goes back to be merged ({ path: stamp }, or with withText { path: { text, stamp } }), instead of the pieces being cleared
+    return layoutOf(d).then(function (l) {
+      if (l !== 4) return null;
+      return allPieces(d).then(function (all) {
+        var out = {};
+        return Object.keys(all).reduce(function (p, n) { return p.then(function () { return pieceStamp(d, n).then(function (s) { out[n] = withText ? { text: all[n], stamp: s } : s; }); }); }, Promise.resolve()).then(function () { return out; });
+      });
+    });
+  }
   function allPieces(d) {   // every file of a story kept in pieces (layout 4), as { path: text }
     var out = {};
     return readText(d, 'data.json').then(function (t) {
@@ -984,6 +997,8 @@
         return takeLock(dir, ref, m.writer).then(function (lk) {
           if (lk.busy) return { ok: false, busy: lk.busy };
           var mine = lk.token;
+          return splitSince(dir, m.fresh, false).then(function (split) {
+          if (split) return dropLock(dir, mine).then(function () { return { ok: false, conflicts: split }; });
           return (m.fresh ? Promise.resolve({}) : paths.reduce(function (p, path) {
             return p.then(function (c) {
               return pieceStamp(dir, path).then(function (now) {
@@ -993,7 +1008,7 @@
             });
           }, Promise.resolve({}))).then(function (conflicts) {
             if (Object.keys(conflicts).length) return dropLock(dir, mine).then(function () { return { ok: false, conflicts: conflicts }; });
-            return (m.migrate ? wholeStoryText(dir).then(function (old) {
+            return (m.migrate || m.fresh ? wholeStoryText(dir).then(function (old) {   // review 2026-12-09 #3: every first save into pieces keeps the story as it was, whole
               return old ? sub(dir, 'backups', true).then(function (bd) { return putBackup(bd, old, '-before-split'); }) : null;
             }) : Promise.resolve()).then(function () {
               return m.backup ? snapshotBackup(dir) : false;
@@ -1004,6 +1019,7 @@
                 return p.then(function () { return dir.removeEntry(f, { recursive: true, permanent: true }).catch(function () {}); });
               }, Promise.resolve()).then(function () { return { ok: true, backedUp: !!backed, lock: mine }; });
             });
+          });
           }).catch(function (e) { return dropLock(dir, mine).then(function () { throw e; }); });
         });
       }
@@ -1093,14 +1109,14 @@
     }
     var dir, xr, bd, order = fnames.filter(function (n) { return n !== 'data.json'; }).concat(fnames.indexOf('data.json') >= 0 ? ['data.json'] : []);
     return need(ref).then(function (x) { xr = x; return storyDir(x); }).then(function (d) { dir = d;
-      var check = msg.fresh ? Promise.resolve({}) : fnames.concat(removed).reduce(function (p, n) { return p.then(function (c) { return pieceStamp(dir, n).then(function (now) {
+      var check = msg.fresh ? splitSince(dir, true, true).then(function (s) { return s || {}; }) : fnames.concat(removed).reduce(function (p, n) { return p.then(function (c) { return pieceStamp(dir, n).then(function (now) {
         if (now === (bases[n] == null ? null : bases[n])) return c;
         return pieceText(dir, n).then(function (cur) { c[n] = { text: cur, stamp: now }; return c; });
-      }); }); }, Promise.resolve({}));
+      }); }); }, Promise.resolve({}));   // (a fresh save on a story split since: review 2026-12-09 #1, as in begin)
       return check.then(function (conflicts) {
         if (Object.keys(conflicts).length) return { ok: false, error: 'Someone else changed this story.', conflicts: conflicts };   // nothing is written: the page merges and saves again
         return sub(dir, 'backups', true).then(function (b) { bd = b;
-          return msg.migrate ? wholeStoryText(dir).then(function (old) { return old ? putBackup(bd, old, '-before-split') : null; }, function () {}) : null;   // the story as it was, whole, whatever older layout it was in
+          return msg.migrate || msg.fresh ? wholeStoryText(dir).then(function (old) { return old ? putBackup(bd, old, '-before-split') : null; }, function () {}) : null;   // the story as it was, whole, whatever older layout it was in (review 2026-12-09 #3: every first save)
         }).then(function () { return msg.backup ? putBackup(bd, msg.backup, '') : null; }).then(function () {
           return keepNewest(bd, 'file', BACKUPS_KEPT, function (n) { return isBackup(n) && isJson(n); });   // the newest 60 whole-story files (folder copies are trimmed on their own)
         }).then(function () {
@@ -1183,10 +1199,17 @@
       if (kind === 'new') return create(m.title, m.demo ? demo : null, m.root).then(function (f) { return { open: f }; });
       return isStory(ref).then(function (ok) {
         if (!ok) return { error: 'No such story.' };
-        if (kind === 'rename') return rename(ref, m.title).then(function (r) { return { ok: r }; });
-        if (kind === 'duplicate') return duplicate(ref).then(function (r) { return { ok: !!r }; });
-        if (kind === 'delete') return trash(ref).then(function () { return { ok: true }; });
-        return { error: 'Not found.' };
+        if (['rename', 'duplicate', 'delete'].indexOf(kind) < 0) return { error: 'Not found.' };
+        return need(ref).then(storyDir).then(function (d) {   // review 2026-12-09 #5: renaming, copying and deleting take the story's turn, as a save does
+          return takeLock(d, ref, 'the stories screen').then(function (lk) {
+            if (lk.busy) return { error: (lk.busy.by || 'Someone') + ' is saving this story right now. Try again in a moment.' };
+            var run = kind === 'rename' ? function () { return rename(ref, m.title).then(function (r) { return { ok: r }; }); }
+              : kind === 'duplicate' ? function () { return duplicate(ref).then(function (r) { return { ok: !!r }; }); }
+              : null;
+            if (!run) return dropLock(d, lk.token).then(function () { return trash(ref); }).then(function () { return { ok: true }; });   // (its turn goes first: the story leaves whole, without a stray lock)
+            return run().then(function (r) { return dropLock(d, lk.token).then(function () { return r; }); }, function (e) { return dropLock(d, lk.token).then(function () { throw e; }); });
+          });
+        });
       });
     }).catch(function (e) { return { error: plainError(e) }; });
   }

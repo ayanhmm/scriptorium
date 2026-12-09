@@ -735,3 +735,14 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - The test runner records the files as they were when the run began (11), and removes every scratch folder whatever happens, old ones too (31).
 - Tests: four new page tests (two windows' first saves, the first save of a new story, shortcuts in a story's folder, the stories screen while someone saves); each failed on the code before its fix. 515 checks pass.
 - Suggested commit: `fix(mac-app): the web-java review's fixes 1, 3, 4, 5, 21, each with a test`
+
+## F69 · Website and local server: the web-java review's fixes, ported
+*finished 2026-12-09, from the same review (findings 1, 3, 4, 5, 17, 21; 11, 12, 31 and 32 in the tests)*
+
+- **Two windows' first saves keep both windows' work (1)**, in the local server and in the website's own store (a folder or Google Drive): a "fresh" save on a story split since is refused with every file to merge, at begin and in the older one-request save.
+- **Every first save into pieces keeps the story whole first (3)**, a new story with no texts too, in both.
+- **Rename, Duplicate and Delete wait for a save in progress (5)** and say who, in both; the local server's rename builds on exactly the bytes it read.
+- **Local server:** nothing is written through a shortcut (4: rename, dropping a conflicted copy, adding a picture) and nothing is read through one (21: a story's file or folder, a set of suggestions, a picture); a story folder named with `__DATA__` opens (17: the page is filled in one pass).
+- **Tests:** the browser driver reports a script error whatever its words (12); the runner records files as they were when the run began (11), removes every scratch folder whatever happens (31), and talks to the port the server prints (32). Two older checks that expected a fresh save to clear a story already in pieces now check the safe behaviour.
+- Each new check failed on the code before its fix. 770 checks pass.
+- Suggested commit: `fix(web): the web-java review's fixes 1, 3, 4, 5, 17, 21 and the runner's, each with a test`

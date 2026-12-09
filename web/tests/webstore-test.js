@@ -157,7 +157,8 @@ async function core(WS, root, ck, demo) {
   // a story kept in pieces (layout 4): each area, chapter chart, description, text and snapshots in a file of its own
   const pb = await WS.openStory(c), pd = whole(pb.text); delete pd.meta.layout;
   pd.details = { 'char:Mira': { text: { premise: 'First premise' }, notes: [], images: [], scenes: {}, appears: [] }, 'episode:m1': { text: {}, notes: [], images: [], scenes: { plot: [{ id: 's1', title: 'One', text: 'Words of the scene', snaps: [{ id: 'q1', name: 'Draft', at: '', title: 'One', text: 'An earlier draft' }] }] }, appears: [] } };
-  const pr1 = await WS.save(c, await S4(c, JSON.stringify(pd), { fresh: true, migrate: true })), fMira = detailFile('char:Mira'), fM1 = detailFile('episode:m1');
+  // (the story is already in pieces here, so the page saves it file by file, never "fresh": a fresh save on a story in pieces is refused, review 2026-12-09 #1)
+  const pr1 = await WS.save(c, await S4(c, JSON.stringify(pd))), fMira = detailFile('char:Mira'), fM1 = detailFile('episode:m1');
   const dj = JSON.parse(await text(root, R(c), 'data.json')), ent1 = JSON.parse(await text(root, R(c), 'entries', fM1)).scenes.plot[0];
   ck('a story is kept in pieces (layout 4): data.json holds the title and settings; areas in index/, descriptions in entries/ (word count and preview, no text), text in bodies/, snapshots in snaps/', pr1.ok && dj.meta.layout === 4 && !('moments' in dj) && !('details' in dj) && dj._by === 'Tester' && (await exists(root, R(c), 'index', 'chapters.json')) && ent1.words === 4 && !('text' in ent1) && !('snaps' in ent1) && (await entries(root, R(c), 'bodies')).sort().join() === [fM1, fMira].sort().join() && (await entries(root, R(c), 'snaps')).join() === fM1);
   ck('a save answers with each written file\'s new stamp', pr1.stamps && pr1.stamps['data.json'] === await WS.pieceStampOf(c, 'data.json') && pr1.stamps['bodies/' + fMira] === await WS.pieceStampOf(c, 'bodies/' + fMira));
@@ -183,6 +184,7 @@ async function core(WS, root, ck, demo) {
   const pr3 = await WS.save(c, await S4(c, JSON.stringify(pd), { only: [], removed: ['bodies/' + fM1, 'snaps/' + fM1, 'entries/' + fM1] }));
   ck('files the page says are gone are deleted (and kept as earlier versions)', pr3.ok && !(await exists(root, R(c), 'bodies', fM1)) && !(await exists(root, R(c), 'snaps', fM1)) && (await exists(root, R(c), 'bodies', fMira)) && (await WS.versions(c, ['bodies/' + fM1])).length === 1);
   { const cd = await root.getDirectoryHandle(R(c)), dd = await cd.getDirectoryHandle('details', { create: true }), fh = await dd.getFileHandle('stray.json', { create: true }), w = await fh.createWritable(); await w.write('{}'); await w.close(); }
+  { const cd = await root.getDirectoryHandle(R(c)), fh = await cd.getFileHandle('data.json'), w = await fh.createWritable(); await w.write(JSON.stringify(Object.assign({}, pd, { meta: Object.assign({}, pd.meta, { layout: 2 }) }))); await w.close(); }   // (the story as an older layout wrote it: a first save into pieces is for a story not yet in pieces, review 2026-12-09 #1)
   const pr4 = await WS.save(c, await S4(c, JSON.stringify(pd), { fresh: true }));
   ck('a first save into pieces (fresh) clears the older layout\'s folders, then writes every file', pr4.ok && !(await exists(root, R(c), 'details', 'stray.json')) && (await entries(root, R(c), 'bodies')).join() === fMira);
   const badNames = [];
@@ -311,6 +313,24 @@ async function core(WS, root, ck, demo) {
   ck('a second deletion with the same name does not overwrite the first', await exists(root, WS.TRASH, R(dup), 'data.json') && await exists(root, WS.TRASH, R(dup) + ' 2', 'data.json'));
   ck('a bad folder name is refused', (await WS.act({ type: 'delete', folder: '../x' })).error === 'No such story.' && (await WS.act({ type: 'rename', folder: WS.TRASH, title: 'x' })).error === 'No such story.');
   ck('the stories screen messages work (new with and without examples)', (await WS.act({ type: 'new', title: 'Via screen', demo: true }, demo)).open === 'r1/via-screen' && JSON.parse(await text(root, 'via-screen', 'data.json')).entities.length === demo.entities.length);
+  {   // fixes of the 2026-12-09 web-java review, ported to the web store: #3 every first save into pieces keeps the story whole first; #1 a "fresh" save on a story
+      // split since is refused with every file to merge; #5 renaming, copying and deleting wait for a save in progress
+    const nf = (await WS.act({ type: 'new', title: 'Review fresh', demo: false }, demo)).open, nt = (await WS.openStory(nf)).text;
+    skew += 61000; const s1 = await WS.save(nf, await S4(nf, nt, { fresh: true }));
+    const bk = (await entries(root, R(nf), 'backups').catch(() => [])).filter(n => /-before-split\.json$/.test(n));
+    ck('#3 (2026-12-09) the first save of a new story into pieces keeps it whole first (before-split), though it had no texts', s1.ok && bk.length === 1 && JSON.parse(await text(root, R(nf), 'backups', bk[0])).meta.title === 'Review fresh');
+    const late = JSON.parse(nt); late.meta.title = 'Late window';
+    skew += 61000; const s2 = await WS.save(nf, await S4(nf, JSON.stringify(late), { fresh: true }));
+    ck('#1 (2026-12-09) the older one-request save marked fresh, on a story split since, is refused with every file to merge (its pieces stay)', s2.ok === false && s2.conflicts && 'data.json' in s2.conflicts && 'index/cast.json' in s2.conflicts && JSON.parse(await text(root, R(nf), 'index', 'cast.json')) && JSON.parse(await text(root, R(nf), 'data.json')).meta.title === 'Review fresh');
+    const b1 = await WS.call(nf, { op: 'begin', paths: [], bases: {}, fresh: true, writer: 'Late' });
+    ck('#1 (2026-12-09) a save marked fresh on a story split since is refused at begin with every file to merge, and the pieces stay', b1.ok === false && b1.conflicts && 'index/cast.json' in b1.conflicts && await exists(root, R(nf), 'index', 'cast.json'));
+    const busy = await WS.call(nf, { op: 'begin', paths: [], bases: {}, writer: 'Priya' });
+    const rn = await WS.act({ type: 'rename', folder: nf, title: 'Renamed while saving' }), dp = await WS.act({ type: 'duplicate', folder: nf }), dl = await WS.act({ type: 'delete', folder: nf });
+    ck('#5 (2026-12-09) rename, copy and delete wait while someone is saving, and say who', busy.ok && [rn, dp, dl].every(r => /Priya is saving/.test(r.error || '')) && JSON.parse(await text(root, R(nf), 'data.json')).meta.title === 'Review fresh' && !(await WS.list()).some(s => /review-fresh-copy/.test(s.folder)) && await exists(root, R(nf), 'data.json'));
+    await WS.call(nf, { op: 'end', lock: busy.lock });
+    const rn2 = await WS.act({ type: 'rename', folder: nf, title: 'Renamed after' });
+    ck('#5 (2026-12-09) once the save is over, rename goes ahead and leaves no turn behind', rn2.ok && JSON.parse(await text(root, R(nf), 'data.json')).meta.title === 'Renamed after' && !(await exists(root, R(nf), '.saving')));
+  }
   return { a, b, im };
 }
 

@@ -148,7 +148,7 @@ const GET = `async (tops) => {
     try { result = await evaluate(`(async () => {\n${src}\n})()`); }
     catch (e) { failed = e; }
     const moved = navigations > before;
-    if (failed && !moved && !/context|destroyed|navigat|Inspected target/i.test(failed.message)) { console.log('TEST SCRIPT FAILED: ' + failed.message.split('\n')[0]); return finish(1); }
+    if (failed && !moved && !/^(Execution context was destroyed|Inspected target navigated or closed|Cannot find context with specified id)/.test(failed.message)) { console.log('TEST SCRIPT FAILED: ' + failed.message.split('\n')[0]); return finish(1); }   // (review 2026-12-09 #12: only the browser's own words mean the page changed under the script; any other error is reported, whatever its words)
     if (result !== undefined) console.log('success(' + (typeof result === 'string' ? result : JSON.stringify(result)) + ')');   // (the scripts answer JSON text, printed as the Mac app prints it)
     if (more) { for (let k = 0; k < 300 && navigations === before; k++) await wait(100); await wait(300); }
   }
