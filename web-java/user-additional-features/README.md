@@ -6,7 +6,8 @@ Bigger features that not every owner needs are **add-ons**: one folder each, dir
 
 | Add-on | Folder | What it adds |
 |---|---|---|
-| *(being moved in, one per step: see ../docs/PLAN.md)* | | timeline chart, writing desk, scene board, storylines, connections page, AI agents, pictures |
+| 🗂 **Scene board** | `scene-board/` | View ▸ Scene Board (⌥J): every scene as a card, by chapter or in the order things happen; filter, zoom, drag to reorder. Without it the chart, the writing desk and the details panel still show every scene. |
+| *(still to move in, one per step: see ../docs/PLAN.md)* | | timeline chart, writing desk, storylines, connections page, AI agents, pictures |
 
 ## What an add-on folder holds
 

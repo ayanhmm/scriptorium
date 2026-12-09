@@ -1,0 +1,9 @@
+{
+  "id": "scene-board",
+  "name": "Scene board",
+  "what": "Every scene as a card, chapter by chapter (or in the order things happen): read, filter by status or storyline, zoom, and drag cards and chapters to reorder them.",
+  "page": {
+    "js": ["page/scene-board.js"],
+    "css": ["page/scene-board.css"]
+  }
+}

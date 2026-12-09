@@ -747,6 +747,7 @@ def group_addons():
     s = Server(lib)
     real = s.get("/story/tale")[2].decode("utf-8")
     ck["the app's own add-ons folder is used when no other is named"] = "var ADDONS = " in real and "__testAddon" not in real
+    ck["the scene board add-on (user-additional-features/scene-board/) is installed and in the page, its styles too"] = '"scene-board": true' in real and "function buildBoard(" in real and ".bcard {" in real
     s.stop()
     shutil.rmtree(lib, ignore_errors=True); shutil.rmtree(empty, ignore_errors=True)
     return ck

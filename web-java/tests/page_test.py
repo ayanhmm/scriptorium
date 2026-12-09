@@ -545,6 +545,22 @@ def verify_old_fix_lib(tmp):
             "renaming a story (Mac app) leaves no lost save behind": load_json(f"{tmp}/lib/split/data.json", {}).get("meta", {}).get("title") == "Split Story renamed" and storyfiles.lost_saves(f"{tmp}/lib/split", "data.json") == []}
 
 
+def setup_without(*ids):
+    """A story, with every add-on of the app's own folder except these (they are taken out)."""
+    def setup(tmp):
+        setup_story(tmp)
+        os.makedirs(f"{tmp}/_addons")
+        for n in os.listdir(f"{ROOT}/user-additional-features"):
+            j = f"{ROOT}/user-additional-features/{n}/addon.json"
+            if os.path.isfile(j) and json.load(open(j, encoding="utf-8"))["id"] not in ids:
+                shutil.copytree(f"{ROOT}/user-additional-features/{n}", f"{tmp}/_addons/{n}")
+    return setup
+
+
+def verify_saved_without(tmp):
+    return {"the save reached the disk": load_json(f"{tmp}/story/data.json", {}).get("meta", {}).get("title") == "Saved without the scene board"}
+
+
 def setup_layout2(tmp):   # a story in the layout before this one: data.json an index, one file per entry in details/
     write_layout2(f"{tmp}/story", story())
 
@@ -757,6 +773,7 @@ TESTS = [
     ("restoring a folder copy: the saves it replaced are not brought back as lost saves", "story", setup_restore_folder, ["restore_folder1.js", "restore_folder2.js"], None),
     ("copying and renaming a story kept in pieces", "lib", setup_split_library, ["splitlib1.js", "splitlib2.js", "splitlib3.js"], verify_split_library),
     ("saving only when the Save button is pressed", "story", setup_story, ["savebtn.js"], verify_savebtn),
+    ("without the scene board add-on: its places say to contact the app administrator, the rest works", "story", setup_without("scene-board"), ["noaddon_board.js"], verify_saved_without),
     ("locations reorder only when asked (toolbar button)", "story", setup_story, ["rowsbtn.js"], None),
     ("light or dark from the page's own View menu", "story", setup_story, ["theme1.js"], None),
     ("legend and help only on the chart", "story", setup_story, ["legend.js"], None),
@@ -797,6 +814,8 @@ def run_java(tmp, kind, scripts):
     os.makedirs(f"{tmp}/_home/.Trash", exist_ok=True)
     sk = socket.socket(); sk.bind(("127.0.0.1", 0)); port = sk.getsockname()[1]; sk.close()
     env = dict(os.environ, SCRIPTORIUM_DATA_DIR=data, SCRIPTORIUM_CLASSES=CLASSES, SCRIPTORIUM_WRITER="Tester", HOME=f"{tmp}/_home")
+    if os.path.isdir(f"{tmp}/_addons"):   # a test that lays out its own add-ons folder (one taken out, say) runs with it
+        env["SCRIPTORIUM_ADDONS"] = f"{tmp}/_addons"
     proc = subprocess.Popen([f"{ROOT}/run.sh", "--port", str(port), "--no-open"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env)
     token = ""
     while True:

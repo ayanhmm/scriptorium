@@ -1,7 +1,5 @@
-/* ---------- the scenes board: every scene, chapter by chapter ---------- */
+/* ---------- the scene board add-on: every scene, chapter by chapter (web-java/user-additional-features/scene-board/; the server puts this into the page's script) ---------- */
 var BOARD_OPEN = new Set(), BOARD_F = { s: '', p: '' };   // BOARD_F: show only one status / one storyline on the board   // scenes clicked open on the board (this session)
-function planTab() { return tabsFor('episode').filter(function (x) { return x.type === 'plot'; })[0]; }
-function sceneSnippet(sc) { return stripLinks(sc.text || '').replace(/\s*\n\s*/g, '  ·  ').trim(); }
 function boardCardOpen(card, sc, mid) {   // a card clicked open: the scene's words, and a way to open it in the details panel
   if (BODY_LOADED['episode:' + mid] === false && unread('episode:' + mid)) {
     if (readFailed('episode:' + mid)) { card.appendChild(h('div', { 'class': 'bcs open muted', text: 'This chapter’s text could not be read just now.' })); return; }
@@ -290,15 +288,6 @@ function startColDrag(ev, head, col, mid) {   // drag a chapter's heading along 
   };
   var up = function (e) { end(e, false); }, cx = function (e) { end(e, true); };
   head.addEventListener('pointermove', move); head.addEventListener('pointerup', up); head.addEventListener('pointercancel', cx);
-}
-function openChapterScene(mid, sid) {
-  var pt = planTab();
-  openDetail('episode', mid);
-  if (pt) {
-    DT.closed.delete(sid);
-    DT.flashScene = sid;
-    selectTab(pt.id);
-  }
 }
 function moveSceneTo(sid, fromMid, toMid, idx) {   // reorder within a chapter, or move to another one (its linked side notes are copied along)
   // both chapters' words and snapshots first

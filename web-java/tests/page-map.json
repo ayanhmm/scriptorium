@@ -260,12 +260,6 @@
       "theme1.js",
       "legend.js"
     ],
-    "static/page/js/37-scene-board.js": [
-      "order.js",
-      "topbar.js",
-      "review5.js",
-      "old_fix1.js"
-    ],
     "static/page/js/38-connections.js": [
       "@all"
     ],
@@ -315,6 +309,19 @@
     "tests/page-map.json": [],
     "user-additional-features/": [
       "@app"
+    ],
+    "static/page/js/37-scene-helpers.js": [
+      "order.js",
+      "topbar.js",
+      "review5.js",
+      "old_fix1.js"
+    ],
+    "user-additional-features/scene-board/": [
+      "order.js",
+      "topbar.js",
+      "review5.js",
+      "old_fix1.js",
+      "noaddon_board.js"
     ]
   }
 }

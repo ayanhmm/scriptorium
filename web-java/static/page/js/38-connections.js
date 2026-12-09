@@ -286,6 +286,7 @@ function relNodeMenu(anchor, id) {
 }
 $('#relBtn').addEventListener('click', function () { setRel(!S.rel); });
 function setBoard(on) {
+  if (on && !needAddon('scene-board')) return;   // (the scene board is an add-on)
   if (on && S.table) setTable(false);
   if (on && S.rel) setRel(false);
   S.board = on;
@@ -498,7 +499,7 @@ if (SERVER) {   // the browser version: the File menu button, shortcuts that do 
 function viewZoom(f) {   // zoom in (f > 1), out (f < 1) or back to fit (f = 0), on whatever view is showing
   if (WR) { if (f) wrZoomBy(f > 1 ? 1.1 : 1 / 1.1); else { S.wrZoom = 1; applyWrZoom(); persistPrefs(); } }
   else if (S.rel) { if (f) relZoomBy(f); else relFit(); }
-  else if (S.board) { if (f) boardZoomBy(f); else boardFit(); }
+  else if (S.board && ADDONS['scene-board']) { if (f) boardZoomBy(f); else boardFit(); }
   else { if (f) zoomBy(f); else zoomFit(); }
 }
 function undoOrRedo(cmd) {   // in a text box: that box's own undo; elsewhere: the story's

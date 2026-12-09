@@ -1,0 +1,38 @@
+/* The scene board add-on's look (the server puts this into the page's styles). */
+.bfilt { display: inline-flex; gap: 6px; }
+.bfilt select { background: var(--surface-1); border: 1px solid var(--ring); border-radius: 8px; padding: 3px 6px; font-size: 12px; }
+.bprog { display: flex; height: 5px; border-radius: 3px; overflow: hidden; margin-top: 6px; gap: 1px; }
+.bcard .bct { display: flex; align-items: center; gap: 2px; }
+.bbar { display: flex; align-items: center; gap: 14px; margin: 0 0 10px; flex-wrap: wrap; }
+.bbar .hintline { flex: 1 1 320px; }
+.bzwrap { position: relative; }
+.bcols { display: flex; gap: 12px; align-items: flex-start; width: max-content; min-height: calc(100% - 30px); }
+.bcol { width: 270px; flex: none; background: var(--surface-1); border: 1px solid var(--card-ring); border-radius: 12px; padding: 8px; }
+.bcol.over { outline: 2px solid var(--s1); }
+.bhead { cursor: grab; touch-action: none; padding: 2px 4px 8px; border-bottom: 1px solid var(--card-ring); margin-bottom: 8px; overflow-wrap: anywhere; }
+.bhead .bt { font-weight: 700; font-size: 13.5px; cursor: pointer; }
+.bhead .bt:hover { text-decoration: underline; }
+.bhead .bn { color: var(--text-muted); font-weight: 400; font-size: 12px; margin-left: 6px; }
+.bhead .bw { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.bcards { display: flex; flex-direction: column; gap: 8px; min-height: 40px; }
+.bcard { background: var(--card); border: 1px solid var(--card-ring); border-left: 4px solid var(--text-muted); border-radius: 10px; padding: 7px 10px; cursor: grab; touch-action: none; user-select: none; box-shadow: 0 1px 6px rgba(0,0,0,.18); overflow-wrap: anywhere; }
+.bcard:hover { border-color: var(--s1); }
+.bflow { display: grid; grid-template-columns: repeat(5, 224px); gap: 10px; align-items: stretch; width: max-content; }   /* cards in a row are as tall as the tallest, and the build makes every closed card as tall as the tallest of all (--bh) */
+.bflow .bcard { width: auto; box-sizing: border-box; }
+.bflow .bcard:not(.open) { min-height: var(--bh, 0px); }
+.bflow .bempty { grid-column: 1 / -1; }
+.bcard .bcw { font-size: 11px; color: var(--text-muted); margin: 3px 0 0 28px; }
+.bflow .bct { gap: 5px; }
+.bflow .bttl { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.bnum { flex: none; min-width: 22px; height: 22px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: var(--s1); color: #fff; font-size: 11.5px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.btime { flex: none; margin-left: auto; font-size: 11px; font-weight: 500; color: var(--text-secondary); border: 1px solid var(--card-ring); border-radius: 999px; padding: 0 7px; white-space: nowrap; }
+.bflow .ssub { margin: 5px 0 0 2px; }
+.bcard.dragging { opacity: .35; }
+.bcard .bct { font-weight: 600; font-size: 13px; }
+.bcard .bcar { display: inline-block; width: 14px; color: var(--text-muted); font-size: 11px; }
+.bcard .bcs.open { display: -webkit-box; -webkit-line-clamp: 5; margin-top: 5px; }   /* a card opened on the board shows only the first few lines of the scene, ending with … when there is more (Open in the panel shows all of it) */
+.bcard .bcs { font-size: 12px; color: var(--text-secondary); margin-top: 3px; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.bcard .bcf { font-size: 11px; color: var(--text-muted); margin-top: 5px; }
+.bghost { position: fixed; z-index: 95; pointer-events: none; opacity: .92; box-shadow: 0 12px 34px rgba(0,0,0,.5); transform: rotate(1.5deg); }
+.bempty { color: var(--text-muted); font-size: 12px; padding: 10px 4px; text-align: center; border: 1px dashed var(--card-ring); border-radius: 8px; }
+.badd { margin-top: 8px; width: 100%; }

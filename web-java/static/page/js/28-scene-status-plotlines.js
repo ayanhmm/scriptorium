@@ -85,7 +85,7 @@ function sceneMeta(sc, mid, scenes, editing, refreshFn) {   // while editing a s
       sel.style.borderColor = s2 ? s2.c : '';
       var cd = sel.closest('.ncard');
       if (cd) cd.style.borderLeftColor = s2 ? s2.c : '';
-      if (S.board) buildBoard();
+      if (S.board && ADDONS['scene-board']) buildBoard();
     });
     put('Status', [sel]);
     var ps = h('select', { 'class': 'sstatus', 'aria-label': 'Location of this scene', title: 'Where this scene happens' });
@@ -96,7 +96,7 @@ function sceneMeta(sc, mid, scenes, editing, refreshFn) {   // while editing a s
       if (ps.value) sc.place = ps.value;
       else delete sc.place;
       touch({ noRender: true });
-      if (S.board) buildBoard();
+      if (S.board && ADDONS['scene-board']) buildBoard();
       wrRefreshSub();
     });
     var chips = []; (sc.plotlines || []).forEach(function (pid) {

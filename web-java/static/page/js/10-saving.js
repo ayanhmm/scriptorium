@@ -195,7 +195,7 @@ function renderAll() {
   buildCast();
   buildFilters();
   if (S.table) buildTable();
-  if (S.board) buildBoard();
+  if (S.board && ADDONS['scene-board']) buildBoard();
   updateHint();
   if (DT.kind) {
     if (!dInfo()) closeDetail();

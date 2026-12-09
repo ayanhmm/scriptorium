@@ -55,3 +55,11 @@ Every step of building it, dated, with what it gives you. The plan is [docs/PLAN
 - An add-on's Java answers its own addresses and its own save-time requests, and is started with the app.
 - `tools/addon-uses.js` (Node's own parser, nothing to install): before a feature moves into an add-on, lists the names its parts declare and every place the rest of the page uses them, so none is missed.
 - Tests: an `addons` group (10 checks) with a small test add-on (`tests/fixtures/addons/`): present, absent, too deep, a bad `addon.json`. 187 server checks and 375 page checks pass.
+
+## Step 8 · The scene board becomes an add-on
+*2026-12-09*
+
+- The scene board (View ▸ Scene Board, ⌥J, the Scenes button) is now the add-on `user-additional-features/scene-board/`: its script (moved with its git history) and its look (37 style rules). The scene helpers every view uses (`planTab`, `sceneSnippet`, `openChapterScene`) stay in the core (`static/page/js/37-scene-helpers.js`); the connections page's zoom keeps its shared styles.
+- Without it: View ▸ Scene Board, ⌥J and the Scenes button say *"The scene board cannot connect. Contact the app administrator to get it."*, the chart stays, and saving and everything else work; the stories are unchanged.
+- Every place the core used the board now asks first (`tools/addon-uses.js` listed them: 6).
+- Tests: a page test with the board taken out (6 checks, shown to fail with it installed), and a server check that the real add-on is in the page.
