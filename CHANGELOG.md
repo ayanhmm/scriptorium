@@ -723,3 +723,15 @@ Dates are 2026-11-17 and 2026-11-18 (the app was built in two days of sessions).
 - **The web version has its own page checks now:** `web/tests/browser-run.js` runs the page checks in the built website in a headless Chrome (a fresh profile each time, the test story in the browser's own storage), as the Mac app's test mode runs them in its window. Checks of the Mac app's own window, menus and folders stay in `mac-app/tests/`. The Mac checks no longer borrow the web's Python tool (`mac-app/tests/storyfiles.py` reads the version log itself).
 - Each side checks that it names no path into the other. Each has its own `--changed` test map.
 - Suggested commit: `refactor: split into mac-app/ and web/, each standing alone, with history kept for both copies`
+
+## F68 · Mac app: the web-java review's fixes, ported
+*finished 2026-12-09, from the review in the handover's `log/code-review-2026-12-09-web-java.md` (findings 1, 3, 4, 5, 21; 11 and 31 in the test runner)*
+
+- **Two windows' first saves keep both windows' work (1).** A save marked "fresh" (the page's first save into pieces) on a story another window has split since is refused with every file to merge; the page then merges and saves file by file. Before, it cleared the other window's pieces.
+- **Every first save into pieces keeps the story whole first (3)**, as a `-before-split` backup, a new story with no texts too.
+- **Nothing is written through a shortcut (4):** renaming, dropping a conflicted copy and adding a picture refuse a story whose folder holds one.
+- **Rename, Duplicate and Delete wait for a save in progress (5)** and say who is saving; rename builds on exactly the bytes it read.
+- **Nothing is read through a shortcut (21):** a story's file or folder, a set of suggestions or a picture that is a shortcut is not read.
+- The test runner records the files as they were when the run began (11), and removes every scratch folder whatever happens, old ones too (31).
+- Tests: four new page tests (two windows' first saves, the first save of a new story, shortcuts in a story's folder, the stories screen while someone saves); each failed on the code before its fix. 515 checks pass.
+- Suggested commit: `fix(mac-app): the web-java review's fixes 1, 3, 4, 5, 21, each with a test`

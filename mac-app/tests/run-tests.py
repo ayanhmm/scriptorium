@@ -631,6 +631,74 @@ def setup_library(tmp):   # the layout of earlier versions (one story directly i
     write_json(f"{tmp}/lib/harbour-notes/data.json", story("Harbour Notes"))
 
 
+def setup_two_windows(tmp):   # review 2026-12-09 #1: the story is one file when the page opens it; a few seconds later another window has saved it into pieces, with Zed
+    setup_story(tmp)
+    import threading
+    def other_window():
+        time.sleep(6)
+        d = story()
+        d["entities"].append({"id": "Zed", "group": d["entities"][0]["group"], "role": "added by the other window"})
+        d["details"]["char:Zed"] = {"text": {"premise": "Only the other window knows Zed."}}
+        write_layout4(f"{tmp}/story", d, by="Other window")
+    threading.Thread(target=other_window, daemon=True).start()
+
+
+def verify_two_windows(tmp):
+    d = load_json(f"{tmp}/story/data.json", {})
+    mira = load_json(f"{tmp}/story/bodies/" + detail_file("char:Mira"), {})
+    return {"#1 the other window's character is still in the story (its pieces were not cleared)": os.path.isfile(f"{tmp}/story/entries/" + detail_file("char:Zed")) and "Zed" in json.dumps(load_json(f"{tmp}/story/index/cast.json", {})),
+            "#1 the late window's own change is saved too": "Written in the late window" in json.dumps(mira),
+            "the story is in pieces": d.get("meta", {}).get("layout") == 4}
+
+
+def setup_new_story(tmp):   # review 2026-12-09 #3: a story with no entry texts yet (as a new one from the stories screen), still one file
+    write_json(f"{tmp}/story/data.json", story("Before the first save", lambda d: d.__setitem__("details", {})))
+
+
+def verify_first_split(tmp):   # review 2026-12-09 #3
+    b = f"{tmp}/story/backups"
+    kept = [n for n in os.listdir(b) if n.endswith("-before-split.json")] if os.path.isdir(b) else []
+    whole = load_json(f"{b}/{kept[0]}", {}) if kept else {}
+    return {"#3 the first save into pieces kept the story as it was, whole, first (a -before-split backup)": len(kept) == 1 and whole.get("meta", {}).get("title") == "Before the first save",
+            "the story is in pieces now": load_json(f"{tmp}/story/data.json", {}).get("meta", {}).get("layout") == 4}
+
+
+def setup_review_links(tmp):   # review 2026-12-09 #21, #4: a story kept in pieces with shortcuts to things outside it (a text, the pictures, a set of suggestions), and a conflicted copy
+    write_layout4(f"{tmp}/story", story())
+    os.makedirs(f"{tmp}/outside/imgs"); os.makedirs(f"{tmp}/outside/set")
+    write_json(f"{tmp}/outside/secret.json", {"key": "char:Mira", "text": {"premise": "OUTSIDE SECRET"}})
+    open(f"{tmp}/outside/imgs/pic.png", "wb").write(bytes.fromhex("89504e470d0a1a0a0000000d4948445200000001000000010806000000" "1f15c4890000000d49444154789c63f8ffff3f0005fe02fea7d6a4b30000000049454e44ae426082"))
+    write_json(f"{tmp}/outside/set/data.json", {"version": 4, "meta": {"title": "OUTSIDE SET"}})
+    body = f"{tmp}/story/bodies/" + detail_file("char:Mira")
+    shutil.copy(body, f"{tmp}/story/bodies/char--Mira 2.json")
+    os.remove(body); os.symlink(f"{tmp}/outside/secret.json", body)
+    os.symlink(f"{tmp}/outside/imgs", f"{tmp}/story/images")
+    os.makedirs(f"{tmp}/agent-suggestions/story"); os.symlink(f"{tmp}/outside/set", f"{tmp}/agent-suggestions/story/linked-set")
+
+
+def verify_review_links(tmp):
+    return {"#4 the conflicted copy is still there (nothing was dropped)": os.path.isfile(f"{tmp}/story/bodies/char--Mira 2.json"),
+            "#4 nothing was written into the folders the shortcuts point at": sorted(os.listdir(f"{tmp}/outside/imgs")) == ["pic.png"] and sorted(os.listdir(f"{tmp}/outside/set")) == ["data.json"]}
+
+
+def setup_review_lib(tmp):   # review 2026-12-09 #5, #4, #21: a story someone is saving (Priya), one whose versions/ is a shortcut, and a story folder that is a shortcut to another
+    write_layout4(f"{tmp}/lib/busy", story("Busy"))
+    write_json(f"{tmp}/lib/busy/.saving", {"token": "priyas-turn", "by": "Priya", "until": (time.time() + 3600) * 1000, "at": "2026-12-09T10:00:00"})
+    write_layout4(f"{tmp}/lib/linked-versions", story("Linked versions"))
+    os.makedirs(f"{tmp}/outside-versions")
+    shutil.rmtree(f"{tmp}/lib/linked-versions/versions", ignore_errors=True)
+    os.symlink(f"{tmp}/outside-versions", f"{tmp}/lib/linked-versions/versions")
+    write_json(f"{tmp}/lib/fine/data.json", story("Fine"))
+    os.symlink(f"{tmp}/lib/fine", f"{tmp}/lib/linked-story")
+
+
+def verify_review_lib(tmp):
+    return {"#5 rename waited for Priya's save: the title is unchanged": load_json(f"{tmp}/lib/busy/data.json", {}).get("meta", {}).get("title") == "Busy",
+            "#5 copying waited for Priya's save: no copy was made": not any("copy" in n for n in os.listdir(f"{tmp}/lib")),
+            "#5 delete waited for Priya's save: the story is still there, and Priya still holds her turn": os.path.isfile(f"{tmp}/lib/busy/data.json") and load_json(f"{tmp}/lib/busy/.saving", {}).get("token") == "priyas-turn",
+            "#4 renaming a story whose versions/ is a shortcut wrote nothing through it, and left the title": os.listdir(f"{tmp}/outside-versions") == [] and load_json(f"{tmp}/lib/linked-versions/data.json", {}).get("meta", {}).get("title") == "Linked versions"}
+
+
 def setup_two_libraries(tmp):   # two folders of stories, the way the Mac app can keep them
     write_json(f"{tmp}/lib/harbour-notes/data.json", story("Harbour Notes"))
     write_json(f"{tmp}/lib2/far-island/data.json", story("Far Island"))
@@ -757,6 +825,10 @@ TESTS = [
     ("tests for the 2026-12-01 review: a lost save that renamed a scene counts as a change", "story", setup_lost_scene, ["old_fix3.js"], None),
     ("tests for the 2026-12-01 review: a restore while someone saves is refused (Mac app)", "story", setup_split_restore, ["old_fix4.js"], verify_old_fix4),
     ("tests for the 2026-12-01 review on the stories screen: folder names, the card's button, a copy's chapters, renaming (Mac app)", "lib", setup_old_fix_lib, ["old_fix_lib1.js", "old_fix_lib2.js"], verify_old_fix_lib),
+    ("tests for the 2026-12-09 web-java review, ported: two windows' first saves keep both windows' work", "story", setup_two_windows, ["review_fresh1.js"], verify_two_windows),
+    ("tests for the 2026-12-09 web-java review, ported: the first save into pieces keeps the story whole first", "story", setup_new_story, ["review_split1.js"], verify_first_split),
+    ("tests for the 2026-12-09 web-java review, ported: shortcuts in a story's folder are not read through, and nothing is written through one (Mac app)", "story", setup_review_links, ["review_links1.js"], verify_review_links),
+    ("tests for the 2026-12-09 web-java review, ported: the stories screen waits for a save and writes nothing through a shortcut (Mac app)", "lib", setup_review_lib, ["review_lib1.js", "review_lib2.js"], verify_review_lib),
     ("saves take turns, and a save replaced at the same moment is merged back", "story", setup_turns, ["turns1.js"], None),
     ("lost saves and conflicted copies are found on opening and merged back", "story", setup_found, ["found1.js"], verify_found),
     ("a story in the older pieces layout is converted by its first save", "story", setup_layout2, ["layout2.js"], verify_layout2),
@@ -839,12 +911,28 @@ def source_checks():
     found["the storage rules are one file (storage-rules.json), written into the Mac app and the page, in step"] = bm.sync_rules(check=True) == [] and f"{rules['versionsKept']}" in bm.rules_blocks()["main.swift"] and rules["lockFile"] in bm.rules_blocks()["main.swift"]
     found["the story page is built from its parts in src/page/ (every part included, in order)"] = built_page == bm.page_html() and built_page.count("<script>") == 1 and "<!--#include" not in built_page
     found["mac-app/ needs nothing from web/ (no path into it in the sources, the build or the checks)"] = not [f for f in source_files() if re.search(r"\.\./web\b|['\"/]web/(src|site|tests)\b|\"web\", \"(src|site|tests)\"", open(os.path.join(ROOT, f), encoding="utf-8", errors="ignore").read()) and f != "tests/run-tests.py"]
+    runner = open(f"{ROOT}/tests/run-tests.py", encoding="utf-8").read()
+    found["the runner records the files as they were when the run began (review 2026-12-09 #11)"] = "    tested = source_files()   #" in runner and "        now, last = tested, load_json(LAST_PASS, None)" in runner
+    found["the runner removes each scratch folder whatever happens, and sweeps old ones (review 2026-12-09 #31)"] = "        try:   # (the scratch folder goes whatever happens" in runner and "    sweep()\n" in runner
     return found
 
 
 FULL_EVERY_RUNS, FULL_EVERY_DAYS = 10, 7   # the owner: mostly only the tests of what changed, everything once in a while (after 10 such runs, or a week)
 LAST_PASS = f"{ROOT}/tests/.last-pass.json"   # each source file's fingerprint when the tests last passed with it (not in git)
 LAST_FULL = f"{ROOT}/tests/.last-full.json"   # when everything last ran, and how many --changed runs since (not in git)
+
+
+def remove(d):
+    """A scratch folder removed, even a part a test left unreadable (review 2026-12-09 #31)."""
+    subprocess.run(["chmod", "-R", "u+rwx", d], capture_output=True)
+    shutil.rmtree(d, ignore_errors=True)
+
+
+def sweep():
+    """Scratch folders earlier runs left behind (stopped part way), once they are 10 minutes old."""
+    for d in glob.glob(os.path.join(tempfile.gettempdir(), "scriptorium-test-*")):
+        if time.time() - os.path.getmtime(d) > 600:
+            remove(d)
 
 
 def source_files():
@@ -916,6 +1004,8 @@ def main():
             only = (scripts, flags)
             print("Running only their tests: " + ", ".join(sorted(scripts) + ["@" + f for f in sorted(flags)]) + "\n")
     wanted = lambda group, word: (only is None and (not pick or word in pick)) or (only is not None and (group in only[1] or "app" in only[1] and group == "app"))
+    tested = source_files()   # the files as they are now, before anything runs: what a pass records (review 2026-12-09 #11: a file edited during a long run was recorded as passed)
+    sweep()
     failed = total = 0
     for name, kind, setup, scripts, verify in TESTS:
         if only is None and pick and pick not in name.lower():
@@ -923,10 +1013,18 @@ def main():
         if only is not None and "app" not in only[1] and not (set(scripts) & only[0]):
             continue
         tmp = tempfile.mkdtemp(prefix="scriptorium-test-")
-        setup(tmp)
-        found, problem = run_app(tmp, kind, scripts)
-        if verify:
-            found.update({"on disk: " + k: v for k, v in verify(tmp).items()})
+        try:   # (the scratch folder goes whatever happens, unless --keep: review 2026-12-09 #31)
+            setup(tmp)
+            found, problem = run_app(tmp, kind, scripts)
+            if verify:
+                try:
+                    found.update({"on disk: " + k: v for k, v in verify(tmp).items()})
+                except (OSError, ValueError, KeyError, IndexError, TypeError) as e:   # what the app left is not what the check expects: a failure, not a stop
+                    found["on disk: the checks could read what the app left (" + type(e).__name__ + ": " + str(e)[:120] + ")"] = False
+        except BaseException:
+            if not keep:
+                remove(tmp)
+            raise
         bad = [k for k, v in found.items() if not v]
         if problem or not found:
             bad.append(problem or "no results came back")
@@ -937,7 +1035,7 @@ def main():
         if keep:
             print("     kept: " + tmp)
         else:
-            shutil.rmtree(tmp, ignore_errors=True)
+            remove(tmp)
     if wanted("source", "source"):
         found = source_checks(); bad = [k for k, v in found.items() if not v]
         total += len(found); failed += len(bad)
@@ -947,7 +1045,7 @@ def main():
     print(f"\n{total - failed} of {total} checks passed" + ("" if not failed else f", {failed} failed"))
     # all passed: remembered, so --changed next time runs only what changed after this (a run picked with -k proves too little to count)
     if not failed and total and not pick:
-        now, last = source_files(), load_json(LAST_PASS, None)
+        now, last = tested, load_json(LAST_PASS, None)
         if only is None or not isinstance(last, dict):
             keep_hashes = now
         else:

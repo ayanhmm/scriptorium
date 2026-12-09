@@ -138,7 +138,7 @@ final class Store {
     private func pieceFiles(_ sub: String) -> [[String: Any]] {
         let d = dir.appendingPathComponent(sub, isDirectory: true)
         return ((try? fm.contentsOfDirectory(atPath: d.path)) ?? []).filter { $0.hasSuffix(".json") && !$0.hasPrefix(".") }.compactMap { f in
-            (try? Data(contentsOf: d.appendingPathComponent(f))).flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any] }
+            Store.readNoLink(d.appendingPathComponent(f)).flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any] }
         }
     }
     /// Layout 3: the index holds each entry's description; its text comes back from bodies/ and its scenes' snapshots from snaps/. Cached counts are dropped.
@@ -186,7 +186,7 @@ final class Store {
     /// a story in the old single data.json is returned as it is.
     func read() throws -> String {
         guard fm.fileExists(atPath: dataURL.path) else { throw StoreError.missing(dataURL.path) }
-        let text = try String(contentsOf: dataURL, encoding: .utf8)
+        guard let raw = Store.readNoLink(dataURL), let text = String(data: raw, encoding: .utf8) else { throw StoreError.missing(dataURL.path) }   // (never through a shortcut: review 2026-12-09 #21)
         guard var o = (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? [String: Any] else { return text }
         let layout = (o["meta"] as? [String: Any])?["layout"] as? Int
         if layout == 4 {   // the page puts it together from its files, and keeps their stamps to check before writing
@@ -199,7 +199,7 @@ final class Store {
         guard layout == 2 else { return text }   // the old single file: as it is
         var details = [String: Any]()   // layout 2 (one file per entry in details/), still read so it can be converted
         for f in ((try? fm.contentsOfDirectory(atPath: detailsURL.path)) ?? []) where f.hasSuffix(".json") && !f.hasPrefix(".") {
-            if let d = try? Data(contentsOf: detailsURL.appendingPathComponent(f)), let j = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any], let k = j["key"] as? String, let e = j["entry"] { details[k] = e }
+            if let d = Store.readNoLink(detailsURL.appendingPathComponent(f)), let j = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any], let k = j["key"] as? String, let e = j["entry"] { details[k] = e }
         }
         o["details"] = details
         return String(data: try JSONSerialization.data(withJSONObject: o), encoding: .utf8) ?? text
@@ -225,7 +225,7 @@ final class Store {
         return "\(Int64(st.st_mtimespec.tv_sec) * 1000 + Int64(st.st_mtimespec.tv_nsec) / 1_000_000):\(st.st_size)"
     }
     func layout() -> Int? {
-        guard let d = try? Data(contentsOf: dataURL), let o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] else { return nil }
+        guard let d = Store.readNoLink(dataURL), let o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] else { return nil }
         return (o["meta"] as? [String: Any])?["layout"] as? Int
     }
     /// Every file of a story kept in pieces: data.json and the JSON files in its piece folders, as { path: text }.
@@ -268,7 +268,7 @@ final class Store {
     static func fingerprint(_ d: Data) -> String { SHA256.hash(data: d).prefix(8).map { String(format: "%02x", $0) }.joined() }
     static let tombFP = fingerprint(tomb)
     static func isFP(_ s: String) -> Bool { s.range(of: Rules.fingerprint, options: .regularExpression) != nil }
-    func bytes(_ rel: String) -> Data? { try? Data(contentsOf: dir.appendingPathComponent(rel)) }
+    func bytes(_ rel: String) -> Data? { Store.readNoLink(dir.appendingPathComponent(rel)) }   // (never through a shortcut: review 2026-12-09 #21)
     /// The versions a file says it was built on: its _parent and the lost saves it merged in (_merged).
     static func parents(_ d: Data) -> [String] {
         guard let o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] else { return [] }
@@ -409,12 +409,12 @@ final class Store {
     static func suggestNameOK(_ n: String) -> Bool { n.range(of: Rules.suggestionSetName, options: .regularExpression) != nil }
     func suggestionSets() -> [[String: Any]] {
         var out = [[String: Any]]()
-        for n in ((try? fm.contentsOfDirectory(atPath: suggestURL.path)) ?? []).sorted() where Store.suggestNameOK(n) {
+        for n in ((try? fm.contentsOfDirectory(atPath: suggestURL.path)) ?? []).sorted() where Store.suggestNameOK(n) && !Store.isLink(suggestURL.appendingPathComponent(n)) {   // (never through a shortcut: review 2026-12-09 #21)
             let dj = suggestURL.appendingPathComponent(n).appendingPathComponent("data.json")
-            guard let d = try? Data(contentsOf: dj) else { continue }
+            guard let d = Store.readNoLink(dj) else { continue }
             let title = String(((((try? JSONSerialization.jsonObject(with: d)) as? [String: Any])?["meta"] as? [String: Any])?["title"] as? String ?? "").prefix(120))
             var about = ""
-            if let a = try? Data(contentsOf: suggestURL.appendingPathComponent(n).appendingPathComponent("about.json")), let o = (try? JSONSerialization.jsonObject(with: a)) as? [String: Any], let sm = o["summary"] as? String { about = String(sm.prefix(2000)) }
+            if let a = Store.readNoLink(suggestURL.appendingPathComponent(n).appendingPathComponent("about.json")), let o = (try? JSONSerialization.jsonObject(with: a)) as? [String: Any], let sm = o["summary"] as? String { about = String(sm.prefix(2000)) }
             let mod = ((try? fm.attributesOfItem(atPath: dj.path))?[.modificationDate] as? Date) ?? Date()
             out.append(["name": n, "title": title, "about": about, "at": Int(mod.timeIntervalSince1970 * 1000)])
         }
@@ -423,11 +423,11 @@ final class Store {
     func suggestionFiles(_ name: String) -> [String: String]? {
         guard Store.suggestNameOK(name) else { return nil }
         let base = suggestURL.appendingPathComponent(name, isDirectory: true)
-        guard fm.fileExists(atPath: base.appendingPathComponent("data.json").path) else { return nil }
+        guard !Store.isLink(base), fm.fileExists(atPath: base.appendingPathComponent("data.json").path) else { return nil }   // (review 2026-12-09 #21)
         var rels = ["data.json", "about.json"], files = [String: String](), total = 0
         for sub in Store.pieceDirs { rels += ((try? fm.contentsOfDirectory(atPath: base.appendingPathComponent(sub).path)) ?? []).sorted().filter { $0.hasSuffix(".json") }.map { "\(sub)/\($0)" } }
         for rel in rels {
-            guard let d = try? Data(contentsOf: base.appendingPathComponent(rel)) else { continue }
+            guard let d = Store.readNoLink(base.appendingPathComponent(rel)) else { continue }
             total += d.count; if total > Rules.maxSaveSize { break }
             files[rel] = String(decoding: d, as: UTF8.self)
         }
@@ -436,6 +436,11 @@ final class Store {
     var presenceId: String?   // this window's own file in .presence/, taken away when the story is closed
     func leavePresence() { if let i = presenceId { try? fm.removeItem(at: dir.appendingPathComponent(Rules.presenceFolder + "/" + i + ".json")); presenceId = nil } }
     static func isLink(_ u: URL) -> Bool { (try? u.resourceValues(forKeys: [.isSymbolicLinkKey]))?.isSymbolicLink == true }
+    /// A story's file, read only if neither it nor its folder is a shortcut (review 2026-12-09 #21: a shortcut planted in bodies/ was read and shown).
+    static func readNoLink(_ u: URL) -> Data? {
+        if isLink(u) || isLink(u.deletingLastPathComponent()) { return nil }
+        return try? Data(contentsOf: u)
+    }
     static let linkRefused = "This story's folder holds a shortcut (symbolic link): %@. Scriptorium does not read or write through one, because it could point anywhere on this computer. Remove it, then try again."
     /// Shortcuts (symbolic links) among the story's own files and folders (as the local server's story_links). One could point anywhere on this computer, so
     /// nothing is read, copied, written or removed through one: a save, a copy and presence refuse while there is one.
@@ -505,13 +510,18 @@ final class Store {
             if let l = links().first { return ["ok": false, "error": String(format: Store.linkRefused, l)] }
             let (lock, busy) = takeLock((b["writer"] as? String) ?? "")
             guard let mine = lock else { return ["ok": false, "busy": busy ?? [:]] }
+            if fresh && layout() == 4 {   // review 2026-12-09 #1: "fresh" (this page's first save into pieces), but another window or writer has split the story since:
+                var conflicts = [String: Any]()   // clearing the pieces would lose their save, so every file on disk goes back to be merged
+                for p in allPieces().keys { conflicts[p] = stamp(p) as Any? ?? NSNull() }
+                dropLock(mine); return ["ok": false, "conflicts": conflicts]
+            }
             if !fresh {
                 var conflicts = [String: Any]()
                 for p in paths where stamp(p) != bases[p] as? String { conflicts[p] = stamp(p) as Any? ?? NSNull() }
                 if !conflicts.isEmpty { dropLock(mine); return ["ok": false, "conflicts": conflicts] }
             }
             do {
-                if (b["migrate"] as? Bool) == true, let old = wholeStoryText() {
+                if (b["migrate"] as? Bool) == true || fresh, let old = wholeStoryText() {   // review 2026-12-09 #3: every first save into pieces keeps the story as it was, whole
                     try fm.createDirectory(at: backupsURL, withIntermediateDirectories: true)
                     try Data(old.utf8).write(to: backupsURL.appendingPathComponent("data-\(timeName())-before-split.json"), options: .atomic)
                 }
@@ -577,6 +587,7 @@ final class Store {
             return ["ok": true, "now": Int(Date().timeIntervalSince1970 * 1000), "people": people]
         case "readCopy", "dropCopy":
             guard let c = b["copy"] as? String, let rel = Store.copyOf(c) else { return ["ok": false, "error": "No such file."] }
+            if op == "dropCopy", let l = links().first { return ["ok": false, "error": String(format: Store.linkRefused, l)] }   // (nothing written through a shortcut: review 2026-12-09 #4)
             let d = bytes(c)
             if op == "readCopy" {
                 if let data = d, String(data: data, encoding: .utf8) == nil { return ["ok": false, "error": "That copy is not readable text."] }
@@ -634,6 +645,22 @@ final class Library {
     let root: URL
     private let fm = FileManager.default
     init(root: URL) { self.root = root }
+    /// Why the last rename, duplicate or delete did nothing (someone saving, a shortcut in the folder), for the stories screen to say.
+    var lastError: String?
+
+    /// Runs a change to a whole story (rename, duplicate, delete) while holding the story's save turn, as a save does (review 2026-12-09 #5): while someone
+    /// is saving it, nothing is done and lastError says who.
+    private func withTurn<T>(_ folder: String, _ fail: T, _ body: (Store) -> T) -> T {
+        let st = Store(dir: url(folder))
+        let (lock, busy) = st.takeLock("the stories screen")
+        guard let mine = lock else {
+            let by = (busy?["by"] as? String) ?? ""
+            lastError = StoreError.busy(by).errorDescription
+            return fail
+        }
+        defer { st.dropLock(mine) }
+        return body(st)
+    }
 
     static func slug(_ s: String) -> String {
         let lowered = s.lowercased().folding(options: .diacriticInsensitive, locale: nil)
@@ -641,7 +668,7 @@ final class Library {
         return String(dashed.trimmingCharacters(in: CharacterSet(charactersIn: "-")).prefix(40)).trimmingCharacters(in: CharacterSet(charactersIn: "-"))
     }
     func url(_ folder: String) -> URL { root.appendingPathComponent(folder, isDirectory: true) }
-    func isStory(_ folder: String) -> Bool { folder.range(of: Rules.storyFolder, options: .regularExpression) != nil && !folder.contains("/") && folder != "." && folder != ".." && Store.hasData(url(folder)) }
+    func isStory(_ folder: String) -> Bool { folder.range(of: Rules.storyFolder, options: .regularExpression) != nil && !folder.contains("/") && folder != "." && folder != ".." && !Store.isLink(url(folder)) && Store.hasData(url(folder)) }   // (a story folder that is a shortcut is not a story: review 2026-12-09 #21)
     func uniqueFolder(_ title: String) -> String {
         let s = Library.slug(title), base = s.isEmpty ? "story" : s
         var name = base, n = 2
@@ -654,7 +681,7 @@ final class Library {
         return (try? JSONSerialization.data(withJSONObject: d, options: [.sortedKeys])) ?? Data()
     }
     func readObject(_ folder: String) -> [String: Any]? {
-        guard let d = try? Data(contentsOf: url(folder).appendingPathComponent("data.json")) else { return nil }
+        guard let d = Store.readNoLink(url(folder).appendingPathComponent("data.json")) else { return nil }
         return (try? JSONSerialization.jsonObject(with: d)) as? [String: Any]
     }
     func title(of folder: String) -> String {
@@ -710,7 +737,12 @@ final class Library {
         } catch { return nil }
     }
     func duplicate(_ folder: String) -> String? {
-        guard isStory(folder), var o = readObject(folder), Store(dir: url(folder)).links().isEmpty else { return nil }   // (never copied through a shortcut)
+        lastError = nil
+        guard isStory(folder) else { return nil }
+        return withTurn(folder, nil) { _ in duplicateNow(folder) }   // (never copied while a save is half done: review 2026-12-09 #5)
+    }
+    private func duplicateNow(_ folder: String) -> String? {
+        guard var o = readObject(folder), Store(dir: url(folder)).links().isEmpty else { return nil }   // (never copied through a shortcut)
         let title = self.title(of: folder) + " copy", copy = uniqueFolder(title)
         var meta = (o["meta"] as? [String: Any]) ?? [:]; meta["title"] = title; meta["id"] = ""; meta["rev"] = ""; o["meta"] = meta
         do {
@@ -727,13 +759,19 @@ final class Library {
         } catch { return nil }
     }
     func rename(_ folder: String, to title: String) -> Bool {
-        guard isStory(folder), var o = readObject(folder) else { return false }
+        lastError = nil
+        guard isStory(folder) else { return false }
+        if let l = Store(dir: url(folder)).links().first { lastError = String(format: Store.linkRefused, l); return false }   // (nothing written through a shortcut: review 2026-12-09 #4)
+        return withTurn(folder, false) { st in renameNow(folder, to: title, st) }   // (never between a co-writer's reading and writing: review 2026-12-09 #5)
+    }
+    private func renameNow(_ folder: String, to title: String, _ st: Store) -> Bool {
+        guard let was = st.bytes("data.json"), var o = (try? JSONSerialization.jsonObject(with: was)) as? [String: Any] else { return false }   // read once: the new title is built on exactly these bytes
         let t = title.trimmingCharacters(in: .whitespacesAndNewlines).prefix(120); if t.isEmpty { return false }
         var meta = (o["meta"] as? [String: Any]) ?? [:]; meta["title"] = String(t); o["meta"] = meta
         let data = url(folder).appendingPathComponent("data.json"), backups = url(folder).appendingPathComponent("backups", isDirectory: true)
         do {
             try fm.createDirectory(at: backups, withIntermediateDirectories: true)
-            let st = Store(dir: url(folder)), oldFP = st.keepUnlogged("data.json")   // the title's earlier version, kept (and the new one is built on it, as a save's is); older layouts also keep a whole backup:
+            let oldFP = st.keepUnlogged("data.json", was)   // the title's earlier version, kept (and the new one is built on it, as a save's is); older layouts also keep a whole backup:
             if let f = oldFP { o["_parent"] = f }
             if let whole = Store(dir: url(folder)).wholeStoryText() { try? Data(whole.utf8).write(to: backups.appendingPathComponent("data-\(timeName())-before-rename.json"), options: .atomic) }   // the whole story, in one file
             let newData = try JSONSerialization.data(withJSONObject: o, options: [.sortedKeys])
@@ -744,7 +782,12 @@ final class Library {
         } catch { return false }
     }
     func trash(_ folder: String, permanently: Bool = false) -> Bool {
+        lastError = nil
         guard isStory(folder) else { return false }
+        let st = Store(dir: url(folder))
+        let (lock, busy) = st.takeLock("the stories screen")   // (never while someone is saving it: review 2026-12-09 #5)
+        guard lock != nil else { lastError = StoreError.busy((busy?["by"] as? String) ?? "").errorDescription; return false }
+        try? fm.removeItem(at: st.lockURL)   // (its turn goes with it: a story put back from the Trash is never locked)
         if permanently { return (try? fm.removeItem(at: url(folder))) != nil }   // checks only: test stories do not belong in your Trash
         return (try? fm.trashItem(at: url(folder), resultingItemURL: nil)) != nil
     }
@@ -835,7 +878,7 @@ final class ImageSchemeHandler: NSObject, WKURLSchemeHandler {
         let name = url.lastPathComponent
         guard name.range(of: Rules.imageName, options: .regularExpression) != nil else { task.didFailWithError(URLError(.badURL)); return }
         let file = base.appendingPathComponent("images", isDirectory: true).appendingPathComponent(name)
-        guard let data = try? Data(contentsOf: file) else { task.didFailWithError(URLError(.fileDoesNotExist)); return }
+        guard let data = Store.readNoLink(file) else { task.didFailWithError(URLError(.fileDoesNotExist)); return }   // (never through a shortcut: review 2026-12-09 #21)
         let mimes = ["png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "gif": "image/gif", "webp": "image/webp"]
         let resp = URLResponse(url: url, mimeType: mimes[file.pathExtension.lowercased()] ?? "application/octet-stream", expectedContentLength: data.count, textEncodingName: nil)
         task.didReceive(resp); task.didReceive(data); task.didFinish()
@@ -1242,6 +1285,11 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
         whenSettled { [weak self] in self?.loadHome() }
     }
 
+    /// A change on the stories screen that did nothing: says so, and why (someone saving it, a shortcut in its folder). The checks read it as a NOTE line.
+    func homeProblem(_ what: String, _ why: String?) {
+        if opts.testMode { print("NOTE " + ((try? JSONSerialization.data(withJSONObject: ["home problem: " + what + " " + (why ?? ""): true])).flatMap { String(data: $0, encoding: .utf8) } ?? "{}")); return }
+        let a = NSAlert(); a.alertStyle = .warning; a.messageText = what; if let w = why { a.informativeText = w }; a.runModal()
+    }
     func homeMessage(_ type: String, _ body: [String: Any]) {
         let folder = (body["folder"] as? String) ?? ""
         switch type {
@@ -1253,9 +1301,11 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
             if let f = target.create(title: title.isEmpty ? "Untitled story" : String(title.prefix(120)), demo: demo) { openStory(libs.ref(rid, f)) }
             else { let a = NSAlert(); a.alertStyle = .warning; a.messageText = "The story could not be created."; a.informativeText = "Check that the folder \(target.root.path) can be written to."; if !opts.testMode { a.runModal() }; loadHome() }
         case "rename":
-            if !(libs.resolve(folder).map { $0.lib.rename($0.folder, to: (body["title"] as? String) ?? "") } ?? false) { let a = NSAlert(); a.alertStyle = .warning; a.messageText = "The story could not be renamed."; if !opts.testMode { a.runModal() } }
+            if let r = libs.resolve(folder), !r.lib.rename(r.folder, to: (body["title"] as? String) ?? "") { homeProblem("The story could not be renamed.", r.lib.lastError) }
             loadHome()
-        case "duplicate": _ = libs.resolve(folder).flatMap { $0.lib.duplicate($0.folder) }; loadHome()
+        case "duplicate":
+            if let r = libs.resolve(folder), r.lib.duplicate(r.folder) == nil { homeProblem("The story could not be copied.", r.lib.lastError) }
+            loadHome()
         case "delete":
             guard let r = libs.resolve(folder) else { return }
             let name = r.lib.title(of: r.folder)
@@ -1265,7 +1315,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
                 a.informativeText = "The story, its backups and its pictures go to the Trash. You can put them back from there."
                 a.addButton(withTitle: "Move to Trash"); a.addButton(withTitle: "Cancel"); go = a.runModal() == .alertFirstButtonReturn
             }
-            if go { _ = r.lib.trash(r.folder, permanently: opts.testMode) }
+            if go && !r.lib.trash(r.folder, permanently: opts.testMode) { homeProblem("The story could not be moved to the Trash.", r.lib.lastError) }
             loadHome()
         case "reveal": NSWorkspace.shared.open(libs.first.root)
         case "chooseLibrary": menuChooseFolder()
@@ -1346,6 +1396,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, WK
             let ext = ext0.lowercased() == "jpeg" ? "jpg" : ext0.lowercased()
             func reply(_ ok: Bool, _ v: String) { web.evaluateJavaScript("window.__tlImage && window.__tlImage(\(jsLit(token)), \(ok ? "true" : "false"), \(jsLit(v)))") }
             guard ["png", "jpg", "gif", "webp"].contains(ext), b64.utf8.count <= 14_000_000, let data = Data(base64Encoded: b64) else { reply(false, "That picture could not be read."); return }
+            if let l = store.links().first { reply(false, String(format: Store.linkRefused, l)); return }   // (nothing written through a shortcut: review 2026-12-09 #4)
             do {
                 let imgs = store.dir.appendingPathComponent("images", isDirectory: true)
                 try FileManager.default.createDirectory(at: imgs, withIntermediateDirectories: true)
