@@ -12,7 +12,7 @@ Bigger features that not every owner needs are **add-ons**: one folder each, dir
 | 🧵 **Storylines** | `storylines/` | Elements ▸ Storylines…, putting scenes on storylines, Filters ▸ Storylines. Without it the story keeps its storylines and scenes still show them. |
 | 🖼 **Pictures** | `pictures/` | An item's Pictures tab (captions first, Fetch image, add by choosing or dropping files), and the server's picture addresses (`server/PicturesAddOn.java`). Without it the pictures and captions stay in the story. |
 | 🤖 **AI agents** | `ai-agents/` | Import Agent Suggestions… (every change to keep or leave), Legend and help ▸ For AI agents, Import a story…, and the server's suggestion requests (`server/AiAgentsAddOn.java`). Without it `agent-suggestions/` is left as it is. |
-| *(still to move in, one per step: see ../docs/PLAN.md)* | | timeline chart |
+| 📈 **Timeline chart** | `timeline-chart/` | The chart itself: who was where in every chapter, drawing it, and everything the pointer does on it. Without it the chart's place says so, and the Table view, the details panel and every other view still work. |
 
 ## What an add-on folder holds
 

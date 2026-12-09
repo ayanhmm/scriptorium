@@ -306,17 +306,10 @@ body.board #side, body.board #sideResize, body.board #chartArea { display: none;
 #ask .btn:first-of-type { background: var(--s1); border-color: var(--s1); color: #fff; font-weight: 700; }
 #ask .btn:hover:not(:disabled) { background: var(--grid); }
 #ask .btn:first-of-type:hover:not(:disabled) { filter: brightness(1.1); background: var(--s1); }
-.arct { font-size: 11px; font-weight: 600; fill: var(--text-primary); pointer-events: none; }
-.arcspan { cursor: pointer; }
-.arcspan:hover rect { fill-opacity: .4; }
-.arcslot { cursor: crosshair; }
 .rsz { fill: transparent; }
 .rszx { cursor: col-resize; }
 .rszy { cursor: row-resize; }
 .rsz:hover { fill: var(--s1); fill-opacity: .35; }
-.arcedge { cursor: ew-resize; fill: transparent; }
-.arcedge:hover { fill: var(--s1); fill-opacity: .4; }
-.arcslot:hover { fill: var(--grid); }
 /* long words and strings wrap instead of running off the edge */
 #dBody, .rich, .rte, .dl, .ncomment, #tip, #ask, #toast, table.view td, .dlg, .hintline, .arow, .ncard { overflow-wrap: anywhere; }
 #dBody { overflow-x: hidden; }
@@ -450,9 +443,6 @@ svg .mk.w { fill: var(--surface-1); stroke: var(--text-primary); stroke-width: 1
 svg .mk-hole { fill: var(--surface-1); }
 svg .pdrag, svg .kdrag { cursor: grab; }
 svg .lh { fill: none; stroke: transparent; stroke-width: 9; pointer-events: stroke; cursor: pointer; }
-svg.dim [data-ent] { opacity: .2; }
-svg.dim.soft [data-ent] { opacity: .55; }
-svg.dim [data-ent].on { opacity: 1; }
 svg .grid { stroke: var(--grid); stroke-width: 1; }
 svg .band { fill: var(--grid); opacity: .32; }
 svg .hl { fill: var(--grid); opacity: .5; pointer-events: none; }

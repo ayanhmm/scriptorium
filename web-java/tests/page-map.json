@@ -356,6 +356,9 @@
       "noaddon_ai_lib.js",
       "review6.js",
       "old_fix3.js"
+    ],
+    "user-additional-features/timeline-chart/": [
+      "@app"
     ]
   }
 }

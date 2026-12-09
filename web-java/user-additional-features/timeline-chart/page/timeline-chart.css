@@ -1,0 +1,11 @@
+/* The timeline chart add-on's look (the server puts this into the page's styles): the arcs along its top and the dimming of lines not followed. (The chart's place in the page, its tools and its empty-chart box stay in the core's styles.) */
+.arct { font-size: 11px; font-weight: 600; fill: var(--text-primary); pointer-events: none; }
+.arcspan { cursor: pointer; }
+.arcspan:hover rect { fill-opacity: .4; }
+.arcslot { cursor: crosshair; }
+.arcedge { cursor: ew-resize; fill: transparent; }
+.arcedge:hover { fill: var(--s1); fill-opacity: .4; }
+.arcslot:hover { fill: var(--grid); }
+svg.dim [data-ent] { opacity: .2; }
+svg.dim.soft [data-ent] { opacity: .55; }
+svg.dim [data-ent].on { opacity: 1; }

@@ -22,7 +22,7 @@ function renderArmed() {
 }
 function targetFor(e, cell, pt) {
   if (cell.gone) return { p: '' };
-  if (e.kind === 'weapon') { var hk = holderNear(cell.t, pt.y); if (hk) return { h: hk }; }
+  if (e.kind === 'weapon' && ADDONS['timeline-chart']) { var hk = holderNear(cell.t, pt.y); if (hk) return { h: hk }; }
   return { p: PLACES[cell.ri].id };
 }
 function keyList(e) { return e.kind === 'weapon' ? { list: D.wkeys, idk: 'w' } : { list: D.keys, idk: 'e' }; }

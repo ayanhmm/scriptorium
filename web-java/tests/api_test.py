@@ -757,6 +757,7 @@ def group_addons():
     ck["the writing desk add-on (user-additional-features/writing-desk/) is installed and in the page, its styles too"] = '"writing-desk": true' in real and "function enterWriting(" in real and "body.writing #writeBar {" in real
     st, a2 = s.post("/api/image/tale", {"ext": "png", "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="})
     ck["the pictures add-on (user-additional-features/pictures/) is installed, in the page, and its server part takes and sends pictures"] = '"pictures": true' in real and "function bodyImages(" in real and st == 200 and s.get(f"/img/tale/{a2.get('name', '')}")[0] == 200
+    ck["the timeline chart add-on (user-additional-features/timeline-chart/) is installed and in the page, its styles too"] = '"timeline-chart": true' in real and "function renderChart(" in real and ".arcspan {" in real
     ck["the storylines add-on (user-additional-features/storylines/) is installed and in the page"] = '"storylines": true' in real and "function openPlotPicker(" in real and "function fillPlotlines(" in real
     s.stop()
     shutil.rmtree(lib, ignore_errors=True); shutil.rmtree(empty, ignore_errors=True)

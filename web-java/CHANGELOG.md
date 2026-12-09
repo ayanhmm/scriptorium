@@ -100,3 +100,11 @@ Every step of building it, dated, with what it gives you. The plan is [docs/PLAN
 - The stories screen is now told which add-ons are installed (`window.__ADDONS`), so its places can ask too.
 - Without it: those places say *"AI agents cannot connect. Contact the app administrator to get it."*, and the server answers no suggestion request; `agent-suggestions/` and the stories are untouched. The website's `/import` page stays (it is the website's).
 - Tests: a page test with it taken out (6 checks, 5 shown to fail with it installed), one on the stories screen (Import a story…), and server checks.
+
+## Step 14 · The timeline chart becomes an add-on
+*2026-12-09*
+
+- The chart itself is now the add-on `user-additional-features/timeline-chart/`: drawing it (`renderChart`, stickiness, the empty-chart messages) and everything the pointer does on it (placing people, marks, fanned-out cells, dragging chapters, scene columns and edges, tooltips): 766 lines, and its arcs' and dimming styles.
+- The core keeps the chart's place (its elements, tools and layout), its geometry and "who is where" data (the Table view uses it), the icons, and small fronts the rest of the page calls (`render`, `applySticky`, `applyFocus`, `moveGhost`, `moveHighlights`), which pass to the add-on when it is installed.
+- Without it: the chart's place says *"The timeline chart cannot connect. Contact the app administrator to get it."*, with where to look instead (the Table view, the details panel); the page opens and everything else works.
+- Tests: a page test with it taken out (9 checks; the 4 about the chart shown to fail with it installed, the other 5 check the rest works either way), and a server check that it is in the page. **All seven planned add-ons are now in.**

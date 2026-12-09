@@ -789,6 +789,7 @@ TESTS = [
     ("without the pictures add-on: its places say to contact the app administrator, the rest works", "story", setup_without("pictures"), ["noaddon_pictures.js"], verify_saved_without),
     ("without the AI agents add-on: its places say to contact the app administrator, the rest works", "story", setup_without("ai-agents"), ["noaddon_ai.js"], verify_saved_without),
     ("without the AI agents add-on, on the stories screen: Import a story says to contact the app administrator", "lib", setup_without("ai-agents", lib=True), ["noaddon_ai_lib.js"], None),
+    ("without the timeline chart add-on: its place says to contact the app administrator, the rest works", "story", setup_without("timeline-chart"), ["noaddon_chart.js"], verify_saved_without),
     ("locations reorder only when asked (toolbar button)", "story", setup_story, ["rowsbtn.js"], None),
     ("light or dark from the page's own View menu", "story", setup_story, ["theme1.js"], None),
     ("legend and help only on the chart", "story", setup_story, ["legend.js"], None),
