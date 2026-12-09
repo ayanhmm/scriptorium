@@ -1,0 +1,69 @@
+# Feature catalogue
+
+Every feature, where its code is, and the test that covers it. The user's description of each is in `Scriptorium/README.md`; its history in `CHANGELOG.md` (F0–F66 for the first two days, dated entries after). Functions are in the story page (`app-src/page/js/`, one part per area) unless said otherwise; tests are `tests/scripts/<name>.js` (run with `python3 tests/run-tests.py -k <words>`).
+
+## The story and its views
+| Feature | Code | Test |
+|---|---|---|
+| **Timeline chart**: rows = locations, columns = chapters, one line per character / belonging; positions only change with Edit on; drag marks, drag places onto rows, ⌥-click deletes; pinch / ⌘+ zoom | `render`, `placeAt`, `setKey`, `moveKey`, `pinchTo`, `zoomBy` | topbar, rowsbtn, split |
+| **Split scene wise** (a column per scene) | `SPLITV`, `buildCols` | split |
+| **Reading vs chronological order** (every scene has a float time `t`; one order for chart, board, desk) | `orderedScenes`, `flatScenes`, `timeBetween`, `newSceneTime` | order |
+| **Scene board** (cards by chapter or as one flow; drag to move; filters by status/storyline; zoom) | `buildBoard`, `buildBoardFlow`, `startBoardDrag`, `toggleBoardCard` | order, review1 (⌘J) |
+| **Connections** (relationships page: characters and belongings as nodes, labelled links) | `buildRel`, `relAdd`, `relTidy` | — (by hand) |
+| **Table view** (where everyone is per chapter; one column across everything) | `buildTable` | — |
+| **Writing desk** (one scene, settings left, notes right, Jump to… by chapter sections, ◀ ▶, entire script with folds, zoom) | `enterWriting`, `bodyScriptAll`, `openWrJump`, `WRC` | writing, fold1 |
+| **View addresses** in a browser (`?view=…`, Back/Forward) | `viewKey`, `applyViewAddress`, `goView` | topbar |
+
+## Story content
+| Feature | Code | Test |
+|---|---|---|
+| Chapters, arcs and sub-arcs (drag edges, descriptions) | `cleanSpans`, `drawArcRows` | topbar |
+| Characters, belongings, locations, groups (icons, colours, slots), aliases by chapter span, rename everywhere | `validateData`, `renameEntity`, `renameWeapon`, `remapRefs`, `dropRefs` | filters_cast |
+| Filters, Cast list as dropdowns (3-state boxes, Close all) | `buildCast`, `buildFilters`, `UI.cfold` | filters_cast |
+| Details panel: columns (tabs) per kind, premise, side notes with comments, pictures (captions first) | `openDetail`, `buildDetailBody`, `tabsFor`, `richEditor` | pictures, migration |
+| Scenes: headings, status, location, storylines, time, snapshots, dialogue lines (`⟦dn⟧`), speaker picker | `sceneMeta`, `saveSnap`, `openSnapshots` | snaps1 |
+| Appearances (mark from the text), callbacks (setup → payoff links), relationships | `markNow`, links, relations | — |
+| Rich text markup (`⟦b⟧…`, colours, fonts, sizes, links to side notes) | `richEditor`, `serializeRich`, `inlineOut` | writing |
+| Search everything; story bible / script export; compile to manuscript | `openSearch`, `openBible`, `compileManuscript` | review1 (own `<words>` kept) |
+| Undo / redo that never act out of sight | `pushHistory`, `stepHistory`, `histDescribe` | merge4, lazy2 |
+
+## Files, saving, sharing (see [saving-and-sharing.md](saving-and-sharing.md))
+| Feature | Code | Test |
+|---|---|---|
+| Layout 4 small files; save only what changed | `toPieces`, `fromPieces`, `saveToApp` | pieces1, savebtn |
+| Older layouts converted on first save | `LEGACY_DETAILS`, `FRESH` | layout2 |
+| Merging (three-pane), paragraphs with ids, review | `mergePiece`, `openConflicts`, `paraList`, `openReview` | merge4, paras1 |
+| Saves take turns; lost saves and conflicted copies merged back | hosts' `begin`/lock; `handleFound`, `mergeFound` | turns1, found1 |
+| History, compare versions and snapshots | `openHistory`, `openVersionCompare`, `openSnapDiff` | compare1 |
+| Who else has the story open | `presenceTick`, `showPresence` | presence1 |
+| Autosave 2/5/10 min + failure warning | `AUTO`, `autosaveTick`, `showAutoWarn` | autosave1 |
+| Restore a previous version (Mac menu only) | `main.swift` `restoreNow` | restore1/2, restore_split1/2 |
+| Export / import a copy, viewable application copy | `exportCopy`, `exportViewable` | viewcopy |
+
+## Memory (see [memory-and-loading.md](memory-and-loading.md))
+| Feature | Code | Test |
+|---|---|---|
+| Lazy loading, whole-story copy, keep 12, 10-minute let-go | `loadPieces`, `withWhole`, `trimTexts`, `trimIdle` | lazy1, lazy2, idle1, snaps1 |
+
+## AI (see [ai-and-suggestions.md](ai-and-suggestions.md))
+| Feature | Code | Test |
+|---|---|---|
+| Guide for agents (Help tab, SKILL.md, /import), agent suggestions per story | `openHelp`, `openSuggestions`, `sugUnits`, `sugApply` | guide1, suggest1 |
+
+## Stories screen and folders
+| Feature | Code | Test |
+|---|---|---|
+| Stories screen (cards from `card.json`, New story with example names, rename, duplicate, delete to Trash / "Deleted stories", find) | `home.html`; hosts' Library | stories1–6, cards, newstory1–4 |
+| Several stories folders (Mac app and website), Google Drive (website) | `Libraries` (Swift), `webstore.js`, `webdrive.js` | multi1–8, webstore-test |
+| Import a story… link (the AI guide), the website's look (light/dark) | `home.html` `openImport`, `html.look` CSS | stories1 |
+
+## Look, menus, help (see [menus-and-ui.md](menus-and-ui.md))
+| Feature | Code | Test |
+|---|---|---|
+| Menus: File (Autosave ▸, Export ▸, Import ▸, Compile ▸), View (Appearance ▸), Elements; Mac menu bar the same | `openFileMenu`, `subMenuItem`, `openViewMenu`, `MENU_CMDS`; `main.swift` menu | topbar, autosave1, theme1 |
+| Light / dark / match system (Mac app and browser), remembered | `setTheme`, `PREFS.theme`, `scriptorium:theme` | theme1 |
+| Folding sections start folded (details panel scenes and notes, entire script, Jump to…) | `allFolds`, `WRC.init` | fold1, writing |
+| Legend and help (only on the chart) with For AI agents tab | `openHelp`, `buildCaption` | legend, guide1 |
+
+## Website only
+Front page (hero, feature sections, *Write it together*, *Import*, clips, privacy, feedback if configured), `/import`, `/privacy`, `/choose-story`, clean addresses, Cloudflare Pages deploy: `app-src/web-*.html`, `build.py` `build_web`, `deploy-web.sh`; checked by `web_checks` in `run-tests.py`.

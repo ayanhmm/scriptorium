@@ -43,7 +43,7 @@ Every step ends the same way: **build, run the tests of everything it touches (a
 11. **Writing desk add-on** (writing mode, the entire script).
 12. **AI agents add-on** (agent suggestions inbox and the AI import guide / Import a story window).
 13. **Timeline chart add-on** (the chart itself: drawing, pointer, marks, legend, chart filters and tools). The biggest move: the core opens on the details panel and cast when it is missing.
-14. **Wrap-up.** Full suite, a code review with `code-review-for-projects`, README and How to use, the handover folder (`user-data/creation-context/`), the owner's preferences folder.
+14. **Wrap-up.** Full suite, a code review with `code-review-for-projects`, README and How to use, the handover folder (`Scriptorium/handover/`), the owner's preferences folder.
 
 Steps 7–13 each: move the feature's page parts (and server parts) into the add-on folder, leave a hook in the core, test the app **with and without** the add-on, commit.
 
