@@ -46,3 +46,8 @@ Every step ends the same way: **build, run the tests of everything it touches (a
 14. **Wrap-up.** Full suite, a code review with `code-review-for-projects`, README and How to use, the handover folder (`user-data/creation-context/`), the owner's preferences folder.
 
 Steps 7–13 each: move the feature's page parts (and server parts) into the add-on folder, leave a hook in the core, test the app **with and without** the add-on, commit.
+
+## Where it stands (2026-12-09)
+Steps 1–14 are done and committed, each with its tests: **196 server checks** (`tests/api_test.py`, including the local Python server's own 86-check scenario) and **434 page checks** in Chrome (`tests/page_test.py`: 41 of the Mac app's page tests plus 8 "taken out" tests, one per add-on, each shown to fail with its add-on installed). Steps 3 and 4 were done together. Step 15 (wrap-up) is the guides and notes; a full code review with `code-review-for-projects` is offered as a next step.
+
+Known limits, on purpose: the website's pages describe the website (a folder or Google Drive), not this server; the writing desk keeps its markup in the core page (hidden), and the chart its layout styles, because they sit inside the page's layout.

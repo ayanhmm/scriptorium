@@ -108,3 +108,10 @@ Every step of building it, dated, with what it gives you. The plan is [docs/PLAN
 - The core keeps the chart's place (its elements, tools and layout), its geometry and "who is where" data (the Table view uses it), the icons, and small fronts the rest of the page calls (`render`, `applySticky`, `applyFocus`, `moveGhost`, `moveHighlights`), which pass to the add-on when it is installed.
 - Without it: the chart's place says *"The timeline chart cannot connect. Contact the app administrator to get it."*, with where to look instead (the Table view, the details panel); the page opens and everything else works.
 - Tests: a page test with it taken out (9 checks; the 4 about the chart shown to fail with it installed, the other 5 check the rest works either way), and a server check that it is in the page. **All seven planned add-ons are now in.**
+
+## Step 15 · Wrap-up
+*2026-12-09*
+
+- The guide, the add-ons table, the plan's status and the top-level `Scriptorium/README.md` say what is in; the handover notes have a `web-java.md` (choices, how it is made, tests, bugs found, commits, what is open); the owner's preferences folder has the Java-without-libraries note and how to turn a feature into an add-on.
+- Checked by hand on the final build: the stories screen, a story on the chart and on the writing desk (both add-ons), the website pages; no console errors.
+- Final counts: **196 server checks** and **434 page checks** pass.
