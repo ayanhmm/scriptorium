@@ -103,6 +103,7 @@ function nameTaken(name, except) {   // is a character or belonging (other than 
 function addEntity(name, group) {
   name = (name || '').trim(); if (!name) return null;
   if (name.length > 60) { alert('Keep names under 60 characters.'); return null; }
+  if (reservedName(name)) { alert(reservedSay(name)); return null; }
   if (nameTaken(name)) {
     alert('There is already a character or belonging called “' + name + '”.');
     return null;
@@ -146,6 +147,7 @@ function renameThing(kind, oldId, name, after) {   // a character ('char') or be
   name = (name || '').trim(); if (!name || name === oldId) return false;
   var max = kind === 'weapon' ? 80 : 60;
   if (name.length > max) { alert('Keep names under ' + max + ' characters.'); return false; }
+  if (reservedName(name)) { alert(reservedSay(name)); return false; }
   var taken = function () { if (!nameTaken(name, oldId)) return false; alert('That name is already used.'); return true; };
   if (taken()) return false;
   return afterReading(kind, oldId, function () { return (kind === 'weapon' ? renameWeaponNow : renameEntityNow)(oldId, name, taken); }, after);

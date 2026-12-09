@@ -627,10 +627,15 @@ function richEditor(parent, en, getVal, setVal, o) {
     restore(); try { document.execCommand('styleWithCSS', false, true); } catch (e) {}
     document.execCommand(name, false, val === undefined ? null : val); tidy(); commit(); if (RBAR) RBAR.sync();
   }
+  function tooLongToLink(phrase) {   // a link's words (with their formatting) must stay under 600 characters, or it is no longer read as a link (review 2026-12-09 mac/web #30)
+    if (phrase.length <= 500) return false;
+    toast('That is ' + phrase.length + ' characters: select at most 500 (about a paragraph) to link. A longer link could not be kept.'); return true;
+  }
   function doLink(anchor) {
     restore(); var s0 = getSelection();
     if (!s0.rangeCount || s0.isCollapsed || !inEd(s0.anchorNode)) { toast('Select some words first, then press Link.'); return; }
     var phrase = s0.toString().replace(/\s+/g, ' ').trim(); if (!phrase) { toast('Select some words first.'); return; }
+    if (tooLongToLink(phrase)) return;
     if (!tabsFor(DT.kind).some(function (x) { return x.type === 'notes'; })) { toast('Add a side-notes column first (Columns… → add one).'); return; }
     var e2 = dEntry(DT.kind, DT.id, true), apply = function (nid) { exec('createLink', '#n:' + nid); };
     openPop(anchor, 'Link “' + (phrase.length > 28 ? phrase.slice(0, 28) + '…' : phrase) + '”', function (pop) {
@@ -651,6 +656,7 @@ function richEditor(parent, en, getVal, setVal, o) {
     restore(); var s0 = getSelection();
     if (!s0.rangeCount || s0.isCollapsed || !inEd(s0.anchorNode)) { toast('Select some words first, then press the callback button.'); return; }
     var phrase = s0.toString().replace(/\s+/g, ' ').trim(); if (!phrase) { toast('Select some words first.'); return; }
+    if (tooLongToLink(phrase)) return;
     var mid = o.mid || DT.id, sid = o.sid, apply = function (lid) { exec('createLink', '#f:' + lid); };
     openPop(anchor, 'Callback: “' + (phrase.length > 24 ? phrase.slice(0, 24) + '…' : phrase) + '”', function (pop) {
       var mine = (D.links || []).filter(function (l) { return (l.a.m === mid && (!l.a.s || l.a.s === sid)) || (l.b.m === mid && (!l.b.s || l.b.s === sid)); });

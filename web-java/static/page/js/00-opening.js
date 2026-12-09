@@ -80,16 +80,6 @@ function toApp(msg) {   // everything the page asks of its host: save, pictures,
   }
   if (SERVER && SERVER.web) {   // the static web version: the story lives in a folder on the author's computer, read and written by webstore.js
     switch (msg.type) {
-      case 'save': window.WS.ready().then(function () { return window.WS.save(SERVER.story, msg); }).then(function (j) {
-        if (j.ok) {
-          hideReauth();
-          window.__tlSaved(true, '', j.time, j);
-        } else {
-          window.__tlSaved(false, j.error || 'the story could not be saved', '', j);
-          if (j.reauth) askReauth(msg);
-        }
-      }, function () { window.__tlSaved(false, 'the folder could not be used', ''); });
-      return true;
       case 'image': window.WS.ready().then(function () { return window.WS.addImage(SERVER.story, msg.ext, msg.data); }).then(function (j) { window.__tlImage(msg.token, !!j.ok, j.ok ? j.name : (j.error || 'failed')); }, function () { window.__tlImage(msg.token, false, 'the folder could not be used'); });
       return true;
       case 'versions': window.WS.versions(SERVER.story, msg.paths).then(function (l) { window.__tlVersions(msg.token, l); }, function () { window.__tlVersions(msg.token, []); });
@@ -109,10 +99,6 @@ function toApp(msg) {   // everything the page asks of its host: save, pictures,
   if (SERVER) {
     var enc = encodeURIComponent(SERVER.story);
     switch (msg.type) {
-      case 'save': serverApi('/api/save/' + enc, JSON.stringify(msg)).then(function (j) {
-        if (j.ok) { window.__tlSaved(true, '', j.time, j); } else window.__tlSaved(false, j.error || 'the story could not be saved', '', j);
-      }, function () { window.__tlSaved(false, 'the local server cannot be reached (is it still running?)', ''); });
-      return true;
       case 'image': serverApi('/api/image/' + enc, JSON.stringify({ ext: msg.ext, data: msg.data })).then(function (j) { window.__tlImage(msg.token, !!j.ok, j.ok ? j.name : (j.error || 'failed')); }, function () { window.__tlImage(msg.token, false, 'the local server cannot be reached'); });
       return true;
       case 'versions': serverApi('/api/versions/' + enc, JSON.stringify({ paths: msg.paths })).then(function (j) { window.__tlVersions(msg.token, j.versions || []); }, function () { window.__tlVersions(msg.token, []); });

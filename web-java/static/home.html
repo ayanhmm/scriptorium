@@ -80,7 +80,7 @@ dialog input[type=text] { width: 100%; padding: 9px 11px; border: 1px solid var(
 .dnote { margin: 12px 0 0; font-size: 12.5px; color: var(--text-muted); }
 .permnote { margin: -8px 0 18px; padding: 9px 13px; border: 1px solid var(--card-ring); border-radius: 10px; background: var(--card); color: var(--text-secondary); font-size: 13px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 /* the stories screen: the website front page's look (its glow, the coloured story threads behind, glassy cards), light or dark, everywhere */
-html.look { color-scheme: light; --page: #f6f5fb; --surface-1: #ffffff; --card: rgba(255,255,255,.86); --card-ring: rgba(40,40,90,.14); --text-primary: #14141b; --text-secondary: #4d4c63; --text-muted: #7c7b92; --grid: rgba(20,20,60,.08); --ring: rgba(20,20,60,.10); --s1: #3d6fd6; --accent: #14141b; --accent-ink: #fbfbfd;
+html.look { color-scheme: light; --page: #f6f5fb; --surface-1: #ffffff; --card: rgba(255,255,255,.86); --card-ring: rgba(40,40,90,.14); --text-primary: #14141b; --text-secondary: #4d4c63; --text-muted: #66657c; --grid: rgba(20,20,60,.08); --ring: rgba(20,20,60,.10); --s1: #3d6fd6; --accent: #14141b; --accent-ink: #fbfbfd;
   --glow1: rgba(179,164,255,.38); --glow2: rgba(127,176,255,.30); --base: #f6f5fb; --title: linear-gradient(90deg, #14141b 0%, #5b4bd6 60%, #2a78d6 100%); --threads: .32; --dash: rgba(91,75,214,.45); --sep: rgba(20,20,60,.10); --hoverglow: rgba(76,96,200,.18); }
 html.look[data-theme="dark"] { color-scheme: dark; --page: #0b0b13; --surface-1: #15151f; --card: rgba(24,24,38,.84); --card-ring: rgba(255,255,255,.13); --text-primary: #f3f2ef; --text-secondary: #c3c3d6; --text-muted: #8f8fa6; --grid: rgba(255,255,255,.08); --ring: rgba(255,255,255,.10); --s1: #7fb0ff; --accent: #f3f2ef; --accent-ink: #0c0c14;
   --glow1: #2a2468; --glow2: #123a5a; --base: #0b0b13; --title: linear-gradient(90deg, #f3f2ef 0%, #b3a4ff 55%, #7fb0ff 100%); --threads: .34; --dash: rgba(179,164,255,.45); --sep: rgba(255,255,255,.10); --hoverglow: rgba(76,96,200,.28); }
@@ -144,8 +144,8 @@ html.look .permnote { background: var(--card); }
   <p>Your AI assistant (Claude, ChatGPT, Gemini…) can bring a story from a PDF, a Word or Pages document, a Google Doc or a screenplay into Scriptorium, keeping every word, line of dialogue and formatting choice exactly as you wrote it.</p>
   <ol>
     <li>Give it this guide and your story, and ask it to import the story into Scriptorium.</li>
-    <li>It checks its work word for word against yours (the word counts must match), asks you about anything unclear, It never writes into a story.</li>
-    <li>First make a new, empty story with “New story”. The assistant puts its work in “agent-suggestions/&lt;that story’s folder&gt;/”, so each story only ever sees its own suggestions. Open the story and choose File ▸ Import ▸ Import Agent Suggestions…: you see every change it suggests and keep only what you want.</li>
+    <li>It checks its work word for word against yours (the word counts must match), asks you about anything unclear, and never writes into a story.</li>
+    <li>First make a new, empty story with “New story”. The assistant puts its work in “agent-suggestions/&lt;that story’s folder&gt;/”, so each story only ever sees its own suggestions. Open the story and choose File ▸ Import ▸ Import Agent Suggestions…: you see every change it suggests and keep only what you want. (For a story in Google Drive on the website, this does not work: the website cannot see files an assistant puts in Drive. Use a folder on your computer.)</li>
   </ol>
   <p class="dnote">The same guide lets an assistant build the rest from a story you wrote here: characters, locations, who is where, relationships, storylines. Your story goes only to the assistant you choose; Scriptorium never sees it. The guide is also in every story, under Legend and help ▸ For AI agents.</p>
   <div class="row"><a class="btn" id="importWeb" href="/import" hidden>Read the guide</a><button type="button" class="btn" id="importCopy">Copy the guide</button><button type="button" class="btn" id="importSave">Save as SKILL.md…</button><button type="button" class="btn primary" id="importClose">Done</button></div>
@@ -155,7 +155,7 @@ html.look .permnote { background: var(--card); }
   <h3 id="foldersTitle">Your folders</h3>
   <p>Your stories are kept in the places below: folders on this computer, or your own Google Drive. Adding one shows the stories in it; removing one only stops Scriptorium using it: nothing in it is deleted, and you can add it again any time.</p>
   <div id="folderList"></div>
-  <p class="dnote" id="driveNote" hidden></p>
+  <p class="dnote" id="driveNote" role="status" hidden></p>
   <div class="row"><button type="button" class="btn" id="foldersAdd">Add a folder…</button><button type="button" class="btn" id="driveAdd">Add Google Drive…</button><button type="button" class="btn primary" id="foldersClose" autofocus>Done</button></div>
 </dialog>
 <script>
@@ -332,7 +332,7 @@ html.look .permnote { background: var(--card); }
   function foldersNow() { return WEB ? window.WS.folders() : (LIB.folders || []); }
   function whenReady(fn) { if (WEB) window.WS.ready().then(fn); else fn(); }
   function reconnect(f, rc) {   // ask the browser (or Google) again; whatever happens, the button says so
-    var label = rc.textContent, msg = rc.parentNode.querySelector('.fmsg') || rc.parentNode.appendChild(h('span', { 'class': 'fs fmsg' }));
+    var label = rc.textContent, msg = rc.parentNode.querySelector('.fmsg') || rc.parentNode.appendChild(h('span', { 'class': 'fs fmsg', role: 'status' }));   // (said aloud when it changes: review 2026-12-09 mac/web #37)
     var say = function (t) { rc.disabled = false; rc.textContent = label; msg.textContent = t; };
     rc.disabled = true; rc.textContent = f.kind === 'drive' ? 'Signing in…' : 'Asking…'; msg.textContent = '';
     var p, settled = false; try { p = window.WS.grantFolder(f.id); } catch (e) { say('That did not work: ' + (e && e.message || e)); return; }
@@ -388,13 +388,15 @@ html.look .permnote { background: var(--card); }
       row.appendChild(rm); list.appendChild(row);
     });
     var note = '';
+    // review 2026-12-09 mac/web #15: Google lets the website see only the Drive files it made itself, so a story in Drive is used from the website alone (said where Drive is chosen)
+    var DRIVE_ONLY_HERE = 'A story in Google Drive is used from this website only: Google lets the website see only the files it made itself, so files put there another way (Google Drive for desktop, the Mac app, an AI assistant) are not seen.';
     if (WEB) {
       var drv = window.WS.driveAvailable(), fs = window.WS.supported();
       $('#driveAdd').disabled = !drv;
       $('#foldersAdd').disabled = !fs;
       // Google's sign-in is made ready only for someone already using Drive; anyone else first reaches for the button (below), so Google hears nothing until they do
       if (drv && (LIB.folders || []).some(function (f) { return f.kind === 'drive'; })) window.WS.prepareDrive();
-      note = !drv ? 'Google Drive is not switched on in this copy of Scriptorium. Whoever runs it can turn it on (see docs/google-drive-setup.md).' : (!fs ? 'This browser cannot use folders on your computer (Chrome, Edge, Brave and Opera can). Google Drive works in any browser.' : '');
+      note = !drv ? 'Google Drive is not switched on in this copy of Scriptorium. Whoever runs it can turn it on (see docs/google-drive-setup.md).' : (!fs ? 'This browser cannot use folders on your computer (Chrome, Edge, Brave and Opera can). Google Drive works in any browser. ' : '') + DRIVE_ONLY_HERE;
     } else { $('#driveAdd').hidden = true; note = 'To keep stories in Google Drive on this Mac, install Google Drive for desktop and add its folder here.'; }
     $('#driveNote').hidden = !note; $('#driveNote').textContent = note;
     $('#dlgFolders').showModal();

@@ -158,7 +158,7 @@ function mergeConflicts(conf, why) {   // the host refused some files because so
   });
   var finish = function () {
     MERGE_PENDING = false;
-    useStory(overlayPieces(now, merged)); dirty = true; editSeq++;
+    useStory(overlayPieces(piecesNow(now), merged)); dirty = true; editSeq++;
     toast((why === 'overwritten' ? (names.length ? names.join(', ') : 'Someone else') + ' saved at the same moment as you and replaced part of your save; both are merged now' : (names.length ? 'Merged changes saved by ' + names.join(', ') : 'Merged changes saved elsewhere')) + (issues.length ? '; ' + issues.length + ' settled by you.' : '.') + ' Saving again.');
     saveToApp();
   };
@@ -169,6 +169,9 @@ function mergeConflicts(conf, why) {   // the host refused some files because so
   if (NATIVE) toApp({ type: 'saveEnded', ok: false, merging: true, msg: 'someone else changed the same part of the story a moment ago. Choose what to keep in the merge window, then save' });
   openConflicts(issues, merged, finish, trio);
 }
+// the story as it is at this moment, in pieces (review 2026-12-09 mac/web #2: a window ends by laying its choices over the story as it is when the button is pressed,
+// never over the copy taken when it opened: texts read and merges finished meanwhile stay)
+function piecesNow(fallback) { try { return toPieces(validateData(D), true); } catch (e) { return fallback; } }
 // the story's pieces with merged ones put in (null: that file is gone)
 function overlayPieces(now, merged) {
   var pcs = {};
@@ -180,6 +183,15 @@ function overlayPieces(now, merged) {
   return pcs;
 }
 // the story becomes these pieces, and every view shows it
+// an open editing window shows the story as it was: after the story is replaced (a merge), it is drawn again from the story now, or closed (review 2026-12-09 mac/web #7)
+function refreshOpenDialogs() {
+  if ($('#colPop')) closePop();
+  var fills = { dlgMoments: fillMoments, dlgPlaces: fillPlaces, dlgChars: fillChars, dlgWeap: fillWeapons, dlgGroups: fillGroups, dlgPlotlines: ADDONS.storylines ? fillPlotlines : null, dlgTabs: fillAllTabs };
+  Array.prototype.forEach.call(document.querySelectorAll('dialog[open]'), function (d) {
+    if (fills[d.id]) fills[d.id]();
+    else if (d.id === 'dlgAlias' || d.id === 'dlgFilter') d.close();
+  });
+}
 function useStory(pcs) {
   D = fromPieces(JSON.parse(JSON.stringify(pcs)));
   // checked like a story at opening (a merged-in file from someone else is no more trusted than one read); past a limit it is kept whole, and the save says so
@@ -189,6 +201,7 @@ function useStory(pcs) {
   renderArmed();
   if (DT.kind) showDetail();
   if (S.rel && ADDONS.connections) buildRel();
+  refreshOpenDialogs();
 }
 function getAt(obj, path) {
   var cur = obj;
@@ -229,11 +242,11 @@ function openConflicts(issues, merged, finish, trio, opts) {   // what both of y
   };
   groups.forEach(function (g) {
     var t3 = trio[g.piece], lb = getAt(t3.base, g.loc) || [], lm = getAt(t3.ours, g.loc) || [], lt = getAt(t3.theirs, g.loc) || [], lr = getAt(merged[g.piece], g.loc) || [];
-    var B = {}, M = {}, T = {};
+    var B = Object.create(null), M = Object.create(null), T = Object.create(null);   // (keyed by paragraph ids from other people's files: review 2026-12-09 mac/web #8)
     lb.forEach(function (p) { B[p.id] = p.t; });
     lm.forEach(function (p) { M[p.id] = p.t; });
     lt.forEach(function (p) { T[p.id] = p.t; });
-    var order = lr.map(function (p) { return p.id; }), seen = {}; order.forEach(function (id) { seen[id] = 1; });
+    var order = lr.map(function (p) { return p.id; }), seen = Object.create(null); order.forEach(function (id) { seen[id] = 1; });
     // lines someone removed stay in view, where they were
     [lm, lt, lb].forEach(function (l) {
       l.forEach(function (p, i) {

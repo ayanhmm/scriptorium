@@ -1,5 +1,5 @@
 /* ---------- which view is showing (the writing desk itself is an add-on: user-additional-features/writing-desk/) ---------- */
-var WR = null, wrTimer = 0;
+var WR = null, wrTimer = 0, WR_TOTAL = { key: '', n: 0 };
 function viewName() { return WR ? 'Writing Desk' : S.rel ? 'Connections' : S.board ? 'Scene Board' : S.table ? 'Table View' : 'Timeline Chart'; }
 // “Legend and help” explains the chart's lines and marks, so only the timeline chart shows it
 function updateViewBtn() {

@@ -83,6 +83,18 @@
       "fix_restore_whole1.js",
       "fix_leave1.js",
       "old_fix4.js"
+    ],
+    "review_mac_web": [
+      "review_merge_now1.js",
+      "review_sugg_now1.js",
+      "review_chap_move1.js",
+      "review_undo_dlg1.js",
+      "review_proto1.js",
+      "review_colour1.js",
+      "review_keyboard1.js",
+      "review_sugg_a11y1.js",
+      "review_a11y1.js",
+      "review_page_low1.js"
     ]
   },
   "files": {
@@ -125,7 +137,8 @@
     ],
     "static/page/js/11-lost-saves.js": [
       "found1.js",
-      "turns1.js"
+      "turns1.js",
+      "review_mac_web"
     ],
     "static/page/js/12-presence.js": [
       "presence1.js",
@@ -136,7 +149,8 @@
       "fix_page1.js",
       "fix_leave1.js",
       "old_fix3.js",
-      "fix_merge1.js"
+      "fix_merge1.js",
+      "review_mac_web"
     ],
     "static/page/js/13-lazy-loading.js": [
       "lazy",
@@ -164,7 +178,8 @@
     ],
     "static/page/js/18-merging.js": [
       "merge",
-      "old_fix1.js"
+      "old_fix1.js",
+      "review_mac_web"
     ],
     "static/page/js/19-review-changes.js": [
       "paras1.js",
@@ -176,19 +191,22 @@
       "fix_sugg1.js",
       "undo",
       "review6.js",
-      "old_fix3.js"
+      "old_fix3.js",
+      "review_mac_web"
     ],
     "static/page/js/21-editing-the-chart.js": [
       "review2.js",
       "review5.js",
       "filters_cast.js",
       "topbar.js",
-      "old_fix1.js"
+      "old_fix1.js",
+      "review_mac_web"
     ],
     "static/page/js/22-cast-list.js": [
       "filters_cast.js",
       "review2.js",
-      "old_fix1.js"
+      "old_fix1.js",
+      "review_mac_web"
     ],
     "static/page/js/23-filters-tools-legend-table.js": [
       "filters_cast.js",
@@ -198,7 +216,8 @@
     ],
     "static/page/js/24-dialogs.js": [
       "topbar.js",
-      "review2.js"
+      "review2.js",
+      "review_mac_web"
     ],
     "static/page/js/25-details-panel.js": [
       "review2.js",
@@ -210,12 +229,14 @@
       "writing.js",
       "fold1.js",
       "review1.js",
-      "fix_page1.js"
+      "fix_page1.js",
+      "review_mac_web"
     ],
     "static/page/js/27-foreshadowing.js": [
       "writing.js",
       "fold1.js",
-      "fix_damaged1.js"
+      "fix_damaged1.js",
+      "review_mac_web"
     ],
     "static/page/js/28-scene-status-plotlines.js": [
       "writing.js",
@@ -227,7 +248,8 @@
       "compare1.js"
     ],
     "static/page/js/30-writing-mode.js": [
-      "writing"
+      "writing",
+      "review_mac_web"
     ],
     "static/page/js/31-view-addresses.js": [
       "writing",
@@ -238,7 +260,8 @@
       "pictures.js",
       "fold1.js",
       "review2.js",
-      "fix_page1.js"
+      "fix_page1.js",
+      "review_mac_web"
     ],
     "static/page/js/33-copies-in-and-out.js": [
       "viewcopy.js",
@@ -253,7 +276,8 @@
       "review3.js",
       "review6.js",
       "fix_page1.js",
-      "old_fix2.js"
+      "old_fix2.js",
+      "review_mac_web"
     ],
     "static/page/js/36-panels-focus-zoom-buttons.js": [
       "topbar.js",
@@ -265,11 +289,13 @@
     ],
     "static/page/page.html": [
       "chart",
-      "theme1.js"
+      "theme1.js",
+      "review_mac_web"
     ],
     "static/page/style.css": [
       "chart",
-      "theme1.js"
+      "theme1.js",
+      "review_mac_web"
     ],
     "static/page/ai-guide.md": [
       "guide1.js"
@@ -318,7 +344,8 @@
       "topbar.js",
       "review5.js",
       "old_fix1.js",
-      "noaddon_board.js"
+      "noaddon_board.js",
+      "review_mac_web"
     ],
     "static/page/js/38-views-and-menus.js": [
       "@all"
@@ -326,14 +353,16 @@
     "user-additional-features/connections/": [
       "noaddon_connections.js",
       "topbar.js",
-      "filters_cast.js"
+      "filters_cast.js",
+      "review_mac_web"
     ],
     "user-additional-features/writing-desk/": [
       "writing",
       "noaddon_writing.js",
       "fold1.js",
       "fix_damaged1.js",
-      "order.js"
+      "order.js",
+      "review_mac_web"
     ],
     "user-additional-features/storylines/": [
       "noaddon_storylines.js",
@@ -346,7 +375,8 @@
       "pictures.js",
       "noaddon_pictures.js",
       "fix_page1.js",
-      "fold1.js"
+      "fold1.js",
+      "review_mac_web"
     ],
     "user-additional-features/ai-agents/": [
       "suggest1.js",
@@ -355,7 +385,8 @@
       "noaddon_ai.js",
       "noaddon_ai_lib.js",
       "review6.js",
-      "old_fix3.js"
+      "old_fix3.js",
+      "review_mac_web"
     ],
     "user-additional-features/timeline-chart/": [
       "@app"

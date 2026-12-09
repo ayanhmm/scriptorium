@@ -25,6 +25,17 @@ function boardCardOpen(card, sc, mid) {   // a card clicked open: the scene's wo
     openChapterScene(mid, sc.id);
   });
   card.appendChild(ob);
+  if (APP && CH.length > 1) {   // a way to move a scene to another chapter without dragging, for the keyboard and switch access (review 2026-12-09 mac/web #19)
+    var mv = h('button', { 'class': 'btn small', type: 'button', style: 'margin:6px 0 0 6px', text: 'Move to chapter…' });
+    mv.addEventListener('pointerdown', function (ev) { ev.stopPropagation(); });
+    mv.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      openPop(mv, 'Move “' + (sc.title || 'Scene') + '” to', function (pop) {
+        CH.forEach(function (m, i) { if (m.id !== mid) pop.appendChild(menuItem('Chapter ' + (i + 1) + (m.title ? ' “' + m.title + '”' : ''), function () { closePop(); moveSceneTo(sc.id, mid, m.id, 1e9); })); });
+      }, false, true);
+    });
+    card.appendChild(mv);
+  }
 }
 function boardMatch(sc) { return (!BOARD_F.s || (BOARD_F.s === '-' ? !sc.status : sc.status === BOARD_F.s)) && (!BOARD_F.p || (sc.plotlines || []).indexOf(BOARD_F.p) >= 0); }
 function buildBoardFlow(host) {   // chronological order: every scene in one flow, in the order things happen (the same order as the chart and the writing desk)

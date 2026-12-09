@@ -201,6 +201,7 @@ function renderAll() {
     if (!dInfo()) closeDetail();
     else buildDetailHead();
   }
+  if (WR && (CIDX[WR.mid] === undefined || !scenesOfChapter(WR.mid).some(function (x) { return x.id === WR.sid; }))) leaveWriting();   // its chapter or scene is gone (Import a Copy, undo, deleting it): the desk closes, never left on, empty (review 2026-12-09 mac/web #34)
 }
 function scheduleSave() {   // a change was made: it waits for the person to press Save (nothing is written on its own)
   if (!APP) return;
@@ -219,6 +220,7 @@ function updateSaveBtn() {
 var LOADED_SPLIT = !!PIECES_IN, LEGACY_DETAILS = !LOADED_SPLIT && !!(EMBEDDED.meta && (EMBEDDED.meta.layout === 2 || EMBEDDED.meta.layout === 3) || (EMBEDDED.details && Object.keys(EMBEDDED.details).length > 0));
 var DAMAGED_OPEN = [];   // files that could not be read at opening (cut short by a syncing service, edited by hand)
 var SAVED = {}, STAMPS = {}, WHO = {}, FRESH = !LOADED_SPLIT, sessionBackedUp = false, forceBackup = false, WRITER = '';
+var OPENED_TEXT = FRESH ? JSON.stringify(D) : null;   // the story as this page opened it, while it was still one file: what a refused first save is merged against (review 2026-12-09 mac/web #1)
 // files not read yet: their stamps, to check them when they are read, written or removed
 if (PIECES_IN) {
   Object.keys(PIECES_IN.stamps || {}).forEach(function (p) { if (!(p in PIECES_IN.files) && PATHKEY[p]) STAMPS[p] = PIECES_IN.stamps[p] || null; });
@@ -271,6 +273,12 @@ function parentsOfText(t) {
   try { o = JSON.parse(t); } catch (e) { return []; } return o && typeof o === 'object' ? [o._parent].concat(Array.isArray(o._merged) ? o._merged : []).filter(function (x) { return typeof x === 'string'; }) : [];
 }
 window.__tlReply = function (token, res) { var cb = hostWait[token]; delete hostWait[token]; if (cb) cb(res || {}); };
+function baseFromOpening() {   // review 2026-12-09 mac/web #1: what this page started from, as the base of the merge (without it, both sides' versions of every line were kept, and deletions came back)
+  if (!OPENED_TEXT) return;
+  var op; try { op = toPieces(validateData(JSON.parse(OPENED_TEXT)), true); } catch (e) { return; }
+  Object.keys(op).forEach(function (p) { if (!(p in SAVED)) SAVED[p] = JSON.stringify(op[p], null, 1); });
+  OPENED_TEXT = null;
+}
 function hostCall(msg) {   // one small request to the host: the Mac app, the local server, or (website) the folder or Google Drive
   return new Promise(function (res) {
     if (SERVER && SERVER.web) {
@@ -377,7 +385,7 @@ function saveToApp() {
     saveFailed(msg);
     updateSaveBtn();
   }, merge = function (paths) {
-    if (fresh) FRESH = false;   // review 2026-12-09 #1: this page's first save into pieces was refused because another window has split the story since; from now on it saves file by file, merging theirs
+    if (fresh) { FRESH = false; baseFromOpening(); }   // review 2026-12-09 #1: this page's first save into pieces was refused because another window has split the story since; from now on it saves file by file, merging theirs against the story as this page opened it
     handOver();
     return letGo().then(function () { return readConflicts(paths); }).then(function (conf) {
       saving = false;

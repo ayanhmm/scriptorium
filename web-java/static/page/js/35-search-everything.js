@@ -98,7 +98,7 @@ function runSearch(q) {
   SEARCH.res = found.slice(0, 80);
   if (!found.length) { box.appendChild(h('div', { 'class': 'snone', text: 'Nothing found for “' + q + '”.' })); return; }
   SEARCH.res.forEach(function (d, i) {
-    var row = h('div', { 'class': 'sres' + (i === 0 ? ' act' : ''), role: 'option' }), st = h('div', { 'class': 'st' }), ss = h('div', { 'class': 'ss' });
+    var row = h('div', { 'class': 'sres' + (i === 0 ? ' act' : ''), role: 'option', id: 'sres' + i, 'aria-selected': i === 0 ? 'true' : 'false' }), st = h('div', { 'class': 'st' }), ss = h('div', { 'class': 'ss' });
     st.appendChild(document.createTextNode(d.title));
     if (d.where !== 'name') st.appendChild(h('span', { 'class': 'sw', text: d.where === 'alias' ? 'alias' : d.where === 'role' ? 'role' : d.where === 'note' ? 'note' : d.where }));
     var first = Math.min.apply(null, toks.map(function (t) {
@@ -115,8 +115,8 @@ function setActSearch(i) {
   var rows = qa('#searchRes .sres');
   if (!rows.length) return;
   SEARCH.act = clamp(i, 0, rows.length - 1);
-  rows.forEach(function (r, k) { r.classList.toggle('act', k === SEARCH.act); });
-  var a = rows[SEARCH.act];
+  rows.forEach(function (r, k) { r.classList.toggle('act', k === SEARCH.act); r.setAttribute('aria-selected', k === SEARCH.act ? 'true' : 'false'); });
+  var a = rows[SEARCH.act]; if (a && $('#searchIn')) $('#searchIn').setAttribute('aria-activedescendant', a.id);   // (a screen reader follows the arrows: review 2026-12-09 mac/web #37)
   if (a && a.scrollIntoView) a.scrollIntoView({ block: 'nearest' });
 }
 function openSearch() { if (anyUnloaded()) { withWhole(function () { SEARCH.docs = searchDocs(); }).then(showSearch); return; }

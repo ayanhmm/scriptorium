@@ -7,10 +7,10 @@ function wrUpdate() {
   var wel = $('#wrWords');
   if (!wel) return;
   var n = wordCount(sc.text), txt = n + ' word' + (n === 1 ? '' : 's');
-  if (WR.all) {
-    var tot = 0;
-    flatScenes().forEach(function (f) { tot += wordCount(f.sc.text); });
-    txt += ' here · ' + tot + ' in the script';
+  if (WR.all) {   // the whole script's words are counted again only after an edit or a text arriving, not twice a second (review 2026-12-09 mac/web #35)
+    var key = editSeq + ':' + Object.keys(BODY_LOADED).filter(function (k) { return BODY_LOADED[k]; }).length;
+    if (WR_TOTAL.key !== key) { var tot = 0; flatScenes().forEach(function (f) { tot += wordCount(f.sc.text); }); WR_TOTAL = { key: key, n: tot }; }
+    txt += ' here · ' + WR_TOTAL.n + ' in the script';
   } wel.textContent = txt;
 }
 function openWrJump(anchor) {   // every chapter as a section that opens to show its scenes (all closed at first); choosing a scene goes there
@@ -412,6 +412,8 @@ $('#wrAll').addEventListener('change', function () {
 $('#wrPrev').addEventListener('click', function () { writingStep(-1); });
 $('#wrNext').addEventListener('click', function () { writingStep(1); });
 document.addEventListener('keydown', function (ev) {
+  var tg = ev.target;   // (an Esc that Search or a text box already used, closing itself, does not also leave the desk: review 2026-12-09 mac/web #33)
+  if (ev.defaultPrevented || (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.tagName === 'SELECT' || (tg.closest && tg.closest('#search'))))) return;
   if (WR && ev.key === 'Escape' && !document.querySelector('#colPop, dialog[open]')) {
     ev.preventDefault();
     leaveWriting();

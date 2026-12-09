@@ -26,6 +26,14 @@ def setup_story(tmp):
     write_json(f"{tmp}/story/data.json", story())
 
 
+def setup_bad_colour(tmp):   # review 2026-12-09 mac/web #10: a story that fails validation (a character listed twice), with arc and mini-icon colours that carry a cursor:url(…)
+    def m(d):
+        d["entities"].append(dict(d["entities"][1]))   # (Tomas twice: the story fails validation and opens as it is)
+        d["arcs"][0]["color"] = "#ffffff;cursor:url(https://example.invalid/x.png),auto"
+        d["entities"][0]["miniColor"] = "#ffffff;cursor:url(https://example.invalid/y.png),auto"
+    write_json(f"{tmp}/story/data.json", story(mutate=m))
+
+
 def setup_stale_copy(tmp):   # what older versions left in a story folder: an automatic read-only copy
     write_json(f"{tmp}/story/data.json", story())
     open(f"{tmp}/story/story.html", "w", encoding="utf-8").write("<html>an old automatic copy</html>")
@@ -682,6 +690,16 @@ TESTS = [
     ("stories screen", "lib", setup_library, [f"stories{i}.js" for i in range(1, 7)], verify_library),
     ("several folders (Mac app)", "multi", setup_two_libraries, [f"multi{i}.js" for i in range(1, 9)], verify_multi),
     ("new story and examples", "lib", setup_empty_library, [f"newstory{i}.js" for i in range(1, 5)], verify_new),
+    ("tests for the 2026-12-09 mac/web review #2: a merge window keeps a text read while it was open", "story", setup_pieces4, ["review_merge_now1.js"], None),
+    ("tests for the 2026-12-09 mac/web review #5: Apply refuses when the story changed while the suggestions were open", "story", setup_suggest, ["review_sugg_now1.js"], None),
+    ("tests for the 2026-12-09 mac/web review #6: moving a chapter in Chapters… keeps every arc", "story", setup_story, ["review_chap_move1.js"], None),
+    ("tests for the 2026-12-09 mac/web review #7: undo with the Chapters window open does not cut it off from the story", "story", setup_story, ["review_undo_dlg1.js"], None),
+    ("tests for the 2026-12-09 mac/web review #8: names and lines like \"constructor\" save", "story", setup_story, ["review_proto1.js"], None),
+    ("tests for the 2026-12-09 mac/web review #10: unchecked arc and mini-icon colours never reach a style", "story", setup_bad_colour, ["review_colour1.js"], None),
+    ("tests for the 2026-12-09 mac/web review #19: a link and a scene move made from the keyboard", "story", setup_story, ["review_keyboard1.js"], None),
+    ("tests for the 2026-12-09 mac/web review #21: the suggestions list names each change and keeps the keyboard in place", "story", setup_suggest, ["review_sugg_a11y1.js"], None),
+    ("tests for the 2026-12-09 mac/web review #37: names for screen readers (icon buttons, search, cast rows)", "story", setup_story, ["review_a11y1.js"], None),
+    ("tests for the 2026-12-09 mac/web review #30, #33, #34, #36: long links refused, Esc in Search, the desk without its chapter, long messages", "story", setup_story, ["review_page_low1.js"], None),
 ]
 
 

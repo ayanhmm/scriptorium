@@ -146,3 +146,13 @@ Every step of building it, dated, with what it gives you. The plan is [docs/PLAN
 - **34–35. Tidying:** one rule for "has it changed", one for "a list or an empty one", Store's `ok()`/`no()` shared with the AI agents add-on, two unused functions removed; comments corrected; the writing desk's four menu rules moved into its add-on.
 - **23 left as it is:** backups keep local-time names, as the Mac app and the Python server name theirs; people find them in Finder by the time on their clock. The three versions should change together if this ever changes.
 - Tests: a `review2` group (20 checks) in `api_test.py`; each new check failed on the code before its fix (the test-runner fixes were checked against the old runners).
+
+## The Mac app and web review's page fixes (2026-12-09 mac/web, all 43)
+*2026-12-09*
+
+- The story page here is an older, smaller copy of the website's, with some parts moved into add-ons. Every page change from the 43 fixes (91 of them) is carried over, into the add-on where that part now lives: a late first save merges against what the page opened with (#1), merge windows and undo keep the story as it is now (#2, #7), Apply refuses after the story changed (#5), moving a chapter keeps its arcs (#6), names like "constructor" save (#8), colours are checked (#10), a link and a scene move from the keyboard (#19), the suggestions list read aloud (#21), long links refused, Esc in Search, the desk closing without its chapter, long messages (#30, #33, #34, #36), names for screen readers (#37), and the rest.
+- After a merge, open editing windows are drawn again; the Storylines window only when the Storylines add-on is in.
+- `home.html`: messages read aloud, the import sentence.
+- Tests: the website's 10 page tests for these fixes (28 checks), each failing on the page before (16 of its 23 checks failed there; where a fix was missing a script stopped early, so fewer checks ran). Page 484 + 28, server 238, all pass.
+- Not here yet: the server-side fixes (the card's save time, shortcut checks in versions and backups, reserved folder names, the frame header and length checks, `--adopt` taking the turn); the Java server needs them written in Java.
+

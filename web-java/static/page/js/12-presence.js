@@ -95,9 +95,12 @@ function runChecks() {
   if (!APP || !LOADED_SPLIT || FRESH) return;
   hostCall({ op: 'checks' }).then(function (r) { if (r && r.ok) handleFound(r.lost, r.copies); });
 }
+function nextFound() { if (FOUND_LATER.length) { var l = FOUND_LATER; FOUND_LATER = []; setTimeout(function () { handleFound([].concat.apply([], l.map(function (x) { return x[0]; })), [].concat.apply([], l.map(function (x) { return x[1]; }))); }, 0); } }
 function handleFound(lost, copies) {   // saves no later save was built on, and syncing services' conflicted copies: read them (and what they were built on), then merge them back in
   var items = (lost || []).map(function (x) { return { path: x.path, version: x.name, base: x.base }; }).concat((copies || []).map(function (x) { return { path: x.path, copy: x.copy, base: x.base }; })).filter(function (x) { return x && typeof x.path === 'string'; });
-  if (!items.length || FOUND_BUSY) return; FOUND_BUSY = true;
+  if (!items.length) return;
+  if (FOUND_BUSY) { FOUND_LATER.push([lost || [], copies || []]); return; }   // (never dropped: handled when this batch is done)
+  FOUND_BUSY = true;
   var got = [], ask = function (path, name) { return new Promise(function (res) { askVersion(path, name, res); }); };
   items.reduce(function (pr, x) { return pr.then(function () {
     return (x.copy ? hostCall({ op: 'readCopy', copy: x.copy }).then(function (r) { return r && r.ok ? r.text : null; }) : ask(x.path, x.version)).then(function (t) {
@@ -113,7 +116,7 @@ function handleFound(lost, copies) {   // saves no later save was built on, and 
       } if (k && keys.indexOf(k) < 0) keys.push(k);
     });
     return loadPieces(keys, true);
-  }).then(function () { FOUND_BUSY = false; if (got.length) mergeFound(got); }, function () { FOUND_BUSY = false; });
+  }).then(function () { FOUND_BUSY = false; if (got.length) mergeFound(got); nextFound(); }, function () { FOUND_BUSY = false; nextFound(); });
 }
 function blindBase(path, theirs, ours) {   // nothing kept says what a lost save or a copy was built on: every line that differs is a question (lines both have alike are kept)
   if (path.indexOf('bodies/') !== 0 || !isObj(theirs) || !isObj(ours)) return {};
@@ -155,7 +158,7 @@ function mergeFound(list) {   // bring lost saves and copies back into the story
   });
   var finish = function () {
     clearTimeout(histTimer); pushHistory();
-    useStory(overlayPieces(now, merged)); pushHistory();
+    useStory(overlayPieces(piecesNow(now), merged)); pushHistory();   // (over the story as it is now: review 2026-12-09 mac/web #2)
     if (noop) return;   // nothing to bring back after all (it is in the version in use already): only noted, and written with the next save
     dirty = true; editSeq++; setStatus('Unsaved changes', 'warn'); updateSaveBtn();
     var nl = list.filter(function (x) { return !x.copy; }).length, nc = list.length - nl, parts = [];
@@ -198,4 +201,5 @@ window.__tlFlush = function () {   // 'clean', or 'flushed': a save was asked fo
   saveToApp();
   return 'flushed';
 };
-window.__tlDirty = function () { return !!(APP && dirty); };   // the Mac app asks before leaving the story, quitting or restoring a version
+window.__tlDirty = function () { return !!(APP && dirty); };
+window.__tlSaving = function () { return !!(APP && saving); };   // a save is writing its files right now: the Mac app waits for it before leaving, even after "Don't Save" (review 2026-12-09 mac/web #4)   // the Mac app asks before leaving the story, quitting or restoring a version

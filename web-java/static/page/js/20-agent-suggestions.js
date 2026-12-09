@@ -222,6 +222,9 @@ function areaReveal(ar) {   // take the person to where the change is
   }
 }
 function stepHistory(dir) {   // dir: 'undo' or 'redo'
+  if (document.querySelector('dialog[open], #colPop')) {   // a window or pop-up holds parts of the story as they are now: undo would leave it editing a copy no longer in use (review 2026-12-09 mac/web #7)
+    undoNote('Close the open window first, then ' + (dir === 'undo' ? 'undo' : 'redo') + '.'); return;
+  }
   if (dir === 'undo') {
     if (hist.length < 2) {
       undoNote('Nothing to undo.');
