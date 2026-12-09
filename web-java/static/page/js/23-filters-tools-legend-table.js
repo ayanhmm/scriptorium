@@ -116,7 +116,7 @@ function buildFilters() {   // the panel at the top: names in side-by-side colum
     touch({ now: true });
     openFilter(fl.id);
   });
-  if (D.plotlines.length) {
+  if (D.plotlines.length && ADDONS.storylines) {   // (storyline filters are the storylines add-on's)
     col('story', 'Storylines', 'Storylines: show only these chapters / scenes');
     D.plotlines.forEach(function (pl) {
       var n = plotlineUses(pl.id);

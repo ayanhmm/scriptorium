@@ -334,6 +334,13 @@
       "fold1.js",
       "fix_damaged1.js",
       "order.js"
+    ],
+    "user-additional-features/storylines/": [
+      "noaddon_storylines.js",
+      "writing.js",
+      "filters_cast.js",
+      "split.js",
+      "fix_page1.js"
     ]
   }
 }

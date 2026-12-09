@@ -95,7 +95,7 @@ function subMenuItem(label, list) {   // a line of a dropdown menu that opens it
   wrap.appendChild(b); wrap.appendChild(panel); return wrap;
 }
 function openToolsMenu(anchor) {   // the same tools as the editing bar, always at hand
-  var items = [['＋ Add a chapter', function () { addMoment(); }], ['Chapters…', openMoments], ['Locations…', openPlaces], ['Storylines…', openPlotlines], ['Characters…', openChars], ['Belongings…', openWeapons], ['Groups…', openGroups], ['Columns…', openAllColumns]];
+  var items = [['＋ Add a chapter', function () { addMoment(); }], ['Chapters…', openMoments], ['Locations…', openPlaces], ['Storylines…', function () { if (needAddon('storylines')) openPlotlines(); }], ['Characters…', openChars], ['Belongings…', openWeapons], ['Groups…', openGroups], ['Columns…', openAllColumns]];
   openPop(anchor, 'Elements', function (pop) {
     items.forEach(function (it) {
       pop.appendChild(menuItem(it[0], function () {
@@ -144,60 +144,6 @@ function zoomBtn(txt, title, fn) {
   b.addEventListener('click', fn);
   return b;
 }
-function addPlotline(name) {
-  name = (name || '').trim().slice(0, 60);
-  if (!name) return null;
-  var ex = D.plotlines.filter(function (x) { return x.name.toLowerCase() === name.toLowerCase(); })[0];
-  if (ex) return ex;
-  var pl = { id: newId('pl'), name: name, color: ARC_COLORS[D.plotlines.length % ARC_COLORS.length] }; D.plotlines.push(pl); touch({ now: true }); return pl;
-}
-function removePlotline(id) {
-  var used = plotlineUses(id);
-  var pl = plotOf(id);
-  if (!pl || (used && !confirm('Remove the storyline “' + pl.name + '”? It is on ' + used + ' scene' + (used > 1 ? 's' : '') + '; they stay, just without it. (Undo brings it back.)'))) return false;
-  D.plotlines = D.plotlines.filter(function (x) { return x.id !== id; });
-  eachScene(function (sc) {
-    if (sc.plotlines) {
-      sc.plotlines = sc.plotlines.filter(function (x) { return x !== id; });
-      if (!sc.plotlines.length) delete sc.plotlines;
-    }
-  });
-  touch({ now: true }); return true;
-}
-function fillPlotlines() {
-  var dlg = $('#dlgPlotlines'), sh = dlgShell(dlg, 'Storylines'), body = sh.body;
-  body.appendChild(h('p', { 'class': 'muted', text: 'A storyline is a thread that runs through the story (“The main plot”, “A rivalry”…). Put a scene on one or several from the scene’s “＋ Storyline” button; the scenes board shows them as coloured edges and can show just one storyline.' }));
-  var tb = h('table', { 'class': 'ed' }); tableHead(tb, ['Colour', 'Name', 'Description (shown when you hover the storyline)', '', 'Scenes', '']);
-  var tbody = h('tbody');
-  D.plotlines.forEach(function (pl, i) {
-    var used = plotlineUses(pl.id);
-    var col = h('input', { type: 'color', value: pl.color, 'aria-label': 'Colour of ' + pl.name }), nm = h('input', { type: 'text', value: pl.name, maxlength: 60, 'aria-label': 'Storyline name' });
-    col.addEventListener('change', function () { pl.color = col.value.toLowerCase(); touch({ now: true }); });
-    nm.addEventListener('change', function () {
-      var v = nm.value.trim();
-      if (!v) {
-        nm.value = pl.name;
-        return;
-      } pl.name = v.slice(0, 60);
-      touch({ now: true });
-    });
-    var del = removeBtn(function () { if (removePlotline(pl.id)) fillPlotlines(); });
-    var dsc = h('input', { type: 'text', value: pl.desc || '', maxlength: 400, placeholder: 'What this storyline is about…', 'aria-label': 'Description of ' + pl.name, style: 'width:100%;min-width:180px' });
-    dsc.addEventListener('change', function () {
-      var v = dsc.value.trim();
-      if (v) pl.desc = v.slice(0, 400);
-      else delete pl.desc;
-      touch({ now: true });
-    });
-    tbody.appendChild(h('tr', {}, [h('td', {}, [col]), h('td', {}, [nm]), h('td', {}, [dsc]), h('td', { style: 'white-space:nowrap' }, moveButtons(D.plotlines, i, fillPlotlines)), h('td', { 'class': 'muted', text: used ? String(used) : '' }), h('td', {}, [del])]));
-  });
-  tb.appendChild(tbody); body.appendChild(tb);
-  if (!D.plotlines.length) body.appendChild(h('p', { 'class': 'muted', text: 'No storylines yet.' }));
-  var nn = h('input', { type: 'text', placeholder: 'New storyline', maxlength: 60, 'aria-label': 'New storyline' }), nb = h('button', { 'class': 'btn', type: 'button', text: 'Add' });
-  addRow(nn, nb, function () { if (addPlotline(nn.value)) fillPlotlines(); });
-  body.appendChild(h('div', { 'class': 'addrow' }, [nn, nb])); sh.restore();
-}
-function openPlotlines() { if (!APP) return; fillPlotlines(); showDlg('#dlgPlotlines'); }
 function startSceneDrag(ev, grip, sc, scenes, body) {   // drag a scene by its handle: a line shows where it will land
   if (ev.button !== 0) return; ev.preventDefault();
   var cards = Array.prototype.slice.call(body.querySelectorAll('.ncard.scene')), from = scenes.indexOf(sc), me = cards[from], line = h('div', { 'class': 'dropline' }), ins = from, moved = false, y0 = ev.clientY;

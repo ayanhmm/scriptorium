@@ -1,0 +1,8 @@
+{
+  "id": "storylines",
+  "name": "Storylines",
+  "what": "Storylines (threads through the story): the Storylines window to add, rename, colour, describe and remove them, putting scenes on them, and showing only the chapters and scenes on chosen storylines (Filters).",
+  "page": {
+    "js": ["page/storylines.js"]
+  }
+}

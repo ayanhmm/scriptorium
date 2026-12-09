@@ -78,3 +78,10 @@ Every step of building it, dated, with what it gives you. The plan is [docs/PLAN
 - Without it: View ▸ Writing Desk, ⌥W, ✎ Write and `?view=writing` say *"The writing desk cannot connect. Contact the app administrator to get it."*; scenes are still written in the details panel.
 - Found on the way: the desk's button wiring read its functions when the page loads, so without the add-on the page would not have opened at all; that wiring now lives in the add-on.
 - Tests: a page test with it taken out (7 checks, shown to fail with it installed) and a server check that it is in the page.
+
+## Step 11 · Storylines become an add-on
+*2026-12-09*
+
+- Storylines (Elements ▸ Storylines…, a scene's storyline chips and ＋, Filters ▸ Storylines) are now the add-on `user-additional-features/storylines/`: the Storylines window and the scene's storyline picker. The core keeps showing a scene's storylines (read-only) and keeps them in the story: saving, merging, exports and search are unchanged.
+- Without it: the menu entry and the chips say *"Storylines cannot connect. Contact the app administrator to get it."*, Filters has no storyline section, and a storyline filter set earlier is not used (it could not be switched off).
+- Tests: a page test with it taken out (7 checks, 4 shown to fail with it installed; the other 3 check that the story keeps its storylines either way), the storylines still on disk after a save, and a server check that it is in the page.

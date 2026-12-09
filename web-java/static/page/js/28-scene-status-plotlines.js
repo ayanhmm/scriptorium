@@ -1,4 +1,4 @@
-/* ---------- scene status, plotlines ---------- */
+/* ---------- scene status, and storylines as each scene shows them (choosing them, and the Storylines window, are the storylines add-on: user-additional-features/storylines/) ---------- */
 function cleanSpeaker(nm) { return String(nm || '').replace(/[\u27e6\u27e7\n]+/g, ' ').trim().slice(0, 60); }   // a speaker's name as stored: no markup brackets or line breaks, at most 60 characters
 function blurActive() { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }   // let go of the typing focus (so an edit is committed first)
 function placeOf(id) { return id ? D.places.filter(function (x) { return x.id === id; })[0] || null : null; }   // a location's record by id
@@ -22,41 +22,6 @@ function sceneSub(sc) {   // the subheading of a scene: where it happens and the
     w.appendChild(plHover(h('span', { 'class': 'plname' }, [h('i', { style: 'background:' + safeColor(pl.color) }), document.createTextNode(pl.name)]), pl));
   });
   return w;
-}
-function openPlotPicker(anchor, sc, after) {   // which plotlines this scene is on
-  openPop(anchor, 'Storylines', function (pop) {
-    var paint = function () {
-      pop.querySelectorAll('.pl-item').forEach(function (n) { n.remove(); });
-      var ref = pop.querySelector('.msep');
-      (D.plotlines || []).forEach(function (pl) {
-        var on = (sc.plotlines || []).indexOf(pl.id) >= 0, it = menuItem(tick(on) + pl.name, function () {
-          var l = sc.plotlines || (sc.plotlines = []), i = l.indexOf(pl.id);
-          if (i >= 0) l.splice(i, 1);
-          else l.push(pl.id);
-          if (!l.length) delete sc.plotlines;
-          touch({ noRender: true });
-          paint();
-          if (after) after();
-        }, { style: 'border-left:5px solid ' + pl.color }); plHover(it, pl); it.classList.add('pl-item'); pop.insertBefore(it, ref);
-      });
-    };
-    pop.appendChild(h('div', { 'class': 'msep' }));
-    var nn = h('input', { type: 'text', placeholder: '＋ New storyline… (Enter)', maxlength: 60, 'aria-label': 'New storyline', style: 'width:100%;' + FIELD_CSS + ';margin:4px 0' });
-    nn.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Enter' && nn.value.trim()) {
-        var pl = addPlotline(nn.value);
-        nn.value = '';
-        if (pl) {
-          (sc.plotlines || (sc.plotlines = [])).push(pl.id);
-          touch({ noRender: true });
-          paint();
-          if (after) after();
-        }
-      }
-    });
-    pop.appendChild(nn); pop.appendChild(menuItem('Manage storylines…', function () { closePop(); openPlotlines(); }));
-    paint();
-  }, false, true);
 }
 function sceneMeta(sc, mid, scenes, editing, refreshFn) {   // while editing a scene: its status, place, storylines, chronological order, snapshots; always: its callback links. refreshFn: in the Scene settings panel (laid out as labelled fields)
   var V = !!refreshFn, row = h('div', { 'class': 'smeta' }), refresh = refreshFn || function () { buildDetailBody(); };
@@ -103,10 +68,10 @@ function sceneMeta(sc, mid, scenes, editing, refreshFn) {   // while editing a s
       var pl = plotOf(pid);
       if (!pl) return;
       var chip = h('span', { 'class': 'plchip', title: pl.name + ' (click to change)', text: pl.name, style: 'border-color:' + safeColor(pl.color) + ';background:color-mix(in srgb, ' + safeColor(pl.color) + ' 22%, transparent);cursor:pointer' });
-      chip.removeAttribute('title'); plHover(chip, pl); chip.addEventListener('click', function () { openPlotPicker(chip, sc, refresh); }); chips.push(chip);
+      chip.removeAttribute('title'); plHover(chip, pl); chip.addEventListener('click', function () { if (needAddon('storylines')) openPlotPicker(chip, sc, refresh); }); chips.push(chip);
     });
     var pb = h('button', { 'class': 'btn small', type: 'button', title: 'Put this scene on a storyline', text: (sc.plotlines || []).length ? '＋' : '＋ Storyline' });
-    pb.addEventListener('click', function () { openPlotPicker(pb, sc, refresh); });
+    pb.addEventListener('click', function () { if (needAddon('storylines')) openPlotPicker(pb, sc, refresh); });
     if (V) { put('Location', [ps]); put('Storylines', chips.concat([pb])); } else { put('', [ps]); put('', chips); put('', [pb]); }
     var fl = flatScenes().filter(function (f) { return f.mid === mid && f.sc.id === sc.id; })[0];
     var ti = h('input', { type: 'number', step: 'any', value: fl ? fmtT(fl.t) : '', 'aria-label': 'Chronological order of this scene', title: 'When this scene happens in the story. Any number: scenes are ordered by it in Chronological order. Drag a scene along the chart’s top in Chronological order to set it from its neighbours.' });

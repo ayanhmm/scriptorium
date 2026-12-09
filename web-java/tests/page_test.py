@@ -557,6 +557,12 @@ def setup_without(*ids):
     return setup
 
 
+def verify_saved_without_storylines(tmp):
+    d = verify_saved_without(tmp)
+    d["the story's storylines are still on disk, untouched"] = len(load_json(f"{tmp}/story/index/storylines.json", {}).get("plotlines") or []) == len(story().get("plotlines") or []) > 0
+    return d
+
+
 def verify_saved_without(tmp):
     return {"the save reached the disk": load_json(f"{tmp}/story/data.json", {}).get("meta", {}).get("title", "").startswith("Saved without the ")}
 
@@ -776,6 +782,7 @@ TESTS = [
     ("without the scene board add-on: its places say to contact the app administrator, the rest works", "story", setup_without("scene-board"), ["noaddon_board.js"], verify_saved_without),
     ("without the connections page add-on: its places say to contact the app administrator, the rest works", "story", setup_without("connections"), ["noaddon_connections.js"], verify_saved_without),
     ("without the writing desk add-on: its places say to contact the app administrator, the rest works", "story", setup_without("writing-desk"), ["noaddon_writing.js"], verify_saved_without),
+    ("without the storylines add-on: its places say to contact the app administrator, the rest works", "story", setup_without("storylines"), ["noaddon_storylines.js"], verify_saved_without_storylines),
     ("locations reorder only when asked (toolbar button)", "story", setup_story, ["rowsbtn.js"], None),
     ("light or dark from the page's own View menu", "story", setup_story, ["theme1.js"], None),
     ("legend and help only on the chart", "story", setup_story, ["legend.js"], None),
