@@ -103,7 +103,7 @@ function setAt(obj, path, val) {   // put val at path ('#id' picks an item of a 
   else if (val === undefined) delete cur[last]; else cur[last] = val;
 }
 function pieceLabel(p) {
-  var fixed = { 'data.json': 'Story title and settings', 'index/chapters.json': 'Chapters and arcs', 'index/cast.json': 'Characters and groups', 'index/places.json': 'Locations', 'index/belongings.json': 'Belongings', 'index/storylines.json': 'Storylines', 'index/links.json': 'Links and relationships' };
+  var fixed = { 'data.json': 'Story title and settings', 'index/chapters.json': 'Chapters and arcs', 'index/cast.json': 'Characters and groups', 'index/places.json': 'Locations', 'index/belongings.json': 'Belongings', 'index/storylines.json': 'Storylines', 'index/links.json': 'Links and relationships', 'index/maps.json': 'Maps' };
   if (fixed[p]) return fixed[p];
   var m = /^chart\/(.+)\.json$/.exec(p);
   if (m) {

@@ -95,6 +95,16 @@
       "review_sugg_a11y1.js",
       "review_a11y1.js",
       "review_page_low1.js"
+    ],
+    "maps": [
+      "maps1.js",
+      "maps2.js",
+      "maps3.js",
+      "maps4.js",
+      "maps5.js",
+      "maps6.js",
+      "maps7.js",
+      "noaddon_maps.js"
     ]
   },
   "files": {
@@ -179,7 +189,8 @@
     "static/page/js/18-merging.js": [
       "merge",
       "old_fix1.js",
-      "review_mac_web"
+      "review_mac_web",
+      "maps"
     ],
     "static/page/js/19-review-changes.js": [
       "paras1.js",
@@ -192,7 +203,8 @@
       "undo",
       "review6.js",
       "old_fix3.js",
-      "review_mac_web"
+      "review_mac_web",
+      "maps"
     ],
     "static/page/js/21-editing-the-chart.js": [
       "review2.js",
@@ -249,12 +261,14 @@
     ],
     "static/page/js/30-writing-mode.js": [
       "writing",
-      "review_mac_web"
+      "review_mac_web",
+      "maps"
     ],
     "static/page/js/31-view-addresses.js": [
       "writing",
       "topbar.js",
-      "fix_damaged1.js"
+      "fix_damaged1.js",
+      "maps"
     ],
     "static/page/js/32-appearances.js": [
       "pictures.js",
@@ -290,12 +304,14 @@
     "static/page/page.html": [
       "chart",
       "theme1.js",
-      "review_mac_web"
+      "review_mac_web",
+      "maps"
     ],
     "static/page/style.css": [
       "chart",
       "theme1.js",
-      "review_mac_web"
+      "review_mac_web",
+      "maps"
     ],
     "static/page/ai-guide.md": [
       "guide1.js"
@@ -432,6 +448,9 @@
       "found1.js",
       "review_fresh1.js",
       "presence1.js"
+    ],
+    "user-additional-features/maps/": [
+      "maps"
     ]
   }
 }

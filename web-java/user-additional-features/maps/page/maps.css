@@ -1,0 +1,61 @@
+/* The maps add-on's look (the server puts this into the page's styles). The map's own colours are the story's; everything around it follows light or dark. */
+#mapView { flex: 1; min-width: 0; overflow: auto; background: var(--page); position: relative; display: flex; flex-direction: column; }
+#mapView[hidden] { display: none; }
+.mbar, .mtools { position: sticky; left: 0; z-index: 3; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 12px; background: var(--page); border-bottom: 1px solid var(--grid); }
+.mbar { top: 0; }
+.mtools { position: static; }   /* (only the map picker's bar stays at the top while the board scrolls) */
+.mbar select, .mtools select, .mside select { background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--ring); border-radius: 8px; padding: 3px 6px; font-size: 12px; }
+.mtool[aria-pressed="true"] { background: var(--action); color: #fff; border-color: var(--action); }
+.mcol { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--text-secondary); }
+.mcol input[type="color"] { width: 28px; height: 22px; padding: 0; border: 1px solid var(--ring); border-radius: 6px; background: none; }
+.msw { width: 52px; }
+.msep { width: 1px; align-self: stretch; background: var(--grid); margin: 0 2px; }
+.mchk { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--text-secondary); }
+.mwrap { display: flex; gap: 12px; padding: 12px; align-items: flex-start; }
+.mboard { flex: 0 0 auto; }
+.msvg { display: block; border: 1px solid var(--ring); border-radius: 6px; background: var(--card); touch-action: none; }
+.msvg:focus { outline: 2px solid var(--action); outline-offset: 2px; }
+.msvg.tool-select { cursor: default; } .msvg.tool-fill { cursor: cell; } .msvg:not(.tool-select):not(.tool-fill) { cursor: crosshair; }
+.mpaper { fill: #fbf8f1; }
+.mlayer.dim { opacity: .3; pointer-events: none; }
+.mlayer.off { display: none; }
+.msvg.only .mlayer:not(.cur) { pointer-events: none; }
+.mshape.on > :first-child { filter: drop-shadow(0 0 2px rgba(29, 95, 179, .7)); }
+.mlabel { font-family: Georgia, 'Iowan Old Style', serif; paint-order: stroke; stroke: rgba(255, 255, 255, .8); stroke-width: 3px; user-select: none; }
+.mframe { fill: none; stroke: #1d5fb3; stroke-width: 1px; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; pointer-events: none; }
+.mpt { fill: #fff; stroke: #1d5fb3; stroke-width: 1.5px; vector-effect: non-scaling-stroke; cursor: move; }
+.mdraft { fill: none; stroke: #1d5fb3; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; pointer-events: none; }
+.mstart { fill: rgba(29, 95, 179, .25); stroke: #1d5fb3; vector-effect: non-scaling-stroke; pointer-events: none; }
+.mside { flex: 0 0 220px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--text-primary); }
+.mside label { font-size: 12px; color: var(--text-secondary); }
+.mside details { border: 1px solid var(--grid); border-radius: 8px; padding: 4px 8px; }
+.mside summary { cursor: pointer; font-weight: 600; font-size: 12px; padding: 2px 0; }
+.mlaylist { display: flex; flex-direction: column; gap: 4px; margin: 6px 0 2px; }
+.mlayrow { display: flex; align-items: center; gap: 4px; }
+.mlayname { flex: 1; font-size: 12px; }
+.mrow { margin: 6px 0; display: flex; gap: 6px; flex-wrap: wrap; }
+.mempty { padding: 40px 24px; color: var(--text-secondary); max-width: 520px; }
+.mhelptext { max-width: 360px; font-size: 13px; line-height: 1.45; padding: 4px 2px; }
+.msvg.armed { cursor: copy !important; }
+.mtabs { display: flex; gap: 2px; border-bottom: 1px solid var(--grid); margin-bottom: 4px; }
+.mtab { flex: 1; background: none; border: 0; border-bottom: 2px solid transparent; padding: 5px 4px; font-size: 12px; color: var(--text-secondary); cursor: pointer; }
+.mtab[aria-selected="true"] { color: var(--text-primary); border-bottom-color: var(--action); font-weight: 600; }
+.mpane { display: flex; flex-direction: column; gap: 6px; }
+.mpane[hidden] { display: none; }
+.mhint { font-size: 12px; line-height: 1.4; }
+.mplq { width: 100%; box-sizing: border-box; background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--ring); border-radius: 8px; padding: 4px 8px; font-size: 12px; }
+.mpllist { display: flex; flex-direction: column; gap: 6px; max-height: 60vh; overflow: auto; }
+.mplrow { display: flex; align-items: center; gap: 4px; padding: 2px 0; cursor: grab; }
+.mplrow.armed { background: var(--surface-1); border-radius: 6px; }
+.mplname { flex: 1; font-size: 12px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mplrow.pinned .mplname { cursor: pointer; color: var(--link); }
+.mplto { max-width: 92px; }
+.mpin { cursor: pointer; }
+.msymgrid { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; align-items: center; }
+.msym { padding: 2px; line-height: 0; }
+.msym.on { outline: 2px solid var(--action); }
+.mpiece { font-size: 12px; line-height: 1.4; }
+.mjour { display: flex; align-items: center; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.mslider { flex: 1; min-width: 160px; }
+.mchap { font-size: 12px; color: var(--text-secondary); }
+

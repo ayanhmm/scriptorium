@@ -1,9 +1,9 @@
 /* ---------- each view has its own address in a browser: ?view=chart | scenes | connections | table | writing, so Back and Forward move between views ---------- */
 var NAV = true, viewTimer = 0;   // NAV: the page is setting a view from the address (start, Back, Forward), which must not add a history entry
 var VIEW_KEYS = { chart: 'chart', scenes: 'scenes', connections: 'rel', table: 'table', writing: 'write' };   // address value -> goView() name
-function viewKey() { return WR ? 'writing' : S.rel ? 'connections' : S.board ? 'scenes' : S.table ? 'table' : 'chart'; }
+function viewKey() { return WR ? 'writing' : S.xview ? S.xview : S.rel ? 'connections' : S.board ? 'scenes' : S.table ? 'table' : 'chart'; }
 function viewHref(k) { var u = new URL(location.href); u.searchParams.set('view', k); return u.pathname + u.search + u.hash; }
-function viewOfAddress() { var v = new URLSearchParams(location.search).get('view'); return v && VIEW_KEYS.hasOwnProperty(v) ? v : 'chart'; }
+function viewOfAddress() { var v = new URLSearchParams(location.search).get('view'); return v && (VIEW_KEYS.hasOwnProperty(v) || ADDON_VIEWS.some(function (x) { return x.key === v; })) ? v : 'chart'; }
 // one change of view runs several steps: only where it ends up is recorded
 function scheduleViewUrl() {
   if (!SERVER || NAV) return;
@@ -19,7 +19,7 @@ function syncViewUrl() {
 }
 function applyViewAddress() {   // show the view the address names (the page just opened, or Back / Forward was pressed)
   var want = viewOfAddress(); NAV = true;
-  try { goView(VIEW_KEYS[want]); } catch (e) {}
+  try { goView(VIEW_KEYS[want] || want); } catch (e) {}
   NAV = false;
   // it could not be shown (no scenes to write, say): the address says what is really on screen
   var got = viewKey();
@@ -29,6 +29,8 @@ function applyViewAddress() {   // show the view the address names (the page jus
 }
 function goView(v) {   // one of the main views: chart, scenes board, relationships, table, writing
   if (v !== 'write' && WR) leaveWriting();
+  if (ADDON_VIEWS.some(function (x) { return x.key === v; })) { if (S.xview !== v) setXView(v); updateViewBtn(); return; }   // a view an add-on brings
+  if (S.xview) setXView('');
   if (v === 'chart') { if (S.board) setBoard(false); if (S.rel) setRel(false); if (S.table) setTable(false); }
   else if (v === 'scenes') { if (!S.board) setBoard(true); }
   else if (v === 'rel') { if (!S.rel) setRel(true); }
@@ -107,7 +109,7 @@ function openToolsMenu(anchor) {   // the same tools as the editing bar, always 
 }
 function openViewMenu(anchor) {
   openPop(anchor, 'View', function (pop) {
-    [['chart', 'Timeline Chart', ''], ['scenes', 'Scene Board', '⌘J'], ['rel', 'Connections', ''], ['table', 'Table View', '⌘T'], ['write', 'Writing Desk', '⌥⌘W']].forEach(function (v) {
+    [['chart', 'Timeline Chart', ''], ['scenes', 'Scene Board', '⌘J'], ['rel', 'Connections', ''], ['table', 'Table View', '⌘T'], ['write', 'Writing Desk', '⌥⌘W']].concat(ADDON_VIEWS.map(function (x) { return [x.key, x.name, x.keys || '']; })).forEach(function (v) {
       var on = viewName() === v[1];
       pop.appendChild(menuItem(tick(on) + v[1] + (v[2] ? '    ' + v[2] : ''), function () {
         closePop();

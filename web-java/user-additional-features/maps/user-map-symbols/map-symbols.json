@@ -1,0 +1,145 @@
+{
+ "name": "Map symbols",
+ "order": 1,
+ "note": "The map desk's own symbols (the owner, 2026-12-09: drawn after Pixel Studios' drawing desk packs). Add a pack: drop one .json file like this one into this folder, then open the map desk again.",
+ "categories": [
+  {
+   "name": "Land",
+   "viewBox": "0 0 100 100",
+   "symbols": [
+    {
+     "name": "Mountain",
+     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><path d=\"M8 86 L42 22 L58 50 L68 36 L94 86 Z\" fill=\"#a39a8a\" stroke=\"#3b3326\" stroke-width=\"3\" stroke-linejoin=\"round\"/><path d=\"M34 37 L42 22 L50 37 L45 33 L40 38 Z\" fill=\"#ffffff\"/></svg>"
+    },
+    {
+     "name": "Mountains",
+     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><path d=\"M2 88 L26 40 L40 64 L56 26 L76 62 L84 50 L98 88 Z\" fill=\"#a39a8a\" stroke=\"#3b3326\" stroke-width=\"3\" stroke-linejoin=\"round\"/><path d=\"M50 38 L56 26 L62 38 L56 35 Z\" fill=\"#ffffff\"/></svg>"
+    },
+    {
+     "name": "Hills",
+     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><path d=\"M4 80 Q24 48 44 80 M36 80 Q60 40 86 80\" fill=\"none\" stroke=\"#3b3326\" stroke-width=\"4\" stroke-linecap=\"round\"/></svg>"
+    },
+    {
+     "name": "Volcano",
+     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><path d=\"M10 88 L40 34 L60 34 L90 88 Z\" fill=\"#8a6f5a\" stroke=\"#3b3326\" stroke-width=\"3\" stroke-linejoin=\"round\"/><path d=\"M42 30 Q50 6 58 30\" fill=\"#d9542b\" stroke=\"#3b3326\" stroke-width=\"2\"/></svg>"
+    },
+    {
+     "name": "Cave",
+     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><path d=\"M10 86 Q50 6 90 86 Z\" fill=\"#a39a8a\" stroke=\"#3b3326\" stroke-width=\"3\"/><path d=\"M36 86 Q50 52 64 86 Z\" fill=\"#2b2620\"/></svg>"
+    },
+    {
+     "name": "Dunes",
+     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><path d=\"M4 70 Q26 50 48 70 Q70 50 96 70 M14 86 Q36 66 58 86\" fill=\"none\" stroke=\"#b8925a\" stroke-width=\"4\" stroke-linecap=\"round\"/></svg>"
+    },
+    {
+     "name": "Marsh",
+     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><path d=\"M20 80 L20 60 M28 80 L32 56 M12 80 L8 58 M60 82 L60 64 M68 82 L72 60 M52 82 L48 62 M6 84 H44 M44 86 H90\" fill=\"none\" stroke=\"#4d6b3c\" stroke-width=\"3\" stroke-linecap=\"round\"/></svg>"
+    }
+   ]
+  },
+  {
+   "name": "Trees",
+   "viewBox": "0 0 100 100",
+   "symbols": [
+    {
+     "name": "Tree",
+     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><rect x=\"45\" y=\"64\" width=\"10\" height=\"24\" fill=\"#6b4a2b\"/><path d=\"M50 10 L80 66 L20 66 Z\" fill=\"#4f7d3f\" stroke=\"#3b3326\" stroke-width=\"3\" stroke-linejoin=\"round\"/></svg>"
+    },
+    {
+     "name": "Forest",
+     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><rect x=\"22\" y=\"66\" width=\"7\" height=\"16\" fill=\"#6b4a2b\"/><rect x=\"47\" y=\"58\" width=\"7\" height=\"22\" fill=\"#6b4a2b\"/><rect x=\"72\" y=\"66\" width=\"7\" height=\"16\" fill=\"#6b4a2b\"/><path d=\"M25 30 L42 68 L8 68 Z M50 14 L70 60 L30 60 Z M75 30 L92 68 L58 68 Z\" fill=\"#4f7d3f\" stroke=\"#3b3326\" stroke-width=\"2.5\" stroke-linejoin=\"round\"/></svg>"
+    },
+    {
+     "name": "Round trees",
+     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><rect x=\"28\" y=\"62\" width=\"6\" height=\"20\" fill=\"#6b4a2b\"/><rect x=\"62\" y=\"58\" width=\"6\" height=\"24\" fill=\"#6b4a2b\"/><circle cx=\"31\" cy=\"48\" r=\"18\" fill=\"#6a9a4f\" stroke=\"#3b3326\" stroke-width=\"2.5\"/><circle cx=\"65\" cy=\"42\" r=\"21\" fill=\"#5f8f4e\" stroke=\"#3b3326\" stroke-width=\"2.5\"/></svg>"
+    },
+    {
+     "name": "Palm",
+     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><path d=\"M50 90 Q46 60 52 34\" fill=\"none\" stroke=\"#6b4a2b\" stroke-width=\"6\" stroke-linecap=\"round\"/><path d=\"M52 34 Q30 22 12 36 M52 34 Q74 20 90 34 M52 34 Q40 12 26 10 M52 34 Q64 10 80 12\" fill=\"none\" stroke=\"#4f7d3f\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>"
+    }
+   ]
+  },
+  {
+   "name": "Places",
+   "viewBox": "0 0 100 100",
+   "symbols": [
+    {
+     "name": "Village",
+     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><path d=\"M10 84 V58 L26 44 L42 58 V84 Z M54 84 V62 L70 48 L86 62 V84 Z\" fill=\"#d9b98a\" stroke=\"#3b3326\" stroke-width=\"3\" stroke-linejoin=\"round\"/></svg>"
+    },
+    {
+     "name": "Town",
+     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><path d=\"M8 88 V56 L22 42 L36 56 V88 Z M36 88 V40 L52 24 L68 40 V88 Z M68 88 V58 L80 46 L92 58 V88 Z\" fill=\"#e0c79b\" stroke=\"#3b3326\" stroke-width=\"3\" stroke-linejoin=\"round\"/><rect x=\"47\" y=\"66\" width=\"10\" height=\"22\" fill=\"#3b3326\"/></svg>"
+    },
+    {
+     "name": "City",
+     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><path d=\"M6 90 V40 H18 V30 H28 V40 H40 V90 Z M40 90 V22 H52 V12 H60 V22 H72 V90 Z M72 90 V46 H94 V90 Z\" fill=\"#c9b18a\" stroke=\"#3b3326\" stroke-width=\"3\" stroke-linejoin=\"round\"/></svg>"
+    },
+    {
+     "name": "Temple",
+     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><path d=\"M30 88 V58 H70 V88 Z\" fill=\"#e3c27a\" stroke=\"#3b3326\" stroke-width=\"3\"/><path d=\"M36 58 Q38 30 50 8 Q62 30 64 58 Z\" fill=\"#d9a54e\" stroke=\"#3b3326\" stroke-width=\"3\" stroke-linejoin=\"round\"/><path d=\"M50 8 V2\" stroke=\"#3b3326\" stroke-width=\"3\"/><rect x=\"45\" y=\"70\" width=\"10\" height=\"18\" fill=\"#3b3326\"/></svg>"
+    },
+    {
+     "name": "Fort",
+     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><path d=\"M8 88 V44 H16 V36 H24 V44 H34 V36 H42 V44 H58 V36 H66 V44 H76 V36 H84 V44 H92 V88 Z\" fill=\"#b9a382\" stroke=\"#3b3326\" stroke-width=\"3\" stroke-linejoin=\"round\"/><path d=\"M42 88 V66 Q50 56 58 66 V88 Z\" fill=\"#3b3326\"/></svg>"
+    },
+    {
+     "name": "Castle",
+     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><path d=\"M14 90 V30 H8 V20 H16 V26 H22 V20 H30 V30 H24 V50 H76 V30 H70 V20 H78 V26 H84 V20 H92 V30 H86 V90 Z\" fill=\"#b9a382\" stroke=\"#3b3326\" stroke-width=\"3\" stroke-linejoin=\"round\"/><path d=\"M42 90 V70 Q50 60 58 70 V90 Z\" fill=\"#3b3326\"/></svg>"
+    },
+    {
+     "name": "Tower",
+     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><path d=\"M36 90 V26 H30 V14 H38 V20 H46 V14 H54 V20 H62 V14 H70 V26 H64 V90 Z\" fill=\"#b9a382\" stroke=\"#3b3326\" stroke-width=\"3\" stroke-linejoin=\"round\"/><rect x=\"45\" y=\"38\" width=\"10\" height=\"14\" fill=\"#3b3326\"/></svg>"
+    },
+    {
+     "name": "Well",
+     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><ellipse cx=\"50\" cy=\"70\" rx=\"30\" ry=\"12\" fill=\"#a39a8a\" stroke=\"#3b3326\" stroke-width=\"3\"/><ellipse cx=\"50\" cy=\"66\" rx=\"20\" ry=\"6\" fill=\"#3f7fbf\"/><path d=\"M24 66 V30 H76 V66 M18 32 L50 14 L82 32\" fill=\"none\" stroke=\"#3b3326\" stroke-width=\"3\" stroke-linejoin=\"round\"/></svg>"
+    }
+   ]
+  },
+  {
+   "name": "Water and ways",
+   "viewBox": "0 0 100 100",
+   "symbols": [
+    {
+     "name": "Waves",
+     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><path d=\"M6 40 Q18 30 30 40 T54 40 T78 40 M22 62 Q34 52 46 62 T70 62 T94 62\" fill=\"none\" stroke=\"#2f6a9f\" stroke-width=\"4\" stroke-linecap=\"round\"/></svg>"
+    },
+    {
+     "name": "Ship",
+     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><path d=\"M14 66 H86 L74 84 H26 Z\" fill=\"#8a6a45\" stroke=\"#3b3326\" stroke-width=\"3\" stroke-linejoin=\"round\"/><path d=\"M50 66 V12\" stroke=\"#3b3326\" stroke-width=\"3\"/><path d=\"M52 16 L80 58 H52 Z\" fill=\"#f2ead8\" stroke=\"#3b3326\" stroke-width=\"2.5\" stroke-linejoin=\"round\"/></svg>"
+    },
+    {
+     "name": "Bridge",
+     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><path d=\"M4 50 H96 V58 H4 Z\" fill=\"#a39a8a\" stroke=\"#3b3326\" stroke-width=\"3\"/><path d=\"M14 58 Q32 86 50 58 Q68 86 86 58\" fill=\"none\" stroke=\"#3b3326\" stroke-width=\"3\"/></svg>"
+    },
+    {
+     "name": "Lighthouse",
+     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><path d=\"M38 90 L44 30 H56 L62 90 Z\" fill=\"#f2ead8\" stroke=\"#3b3326\" stroke-width=\"3\" stroke-linejoin=\"round\"/><path d=\"M41 58 H59 M40 74 H60\" stroke=\"#b03a2e\" stroke-width=\"6\"/><rect x=\"42\" y=\"18\" width=\"16\" height=\"12\" fill=\"#f1c84b\" stroke=\"#3b3326\" stroke-width=\"3\"/><path d=\"M40 18 L50 8 L60 18 Z\" fill=\"#b03a2e\" stroke=\"#3b3326\" stroke-width=\"2.5\"/></svg>"
+    }
+   ]
+  },
+  {
+   "name": "Map marks",
+   "viewBox": "0 0 100 100",
+   "symbols": [
+    {
+     "name": "Compass",
+     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><circle cx=\"50\" cy=\"50\" r=\"40\" fill=\"none\" stroke=\"#3b3326\" stroke-width=\"2.5\"/><path d=\"M50 6 L58 50 L50 94 L42 50 Z\" fill=\"#3b3326\"/><path d=\"M6 50 L50 42 L94 50 L50 58 Z\" fill=\"#a39a8a\" stroke=\"#3b3326\" stroke-width=\"1.5\"/><path d=\"M50 6 L58 50 H42 Z\" fill=\"#b03a2e\"/></svg>"
+    },
+    {
+     "name": "Scale bar",
+     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><rect x=\"6\" y=\"44\" width=\"88\" height=\"12\" fill=\"#ffffff\" stroke=\"#3b3326\" stroke-width=\"2.5\"/><rect x=\"6\" y=\"44\" width=\"22\" height=\"12\" fill=\"#3b3326\"/><rect x=\"50\" y=\"44\" width=\"22\" height=\"12\" fill=\"#3b3326\"/><path d=\"M6 36 V44 M50 36 V44 M94 36 V44\" stroke=\"#3b3326\" stroke-width=\"2.5\"/></svg>"
+    },
+    {
+     "name": "Battle",
+     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><path d=\"M20 20 L80 80 M80 20 L20 80\" stroke=\"#3b3326\" stroke-width=\"7\" stroke-linecap=\"round\"/><path d=\"M14 26 L26 14 M74 14 L86 26\" stroke=\"#3b3326\" stroke-width=\"7\" stroke-linecap=\"round\"/></svg>"
+    },
+    {
+     "name": "Star",
+     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><path d=\"M50 8 L61 38 L93 38 L67 58 L77 90 L50 70 L23 90 L33 58 L7 38 L39 38 Z\" fill=\"#f1c84b\" stroke=\"#3b3326\" stroke-width=\"3\" stroke-linejoin=\"round\"/></svg>"
+    }
+   ]
+  }
+ ]
+}

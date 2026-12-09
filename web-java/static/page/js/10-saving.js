@@ -1,13 +1,13 @@
 /* ---------- editing: history, saving ---------- */
 /* ---------- how a story is kept on disk (layout 4) ----------
    A story is a set of small JSON files, each about one thing, so that several people sharing a story folder rarely touch the same file, and a save writes only what changed:
-   data.json (the title and settings); index/chapters.json, index/cast.json, index/places.json, index/belongings.json, index/storylines.json, index/links.json;
+   data.json (the title and settings); index/chapters.json, index/cast.json, index/places.json, index/belongings.json, index/storylines.json, index/links.json, index/maps.json (maps and your own pieces for them);
    chart/<chapter>.json (the positions in one chapter); entries/<kind>--<id>.json (one chapter, character, belonging or location: its scenes' titles, status, place, storylines,
    time, a word count and a preview; its notes' titles; pictures; appearances); bodies/<kind>--<id>.json (its text); snaps/<kind>--<id>.json (its scenes' snapshots).
    Each file saved says who saved it and when (_by, _at). Before a file is written it is checked: if someone else changed it since it was read, the two changes are merged item by
    item, and only a field you both changed is a conflict, which you settle. Undo history keeps the same pieces (sharing the text of every piece a step did not touch), and is
    rebased when someone else's change is merged in, so undo takes back only your own changes. */
-function areas() { return [['index/chapters.json', ['moments', 'arcs', 'subarcs']], ['index/cast.json', ['groups', 'entities']], ['index/places.json', ['places']], ['index/belongings.json', ['weapons']], ['index/storylines.json', ['plotlines']], ['index/links.json', ['links', 'relations', 'relpos']]]; }
+function areas() { return [['index/chapters.json', ['moments', 'arcs', 'subarcs']], ['index/cast.json', ['groups', 'entities']], ['index/places.json', ['places']], ['index/belongings.json', ['weapons']], ['index/storylines.json', ['plotlines']], ['index/links.json', ['links', 'relations', 'relpos']], ['index/maps.json', ['maps', 'mapPieces']]]; }
 function pieceName(key) {
   var i = key.indexOf(':'), id = key.slice(i + 1);
   var enc = /^[A-Za-z0-9_-]{1,20}$/.test(id) ? id : encodeURIComponent(id).replace(/[!'()*~.]/g, function (c) { return '%' + c.charCodeAt(0).toString(16).toUpperCase(); });
@@ -23,6 +23,7 @@ function toPieces(doc, cache) {   // a whole story -> { path: object }. cache: p
   var out = {}, used = { details: 1, keys: 1, wkeys: 1, meta: 1, version: 1 }, m0 = doc.meta || {}, data = { version: doc.version, meta: { layout: 4 } };
   ['id', 'title', 'source'].forEach(function (f) { if (m0[f] !== undefined && m0[f] !== '') data.meta[f] = m0[f]; });
   areas().forEach(function (a) { var o = {}; a[1].forEach(function (f) { used[f] = 1; if (doc[f] !== undefined) o[f] = doc[f]; }); out[a[0]] = o; });
+  if (!(doc.maps && doc.maps.length) && !(doc.mapPieces && doc.mapPieces.length) && (SAVED || {})['index/maps.json'] === undefined && (STAMPS || {})['index/maps.json'] === undefined) delete out['index/maps.json'];   // a story with no maps gets no maps file (only one that has, or had, a map keeps it); (SAVED and STAMPS are filled in later, as the page opens)
   Object.keys(doc).forEach(function (f) { if (!used[f]) data[f] = doc[f]; });
   out['data.json'] = data;
   var ch = {}, chart = function (m) {
@@ -196,6 +197,7 @@ function renderAll() {
   buildFilters();
   if (S.table) buildTable();
   if (S.board && ADDONS['scene-board']) buildBoard();
+  var xv = addonView(); if (xv) xv.build();   // a view an add-on brings (the map) is drawn again from the story as it is now
   updateHint();
   if (DT.kind) {
     if (!dInfo()) closeDetail();

@@ -1129,7 +1129,52 @@ def group_mac_web():
     return ck
 
 
-GROUPS = {"basics": group_basics, "settings": group_settings, "sources": group_sources, "library": group_library, "server": group_server, "edges": group_edges, "cli": group_cli, "website": group_website, "addons": group_addons, "review": group_review, "runner": group_runner, "review2": group_review2, "mac_web": group_mac_web}
+def group_maps():
+    """The maps add-on (2026-12-09): a story's maps are one more of its small files, index/maps.json, saved, sent to the page and kept like the others."""
+    ck = {}
+    lib = tempfile.mkdtemp(prefix=TMP_PREFIX)
+    write_layout4(f"{lib}/tale", story())
+    m = {"maps": [{"id": "m1", "name": "World", "w": 1600, "h": 1000, "shapes": [{"id": "s1", "l": "land", "k": "rect", "x": 0, "y": 0, "w": 10, "h": 10, "fill": "#a8c98a", "stroke": "#333333", "sw": 0}]}]}
+    s = Server(lib)
+    call = lambda op: s.post("/api/call/tale", op)[1]
+    b = call({"op": "begin", "paths": ["index/maps.json"], "bases": {"index/maps.json": None}, "writer": "A"})
+    w = call({"op": "write", "path": "index/maps.json", "text": json.dumps(m), "lock": b.get("lock")})
+    bad = call({"op": "write", "path": "index/atlas.json", "text": json.dumps(m), "lock": b.get("lock")})
+    call({"op": "end", "lock": b.get("lock")})
+    ck["a story's maps are saved as index/maps.json, one of its own files"] = b.get("ok") is True and w.get("ok") is True and load_json(f"{lib}/tale/index/maps.json", {}).get("maps", [{}])[0].get("name") == "World"
+    ck["a file in index/ that is not one of the story's is still refused"] = bad.get("ok") is False and not os.path.exists(f"{lib}/tale/index/atlas.json")
+    page = s.get("/story/tale")[2].decode("utf-8")
+    ck["the page is sent the maps with the rest of the story"] = '\\"index/maps.json\\"' in page or '"index/maps.json"' in page
+    w2 = call({"op": "begin", "paths": ["index/maps.json"], "bases": {"index/maps.json": w.get("stamp")}, "writer": "A"})
+    m["maps"][0]["name"] = "World, redrawn"
+    w3 = call({"op": "write", "path": "index/maps.json", "text": json.dumps(m), "lock": w2.get("lock")})
+    call({"op": "end", "lock": w2.get("lock")})
+    _, hist = s.post("/api/versions/tale", {"paths": ["index/maps.json"]})
+    ck["its earlier versions are kept for History, like every file's"] = w3.get("ok") is True and len((hist or {}).get("versions") or []) >= 2
+    s.stop()
+    # the symbol packs: read from the add-on's own user-map-symbols/ folder, only with the secret, never through a shortcut
+    adds = tempfile.mkdtemp(prefix=TMP_PREFIX)
+    for n in os.listdir(f"{HOME}/user-additional-features"):
+        if os.path.isfile(f"{HOME}/user-additional-features/{n}/addon.json"):
+            shutil.copytree(f"{HOME}/user-additional-features/{n}", f"{adds}/{n}")
+    outside = tempfile.mkdtemp(prefix=TMP_PREFIX)
+    write_json(f"{outside}/secret.json", {"name": "OUTSIDE PACK", "categories": []})
+    os.makedirs(f"{adds}/maps/user-map-symbols", exist_ok=True)   # (there on this app; made, empty, on code without the add-on, so the checks still run)
+    os.symlink(f"{outside}/secret.json", f"{adds}/maps/user-map-symbols/linked.json")
+    open(f"{adds}/maps/user-map-symbols/notes.txt", "w").write("not a pack")
+    s = Server(lib, env={"SCRIPTORIUM_ADDONS": adds})
+    st, sym = s.get("/api/maps/symbols")[0], s.get("/api/maps/symbols")[2]
+    j = json.loads(sym or b"{}") if st == 200 else {}
+    names = [p["file"] for p in j.get("packs") or []]
+    ck["the map desk is sent the symbol packs (one .json file each, as they are)"] = st == 200 and "map-symbols.json" in names and "Mountain" in json.dumps(j)
+    ck["a pack that is a shortcut, or a file that is not a pack, is left out and named"] = "linked.json" not in names and "OUTSIDE PACK" not in json.dumps(j) and set(j.get("skipped") or []) >= {"linked.json", "notes.txt"}
+    ck["the packs need the secret, like everything but the website"] = s.get("/api/maps/symbols", cookie=False)[0] == 401
+    s.stop()
+    shutil.rmtree(lib, ignore_errors=True); shutil.rmtree(adds, ignore_errors=True); shutil.rmtree(outside, ignore_errors=True)
+    return ck
+
+
+GROUPS = {"basics": group_basics, "settings": group_settings, "sources": group_sources, "library": group_library, "server": group_server, "edges": group_edges, "cli": group_cli, "website": group_website, "addons": group_addons, "review": group_review, "runner": group_runner, "review2": group_review2, "mac_web": group_mac_web, "maps": group_maps}
 
 
 # ----- which groups to run: --changed

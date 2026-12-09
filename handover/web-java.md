@@ -30,6 +30,7 @@ Asked: "create a new folder /web-java and start creating a java based app for th
 
 ## Open
 - Code review 2026-12-09 ([log/code-review-2026-12-09-web-java.md](log/code-review-2026-12-09-web-java.md)): all 35 handled. 1–14 fixed in `beb05c3`, 15–35 in `8761abf`, each with a check that failed on the old code (`review` and `review2` groups); 23 (backups named in local time) left as it is, like the other two versions. The same fixes for 1, 3, 4, 5, 21 and 23 belong in mac-app/ and web/ when the three should be in step.
+- Maps add-on (2026-12-09): all six steps built, not committed yet (the owner: "do all steps first"). The map desk, Places and pins (one per location on each map), symbol packs (`user-additional-features/maps/user-map-symbols/`, served by `MapsAddOn.java`) and ★ your own pieces, pins that open another map, Journeys, and SVG and PNG export. Kept in the story file `index/maps.json` (`maps`, `mapPieces`) and checked by the core (`validMaps`, `validMapPieces`, `mapSymEls` in `02-arcs.js`). Views an add-on brings plug in with `addOnView` (`38-views-and-menus.js`).
 - Mac app and web review (2026-12-09): the 43 fixes' page changes carried over (`989fe33`), with the website's 10 page tests; the server-side ones written in Java (the commit after it): #16, #22, #23, #25–#28, #38–#40, with a `mac_web` test group. The card now has `saved`; the cookie is `tl<port>`.
 - The website's pages describe the website (a folder or Google Drive), not this server.
 - A standalone start for each add-on (Pixel Studios has `start.sh` per add-on): not built.

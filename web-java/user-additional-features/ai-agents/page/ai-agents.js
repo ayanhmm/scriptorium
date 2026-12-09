@@ -61,7 +61,7 @@ function sugUnits(now, sug) {   // every difference between the story now and th
 }
 function sugArea(u) {
   if (u.op === 'text') return 'Texts';
-  var fixed = { 'index/cast.json': 'Characters and groups', 'index/chapters.json': 'Chapters and arcs', 'index/places.json': 'Locations', 'index/belongings.json': 'Belongings', 'index/storylines.json': 'Storylines', 'index/links.json': 'Callbacks and relationships', 'data.json': 'Story settings' };
+  var fixed = { 'index/cast.json': 'Characters and groups', 'index/chapters.json': 'Chapters and arcs', 'index/places.json': 'Locations', 'index/belongings.json': 'Belongings', 'index/storylines.json': 'Storylines', 'index/links.json': 'Callbacks and relationships', 'index/maps.json': 'Maps', 'data.json': 'Story settings' };
   if (fixed[u.p]) return fixed[u.p];
   if (u.p.indexOf('chart/') === 0) return 'Positions on the chart';
   if (u.p.indexOf('entries/') === 0) return 'Details of chapters, characters, belongings and locations';

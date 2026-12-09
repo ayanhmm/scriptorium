@@ -172,3 +172,46 @@ Every step of building it, dated, with what it gives you. The plan is [docs/PLAN
 - Not needed here: **#29** (`--adopt` is the Python server's), **#13** (History already lists an unreadable version).
 - Tests: a `mac_web` group (9 checks) in `api_test.py`, and the `server` scenario brought in line with the Python server's (it saves file by file now); each new check failed on the code before (with only the cookie fix put back, so the others could be seen one by one). Server 250, page 512, all pass.
 
+## Maps, step 1: the map desk (add-on)
+*2026-12-09*
+
+- **View ▸ Map**, a new add-on in `user-additional-features/maps/`, laid out like Pixel Studios' drawing desk.
+  - The tools run along the top: Select, Fill, Ellipse, Rectangle, Rounded box, Freehand and Line, plus **Coast or region** (click point after point; close it on the first point, by double-clicking or with Enter), **River or road** (plain, river, road, path, border or wall, each with its usual colour and width) and **Label**.
+  - Beside them: fill, line and width, quick terrain fills (sea, lake, grass, forest, desert, sand, snow, rock), undo and redo, and the picked shape's buttons (smaller, bigger, duplicate, back, forward, front, delete).
+  - At the side: the layer you draw on (Water, Land, Terrain, Rivers and roads, Borders, Symbols, Labels, Pins), "Edit only this layer", and **Layers** (closed at first), where each layer is shown, dimmed or hidden and moved forward or back.
+  - Drag a shape to move it, drag a picked line's points to reshape it (⌥-click removes one), double-click a label to change its words. The arrow keys nudge, Delete removes. ＋ New map…, ✎ rename and 🗑 remove (⌘Z brings it back). A **?** explains it.
+- **Trace a picture**: a map drawn elsewhere lies faintly under the board, to draw over. Show it, set its strength, or take it away. A picture over 4000 pixels is made smaller when it is added (the owner's choice). It's kept in the story's `images/` (through the Pictures add-on), and a new map takes its shape.
+- **How it's kept:** a map is shapes, not paint. Each shape's kind, points and colours go in a new story file, `index/maps.json` (allowed in `defaults/storage-rules.json`). It's saved, merged shape by shape, kept in History, and undone one change at a time. The core checks every map before drawing it (`validMaps` in `02-arcs.js`): colours must be `#rrggbb`, unknown shapes and repeated ids are left out, and a label's words stay words. So the maps stay in the story even with the add-on taken out.
+- A story with no maps gets no `index/maps.json`, so opening and saving an older story changes nothing it didn't before. (The full run caught this: three older checks of which files a save writes.)
+- **A general hook for views an add-on brings:** `addOnView({ key, name, addon, el, build, zoom, describe })` in `38-views-and-menus.js`. With it, the View menu, the address (`?view=map`), view switching, redrawing after undo or a merge, zoom, and undo's "show it first" know the add-on's view, without the core naming it (the owner's rule: everything of an add-on lives in the add-on).
+- The owner's choices: **one pin per map** (for step 2), and **very large pictures made smaller**.
+- Tests:
+  - page: `maps1` (31 checks: every tool, layers, undo and redo, the address, the save on disk), `maps2` (a hand-written `index/maps.json` is checked), `maps3` (Trace a picture, 5000 × 2000 made 4000 × 1600), `noaddon_maps` (taken out: the maps stay);
+  - server: a `maps` group (4 checks: the file is saved, sent to the page and kept in History; another `index/` name is still refused).
+  - On the code before, every new check failed, except those that say what is true without the add-on.
+  - Page 565 of 565 and server 254 of 254 pass.
+
+## Maps, steps 2–6: places and pins, symbols, linked maps, journeys, export
+*2026-12-09 (The owner: "do all steps first", before any commit)*
+
+- **Places (step 2):** a Places tab lists the story's locations in folding groups (closed at first, with a count pinned), with a search box.
+  - Drag a location onto the map to pin it, or press 📍 and click the map.
+  - A location has **one pin on each map** (the owner's choice), kept as fractions of the map's size.
+  - A pin carries its location's name, so renaming the location renames the pin.
+  - Drag a pin to move it; click it to open the location's details. ✕ takes it off (⌘Z puts it back).
+- **Symbols (step 3):** Symbols in the Map tab (closed at first) stamps symbols from packs in the add-on's `user-map-symbols/` folder. There's one `.json` file per pack, read each time the desk opens (`GET /api/maps/symbols`, the add-on's new server part `MapsAddOn.java`, never through a shortcut, 4 MB each at most).
+  - The desk's own pack has 27 symbols: mountains, hills, volcano, cave, dunes, marsh, trees, forest, palm, village, town, city, temple, fort, castle, tower, well, waves, ship, bridge, lighthouse, compass, scale bar, battle, star.
+  - Only plain shapes are taken from a pack, each attribute checked. Scripts, pictures, links, text, event handlers and `url(…)` are left out, and the core checks them again when the story is read (`mapSymEls`).
+  - A pack that can't be read is named. Fill recolours a symbol's main colour.
+  - **★ Your pieces:** pick shapes (⇧-click for several, which now also move, resize, duplicate and delete together), press ★, and stamp them on any map. They're kept in the story beside the maps (`mapPieces`).
+- **Several maps (step 4):** a pin can open another map, such as a city on the world map opening the city's own. The pin is marked ▸, the map picker says which map a map is in, and **‹** goes back. Removing a map lets go of the pins that opened it.
+- **Journeys (step 5):** a Journeys tab adds a chapter slider under the map (◀, ▶ play, ▶▏), following the chart's columns.
+  - Every character the chart shows (its Filters, and who is shown or hidden in Cast) is a dot in their colour at their location's pin. Several at one place are spread round it.
+  - Stepping on, they travel along a road or river drawn from one pin to the other (either way round), or straight when there is none.
+- **Export (step 6):** **⬇ SVG** and **⬇ PNG** save the map as a picture: the layers shown now (a hidden one stays out) and the pins with their names, without the traced picture or anything of the desk. The PNG is twice the map's size, 8000 pixels at most.
+- Undo says what it undoes for pins and pieces too ("Pinned “Wren harbour” on the map “World”", "Kept the piece “Gate” for maps").
+- Tests:
+  - page: `maps4` (Places, pins, a pin that opens a map), `maps5` (Symbols from the packs and a pack that tries a script, a link, an event and `url(…)`; your own pieces), `maps6` (Journeys: a dot travels along the bent road, Cast's hiding takes a dot away, play), `maps7` (export);
+  - server: the `maps` group gains the packs (sent as they are; a pack that is a shortcut, or a file that is not a pack, left out; only with the secret).
+  - On the code before, every new check failed, except those that say what is already true there.
+  - Page 612 of 612 and server 257 of 257 pass.

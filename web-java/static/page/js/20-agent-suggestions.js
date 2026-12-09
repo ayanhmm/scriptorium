@@ -182,13 +182,18 @@ function histDescribe(a, b, all) {   // all: list every position change on its o
     if (J(x.images) !== J(y.images)) add('Changed the pictures of ' + who, ar({ tt: 'images' }));
     if (J(x.appears) !== J(y.appears)) add('Changed the Appearances of ' + who, ar({ tt: 'appearances' }));
   });
+  ADDON_VIEWS.forEach(function (v) {   // what changed in a view an add-on brings (the map), said by the add-on, and shown there
+    if (!v.describe || !ADDONS[v.addon]) return;
+    try { v.describe(a, b).forEach(function (d) { add(d, { k: 'x', v: v.key }); }); } catch (e) {}
+  });
   return out;
 }
 function areaVisible(ar) {
   if (ar.k === 'any') return true;
   if (ar.k === 'rel') return !!S.rel;
-  if (ar.k === 'chart') return !S.rel && !S.board;                  // chart or table
-  if (ar.k === 'chap') return !S.rel;                                // chapters show on the chart, table and board
+  if (ar.k === 'x') return S.xview === ar.v;                          // a view an add-on brings (the map)
+  if (ar.k === 'chart') return !S.rel && !S.board && !S.xview;       // chart or table
+  if (ar.k === 'chap') return !S.rel && !S.xview;                    // chapters show on the chart, table and board
   if (ar.k === 'detail') {
     if (WR) {
       if (ar.dk !== 'episode' || ar.id !== WR.mid) return false;
@@ -207,7 +212,8 @@ function areaVisible(ar) {
 }
 function areaReveal(ar) {   // take the person to where the change is
   if (ar.k === 'rel') { setRel(true); return; }
-  if (ar.k === 'chart' || ar.k === 'chap') { if (S.rel) setRel(false); if (S.board && ar.k === 'chart') setBoard(false); return; }
+  if (ar.k === 'x') { setXView(ar.v); return; }
+  if (ar.k === 'chart' || ar.k === 'chap') { if (S.xview) setXView(''); if (S.rel) setRel(false); if (S.board && ar.k === 'chart') setBoard(false); return; }
   if (ar.k === 'detail') {
     if (WR) {
       var sm = { notes: 'notes', foreshadow: 'fs', appearances: 'appears' }[ar.tt];

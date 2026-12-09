@@ -164,6 +164,11 @@
     ],
     "tests/testkit.py": [
       "@all"
+    ],
+    "user-additional-features/maps/": [
+      "maps",
+      "addons",
+      "basics"
     ]
   }
 }

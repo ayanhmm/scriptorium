@@ -158,7 +158,7 @@ Inside a `text`, each line (separated by `\n`) is one paragraph. Use one `\n` be
 Once saved by Scriptorium, a story's folder holds small files, each about one thing (layout 4):
 
 - `data.json`: the title and settings (`meta.layout: 4`).
-- `index/chapters.json` (`moments`, `arcs`, `subarcs`), `index/cast.json` (`groups`, `entities`), `index/places.json`, `index/belongings.json`, `index/storylines.json` (`plotlines`), `index/links.json` (`links`, `relations`, `relpos`).
+- `index/chapters.json` (`moments`, `arcs`, `subarcs`), `index/cast.json` (`groups`, `entities`), `index/places.json`, `index/belongings.json`, `index/storylines.json` (`plotlines`), `index/links.json` (`links`, `relations`, `relpos`), `index/maps.json` (`maps` and `mapPieces`: the maps drawn in the Maps add-on, their pins and the pieces kept for them; leave it as it is).
 - `chart/<chapter id>.json`: who and what is where from that chapter (`keys`, `wkeys`).
 - `entries/<kind>--<id>.json`: an entry's description (`key` is `episode:m1`, `char:Mira`…): its scenes' titles, status, location, storylines and story time, with a cached word count and preview; its side notes' titles; its pictures; `appears`.
 - `bodies/<kind>--<id>.json`: the entry's text. Each text is a list of paragraphs `[{"id": "p…", "t": "the paragraph"}]` (older files hold plain text): `text.<column>`, `notes.<note id>.text` and `scenes.<column>.<scene id>`.

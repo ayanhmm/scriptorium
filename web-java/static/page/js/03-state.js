@@ -15,6 +15,7 @@ UI.sideW = 262; UI.detailW = 410;
   if (typeof p.relZoom === 'number') S.relZ = clamp(p.relZoom, 0.3, 2.5);
   if (p.relBel === 'grey' || p.relBel === 'hide') S.relBel = p.relBel;
   if (p.wrAll === true) S.wrAll = true;
+  if (p.xprefs && typeof p.xprefs === 'object' && !Array.isArray(p.xprefs)) S.xprefs = p.xprefs;   // what each add-on view keeps of how it was left (the map: which map, zoom, layers shown)
   if (typeof p.wrZoom === 'number') S.wrZoom = clamp(p.wrZoom, 0.6, 2.6);
   if (Array.isArray(p.blackEnt)) S.blackEnt = new Set(p.blackEnt);
   if (p.showWeapons === false) S.hidden.add('_w');
@@ -39,7 +40,7 @@ UI.sideW = 262; UI.detailW = 410;
 })();
 function persistPrefs() {
   if (!APP) return;
-  toApp({ type: 'prefs', json: JSON.stringify({ hidden: Array.from(S.hidden), hiddenEnt: Array.from(S.hiddenEnt), extra: Array.from(S.extra), boardZoom: S.boardZ || 1, relZoom: S.relZ || 1, relBel: S.relBel || 'show', wrAll: !!S.wrAll, wrZoom: S.wrZoom || 1, blackEnt: Array.from(S.blackEnt), filterOn: Array.from(S.filterOn), tabPref: S.tabPref, tableMode: S.tableMode, chapFocus: S.chapFocus, story: !!S.story, split: !!S.split, plotOn: Array.from(S.plotOn), names: S.names, edit: S.edit,
+  toApp({ type: 'prefs', json: JSON.stringify({ hidden: Array.from(S.hidden), hiddenEnt: Array.from(S.hiddenEnt), extra: Array.from(S.extra), boardZoom: S.boardZ || 1, relZoom: S.relZ || 1, relBel: S.relBel || 'show', xprefs: S.xprefs || {}, wrAll: !!S.wrAll, wrZoom: S.wrZoom || 1, blackEnt: Array.from(S.blackEnt), filterOn: Array.from(S.filterOn), tabPref: S.tabPref, tableMode: S.tableMode, chapFocus: S.chapFocus, story: !!S.story, split: !!S.split, plotOn: Array.from(S.plotOn), names: S.names, edit: S.edit,
     theme: document.documentElement.getAttribute('data-theme') || '', collapsed: UI.collapsed, cfold: UI.cfold, colW: G.colW, slotH: G.slotH, leftW: G.leftW, topH: G.topH, sideW: UI.sideW, detailW: UI.detailW }) });
 }
 

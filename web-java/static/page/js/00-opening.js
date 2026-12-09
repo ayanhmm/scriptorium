@@ -2,7 +2,8 @@
 'use strict';
 var EMBEDDED = JSON.parse(document.getElementById('data').textContent), PIECES_IN = null;
 var ADDONS = __ADDONS__;   // the add-ons installed (web-java/user-additional-features/): the server puts each one's parts into this page and says which are here
-var ADDON_NAMES = { 'timeline-chart': 'The timeline chart', 'writing-desk': 'The writing desk', 'scene-board': 'The scene board', storylines: 'Storylines', connections: 'The connections page', 'ai-agents': 'AI agents', pictures: 'Pictures' };
+var ADDON_NAMES = { 'timeline-chart': 'The timeline chart', 'writing-desk': 'The writing desk', 'scene-board': 'The scene board', storylines: 'Storylines', connections: 'The connections page', 'ai-agents': 'AI agents', pictures: 'Pictures', maps: 'Maps' };
+var ADDON_VIEWS = [];   // main views an add-on brings (the Maps add-on's map desk): each says itself what it is, so the View menu, the address, undo and redrawing need no add-on named in the core (addOnView in 38-views-and-menus.js)
 function needAddon(id) {   // a place that needs an add-on that isn't installed: says so, as Pixel Studios does ("Contact the app administrator to get it.")
   if (ADDONS[id]) return true;
   var what = ADDON_NAMES[id] || 'This feature', msg = SERVER === null ? 'This copy was made without ' + what.charAt(0).toLowerCase() + what.slice(1) + '.' : what + ' cannot connect. Contact the app administrator to get it.';   // (a viewable copy has no administrator of its own: review 2026-12-09 #27)
