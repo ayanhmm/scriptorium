@@ -8,7 +8,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The server's routes. Everything but the icons needs the secret; every request must come from this Mac.
+ * The server's routes. Everything needs the secret except the icons and the website's pages (nothing private in them);
+ * every request must come from this Mac.
  */
 public final class App {
     final Config cfg;
@@ -26,16 +27,23 @@ public final class App {
         this.cfg = cfg;
         this.rules = new Rules(cfg.defaults.resolve("storage-rules.json"));
         this.addOns = new AddOns(cfg.addOnsDir);
-        for (String n : addOns.notes) System.out.println("add-ons: " + n);
-        this.pages = new Pages(cfg.staticDir, addOns);
         this.versions = new Versions(rules);
         this.lib = new Library(cfg.library, rules, versions);
         this.store = new Store(lib, addOns);
-        this.site = new Site(cfg, pages);
         this.writer = macUser();
         this.demo = Disk.readText(cfg.defaults.resolve("demo-story.json"));
-        lib.migrateLegacy();
-        for (AddOns.AddOn a : addOns.installed.values()) if (a.server() != null) a.server().start(this);   // one story kept directly in the stories folder (the layout before there were several) gets a folder of its own
+        lib.migrateLegacy();   // one story kept directly in the stories folder (the layout before there were several) gets a folder of its own
+        for (AddOns.AddOn a : new java.util.ArrayList<>(addOns.installed.values())) {   // each add-on's server part starts before the page is put together:
+            if (a.server() == null) continue;                                             // one that fails is left out, never the whole app (review 2026-12-09 #18)
+            try {
+                a.server().start(this);
+            } catch (RuntimeException | LinkageError e) {
+                addOns.drop(a.id(), "its server part failed to start: " + e.getClass().getSimpleName());
+            }
+        }
+        for (String n : addOns.notes) System.out.println("add-ons: " + n);
+        this.pages = new Pages(cfg.staticDir, addOns);
+        this.site = new Site(cfg, pages);
     }
 
     /** The Mac user's full name (as the Mac shows it), or their short name; SCRIPTORIUM_WRITER instead, when it is set. */
@@ -74,7 +82,7 @@ public final class App {
 
     /** The story folder a request names (URL-encoded), when it is a story; null otherwise. */
     String story(String encoded) {
-        String f = Http.decode(encoded.replace("+", "%2B"));
+        String f = Http.decode(encoded);   // (Http.decode keeps a "+" as it is)
         return lib.isStory(f) ? f : null;
     }
 

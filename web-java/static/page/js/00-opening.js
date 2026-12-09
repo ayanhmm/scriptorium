@@ -5,7 +5,7 @@ var ADDONS = __ADDONS__;   // the add-ons installed (web-java/user-additional-fe
 var ADDON_NAMES = { 'timeline-chart': 'The timeline chart', 'writing-desk': 'The writing desk', 'scene-board': 'The scene board', storylines: 'Storylines', connections: 'The connections page', 'ai-agents': 'AI agents', pictures: 'Pictures' };
 function needAddon(id) {   // a place that needs an add-on that isn't installed: says so, as Pixel Studios does ("Contact the app administrator to get it.")
   if (ADDONS[id]) return true;
-  var msg = (ADDON_NAMES[id] || 'This feature') + ' cannot connect. Contact the app administrator to get it.';
+  var what = ADDON_NAMES[id] || 'This feature', msg = SERVER === null ? 'This copy was made without ' + what.charAt(0).toLowerCase() + what.slice(1) + '.' : what + ' cannot connect. Contact the app administrator to get it.';   // (a viewable copy has no administrator of its own: review 2026-12-09 #27)
   if (typeof toast === 'function') toast(msg); else alert(msg);
   return false;
 }

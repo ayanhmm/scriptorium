@@ -1,10 +1,10 @@
 // Tests for page fixes of the fourth review (2026-12-08): 12 limits refuse (comments, snapshots), 19 colours, 20 a queued leave dropped on a failed save,
 // 21 one question for one failed save, 23 four reads at a time, 26 the side-note limit, 27 texts not read again after an edit, 33 screen readers and keyboard
-const T = window.__tlTest, tl = window.webkit.messageHandlers.tl, sent = [];
+const T = window.__tlTest, sent = [];
 let inflight = 0, maxIn = 0;
 try {
-  const orig = tl.postMessage.bind(tl); tl.postMessage = m => { if (m && m.type === 'call' && m.op === 'read') { inflight++; maxIn = Math.max(maxIn, inflight); } return orig(m); };
-  const R = window.__tlReply; window.__tlReply = function (t, r) { if (r && 'text' in r) { sent.push('read'); if (inflight > 0) inflight--; } return R.apply(this, arguments); };   // (reads counted from the answers, which always arrive here)
+  const F0 = window.fetch;   // (web-java: reads counted at the Java server's /api/call, while they are on their way: review 2026-12-09 #28)
+  window.fetch = function (url, o) { let rd = false; try { rd = /\/api\/call\//.test(String(url)) && JSON.parse((o && o.body) || '{}').op === 'read'; } catch (e) {} if (!rd) return F0.apply(this, arguments); inflight++; maxIn = Math.max(maxIn, inflight); sent.push('read'); return F0.apply(this, arguments).finally(function () { inflight--; }); };
 } catch (e) {}
 const m1 = () => T.data().details['episode:m1'];
 try {
@@ -53,11 +53,7 @@ let left = false; T.queueAfterSaved(() => { left = true; });
 sc.text = 'x'.repeat(400001); T.edit(); T.flush(); T.save(); await wait(800);
 sc.text = 'Back to a normal length'; T.edit(); T.flush(); T.save(); await saved();
 ck('a leave that waited on a failed save does not happen on a later save', left === false && !T.dirty());
-// 21. one failed save while leaving the story: the app is told once
-sc.text = 'y'.repeat(400001); T.edit(); T.flush();
-window.webkit.messageHandlers.tl.postMessage({ type: 'home' });
-await until(() => window.__tlSaveFailCount >= 1, 6000); await wait(1500);
-ck('a save that fails while leaving is reported to the app once', window.__tlSaveFailCount === 1);
+// 21. (the Mac app's own window: told once of a save that fails while leaving; checked in mac-app/tests only)
 sc.text = 'Back again'; T.edit();
 } catch (e) { ck('ERROR ' + e.message, false); }
 note();

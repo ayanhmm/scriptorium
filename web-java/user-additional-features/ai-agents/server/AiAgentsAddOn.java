@@ -23,22 +23,16 @@ public final class AiAgentsAddOn implements AddOns.Server {
     @Override
     public Map<String, Object> call(Path story, String op, Map<String, Object> m) throws IOException {
         if ("suggestions".equals(op)) {
-            Map<String, Object> r = new LinkedHashMap<>();
-            r.put("ok", true);
+            Map<String, Object> r = Store.ok();
             r.put("sets", suggestionSets(story));
             r.put("folder", story.getFileName().toString());
             return r;
         }
         if ("suggestion".equals(op)) {
             Map<String, Object> files = suggestionFiles(story, m.get("name"));
-            Map<String, Object> r = new LinkedHashMap<>();
-            if (files == null) {
-                r.put("ok", false);
-                r.put("error", "There is no such set of suggestions.");
-            } else {
-                r.put("ok", true);
-                r.put("files", files);
-            }
+            if (files == null) return Store.no("error", "There is no such set of suggestions.");
+            Map<String, Object> r = Store.ok();
+            r.put("files", files);
             return r;
         }
         return null;
@@ -52,7 +46,7 @@ public final class AiAgentsAddOn implements AddOns.Server {
         List<Map<String, Object>> out = new ArrayList<>();
         for (String n : Disk.names(sd)) {
             Path dj = sd.resolve(n).resolve("data.json");
-            if (!app.rules.suggestionSetName.matcher(n).matches() || !Files.isRegularFile(dj)) continue;
+            if (!app.rules.suggestionSetName.matcher(n).matches() || Files.isSymbolicLink(sd.resolve(n)) || !Disk.isFile(dj)) continue;   // (never through a shortcut: review 2026-12-09 #21)
             Map<String, Object> d = Disk.readObject(dj), meta = d == null ? null : Json.map(d.get("meta"));
             Map<String, Object> about = Disk.readObject(sd.resolve(n).resolve("about.json"));
             Map<String, Object> r = new LinkedHashMap<>();
@@ -69,7 +63,7 @@ public final class AiAgentsAddOn implements AddOns.Server {
     Map<String, Object> suggestionFiles(Path story, Object name) {
         if (!(name instanceof String) || !app.rules.suggestionSetName.matcher((String) name).matches()) return null;
         Path base = suggestionsDir(story).resolve((String) name);
-        if (!Files.isRegularFile(base.resolve("data.json"))) return null;
+        if (Files.isSymbolicLink(base) || !Disk.isFile(base.resolve("data.json"))) return null;   // (review 2026-12-09 #21)
         List<String> rels = new ArrayList<>(List.of("data.json", "about.json"));
         for (String sub : app.rules.pieceDirs) for (String n : Disk.names(base.resolve(sub))) if (n.endsWith(".json")) rels.add(sub + "/" + n);
         Map<String, Object> files = new LinkedHashMap<>();

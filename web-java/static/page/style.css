@@ -422,10 +422,6 @@ body.focus #bar, body.focus .panel, body.focus #detail, body.focus #capBar { dis
 .sfield .sflab { font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 5px; }
 .sfield .sfv { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 #wrSide { display: none; }
-#colPop.wrjump { max-height: min(70vh, 560px); overflow-y: auto; min-width: 240px; }
-#colPop .mi.wjh { display: flex; align-items: center; gap: 6px; font-weight: 600; width: 100%; }
-#colPop .wjh .wjarrow { width: 12px; opacity: .6; font-size: 11px; flex: none; } #colPop .wjh .wjt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; } #colPop .wjh .wjn { opacity: .55; font-weight: 400; font-size: 11.5px; }
-#colPop .wjl { padding-left: 18px; } #colPop .wje { cursor: default; }
 #writeBar { display: none; }
 button.tb.ico { display: inline-flex; align-items: center; justify-content: center; vertical-align: top; height: 23px; padding: 0 8px; }
 button.tb.ico svg { display: block; width: 16px; height: 16px; }

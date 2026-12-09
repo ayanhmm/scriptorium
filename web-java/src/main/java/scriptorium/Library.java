@@ -37,12 +37,13 @@ public final class Library {
     boolean isStory(String folder) {
         if (folder == null) return false;
         if (!rules.storyFolder.matcher(Normalizer.normalize(folder, Normalizer.Form.NFC)).matches()) return false;
-        return Files.isRegularFile(root.resolve(folder).resolve("data.json"));
+        if (Files.isSymbolicLink(root.resolve(folder))) return false;   // (review 2026-12-09 #21: a story folder that is a shortcut is not a story)
+        return Disk.isFile(root.resolve(folder).resolve("data.json"));
     }
 
     /** A folder name from a title: plain letters and digits, dashes between, 40 characters at most ("story" when nothing is left). */
     static String slug(String title) {
-        String s = Normalizer.normalize(title, Normalizer.Form.NFKD).replaceAll("[^\\x00-\\x7F]", "").toLowerCase();
+        String s = Normalizer.normalize(title, Normalizer.Form.NFKD).replaceAll("[^\\x00-\\x7F]", "").toLowerCase(java.util.Locale.ROOT);   // (review 2026-12-09 #24: the same on every Mac, whatever its language)
         s = s.replaceAll("[^a-z0-9]+", "-").replaceAll("^-+|-+$", "");
         if (s.length() > 40) s = s.substring(0, 40);
         s = s.replaceAll("^-+|-+$", "");
@@ -164,7 +165,7 @@ public final class Library {
     /** A new story, empty or with the example's names (the demo); answers its folder. */
     String create(String title, boolean demo, String demoText) throws IOException {
         String t = title == null ? "" : title.strip();
-        if (t.length() > 120) t = t.substring(0, 120);
+        t = Disk.cut(t, 120);   // (whole characters: review 2026-12-09 #25)
         if (t.isEmpty()) t = "Untitled story";
         String folder = unique(t);
         Map<String, Object> data = demo && demoText != null ? Json.object(demoText) : null;
@@ -218,7 +219,7 @@ public final class Library {
         byte[] was = Disk.readBytes(path(folder).resolve("data.json"));   // review 2026-12-09 #5: the title is changed in exactly the bytes that were read, and the new version is logged as built on those
         Map<String, Object> o = Json.object(Disk.utf8(was));
         String t = title == null ? "" : title.strip();
-        if (t.length() > 120) t = t.substring(0, 120);
+        t = Disk.cut(t, 120);   // (whole characters: review 2026-12-09 #25)
         if (o == null || t.isEmpty()) return false;
         Path story = path(folder), bdir = story.resolve("backups");
         Files.createDirectories(bdir);
@@ -295,7 +296,7 @@ public final class Library {
             if (e == null) continue;
             if (Json.truthy(b.get("text"))) e.put("text", b.get("text"));
             Map<String, Object> notes = Json.map(b.get("notes"));
-            for (Object no : Json.list(e.get("notes")) == null ? List.of() : Json.list(e.get("notes"))) {
+            for (Object no : Json.listOrEmpty(e.get("notes"))) {
                 Map<String, Object> n = Json.map(no);
                 Map<String, Object> nb = n == null || notes == null ? null : Json.map(notes.get(String.valueOf(n.get("id"))));
                 if (nb != null) {
@@ -313,13 +314,13 @@ public final class Library {
             Map<String, Object> e = Json.map(ev);
             if (e == null) continue;
             e.putIfAbsent("text", new LinkedHashMap<>());
-            for (Object no : Json.list(e.get("notes")) == null ? List.of() : Json.list(e.get("notes"))) {
+            for (Object no : Json.listOrEmpty(e.get("notes"))) {
                 Map<String, Object> n = Json.map(no);
                 if (n != null) n.putIfAbsent("text", "");
             }
             Map<String, Object> scenes = Json.map(e.get("scenes"));
             for (Object lst : scenes == null ? List.of() : scenes.values()) {
-                for (Object so : Json.list(lst) == null ? List.of() : Json.list(lst)) {
+                for (Object so : Json.listOrEmpty(lst)) {
                     Map<String, Object> sc = Json.map(so);
                     if (sc == null) continue;
                     sc.remove("words");

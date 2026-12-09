@@ -17,6 +17,7 @@ import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.regex.Matcher;
 
 /**
@@ -46,13 +47,13 @@ public final class Store {
         return HexFormat.of().formatHex(b);
     }
 
-    private static Map<String, Object> ok() {
+    static Map<String, Object> ok() {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("ok", true);
         return m;
     }
 
-    private static Map<String, Object> no(String key, Object v) {
+    static Map<String, Object> no(String key, Object v) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("ok", false);
         m.put(key, v);
@@ -165,7 +166,7 @@ public final class Store {
         Object op = m.get("op"), token = m.get("lock");
         if (("write".equals(op) || "remove".equals(op)) && token != null && !holdLock(path, token)) return no("lockLost", true);   // its turn lapsed: it starts again
         if ("begin".equals(op)) {
-            List<Object> paths = m.get("paths") == null ? List.of() : Json.list(m.get("paths"));
+            List<Object> paths = m.get("paths") == null ? List.of() : Json.list(m.get("paths"));   // (null when "paths" isn't a list: refused below)
             Map<String, Object> bases = m.get("bases") == null ? Map.of() : Json.map(m.get("bases"));
             if (paths == null || bases == null || !paths.stream().allMatch(this::okPath)) return no("error", "That is not a story file.");
             List<String> links = lib.links(path);
@@ -207,7 +208,7 @@ public final class Store {
         }
         if ("stamps".equals(op)) {
             Map<String, Object> stamps = new LinkedHashMap<>();
-            for (Object p : Json.list(m.get("paths")) == null ? List.of() : Json.list(m.get("paths"))) if (okPath(p)) stamps.put((String) p, Disk.stamp(path.resolve((String) p)));
+            for (Object p : Json.listOrEmpty(m.get("paths"))) if (okPath(p)) stamps.put((String) p, Disk.stamp(path.resolve((String) p)));
             Map<String, Object> r = ok();
             r.put("stamps", stamps);
             return r;
@@ -273,7 +274,7 @@ public final class Store {
             for (Object p : paths) {
                 String now = Disk.stamp(path.resolve((String) p));
                 Object base = bases.get(p);
-                if (now == null ? base != null : !now.equals(base)) conflicts.put((String) p, now);
+                if (!Objects.equals(now, base)) conflicts.put((String) p, now);
             }
             if (!conflicts.isEmpty()) {
                 dropLock(path, token);
@@ -301,13 +302,13 @@ public final class Store {
         if (!fresh && m.containsKey("base")) {
             String now = Disk.stamp(dest);
             Object base = m.get("base");
-            if (now == null ? base != null : !now.equals(base)) return no("conflict", true);
+            if (!Objects.equals(now, base)) return no("conflict", true);
         }
         byte[] cur = Disk.readBytes(dest);
         String curFp = cur == null ? null : Versions.fingerprint(cur);
         if (!fresh && m.containsKey("parent")) {
             Object parent = m.get("parent");
-            if (curFp == null ? parent != null : !curFp.equals(parent)) return no("conflict", true);   // its words changed since it was read, even if its time stamp did not say so
+            if (!Objects.equals(curFp, parent)) return no("conflict", true);   // its words changed since it was read, even if its time stamp did not say so
         }
         Disk.mkdirs(dest.getParent());
         if (!fresh && cur != null) versions.keepUnlogged(path, (String) p, cur);
@@ -335,7 +336,7 @@ public final class Store {
         if (m.containsKey("base")) {
             String now = Disk.stamp(f);
             Object base = m.get("base");
-            if (now == null ? base != null : !now.equals(base)) return no("conflict", true);
+            if (!Objects.equals(now, base)) return no("conflict", true);
         }
         byte[] cur = Disk.readBytes(f);
         if (m.containsKey("parent") && m.get("parent") != null && (cur == null || !Versions.fingerprint(cur).equals(m.get("parent")))) return no("conflict", true);
@@ -472,7 +473,7 @@ public final class Store {
                     Files.deleteIfExists(f);
                     continue;
                 }
-            } catch (NoSuchFileException e) {
+            } catch (IOException e) {   // (review 2026-12-09 #22: one file that can't be read or removed is skipped; everyone else is still listed)
                 continue;
             }
             Map<String, Object> o = Disk.readObject(f);
@@ -481,7 +482,7 @@ public final class Store {
         return out;
     }
 
-    static String cut(String s, int n) { return s.length() > n ? s.substring(0, n) : s; }
+    static String cut(String s, int n) { return Disk.cut(s, n); }
 
     // ----- backups, the older one-request save, History, pictures
 
@@ -552,7 +553,7 @@ public final class Store {
             for (String p : touched) {
                 String now = Disk.stamp(path.resolve(p));
                 Object base = bases.get(p);
-                if (now == null ? base != null : !now.equals(base)) {
+                if (!Objects.equals(now, base)) {
                     Map<String, Object> c = new LinkedHashMap<>();
                     c.put("text", Disk.readText(path.resolve(p)));
                     c.put("stamp", now);
@@ -611,7 +612,7 @@ public final class Store {
     /** History: the kept versions of these files, newest first: [{path, name, by, at, fp}] (a removal isn't listed). */
     List<Map<String, Object>> versionList(String folder, Object paths) {
         List<Map<String, Object>> out = new ArrayList<>();
-        for (Object p : Json.list(paths) == null ? List.of() : Json.list(paths)) {
+        for (Object p : Json.listOrEmpty(paths)) {
             if (!okPath(p)) continue;
             Path vdir = Versions.versionDir(lib.path(folder), (String) p);
             for (String n : Disk.names(vdir)) {

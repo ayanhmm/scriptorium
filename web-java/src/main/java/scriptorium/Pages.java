@@ -53,6 +53,8 @@ public final class Pages {
         product = name.find() ? name.group(1) : "Scriptorium";
         aiGuide = read(pageDir.resolve("ai-guide.md")).strip() + "\n";
         String h = read(staticDir.resolve("home.html"));
+        int sv = storyPage.indexOf("__SERVER__"), dt = storyPage.indexOf("__DATA__");
+        if (sv < 0 || dt < 0 || storyPage.indexOf("__SERVER__", sv + 1) >= 0 || storyPage.indexOf("__DATA__", dt + 1) >= 0) throw new IOException("the story page needs one __SERVER__ and one __DATA__");
         if (h.split("<!--__AIGUIDE__-->", -1).length != 2 || aiGuide.toLowerCase().contains("</script")) throw new IOException("home.html needs one <!--__AIGUIDE__--> slot, and the guide may not hold </script");
         home = h.replace("<!--__AIGUIDE__-->", aiGuide);
     }
@@ -69,7 +71,10 @@ public final class Pages {
     public String storyWith(Object data, Map<String, Object> server) {
         String page = storyPage;
         if (server != null) page = page.replaceFirst("</head>", Matcher.quoteReplacement(ICON_LINKS + "</head>"));
-        return page.replace("__TOKEN__", "").replace("__SERVER__", server == null ? "null" : Json.write(server)).replace("__DATA__", Json.write(data, false));
+        int a = page.indexOf("__SERVER__"), b = page.indexOf("__DATA__");   // filled in one pass, by place (review 2026-12-09 #17: a folder or writer named "…__DATA__…" was filled again)
+        String sv = server == null ? "null" : Json.write(server), dt = Json.write(data, false);
+        if (a < b) return page.substring(0, a) + sv + page.substring(a + "__SERVER__".length(), b) + dt + page.substring(b + "__DATA__".length());
+        return page.substring(0, b) + dt + page.substring(b + "__DATA__".length(), a) + sv + page.substring(a + "__SERVER__".length());
     }
 
     static String read(Path p) throws IOException { return Files.readString(p, StandardCharsets.UTF_8); }

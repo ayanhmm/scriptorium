@@ -34,7 +34,7 @@ public final class AddOns {
         default Map<String, Object> call(Path story, String op, Map<String, Object> m) throws IOException { return null; }
     }
 
-    /** One installed add-on. */
+    /** One installed add-on; page: for each kind (js, css, html), the text of each of its parts, read and checked when it was loaded. */
     public record AddOn(String id, String name, String what, Path dir, Map<String, List<String>> page, Server server) {}
 
     private static final Pattern ID = Pattern.compile("[a-z][a-z0-9-]{0,40}");
@@ -59,13 +59,24 @@ public final class AddOns {
             Map<String, Object> pg = Json.map(j.get("page"));
             for (String kind : List.of("js", "css", "html")) {
                 List<String> parts = new ArrayList<>();
-                List<Object> l = pg == null ? null : Json.list(pg.get(kind));
-                for (Object o : l == null ? List.of() : l) {
-                    if (o instanceof String && PART.matcher((String) o).matches() && !((String) o).contains("..") && Disk.isFile(f.resolve((String) o))) parts.add((String) o);
-                    else {
+                java.util.Set<String> seen = new java.util.HashSet<>();
+                for (Object o : Json.listOrEmpty(pg == null ? null : pg.get(kind))) {
+                    if (!(o instanceof String && PART.matcher((String) o).matches() && !((String) o).contains("..") && Disk.isFile(f.resolve((String) o)))) {
                         notes.add(n + ": the page part " + o + " is not a file in its folder");
                         whole = false;
+                        continue;
                     }
+                    if (!seen.add((String) o)) {   // (review 2026-12-09 #19: a part named twice would run twice)
+                        notes.add(n + ": the page part " + o + " is listed twice; it goes in once");
+                        continue;
+                    }
+                    String t = Disk.readText(f.resolve((String) o)), why = t == null ? "it is not UTF-8 text" : partProblem(kind, t);
+                    if (why != null) {   // (review 2026-12-09 #18, #20: checked here, so a bad part leaves its add-on out instead of stopping the app)
+                        notes.add(n + ": the page part " + o + " can't go into the page (" + why + ")");
+                        whole = false;
+                        continue;
+                    }
+                    parts.add(t.endsWith("\n") ? t : t + "\n");
                 }
                 page.put(kind, parts);
             }
@@ -90,6 +101,25 @@ public final class AddOns {
 
     boolean has(String id) { return installed.containsKey(id); }
 
+    /** What would break the page if this part went into it, or null. A script goes inside the page's one script, styles inside its one style. */
+    static String partProblem(String kind, String t) {
+        String low = t.toLowerCase();
+        if (kind.equals("js") && low.contains("</script")) return "a script part may not hold </script";
+        if (kind.equals("js") && low.contains("<!--")) return "a script part may not hold <!-- (the page's script would not end where it should)";
+        if (kind.equals("css") && low.contains("</style")) return "a style part may not hold </style";
+        if (kind.equals("css")) {
+            String css = t.replaceAll("/\\*[\\s\\S]*?\\*/", "");
+            if (css.chars().filter(c -> c == '{').count() != css.chars().filter(c -> c == '}').count()) return "its braces don't balance, which would break every style after it";
+        }
+        return null;
+    }
+
+    /** An add-on whose server part failed to start is left out (review 2026-12-09 #18), with a note. */
+    void drop(String id, String why) {
+        AddOn a = installed.remove(id);
+        if (a != null) notes.add(a.dir().getFileName() + ": left out (" + why + ")");
+    }
+
     /**
      * The page with each add-on's parts in their places (an add-on not installed leaves its places empty), and what the
      * page needs to know: ADDONS = {id: true} for each installed one.
@@ -101,11 +131,7 @@ public final class AddOns {
             AddOn a = installed.get(m.group(1));
             StringBuilder parts = new StringBuilder();
             if (a != null) {
-                for (String p : a.page().getOrDefault(m.group(2), List.of())) {
-                    String t = Pages.read(a.dir().resolve(p));
-                    if (m.group(2).equals("js") && t.toLowerCase().contains("</script")) throw new IOException(a.id() + "/" + p + " may not hold </script (it goes inside the page's script)");
-                    parts.append(t.endsWith("\n") ? t : t + "\n");
-                }
+                for (String t : a.page().getOrDefault(m.group(2), List.of())) parts.append(t);   // (read and checked when it was loaded)
             }
             m.appendReplacement(out, Matcher.quoteReplacement(parts.toString()));
         }

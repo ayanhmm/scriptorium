@@ -38,14 +38,22 @@ TMP_PREFIX = "scriptorium-java-test-"
 JAVA = os.path.join(subprocess.run(["/usr/libexec/java_home", "-v", "21+"], capture_output=True, text=True).stdout.strip(), "bin", "java")
 
 
+def ignore_rules():
+    """The Scriptorium folder's ignore rules, one per line (review 2026-12-09 #15: the checks read them; they never run git)."""
+    return [l.strip() for l in open(os.path.join(os.path.dirname(HOME), ".gitignore"), encoding="utf-8").read().splitlines() if l.strip() and not l.startswith("#")]
+
+
 # ----- the server
 
 class Server:
     """The Java server on a scratch stories folder, on a free port. s.get / s.post talk to it as a browser that opened the link."""
 
-    def __init__(self, lib=None, env=None):
+    def __init__(self, lib=None, env=None, port=None):
         self.lib = lib or tempfile.mkdtemp(prefix=TMP_PREFIX)
-        sk = socket.socket(); sk.bind(("127.0.0.1", 0)); self.port = sk.getsockname()[1]; sk.close()
+        if port:
+            self.port = port   # (a port asked for on purpose: the checks of a busy port)
+        else:
+            sk = socket.socket(); sk.bind(("127.0.0.1", 0)); self.port = sk.getsockname()[1]; sk.close()
         e = dict(os.environ, SCRIPTORIUM_DATA_DIR=self.lib, SCRIPTORIUM_CLASSES=CLASSES, **(env or {}))
         self.proc = subprocess.Popen([f"{HOME}/run.sh", "--port", str(self.port), "--no-open"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=e)
         self.lines = []
@@ -54,9 +62,9 @@ class Server:
             if not line:
                 raise RuntimeError("the server did not start: " + "".join(self.lines)[-800:])
             self.lines.append(line)
-            m = re.search(r"\?t=([\w-]+)", line)
-            if m:
-                self.token = m.group(1)
+            m = re.search(r":(\d+)/\?t=([\w-]+)", line)
+            if m:   # (the port the server really took, from its link: it falls back to any free one when the one asked for is taken; review 2026-12-09 #32)
+                self.port, self.token = int(m.group(1)), m.group(2)
                 self.link = line.strip()
                 break
         atexit.register(self.stop)
@@ -95,6 +103,16 @@ class Server:
             return st, json.loads(data.decode("utf-8"))
         except ValueError:
             return st, data.decode("utf-8", "replace")
+
+
+def stop(p):
+    """A server started directly is stopped, whatever happened (review 2026-12-09 #31)."""
+    if p.poll() is None:
+        p.terminate()
+        try:
+            p.wait(5)
+        except subprocess.TimeoutExpired:
+            p.kill()
 
 
 def build():
@@ -149,7 +167,7 @@ def group_settings():
         out.append(line)
         if "?t=" in line or not line:
             break
-    p.terminate(); p.wait(5)
+    stop(p)
     notes = [l for l in out if l.startswith("settings.txt:")]
     ck["settings.txt is read: notes and blanks skipped, bad or unknown lines named and ignored"] = len(notes) == 4 and any("unknownThing" in n for n in notes) and any("googleDriveApi" in n for n in notes) and any("contactEmail" in n for n in notes) and any("has no equals" in n for n in notes)
     os.remove(f"{app}/settings.txt")
@@ -158,9 +176,9 @@ def group_settings():
         line = p.stdout.readline()
         if "?t=" in line or not line:
             break
-    p.terminate(); p.wait(5)
+    stop(p)
     ck["a missing settings.txt is made from the template"] = os.path.exists(f"{app}/settings.txt") and open(f"{app}/settings.txt").read() == open(f"{HOME}/defaults/settings-template.txt").read()
-    ck["settings.txt is not in git"] = subprocess.run(["git", "check-ignore", "-q", f"{HOME}/settings.txt"], cwd=HOME).returncode == 0
+    ck["settings.txt is not in git (the ignore rules say so; no git is run: review 2026-12-09 #15)"] = "web-java/settings.txt" in ignore_rules()
     for d in (app, lib):
         shutil.rmtree(d, ignore_errors=True)
     return ck
@@ -184,7 +202,8 @@ def group_sources():
     ck["web-java/ needs nothing from web/ or mac-app/ (no path into them in its sources, pages or tests)"] = out == []
     guide = open(f"{HOME}/README.md", encoding="utf-8").read()
     ck["#14 the guide gives web-java's own commands and paths, not the web version's"] = not any(x in guide for x in ("web/scriptorium.py", "web/tests/run-tests.py", "`user-data/images/`", "rebuilding the web version")) and "./run.sh --list" in guide and "page_test.py --changed" in guide
-    ck["nothing of the user's is in git (user-data/, settings.txt, build/ ignored)"] = all(subprocess.run(["git", "check-ignore", "-q", f"{HOME}/{p}"], cwd=HOME).returncode == 0 for p in ("user-data/x.json", "settings.txt", "build/classes/x.class"))
+    rules = ignore_rules()
+    ck["nothing of the user's is in git (user-data/, settings.txt, build/ ignored; read from .gitignore, no git is run)"] = all(r in rules for r in ("user-data/", "web-java/settings.txt", "web-java/build/", "*/tests/.last-pass.json", "web-java/tests/.page-last-pass.json"))
     return ck
 
 
@@ -290,9 +309,14 @@ def group_server():
         s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()
         env = dict(os.environ, TIMELINE_DATA_DIR=lib, HOME=f"{tmp}/home")
         proc = subprocess.Popen([f"{HOME}/run.sh", "--port", str(port), "--no-open"], stdout=subprocess.PIPE, text=True, env=dict(env, SCRIPTORIUM_DATA_DIR=lib, SCRIPTORIUM_CLASSES=CLASSES))
-        line = proc.stdout.readline()
-        m = re.search(r"\?t=([\w-]+)", line)
-        token = m.group(1) if m else ""
+        line = ""
+        while "?t=" not in line:   # (the secret is on whichever line prints the link, and the port is the one in it: review 2026-12-09 #32)
+            line = proc.stdout.readline()
+            if not line:
+                break
+        m = re.search(r":(\d+)/\?t=([\w-]+)", line)
+        token = m.group(2) if m else ""
+        port = int(m.group(1)) if m else port
         ck = {}
 
         def req(method, path, body=None, headers=None, cookie=True, host=None):
@@ -628,12 +652,15 @@ def group_edges():
     st, a = s.post("/api/save/tale", json.dumps({"files": {"bodies/char--Big.json": big}, "removed": [], "bases": {}}, ensure_ascii=False))
     ck["a file over 12 MB in UTF-8 (though fewer characters) is refused, as the Mac app counts it"] = st == 400 and not os.path.exists(f"{lib}/tale/bodies/char--Big.json")
     # a folder backup that fails part way is taken away
-    os.makedirs(f"{lib}/tale/snaps", exist_ok=True); open(f"{lib}/tale/snaps/x.json", "w").write("{}"); os.chmod(f"{lib}/tale/snaps", 0o000)
+    os.makedirs(f"{lib}/tale/snaps", exist_ok=True); open(f"{lib}/tale/snaps/x.json", "w").write("{}")
     before = set(os.listdir(f"{lib}/tale/backups")) if os.path.isdir(f"{lib}/tale/backups") else set()
-    cur = call({"op": "read", "path": "data.json"})
-    b = call({"op": "begin", "paths": ["data.json"], "bases": {"data.json": cur["stamp"]}, "backup": True, "writer": "A"})
-    call({"op": "end", "lock": b.get("lock")})
-    os.chmod(f"{lib}/tale/snaps", 0o755)
+    os.chmod(f"{lib}/tale/snaps", 0o000)
+    try:
+        cur = call({"op": "read", "path": "data.json"})
+        b = call({"op": "begin", "paths": ["data.json"], "bases": {"data.json": cur["stamp"]}, "backup": True, "writer": "A"})
+        call({"op": "end", "lock": b.get("lock")})
+    finally:   # (readable again whatever happens, or nothing could remove the scratch folder: review 2026-12-09 #31)
+        os.chmod(f"{lib}/tale/snaps", 0o755)
     after = set(os.listdir(f"{lib}/tale/backups")) if os.path.isdir(f"{lib}/tale/backups") else set()
     ck["a folder backup that fails part way is taken away, never left half made (and the save still begins)"] = b.get("ok") is True and b.get("backedUp") is False and after == before
     # the lock: a second save waits its turn; a lapsed one is taken over
@@ -724,8 +751,10 @@ def group_website():
         line = p.stdout.readline()
         if "?t=" in line or not line:
             break
-    c = http.client.HTTPConnection("127.0.0.1", port, timeout=10); c.request("GET", "/config.js"); cfg2 = c.getresponse().read().decode()
-    p.terminate(); p.wait(5)
+    try:
+        c = http.client.HTTPConnection("127.0.0.1", port, timeout=10); c.request("GET", "/config.js"); cfg2 = c.getresponse().read().decode()
+    finally:
+        stop(p)
     ck["the settings reach the pages through config.js"] = '"https://example.org/form?a=1&b=2"' in cfg2 and '"me@example.org"' in cfg2
     shutil.rmtree(app, ignore_errors=True); shutil.rmtree(lib, ignore_errors=True)
     return ck
@@ -741,7 +770,7 @@ def group_addons():
     m = re.search(r"var ADDONS = (\{[^;]*\});", page)
     ck["an add-on in its place is loaded, and the page is told which are here"] = bool(m) and json.loads(m.group(1)) == {"scene-board": True}
     ck["its page parts go into the page where it marks their place (script, styles, markup)"] = "window.__testAddon = ADDONS['scene-board'] === true;" in page and ".test-addon-mark" in page and 'id="testAddonMark"' in page and "<!--#addon" not in page
-    ck["its server part is built with the app, started, and answers its own address (behind the secret)"] = s.post("/addons/test/ping", {})[0] == 404 and s.get("/addons/test/ping")[0] == 200 and json.loads(s.get("/addons/test/ping")[2]) == {"pong": True, "started": "Scriptorium"} and s.get("/addons/test/ping", cookie=False)[0] == 401
+    ck["its server part is built with the app, started, and answers its own address (behind the secret)"] = s.post("/addons/test/ping", {})[0] == 404 and s.get("/addons/test/ping")[0] == 200 and json.loads(s.get("/addons/test/ping")[2]) == {"pong": True, "started": "yes"} and s.get("/addons/test/ping", cookie=False)[0] == 401
     st, r = s.post("/api/call/tale", {"op": "testEcho", "x": "hello"})
     ck["it answers its own save-time requests, for the story asked about"] = r == {"ok": True, "echo": "hello", "story": "tale"}
     ck["a folder deeper than user-additional-features/<folder> is ignored"] = "Too deep" not in page and '"storylines"' not in m.group(1)
@@ -890,7 +919,102 @@ def group_runner():
     return ck
 
 
-GROUPS = {"basics": group_basics, "settings": group_settings, "sources": group_sources, "library": group_library, "server": group_server, "edges": group_edges, "cli": group_cli, "website": group_website, "addons": group_addons, "review": group_review, "runner": group_runner}
+def group_review2():
+    """Fixes from the 2026-12-09 review, the Low ones (each check fails on the code before its fix)."""
+    ck = {}
+    lib = tempfile.mkdtemp(prefix=TMP_PREFIX)
+    outside = tempfile.mkdtemp(prefix=TMP_PREFIX)
+    write_layout4(f"{lib}/tale", story())
+    tests = open(f"{HOME}/tests/api_test.py", encoding="utf-8").read() + open(f"{HOME}/tests/page_test.py", encoding="utf-8").read()
+    git_call, git_ignore = '["' + 'git"', "check" + "-ignore"   # (built up, so this line doesn't find itself)
+    ck["#15 the checks never run git"] = git_call not in tests and git_ignore not in tests
+    # 32: a port that is taken: the server takes another, and the checks follow the link it prints
+    busy = socket.socket(); busy.bind(("127.0.0.1", 0)); busy.listen(1); taken = busy.getsockname()[1]
+    s = Server(lib, port=taken)
+    ck["#32 when the port asked for is taken, the checks talk to the port the server really took"] = s.port != taken and s.get("/")[0] == 200
+    busy.close()
+    call = lambda f, m: s.post(f"/api/call/{f}", m)[1]
+    # 16: JSON: only real hex escapes and 0-9 digits; half an emoji kept as an escape
+    w = call("tale", {"op": "begin", "paths": ["bodies/char--New.json"], "bases": {}, "writer": "A"})
+    r = call("tale", {"op": "write", "path": "bodies/char--New.json", "text": '{"key": "char:New", "x": "\\u+041"}', "lock": w.get("lock")})
+    call("tale", {"op": "end", "lock": w.get("lock")})
+    ck["#16 a file with a \\u escape that isn't four hex digits is refused (the other versions couldn't read it)"] = r.get("ok") is False and not os.path.exists(f"{lib}/tale/bodies/char--New.json")
+    write_json(f"{lib}/fine/data.json", story("Fine"))
+    os.makedirs(f"{lib}/odd-digit"); open(f"{lib}/odd-digit/data.json", "w", encoding="utf-8").write('{"version": 4, "meta": {"title": "Odd", "n": 1.٣}}')
+    st, _, body = s.get("/")
+    ck["#16 one story with a damaged data.json (a non-Latin digit) doesn't stop the stories screen listing the others"] = st == 200 and b"Fine" in body
+    st, a = s.post("/api/library", {"type": "new", "title": "Half \ud83d"[:-1] + "\ud83d"})
+    raw = open(f"{lib}/{a.get('open', 'x')}/data.json", encoding="utf-8", errors="surrogatepass").read() if st == 200 else ""
+    ck["#16 half of an emoji in a title is kept as an escape, never turned into ?"] = "\\ud83d" in raw and '"Half ?' not in raw
+    # 17: a folder named with __DATA__
+    write_json(f"{lib}/notes__DATA__/data.json", story("Underscores"))
+    page = s.get("/story/notes__DATA__")[2].decode("utf-8")
+    ck["#17 a story folder named “notes__DATA__” opens: the page is filled in one pass"] = '"story": "notes__DATA__"' in page and page.count('<script id="data" type="application/json">{') == 1
+    # 21: reads never follow a shortcut
+    open(f"{outside}/secret.json", "w").write('{"key": "char:Zed", "text": {"premise": "OUTSIDE SECRET"}}')
+    os.symlink(f"{outside}/secret.json", f"{lib}/tale/bodies/char--Zed.json")
+    r = call("tale", {"op": "read", "path": "bodies/char--Zed.json"})
+    ck["#21 a story's file that is a shortcut is not read through"] = "OUTSIDE SECRET" not in json.dumps(r)
+    os.remove(f"{lib}/tale/bodies/char--Zed.json")
+    os.symlink(f"{lib}/fine", f"{lib}/linked-story")
+    ck["#21 a story folder that is a shortcut is not a story"] = s.get("/story/linked-story")[0] == 404
+    # 22: one presence file that can't be removed doesn't stop presence
+    pd = f"{lib}/tale/.presence"; os.makedirs(pd, exist_ok=True)
+    open(f"{pd}/oldWindow01.json", "w").write('{"id": "oldWindow01", "t": 1}'); os.utime(f"{pd}/oldWindow01.json", (1, 1))
+    write_json(f"{pd}/priyaWin01.json", {"id": "priyaWin01", "name": "Priya", "t": int(time.time() * 1000)})
+    os.chmod(pd, 0o555)
+    try:
+        r = call("tale", {"op": "presence"})
+    finally:
+        os.chmod(pd, 0o755)
+    ck["#22 a stale presence file that can't be removed is skipped; the others are still listed"] = r.get("ok") is True and [p.get("name") for p in r.get("people", [])] == ["Priya"]
+    # 25: a title cut at 120 characters is never cut through an emoji
+    st, a = s.post("/api/library", {"type": "new", "title": "x" * 119 + "\U0001F600" + "tail"})
+    t = load_json(f"{lib}/{a.get('open', 'x')}/data.json", {}).get("meta", {}).get("title", "")
+    ck["#25 a title cut at 120 characters keeps whole characters (an emoji is never turned into ?)"] = t == "x" * 119 + "\U0001F600"
+    # 26: clips answer byte ranges
+    st, hd, body = s.req("GET", "/video/board.mp4", headers={"Range": "bytes=0-1"}, cookie=False)
+    ck["#26 the front page's clips answer part requests (Safari asks for them)"] = st == 206 and len(body) == 2 and hd.get("content-range", "").startswith("bytes 0-1/") and hd.get("accept-ranges") == "bytes"
+    s.stop()
+    # 24: folder names the same whatever the Mac's language
+    s = Server(lib, env={"JAVA_TOOL_OPTIONS": "-Duser.language=tr -Duser.country=TR"})
+    ck["#24 with Turkish as the language, “Istanbul Ideas” still gets the folder istanbul-ideas"] = s.post("/api/library", {"type": "new", "title": "Istanbul Ideas"})[1].get("open") == "istanbul-ideas"
+    s.stop()
+    # 18, 19, 20: broken add-ons are left out and the app starts; a part listed twice goes in once
+    s = Server(lib, env={"SCRIPTORIUM_ADDONS": f"{HOME}/tests/fixtures/addons"})
+    page = s.get("/story/tale")[2].decode("utf-8")
+    m = re.search(r"var ADDONS = (\{[^;]*\});", page)
+    on = json.loads(m.group(1)) if m else {}
+    out = "".join(s.lines)
+    ck["#18 the app starts with broken add-ons around, and leaves each out with a note (a closing script tag, a closing style tag, Java that fails to start, Java that doesn't build)"] = on == {"scene-board": True} and all(x in out for x in ("bad-script: the page part", "bad-style: the page part", "bad-start: left out (its server part failed to start", "bad-build: left out until it is complete"))
+    ck["#19 a page part listed twice goes into the page once"] = page.count("window.__testAddon = ADDONS['scene-board'] === true;") == 1
+    ck["#20 a style part holding </style is refused (it would end the page's styles)"] = ".x { color: red; }" not in page
+    s.stop()
+    src = "".join(open(os.path.join(HOME, "src/main/java/scriptorium", n), encoding="utf-8").read() for n in os.listdir(f"{HOME}/src/main/java/scriptorium"))
+    ck["#27 a viewable copy made without an add-on says so (no administrator to contact)"] = "This copy was made without" in open(f"{HOME}/static/page/js/00-opening.js", encoding="utf-8").read() and "This copy was made without the timeline chart" in open(f"{HOME}/static/page/js/08-drawing-the-chart.js", encoding="utf-8").read()
+    ck["#34 no dead code (recordReplaced, pieceBytes) and one rule for “has it changed”"] = "recordReplaced" not in src and "pieceBytes" not in src and "== null ? base != null" not in src
+    ck["#35 the core keeps no writing-desk styles, and App's comment says what needs the secret"] = "wrjump" not in open(f"{HOME}/static/page/style.css", encoding="utf-8").read() and "except the icons and the website's pages" in src
+    shutil.rmtree(lib, ignore_errors=True); shutil.rmtree(outside, ignore_errors=True)
+    # 30: run.sh rebuilds when a source's content changes, whatever its date
+    app = tempfile.mkdtemp(prefix=TMP_PREFIX)
+    for d in ("src", "static", "defaults"):
+        shutil.copytree(f"{HOME}/{d}", f"{app}/{d}")
+    shutil.copy(f"{HOME}/run.sh", f"{app}/run.sh"); os.makedirs(f"{app}/user-additional-features")
+    cls = f"{app}/classes"
+    b1 = subprocess.run([f"{app}/run.sh", "--build-only"], capture_output=True, text=True, env=dict(os.environ, SCRIPTORIUM_CLASSES=cls))
+    f = f"{app}/src/main/java/scriptorium/Rules.java"
+    open(f, "a").write("\n// a change saved with an old date\n"); os.utime(f, (1, 1))
+    b2 = subprocess.run([f"{app}/run.sh", "--build-only"], capture_output=True, text=True, env=dict(os.environ, SCRIPTORIUM_CLASSES=cls))
+    ck["#30 run.sh builds again when a source changes, even if the file's date is older than the last build"] = "Building" in b1.stdout and "Building" in b2.stdout
+    # 31: the clean-up can remove a scratch folder a test left unreadable
+    junk = tempfile.mkdtemp(prefix=TMP_PREFIX); os.makedirs(f"{junk}/locked"); os.chmod(f"{junk}/locked", 0o000); os.utime(junk, (1, 1))
+    sweep()
+    ck["#31 the clean-up removes old scratch folders, unreadable parts too"] = not os.path.exists(junk)
+    shutil.rmtree(app, ignore_errors=True)
+    return ck
+
+
+GROUPS = {"basics": group_basics, "settings": group_settings, "sources": group_sources, "library": group_library, "server": group_server, "edges": group_edges, "cli": group_cli, "website": group_website, "addons": group_addons, "review": group_review, "runner": group_runner, "review2": group_review2}
 
 
 # ----- which groups to run: --changed
@@ -945,6 +1069,7 @@ def sweep():
     gone = 0
     for d in glob.glob(os.path.join(tempfile.gettempdir(), TMP_PREFIX + "*")):
         if time.time() - os.path.getmtime(d) > 600:
+            subprocess.run(["chmod", "-R", "u+rwx", d], capture_output=True)   # (a folder a test made unreadable can still go)
             shutil.rmtree(d, ignore_errors=True)
             gone += 1
     if gone:

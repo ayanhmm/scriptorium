@@ -15,29 +15,41 @@ JAVAC="${JAVA_HOME:+$JAVA_HOME/bin/}javac"
 JAVA="${JAVA_HOME:+$JAVA_HOME/bin/}java"
 
 CLASSES="${SCRIPTORIUM_CLASSES:-build/classes}"
-STAMP="$CLASSES/.built"
 ADDONS_DIR="${SCRIPTORIUM_ADDONS:-user-additional-features}"   # (the checks use a folder of their own)
-sources() {
-  find src/main/java -name '*.java'
+addon_dirs() {
   local d
   for d in "$ADDONS_DIR"/*/; do
-    [ -f "$d/addon.json" ] && [ -d "$d/server" ] && find "${d%/}/server" -name '*.java'
+    [ -f "$d/addon.json" ] && [ -d "$d/server" ] && printf '%s\n' "${d%/}"
   done
   return 0
 }
-LIST="$(sources | sort)"
-if [ ! -f "$STAMP" ] || [ "$LIST" != "$(cat "$CLASSES/.sources" 2>/dev/null)" ] \
-   || [ -n "$(find src -name '*.java' -newer "$STAMP" 2>/dev/null)" ] \
-   || { [ -d "$ADDONS_DIR" ] && [ -n "$(find "$ADDONS_DIR" -path '*/server/*.java' -newer "$STAMP" 2>/dev/null)" ]; }; then
+sources() {
+  find src/main/java -name '*.java'
+  local d
+  addon_dirs | while IFS= read -r d; do find "$d/server" -name '*.java'; done
+  return 0
+}
+# What was built is known by the content of every source (review 2026-12-09 #30: file times missed a file saved during a build, or an
+# add-on replaced by an older-dated copy): any source added, removed or changed means a new build.
+STATE="$(sources | sort | while IFS= read -r f; do printf '%s  %s\n' "$(shasum -a 256 < "$f" | cut -c1-64)" "$f"; done)"
+if [ "$STATE" != "$(cat "$CLASSES/.sources" 2>/dev/null)" ]; then
   echo "Building Scriptorium…"
   NEW="$CLASSES.new-$$"
   OLD="$CLASSES.old-$$"
   trap 'rm -rf "$NEW"' EXIT
   rm -rf "$NEW"
   mkdir -p "$NEW"
-  printf '%s\n' "$LIST" | tr '\n' '\0' | xargs -0 "$JAVAC" --release 21 -Xlint:all -Werror -encoding UTF-8 -d "$NEW"
-  printf '%s' "$LIST" > "$NEW/.sources"
-  touch "$NEW/.built"
+  find src/main/java -name '*.java' -print0 | xargs -0 "$JAVAC" --release 21 -Xlint:all -Werror -encoding UTF-8 -d "$NEW"
+  # each add-on's Java on its own, after the app's: one that doesn't build is left out (the app says so when it starts), never the whole build
+  # (review 2026-12-09 #18)
+  addon_dirs | while IFS= read -r d; do
+    if ! find "$d/server" -name '*.java' -print0 | xargs -0 "$JAVAC" --release 21 -Xlint:all -Werror -encoding UTF-8 -cp "$NEW" -d "$NEW" > "$NEW/.addon-errors" 2>&1; then
+      echo "add-on $(basename "$d"): its Java did not build, so it is left out:"
+      head -5 "$NEW/.addon-errors" | sed 's/^/    /'
+    fi
+  done
+  rm -f "$NEW/.addon-errors"
+  printf '%s' "$STATE" > "$NEW/.sources"
   if [ -d "$CLASSES" ]; then mv "$CLASSES" "$OLD"; fi
   mv "$NEW" "$CLASSES"
   rm -rf "$OLD"

@@ -128,3 +128,21 @@ Every step of building it, dated, with what it gives you. The plan is [docs/PLAN
 - **7–13. The test runners:** both maps are looked up the same way (a file's own entry first, then the longest folder; `tests/testkit.py`), so a website page selects the website checks and an empty entry no longer crashes `page_test --changed`; each runner builds into its own folder, outside what the clean-up sweeps; a pass records the files as they were when the run began; a script error is reported whatever its words (only the browser's own words mean "the page changed"); a change to the test story or `run.sh` re-runs the page checks.
 - **14. The guide** gives web-java's own commands and paths.
 - Tests: a `review` group (12 checks) and a `runner` group (7) in `api_test.py`, a page test of two windows' first saves, and a runner check in `page_test.py`; each new check was run against the code before its fix, and failed there.
+
+## Review fixes 15–35 (Low)
+*2026-12-09, from the same review*
+
+- **15. The checks never run git**: they read `.gitignore` to know what is kept out of it.
+- **16. The JSON reader** takes only the digits 0–9 and `\u` with four hex digits (as the other versions do), answers "not JSON" instead of failing on a damaged number, and writes half of an emoji as an escape instead of "?".
+- **17. A folder or writer named with `__DATA__`** no longer breaks the story page: the page is filled in one pass.
+- **18–20. A broken add-on is left out, never the whole app:** a script part holding `</script` or `<!--`, a style part holding `</style` or with unbalanced braces, Java that doesn't build (each add-on is built on its own) or a server part that fails to start. Each is said when the server starts. A part listed twice goes in once.
+- **21. Reading never follows a shortcut**: a story's file, a story folder or a set of suggestions that is a shortcut is not read.
+- **22. "Who else has it open"** skips a file it can't read or remove, instead of failing for everyone.
+- **24. Folder names are the same whatever the Mac's language** (with Turkish, "Istanbul" was spelled with a dotless i).
+- **25. Titles cut at 120 characters keep whole characters** (an emoji was turned into "?").
+- **26. The front page's clips play in Safari** (the server answers part requests).
+- **27. A viewable copy made without an add-on** says so, instead of telling its reader to contact an administrator.
+- **28–33. The test runners:** the five page tests that mentioned the Mac host run here too (54 of 65 page tests run on web-java); both maps cover what they missed; `run.sh` rebuilds when a source's content changes (not by file dates); clean-up happens whatever fails, and old scratch folders are removed even when a test left part of one unreadable; the checks use the port the server prints; `page_test.py` takes the story helpers from `storyfixtures.py` instead of a copy.
+- **34–35. Tidying:** one rule for "has it changed", one for "a list or an empty one", Store's `ok()`/`no()` shared with the AI agents add-on, two unused functions removed; comments corrected; the writing desk's four menu rules moved into its add-on.
+- **23 left as it is:** backups keep local-time names, as the Mac app and the Python server name theirs; people find them in Finder by the time on their clock. The three versions should change together if this ever changes.
+- Tests: a `review2` group (20 checks) in `api_test.py`; each new check failed on the code before its fix (the test-runner fixes were checked against the old runners).

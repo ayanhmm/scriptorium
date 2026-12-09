@@ -48,8 +48,8 @@ public final class Disk {
 
     /** The file's bytes, or null when it isn't there or can't be read. */
     public static byte[] readBytes(Path p) {
-        try {
-            return Files.readAllBytes(p);
+        try (java.io.InputStream in = Files.newInputStream(p, LinkOption.NOFOLLOW_LINKS)) {   // (review 2026-12-09 #21: a story's file that is a shortcut is not read through)
+            return in.readAllBytes();
         } catch (IOException | SecurityException e) {
             return null;
         }
@@ -161,6 +161,12 @@ public final class Disk {
 
     /** Is this a plain file (not a shortcut)? */
     public static boolean isFile(Path p) { return Files.isRegularFile(p, LinkOption.NOFOLLOW_LINKS); }
+
+    /** The text cut to at most n characters, never in the middle of one (an emoji is two Java chars: review 2026-12-09 #25). */
+    public static String cut(String s, int n) {
+        if (s.codePointCount(0, s.length()) <= n) return s;
+        return s.substring(0, s.offsetByCodePoints(0, n));
+    }
 
     /** Makes a folder and the ones above it, unless there; a shortcut in the way is an error (review 2026-12-09 #4: it was followed). */
     public static void mkdirs(Path p) throws IOException {

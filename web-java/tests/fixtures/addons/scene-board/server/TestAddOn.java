@@ -10,7 +10,7 @@ public final class TestAddOn implements AddOns.Server {
     private String started = "";
 
     @Override
-    public void start(App app) { started = app.pages.product; }
+    public void start(App app) { started = app.lib != null ? "yes" : "no"; }   // (add-ons start before the page is put together: review 2026-12-09 #18)
 
     @Override
     public boolean route(Http h, String body) throws IOException {

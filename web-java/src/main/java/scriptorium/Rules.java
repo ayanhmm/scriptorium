@@ -67,7 +67,7 @@ public final class Rules {
 
     private static List<String> strings(Object v) {
         List<String> out = new ArrayList<>();
-        for (Object o : Json.list(v) == null ? List.of() : Json.list(v)) if (o instanceof String) out.add((String) o);
+        for (Object o : Json.listOrEmpty(v)) if (o instanceof String) out.add((String) o);
         return List.copyOf(out);
     }
 }

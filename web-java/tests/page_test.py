@@ -15,140 +15,13 @@ import copy, glob, hashlib, json, os, re, shutil, socket, subprocess, sys, tempf
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPTS = f"{ROOT}/tests/scripts"
-FIXTURE = json.load(open(f"{ROOT}/tests/fixtures/salt-road.json", encoding="utf-8"))
 CHROME = os.environ.get("SCRIPTORIUM_CHROME") or "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 CLASSES = os.path.join(tempfile.gettempdir(), "scriptorium-java-classes-page")   # this runner's own build (review 2026-12-09 #10: api_test.py builds its own, so the two never swap each other's)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from testkit import map_entry   # noqa: E402
+from storyfixtures import FIXTURE, AREAS, detail_file, split3, split4, disk_stamp, write_layout4, save4, pieces, load_json, pt, story, write_json, write_layout3, write_layout2   # noqa: E402,F401  (one copy of the story helpers: review 2026-12-09 #33)
 
 
-def detail_file(key):   # the file a detail entry is kept in (the same name the page makes)
-    import urllib.parse
-    kind, _, i = key.partition(":")
-    enc = i if re.fullmatch(r"[A-Za-z0-9_-]{1,20}", i) else re.sub(r"[!'()*~.]", lambda m: "%%%02X" % ord(m.group(0)), urllib.parse.quote(i, safe=""))
-    return f"{kind}--{enc}.json"
-
-
-def split3(d, cache=True):
-    """A whole story in layout 3, as the page splits it: the index (each detail entry as a description, no text) and { 'bodies/…json' | 'snaps/…json': text }."""
-    d = copy.deepcopy(d)
-    det = d.pop("details", {})
-    d["meta"] = dict(d["meta"], layout=3)
-    meta, files = {}, {}
-    for k, e in det.items():
-        m = {f: v for f, v in e.items() if f not in ("text", "notes", "scenes")}
-        body, sn = {"key": k, "text": e.get("text") or {}, "notes": {}, "scenes": {}}, {"key": k, "scenes": {}}
-        has_body, has_sn = bool(body["text"]), False
-        m["notes"] = []
-        for n in e.get("notes") or []:
-            m["notes"].append({f: v for f, v in n.items() if f not in ("text", "comments")})
-            body["notes"][n["id"]] = dict({"text": n.get("text", "")}, **({"comments": n["comments"]} if "comments" in n else {}))
-            has_body = True
-        m["scenes"] = {}
-        for tid, lst in (e.get("scenes") or {}).items():
-            m["scenes"][tid] = []
-            for sc in lst:
-                o = {f: v for f, v in sc.items() if f not in ("text", "snaps")}
-                if cache:
-                    _t = re.sub(r"\[([^\[\]\n]{1,600})\]\(#[^)]*\)", r"\1", sc.get("text", "")); o["words"], o["preview"] = len(_t.split()), re.sub(r"\s*\n\s*", "  ·  ", _t).strip()[:300]   # as the page counts and previews
-                m["scenes"][tid].append(o)
-                body["scenes"].setdefault(tid, {})[sc["id"]] = sc.get("text", "")
-                has_body = True
-                if sc.get("snaps"):
-                    sn["scenes"].setdefault(tid, {})[sc["id"]] = sc["snaps"]
-                    has_sn = True
-        meta[k] = m
-        if has_body:
-            files["bodies/" + detail_file(k)] = json.dumps(body)
-        if has_sn:
-            files["snaps/" + detail_file(k)] = json.dumps(sn)
-    d["details"] = meta
-    return d, files
-
-
-AREAS = [("index/chapters.json", ("moments", "arcs", "subarcs")), ("index/cast.json", ("groups", "entities")), ("index/places.json", ("places",)), ("index/belongings.json", ("weapons",)), ("index/storylines.json", ("plotlines",)), ("index/links.json", ("links", "relations", "relpos"))]
-
-
-def split4(d):
-    """A whole story in layout 4, as the page splits it: { path: object }."""
-    d = copy.deepcopy(d)
-    index, files = split3(d)
-    out = {}
-    used = {"details", "keys", "wkeys", "meta", "version"}
-    data = {"version": d["version"], "meta": dict({k: v for k, v in d["meta"].items() if k in ("id", "title", "source") and v != ""}, layout=4)}
-    for path, fields in AREAS:
-        out[path] = {f: d[f] for f in fields if f in d}
-        used.update(fields)
-    for f, v in d.items():
-        if f not in used:
-            data[f] = v
-    out["data.json"] = data
-    for k in d.get("keys") or []:
-        out.setdefault(f"chart/{k['m']}.json", {"keys": [], "wkeys": []})["keys"].append(k)
-    for k in d.get("wkeys") or []:
-        out.setdefault(f"chart/{k['m']}.json", {"keys": [], "wkeys": []})["wkeys"].append(k)
-    for k, m in index["details"].items():
-        out[f"entries/{detail_file(k)}"] = dict({"key": k}, **m)
-    for n, t in files.items():
-        out[n] = json.loads(t)
-    return out
-
-
-def disk_stamp(folder, rel):   # "ms:size", the stamp every host gives a file
-    try:
-        st = os.stat(os.path.join(folder, rel))
-    except OSError:
-        return None
-    return f"{st.st_mtime_ns // 1_000_000}:{st.st_size}"
-
-
-def write_layout4(path, d, by="Someone", at="2026-11-01T10:00:00"):   # a story kept in pieces (layout 4)
-    for rel, o in split4(d).items():
-        write_json(f"{path}/{rel}", dict(o, _by=by, _at=at))
-
-
-def save4(folder, d, fresh=False, migrate=False, only=None, removed=(), backup=None, bases=None, by="Tester"):
-    """A save message the way the page sends it (layout 4): the changed files (all, or the paths in `only`), the removed ones, and the stamps they were read with
-    (by default, what is on disk now: as if the page had just read them)."""
-    files = {rel: json.dumps(dict(o, _by=by, _at="2026-11-22T10:00:00")) for rel, o in split4(d).items() if only is None or rel in only}
-    b = bases if bases is not None else {rel: disk_stamp(folder, rel) for rel in list(files) + list(removed)}
-    return json.dumps({"files": files, "removed": list(removed), "bases": b, "backup": backup, "fresh": fresh, "migrate": migrate, "writer": by, "card": {"title": d["meta"].get("title", ""), "chapters": len(d.get("moments") or [])}})
-
-
-def pieces(d, fresh=False, migrate=False, backup=None, only=None, removed=()):
-    """A save message the way the page sends it: the index, and the piece files (all, or just the paths in `only`), as JSON text."""
-    index, files = split3(d)
-    files = {n: t for n, t in files.items() if only is None or n in only}
-    return json.dumps({"index": json.dumps(index), "files": files, "removed": list(removed), "backup": backup, "fresh": fresh, "migrate": migrate})
-
-
-def load_json(path, default=None):   # a JSON file, or default when it is missing or cannot be read
-    try:
-        return json.load(open(path, encoding="utf-8"))
-    except (OSError, ValueError):
-        return default
-
-
-def pt(v):   # a text in bodies/: paragraphs [{id, t}] (or plain text in older files) -> plain text
-    return "\n".join(x.get("t", "") for x in v) if isinstance(v, list) else (v if isinstance(v, str) else None)
-
-
-def story(title=None, mutate=None):
-    d = copy.deepcopy(FIXTURE)
-    if title:
-        d["meta"]["title"] = title
-    if mutate:
-        mutate(d)
-    return d
-
-
-def write_json(path, data):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False)
-
-
-# ---- setups: how the temporary folder is laid out before the app starts -----------------------------------------------
 def setup_story(tmp):
     write_json(f"{tmp}/story/data.json", story())
 
@@ -170,22 +43,6 @@ def verify_viewcopy(tmp):
         "the save changed the title, so it wrote the story's card (version, folder, title, chapters)": (lambda c: c == {"v": 1, "folder": "story", "title": "Viewable copy test", "chapters": 8})(json.load(open(f"{tmp}/story/card.json", encoding="utf-8")) if os.path.exists(f"{tmp}/story/card.json") else {}),
         "the save itself reached data.json": json.load(open(f"{tmp}/story/data.json", encoding="utf-8"))["meta"]["title"] == "Viewable copy test",
     }
-
-
-def write_layout3(path, d):   # a story kept in pieces (layout 3): data.json is the index, the text in bodies/, snapshots in snaps/
-    index, files = split3(d)
-    write_json(f"{path}/data.json", index)
-    for n, t in files.items():
-        write_json(f"{path}/{n}", json.loads(t))
-
-
-def write_layout2(path, d):   # the layout before this one: data.json is the index, one file per entry in details/
-    d = copy.deepcopy(d)
-    det = d.pop("details", {})
-    d["meta"] = dict(d["meta"], layout=2)
-    write_json(f"{path}/data.json", d)
-    for k, v in det.items():
-        write_json(f"{path}/details/{detail_file(k)}", {"key": k, "entry": v})
 
 
 def setup_pieces(tmp):   # a story already kept in pieces; one piece carries a mark that only a rewrite would remove
@@ -792,7 +649,7 @@ TESTS = [
     ("tests for the fourth review: a second leave request keeps the first (Mac app)", "story", setup_split_restore, ["fix_leave1.js", "fix_leave2.js"], None),
     ("tests for the fourth review: shortcuts in a story's folder (Mac app)", "story", setup_fix_links, ["fix_links1.js"], verify_fix_links),
     ("tests for the fourth review: restoring a whole-story backup brings no lost saves back (Mac app)", "story", setup_fix_restore_whole, ["fix_restore_whole1.js", "fix_restore_whole2.js"], None),
-    ("tests for the 2026-12-01 review's fixes: <!--<script> in a text, a long name, the other writer's order, menus and the board by keyboard (Mac app)", "story", setup_old_fix1, ["old_fix1.js"], verify_old_fix1),
+    ("tests for the 2026-12-01 review's fixes: <!--<script> in a text, a long name, the other writer's order, menus and the board by keyboard", "story", setup_old_fix1, ["old_fix1.js"], verify_old_fix1),   # (it runs here too: review 2026-12-09 #28)
     ("tests for the 2026-12-01 review: a whole copy with a damaged text refuses", "story", setup_review2, ["old_fix2.js"], None),
     ("tests for the 2026-12-01 review: a lost save that renamed a scene counts as a change", "story", setup_lost_scene, ["old_fix3.js"], None),
     ("tests for the 2026-12-01 review: a restore while someone saves is refused (Mac app)", "story", setup_split_restore, ["old_fix4.js"], verify_old_fix4),
@@ -861,9 +718,9 @@ def run_java(tmp, kind, scripts):
         line = proc.stdout.readline()
         if not line:
             return {}, "the Java server did not start"
-        m = _re.search(r"\?t=([\w-]+)", line)
-        if m:
-            token = m.group(1)
+        m = _re.search(r":(\d+)/\?t=([\w-]+)", line)
+        if m:   # (the port the server really took, from its link: review 2026-12-09 #32)
+            port, token = int(m.group(1)), m.group(2)
             break
     try:
         os.makedirs(f"{tmp}/_downloads", exist_ok=True)
@@ -982,6 +839,10 @@ def main():
             print("Running only their tests: " + ", ".join(sorted(scripts) + ["@" + f for f in sorted(flags)]) + "\n")
     wanted = lambda group, word: (only is None and (not pick or word in pick)) or (only is not None and (group in only[1] or "app" in only[1] and group == "app"))
     failed = total = 0
+    for d in glob.glob(os.path.join(tempfile.gettempdir(), "scriptorium-test-*")) + glob.glob(os.path.join(tempfile.gettempdir(), "scriptorium-chrome-*")):
+        if time.time() - os.path.getmtime(d) > 600:   # what earlier runs left behind (stopped part way): review 2026-12-09 #31
+            subprocess.run(["chmod", "-R", "u+rwx", d], capture_output=True)
+            shutil.rmtree(d, ignore_errors=True)
     skipped = []
     for name, kind, setup, scripts, verify in TESTS:
         if only is None and pick and pick not in name.lower():
@@ -992,13 +853,19 @@ def main():
         if only is not None and "app" not in only[1] and not (set(scripts) & only[0]):
             continue
         tmp = tempfile.mkdtemp(prefix="scriptorium-test-")
-        setup(tmp)
-        found, problem = run_java(tmp, kind, scripts)
-        if verify:
-            try:
-                found.update({"on disk: " + k: v for k, v in verify(tmp).items()})
-            except (OSError, ValueError, KeyError, IndexError, TypeError) as e:   # what the page left is not what the check expects: a failure, not a stop
-                found["on disk: the checks could read what the page left (" + type(e).__name__ + ": " + str(e)[:120] + ")"] = False
+        try:   # (the scratch folder goes whatever happens, unless --keep: review 2026-12-09 #31)
+            setup(tmp)
+            found, problem = run_java(tmp, kind, scripts)
+            if verify:
+                try:
+                    found.update({"on disk: " + k: v for k, v in verify(tmp).items()})
+                except (OSError, ValueError, KeyError, IndexError, TypeError) as e:   # what the page left is not what the check expects: a failure, not a stop
+                    found["on disk: the checks could read what the page left (" + type(e).__name__ + ": " + str(e)[:120] + ")"] = False
+        except BaseException:
+            if not keep:
+                subprocess.run(["chmod", "-R", "u+rwx", tmp], capture_output=True)
+                shutil.rmtree(tmp, ignore_errors=True)
+            raise
         bad = [k for k, v in found.items() if not v]
         if problem or not found:
             bad.append(problem or "no results came back")
@@ -1009,6 +876,7 @@ def main():
         if keep:
             print("     kept: " + tmp)
         else:
+            subprocess.run(["chmod", "-R", "u+rwx", tmp], capture_output=True)
             shutil.rmtree(tmp, ignore_errors=True)
     if only is None and (not pick or "runner" in pick):   # the runner itself (review 2026-12-09 #12): a script error is reported, whatever its words
         tmp = tempfile.mkdtemp(prefix="scriptorium-test-")

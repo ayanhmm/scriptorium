@@ -21,6 +21,7 @@ import java.util.regex.Pattern;
  */
 public final class Site {
     private static final Pattern ROUTE = Pattern.compile("data-route=\"([\\w-]+)\"");
+    private static final Pattern RANGE = Pattern.compile("bytes=(\\d*)-(\\d*)");
     private static final Pattern ASSET = Pattern.compile("/(img|video)/([A-Za-z0-9][A-Za-z0-9._-]{0,80})");
     final String landing, privacy, importPage, notFound, configJs, siteJs, aiGuide;
     final Set<String> homeRoutes, privacyRoutes;
@@ -100,7 +101,20 @@ public final class Site {
             Path f = staticDir.resolve(m.group(1)).resolve(m.group(2));
             if (!Disk.isFile(f)) return false;
             String n = m.group(2), type = n.endsWith(".webp") ? "image/webp" : n.endsWith(".mp4") ? "video/mp4" : n.endsWith(".png") ? "image/png" : "application/octet-stream";
-            h.send(200, Files.readAllBytes(f), type, Map.of("Cache-Control", "public, max-age=3600"));
+            byte[] all = Files.readAllBytes(f);
+            Matcher r = RANGE.matcher(String.valueOf(h.header("Range")));
+            if (r.matches() && (!r.group(1).isEmpty() || !r.group(2).isEmpty())) {   // part of a clip, as Safari asks for one (review 2026-12-09 #26)
+                long first, last;
+                if (r.group(1).isEmpty()) { first = Math.max(0, all.length - Long.parseLong(r.group(2))); last = all.length - 1; }
+                else { first = Long.parseLong(r.group(1)); last = r.group(2).isEmpty() ? all.length - 1 : Math.min(Long.parseLong(r.group(2)), all.length - 1); }
+                if (first > last || first >= all.length) {
+                    h.send(416, new byte[0], type, Map.of("Content-Range", "bytes */" + all.length, "Accept-Ranges", "bytes"));
+                    return true;
+                }
+                h.send(206, java.util.Arrays.copyOfRange(all, (int) first, (int) last + 1), type, Map.of("Cache-Control", "public, max-age=3600", "Accept-Ranges", "bytes", "Content-Range", "bytes " + first + "-" + last + "/" + all.length));
+                return true;
+            }
+            h.send(200, all, type, Map.of("Cache-Control", "public, max-age=3600", "Accept-Ranges", "bytes"));
             return true;
         }
         return false;

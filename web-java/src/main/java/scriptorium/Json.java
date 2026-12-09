@@ -37,7 +37,7 @@ public final class Json {
         try {
             Object v = parse(text);
             return v instanceof Map ? (Map<String, Object>) v : null;
-        } catch (Bad e) {
+        } catch (Bad | NumberFormatException e) {   // (review 2026-12-09 #16: never an exception for text that isn't JSON)
             return null;
         }
     }
@@ -146,11 +146,13 @@ public final class Json {
                         case 't': b.append('\t'); break;
                         case 'u':
                             if (i + 4 > s.length()) throw new Bad("short \\u escape", i);
-                            try {
-                                b.append((char) Integer.parseInt(s.substring(i, i + 4), 16));
-                            } catch (NumberFormatException x) {
-                                throw new Bad("bad \\u escape", i);
+                            int code = 0;
+                            for (int k = i; k < i + 4; k++) {   // four hex digits, nothing else (review 2026-12-09 #16: a sign was let through)
+                                int dgt = Character.digit(s.charAt(k), 16);
+                                if (dgt < 0 || s.charAt(k) > 'f') throw new Bad("bad \\u escape", i);
+                                code = code * 16 + dgt;
                             }
+                            b.append((char) code);
                             i += 4;
                             break;
                         default: throw new Bad("bad escape", i - 1);
@@ -162,25 +164,27 @@ public final class Json {
             }
         }
 
+        private static boolean digit(char c) { return c >= '0' && c <= '9'; }   // (review 2026-12-09 #16: only 0-9, as JSON says; any script's digits were taken)
+
         Object num() throws Bad {
             int start = i;
             if (s.charAt(i) == '-') i++;
-            if (i >= s.length() || !Character.isDigit(s.charAt(i))) throw new Bad("bad number", start);
+            if (i >= s.length() || !digit(s.charAt(i))) throw new Bad("bad number", start);
             if (s.charAt(i) == '0') i++;
-            else while (i < s.length() && Character.isDigit(s.charAt(i))) i++;
+            else while (i < s.length() && digit(s.charAt(i))) i++;
             boolean whole = true;
             if (i < s.length() && s.charAt(i) == '.') {
                 whole = false;
                 i++;
-                if (i >= s.length() || !Character.isDigit(s.charAt(i))) throw new Bad("bad number", start);
-                while (i < s.length() && Character.isDigit(s.charAt(i))) i++;
+                if (i >= s.length() || !digit(s.charAt(i))) throw new Bad("bad number", start);
+                while (i < s.length() && digit(s.charAt(i))) i++;
             }
             if (i < s.length() && (s.charAt(i) == 'e' || s.charAt(i) == 'E')) {
                 whole = false;
                 i++;
                 if (i < s.length() && (s.charAt(i) == '+' || s.charAt(i) == '-')) i++;
-                if (i >= s.length() || !Character.isDigit(s.charAt(i))) throw new Bad("bad number", start);
-                while (i < s.length() && Character.isDigit(s.charAt(i))) i++;
+                if (i >= s.length() || !digit(s.charAt(i))) throw new Bad("bad number", start);
+                while (i < s.length() && digit(s.charAt(i))) i++;
             }
             String t = s.substring(start, i);
             if (whole) {
@@ -261,7 +265,9 @@ public final class Json {
                 case '\f': b.append("\\f"); break;
                 default:
                     boolean lineSep = c == 0x2028 || c == 0x2029;   // (they end a line inside a page's script)
-                    if (c < 0x20 || (ascii && c > 126) || (safe && (c == '<' || lineSep))) b.append(String.format("\\u%04x", (int) c));
+                    boolean lone = Character.isHighSurrogate(c) ? !(i + 1 < s.length() && Character.isLowSurrogate(s.charAt(i + 1)))
+                        : Character.isLowSurrogate(c) && !(i > 0 && Character.isHighSurrogate(s.charAt(i - 1)));   // half of a character (an emoji cut in two): written as an escape, never turned into "?" (review 2026-12-09 #16)
+                    if (c < 0x20 || (ascii && c > 126) || (safe && (c == '<' || lineSep)) || lone) b.append(String.format("\\u%04x", (int) c));
                     else b.append(c);
             }
         }
@@ -277,6 +283,9 @@ public final class Json {
     public static List<Object> list(Object v) { return v instanceof List ? (List<Object>) v : null; }
 
     public static String str(Object v) { return v instanceof String ? (String) v : null; }
+
+    /** The value as a list, or an empty one. */
+    public static List<Object> listOrEmpty(Object v) { return v instanceof List ? list(v) : List.of(); }
 
     public static boolean truthy(Object v) {
         if (v == null || Boolean.FALSE.equals(v)) return false;

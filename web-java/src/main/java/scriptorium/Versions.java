@@ -99,39 +99,6 @@ public final class Versions {
         return fp;
     }
 
-    /** Every file of a story kept in pieces (data.json and its piece folders), as exact bytes. Shortcuts are left out. */
-    Map<String, byte[]> pieceBytes(Path story) {
-        Map<String, byte[]> out = new LinkedHashMap<>();
-        List<String> rels = new ArrayList<>(List.of("data.json"));
-        for (String d : rules.pieceDirs) for (String n : Disk.names(story.resolve(d))) rels.add(d + "/" + n);
-        for (String rel : rels) {
-            Path f = story.resolve(rel);
-            if (rules.piecePath.matcher(rel).matches() && Disk.isFile(f)) {
-                byte[] data = Disk.readBytes(f);
-                if (data != null) out.put(rel, data);
-            }
-        }
-        return out;
-    }
-
-    /**
-     * After a story's files were replaced at once (adopting a copy, a restore): each file now in place is kept as a version
-     * built on the one it replaced, and each that is gone as removed, as a save would. Otherwise the versions they replaced
-     * look like saves nobody merged, and the next opening brings them back.
-     */
-    void recordReplaced(Path story, Map<String, byte[]> before) throws IOException {
-        Map<String, byte[]> after = pieceBytes(story);
-        for (Map.Entry<String, byte[]> e : after.entrySet()) {
-            String fp = fingerprint(e.getValue());
-            String old = before.containsKey(e.getKey()) ? keepUnlogged(story, e.getKey(), before.get(e.getKey())) : null;
-            if (!fp.equals(old)) log(story, e.getKey(), e.getValue(), fp, old == null ? List.of() : List.of(old));
-        }
-        byte[] tomb = rules.removedMark.getBytes(StandardCharsets.UTF_8);
-        for (Map.Entry<String, byte[]> e : before.entrySet()) {
-            if (!after.containsKey(e.getKey())) log(story, e.getKey(), tomb, tombFp, List.of(keepUnlogged(story, e.getKey(), e.getValue())));
-        }
-    }
-
     /**
      * Saves of this file that no later save was built on and that are not in the version in use (two saves landed at the
      * same moment, or a syncing service kept only one): [{path, name, base}], base being the kept version it was built on.

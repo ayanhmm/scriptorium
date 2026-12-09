@@ -42,7 +42,8 @@ ck('her new scene keeps its words on disk after my save', JSON.stringify(b2.scen
 await theirs(CH, o => { chap(o, 'm3').title = 'Priya renamed three'; });
 T.data().moments.find(m => m.id === 'm4').title = 'I renamed four'; T.edit(); T.flush();
 note();
-window.webkit.messageHandlers.tl.postMessage({ type: 'home' });   // back to the stories: in the checks' mode the app chooses Save
+q('#homeBtn').click(); await wait(400);   // back to the stories (web-java: the browser's question, answered Save)
+const saveIt = qa('dialog[open] button').find(b => /^Save$/.test(b.textContent.trim())); if (saveIt) saveIt.click();
 await wait(6000);
 ck('an automatic merge does not stop going back to the stories (still on the story 6 s later)', false);
 } catch (e) { ck('ERROR ' + e.message, false); }
