@@ -1,5 +1,7 @@
 # Scriptorium on the web: user guide
 
+> **Not maintained after 9 December 2026 (9/12/2026).** All later updates go only to the Java version, in `web-java/`. This folder stays as it was on that day.
+
 *This folder (`web/`) is the web version on its own: the website (built into `site/`), the local browser tool (`scriptorium.py`), their sources and their checks. The Mac app is a separate folder, `mac-app/`, with its own copy of the page and its own guide. This guide describes the app as a whole; where it names a Mac menu, the browser has the same command under the **File ▾** button.*
 
 An app for planning and writing a story, in one place, in your web browser. It keeps the cast, the locations, the chapters and scenes, the storylines and the notes together, and shows them in several views: a timeline chart, a scene board, a connections map, a table and a writing desk.

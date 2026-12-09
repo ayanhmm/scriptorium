@@ -7,6 +7,7 @@ Everything about how Scriptorium was built, why, and how to keep working on it: 
 **Paths:** files here written before 2026-12-09 say `app-src/…`, `tests/…`, `web/` (built site) and `user-data/`. Read them as `mac-app/src/…` or `web/src/…` (the file exists in each folder that uses it), `mac-app/tests/…` or `web/tests/…`, `web/site/`, and `mac-app/user-data/`.
 
 ## Status (2026-12-09)
+- **Only `web-java/` is maintained from 2026-12-09 on.** `mac-app/` and `web/` (the Python website and local server) are frozen as they were that day; every later change goes to `web-java/` only (see [web-java.md](web-java.md)). Both frozen READMEs say so at the top.
 - Code: `<workspace>/Scriptorium/`: `mac-app/` (edit `mac-app/src/`, build `python3 mac-app/src/build.py`) and `web/` (edit `web/src/`, build `python3 web/src/build.py`). This folder lives in `Scriptorium/handover/` and is in git (moved out of the gitignored `mac-app/user-data/` on 2026-12-09, at the owner's word: "Move them into git").
 - Last commit: `4005243` (2026-12-09: the web-java review's fixes ported to the website; `0c371ab` the same for the Mac app). Git is local only: **no git commands unless the owner asks; never push.**
 - Tests (2026-12-09): `mac-app/tests/run-tests.py` → 575 of 575; `web/tests/run-tests.py` → 854/854 (the web page checks in headless Chrome plus the store, tool, server and site checks; see [process/tests.md](process/tests.md)); `web-java/` → 238 server + 484 page checks. Each folder has its own `tests/prelude.js`.

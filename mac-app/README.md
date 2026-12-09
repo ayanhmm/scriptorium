@@ -1,5 +1,7 @@
 # Scriptorium for Mac: user guide
 
+> **Not maintained after 9 December 2026 (9/12/2026).** All later updates go only to the Java version, in `web-java/`. This folder stays as it was on that day.
+
 *This folder (`mac-app/`) is the Mac app on its own: its sources, its checks and your stories. The web version (the website and the local browser tool) is a separate folder, `web/`, with its own copy of the page and its own guide.*
 
 A small Mac app for planning and writing a story, in one place. It keeps the cast, the locations, the chapters and scenes, the storylines and the notes together, and shows them in several views: a timeline chart, a scene board, a connections map, a table and a writing desk.
