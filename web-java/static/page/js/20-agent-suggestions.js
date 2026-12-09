@@ -282,7 +282,7 @@ function openSuggestionSet(set) {
       var n = units.filter(function (u) { return u.keep; }).length;
       clearTimeout(histTimer); pushHistory();
       D = r2.doc; Object.keys(D.details || {}).forEach(function (k) { BODY_LOADED[k] = true; SNAPS_LOADED[k] = true; });
-      derive(); renderAll(); renderArmed(); if (DT.kind) showDetail(); if (S.rel) buildRel(); touch({ now: true });
+      derive(); renderAll(); renderArmed(); if (DT.kind) showDetail(); if (S.rel && ADDONS.connections) buildRel(); touch({ now: true });
       d.close(); toast('Applied ' + n + ' suggestion' + (n === 1 ? '' : 's') + '. Press Save to keep them, or ⌘Z to undo.');
     });
     box.appendChild(h('div', { 'class': 'dlg-f' }, [count, cancel, apply]));
@@ -352,7 +352,7 @@ function restore(sn) {
   });
   D = snapDoc(sn); derive();
   if (S.armed && !entOf(S.armed)) S.armed = null;
-  renderAll(); renderArmed(); updateUndo(); scheduleSave(); if (DT.kind) showDetail(); if (S.rel) buildRel();
+  renderAll(); renderArmed(); updateUndo(); scheduleSave(); if (DT.kind) showDetail(); if (S.rel && ADDONS.connections) buildRel();
 }
 /* Undo and redo change the whole story back one step, so they must never do it out of sight: if what would change is not on screen, the first press only takes you to it and says what it is; the next press does it. Every undo / redo says what it did, bottom left. */
 var undoPend = null, undoNoteTimer = 0;

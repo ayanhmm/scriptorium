@@ -188,7 +188,7 @@ function useStory(pcs) {
   renderAll();
   renderArmed();
   if (DT.kind) showDetail();
-  if (S.rel) buildRel();
+  if (S.rel && ADDONS.connections) buildRel();
 }
 function getAt(obj, path) {
   var cur = obj;

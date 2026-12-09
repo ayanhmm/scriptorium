@@ -285,12 +285,6 @@ button.chip-link { border: 1px solid var(--ring); border-radius: 999px; padding:
 #boardView { flex: 1; min-width: 0; overflow: auto; padding: 12px 14px 20px; background: var(--page); }
 #relView { flex: 1; min-width: 0; overflow: auto; background: var(--page); position: relative; }
 body.rel #side, body.rel #sideResize, body.rel #chartArea { display: none; }
-.rnode rect.wp { stroke-dasharray: 5 3; }
-.rbar { position: sticky; top: 0; left: 0; z-index: 3; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; background: var(--page); border-bottom: 1px solid var(--grid); }
-.rbar select { background: var(--surface-1); border: 1px solid var(--ring); border-radius: 8px; padding: 3px 6px; font-size: 12px; }
-.rnode { cursor: grab; } .rnode rect.rb { fill: var(--card); stroke-width: 2; } .rnode text { font-size: 12px; fill: var(--text-primary); pointer-events: none; }
-.rport { fill: var(--surface-1); stroke: var(--text-muted); stroke-width: 1.5; cursor: crosshair; opacity: .5; } .rnode:hover .rport { opacity: 1; }
-.redge { stroke: var(--text-muted); stroke-width: 1.6; fill: none; } .rlabel { font-size: 11px; fill: var(--text-secondary); cursor: pointer; paint-order: stroke; stroke: var(--page); stroke-width: 4px; } .rlabel:hover { fill: var(--text-primary); }
 body.board #side, body.board #sideResize, body.board #chartArea { display: none; }
 .bzoom { display: inline-flex; align-items: center; gap: 6px; }
 .bzl { font-size: 12px; color: var(--text-muted); min-width: 38px; text-align: center; font-variant-numeric: tabular-nums; }

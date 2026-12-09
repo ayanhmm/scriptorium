@@ -1,0 +1,9 @@
+{
+  "id": "connections",
+  "name": "Connections page",
+  "what": "The Relationships page: characters and belongings as cards you can drag, with labelled links between them (Parent of, Rival, Owns…), a tidy-up layout and zoom.",
+  "page": {
+    "js": ["page/connections.js"],
+    "css": ["page/connections.css"]
+  }
+}

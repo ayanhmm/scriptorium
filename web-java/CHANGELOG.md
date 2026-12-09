@@ -63,3 +63,10 @@ Every step of building it, dated, with what it gives you. The plan is [docs/PLAN
 - Without it: View ▸ Scene Board, ⌥J and the Scenes button say *"The scene board cannot connect. Contact the app administrator to get it."*, the chart stays, and saving and everything else work; the stories are unchanged.
 - Every place the core used the board now asks first (`tools/addon-uses.js` listed them: 6).
 - Tests: a page test with the board taken out (6 checks, shown to fail with it installed), and a server check that the real add-on is in the page.
+
+## Step 9 · The connections page becomes an add-on
+*2026-12-09*
+
+- The Relationships page (View ▸ Connections, the Relationships button) is now the add-on `user-additional-features/connections/`: its script and its look. The core keeps `relEnt` / `relHas` (search uses them) and the view switch `setRel`, which asks first; the rest of that part (the views, the table, zoom, theme, the menus) is now `static/page/js/38-views-and-menus.js` (renamed with its history).
+- Without it: the Relationships button and View ▸ Connections say *"The connections page cannot connect. Contact the app administrator to get it."*; the links stay in the story.
+- Tests: a page test with it taken out (7 checks, shown to fail with it installed) and a server check that it is in the page.

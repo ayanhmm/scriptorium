@@ -260,9 +260,6 @@
       "theme1.js",
       "legend.js"
     ],
-    "static/page/js/38-connections.js": [
-      "@all"
-    ],
     "static/page/js/39-start.js": [
       "@all"
     ],
@@ -322,6 +319,14 @@
       "review5.js",
       "old_fix1.js",
       "noaddon_board.js"
+    ],
+    "static/page/js/38-views-and-menus.js": [
+      "@all"
+    ],
+    "user-additional-features/connections/": [
+      "noaddon_connections.js",
+      "topbar.js",
+      "filters_cast.js"
     ]
   }
 }

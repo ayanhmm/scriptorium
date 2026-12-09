@@ -558,7 +558,7 @@ def setup_without(*ids):
 
 
 def verify_saved_without(tmp):
-    return {"the save reached the disk": load_json(f"{tmp}/story/data.json", {}).get("meta", {}).get("title") == "Saved without the scene board"}
+    return {"the save reached the disk": load_json(f"{tmp}/story/data.json", {}).get("meta", {}).get("title", "").startswith("Saved without the ")}
 
 
 def setup_layout2(tmp):   # a story in the layout before this one: data.json an index, one file per entry in details/
@@ -774,6 +774,7 @@ TESTS = [
     ("copying and renaming a story kept in pieces", "lib", setup_split_library, ["splitlib1.js", "splitlib2.js", "splitlib3.js"], verify_split_library),
     ("saving only when the Save button is pressed", "story", setup_story, ["savebtn.js"], verify_savebtn),
     ("without the scene board add-on: its places say to contact the app administrator, the rest works", "story", setup_without("scene-board"), ["noaddon_board.js"], verify_saved_without),
+    ("without the connections page add-on: its places say to contact the app administrator, the rest works", "story", setup_without("connections"), ["noaddon_connections.js"], verify_saved_without),
     ("locations reorder only when asked (toolbar button)", "story", setup_story, ["rowsbtn.js"], None),
     ("light or dark from the page's own View menu", "story", setup_story, ["theme1.js"], None),
     ("legend and help only on the chart", "story", setup_story, ["legend.js"], None),
