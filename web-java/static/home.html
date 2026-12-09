@@ -241,7 +241,10 @@ html.look .permnote { background: var(--card); }
   });
   function granted() { return (LIB.folders || []).filter(function (f) { return f.perm === 'granted'; }); }
   function guideText() { var g = document.getElementById('aiGuide'); return g ? g.textContent : ''; }
-  function openImport() { $('#dlgImport').showModal(); }
+  function openImport() {   // (Import a story is the AI agents add-on's: without it, it says so)
+    if (window.__ADDONS && !window.__ADDONS['ai-agents']) { alert('AI agents cannot connect. Contact the app administrator to get it.'); return; }
+    $('#dlgImport').showModal();
+  }
   $('#importWeb').hidden = !WEB;
   // the website has a page about it
   $('#importLink').hidden = !(APP || SRV);

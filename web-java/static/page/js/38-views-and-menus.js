@@ -208,7 +208,7 @@ var MENU_CMDS = {   // what each menu command does (the Mac app's menu bar, the 
   board: function () { if (WR) goView('scenes'); else setBoard(!S.board); },   // from the writing desk: leave it first, as the View menu does
   table: function () { if (WR) goView('table'); else setTable(!S.table); },
   writing: function () { if (WR) leaveWriting(); else if (needAddon('writing-desk')) enterWriting(); },
-  bible: function () { openBible(); }, save: function () { saveNow(); }, review: function () { openReview(); }, suggestions: function () { openSuggestions(); },
+  bible: function () { openBible(); }, save: function () { saveNow(); }, review: function () { openReview(); }, suggestions: function () { if (needAddon('ai-agents')) openSuggestions(); },
   export: function () { exportCopy(); }, exportview: function () { exportViewable(); }, import: function () { $('#fileIn').click(); },
   undo: function () { undoOrRedo('undo'); }, redo: function () { undoOrRedo('redo'); },
   focus: function () { setFocus(!UI.focus); },

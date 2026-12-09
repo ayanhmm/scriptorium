@@ -347,6 +347,15 @@
       "noaddon_pictures.js",
       "fix_page1.js",
       "fold1.js"
+    ],
+    "user-additional-features/ai-agents/": [
+      "suggest1.js",
+      "fix_sugg1.js",
+      "guide1.js",
+      "noaddon_ai.js",
+      "noaddon_ai_lib.js",
+      "review6.js",
+      "old_fix3.js"
     ]
   }
 }

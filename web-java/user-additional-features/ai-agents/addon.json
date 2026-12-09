@@ -1,0 +1,9 @@
+{
+  "id": "ai-agents",
+  "name": "AI agents",
+  "what": "Help from AI agents that only suggests: File ▸ Import ▸ Import Agent Suggestions… (every change an agent suggests, to keep or leave, nothing written until you save), the guide for AI agents (Legend and help ▸ For AI agents), and Import a story… on the stories screen.",
+  "page": {
+    "js": ["page/ai-agents.js"]
+  },
+  "server": "scriptorium.AiAgentsAddOn"
+}

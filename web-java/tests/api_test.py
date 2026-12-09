@@ -118,8 +118,9 @@ def group_basics():
     st, hd, body = s.get("/")
     html = body.decode("utf-8")
     ck["every answer says not to keep it, and not to guess its type"] = hd.get("cache-control") == "no-store" and hd.get("x-content-type-options") == "nosniff" and hd.get("referrer-policy") == "no-referrer"
-    boot = re.search(r"<script>window.__LIB=(.*?);window.__TL_SERVER=\{\};</script>", html)
+    boot = re.search(r"<script>window.__LIB=(.*?);window.__TL_SERVER=\{\};window.__ADDONS=(\{[^<]*\});</script>", html)
     ck["the stories screen carries its data and the tab icon"] = bool(boot) and json.loads(boot.group(1))["name"] == "Scriptorium" and 'href="/favicon.png"' in html and "<!--__BOOT__-->" not in html
+    ck["the stories screen is told which add-ons are installed (Import a story asks for AI agents first)"] = bool(boot) and isinstance(json.loads(boot.group(2)), dict) and "window.__ADDONS['ai-agents']" in html
     ck["the stories screen has the guide for AI agents in it"] = "<!--__AIGUIDE__-->" not in html and "name: scriptorium-import" in html
     for n in ("favicon.png", "apple-touch-icon.png", "icon-192.png", "icon-512.png"):
         st, hd, data = s.get("/" + n, cookie=False)
@@ -741,6 +742,7 @@ def group_addons():
     s = Server(lib, env={"SCRIPTORIUM_ADDONS": empty})
     page = s.get("/story/tale")[2].decode("utf-8")
     ck["without it, its places are empty and the page knows it is missing"] = "var ADDONS = {};" in page and "__testAddon" not in page and "<!--#addon" not in page
+    ck["without the AI agents add-on, the suggestion requests are not answered"] = s.post("/api/call/tale", {"op": "suggestions"})[1].get("error") == "Unknown request."
     ck["without it, its address and its requests are not answered"] = s.get("/addons/test/ping")[0] == 404 and s.post("/api/call/tale", {"op": "testEcho"})[1].get("error") == "Unknown request."
     ck["a missing add-on's place says to contact the app administrator"] = "cannot connect. Contact the app administrator to get it." in page and "function needAddon(id)" in page
     png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="

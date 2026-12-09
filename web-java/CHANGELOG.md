@@ -92,3 +92,11 @@ Every step of building it, dated, with what it gives you. The plan is [docs/PLAN
 - Pictures are now the add-on `user-additional-features/pictures/`: the Pictures tab, adding pictures and the lightbox (page), and the first add-on **server part**, `server/PicturesAddOn.java` (built with the app): `GET /img/<story>/<file>` and `POST /api/image/<story>` moved out of the core's `App` and `Store`.
 - Without it: an item's Pictures tab says *"Pictures cannot connect. Contact the app administrator to get it."*, and the server answers no picture address; the pictures stay in each story's `images/` folder and their captions in the story.
 - Tests: a page test with it taken out (6 checks, 5 shown to fail with it installed), and server checks with it (takes and sends a picture) and without it (neither, nothing deleted).
+
+## Step 13 · AI agents become an add-on
+*2026-12-09*
+
+- The AI agents features are now the add-on `user-additional-features/ai-agents/`: the agent suggestions inbox (File ▸ Import ▸ Import Agent Suggestions…, from the suggestions part; reviewing changes, History, undo and redo stay in the core), and `server/AiAgentsAddOn.java`, the `suggestions` and `suggestion` requests moved out of `Store`. Legend and help ▸ For AI agents and the stories screen's Import a story… are its places too.
+- The stories screen is now told which add-ons are installed (`window.__ADDONS`), so its places can ask too.
+- Without it: those places say *"AI agents cannot connect. Contact the app administrator to get it."*, and the server answers no suggestion request; `agent-suggestions/` and the stories are untouched. The website's `/import` page stays (it is the website's).
+- Tests: a page test with it taken out (6 checks, 5 shown to fail with it installed), one on the stories screen (Import a story…), and server checks.

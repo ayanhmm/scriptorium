@@ -22,7 +22,7 @@ import java.util.regex.Matcher;
 /**
  * What the page asks of one story, file by file, while it saves (the same requests the Mac app and the web store answer):
  * begin (take the story's turn), read, write, remove, end; and unlock, stamps, checks (lost saves and conflicted copies),
- * readCopy and dropCopy, presence and leave, suggestions and suggestion. Plus the older one-request save, folder backups
+ * readCopy and dropCopy, presence and leave (agent suggestions are the AI agents add-on's). Plus the older one-request save, folder backups
  * and History. (Pictures are the pictures add-on's: user-additional-features/pictures/.)
  */
 public final class Store {
@@ -218,19 +218,6 @@ public final class Store {
             Map<String, Object> r = ok();
             r.put("lost", lost);
             r.put("copies", syncCopies(path));
-            return r;
-        }
-        if ("suggestions".equals(op)) {   // what AI agents suggested, in agent-suggestions/ beside the stories
-            Map<String, Object> r = ok();
-            r.put("sets", suggestionSets(path));
-            r.put("folder", path.getFileName().toString());
-            return r;
-        }
-        if ("suggestion".equals(op)) {
-            Map<String, Object> files = suggestionFiles(path, m.get("name"));
-            if (files == null) return no("error", "There is no such set of suggestions.");
-            Map<String, Object> r = ok();
-            r.put("files", files);
             return r;
         }
         if ("presence".equals(op) || "leave".equals(op)) {   // who else has the story open (each window says so every minute or so), and leaving it
@@ -489,49 +476,7 @@ public final class Store {
         return out;
     }
 
-    private static String cut(String s, int n) { return s.length() > n ? s.substring(0, n) : s; }
-
-    // ----- what AI agents suggested (agent-suggestions/<story folder>/<set>/ beside the stories)
-
-    private Path suggestionsDir(Path story) { return story.getParent().resolve(rules.suggestionsFolder).resolve(story.getFileName().toString()); }
-
-    /** The sets of suggestions for this story: each a folder with a data.json (a whole story, or a story's own small files). Another story's are never listed. */
-    List<Map<String, Object>> suggestionSets(Path story) throws IOException {
-        Path sd = suggestionsDir(story);
-        List<Map<String, Object>> out = new ArrayList<>();
-        for (String n : Disk.names(sd)) {
-            Path dj = sd.resolve(n).resolve("data.json");
-            if (!rules.suggestionSetName.matcher(n).matches() || !Files.isRegularFile(dj)) continue;
-            Map<String, Object> d = Disk.readObject(dj), meta = d == null ? null : Json.map(d.get("meta"));
-            Map<String, Object> about = Disk.readObject(sd.resolve(n).resolve("about.json"));
-            Map<String, Object> r = new LinkedHashMap<>();
-            r.put("name", n);
-            r.put("title", cut(meta != null && Json.truthy(meta.get("title")) ? String.valueOf(meta.get("title")) : "", 120));
-            r.put("about", cut(about != null && Json.truthy(about.get("summary")) ? String.valueOf(about.get("summary")) : "", 2000));
-            r.put("at", Files.getLastModifiedTime(dj).toMillis());
-            out.add(r);
-        }
-        return out;
-    }
-
-    /** One of this story's sets, as text: data.json (and about.json), and the story's small files if it holds them. Null if this story has no such set. */
-    Map<String, Object> suggestionFiles(Path story, Object name) {
-        if (!(name instanceof String) || !rules.suggestionSetName.matcher((String) name).matches()) return null;
-        Path base = suggestionsDir(story).resolve((String) name);
-        if (!Files.isRegularFile(base.resolve("data.json"))) return null;
-        List<String> rels = new ArrayList<>(List.of("data.json", "about.json"));
-        for (String sub : rules.pieceDirs) for (String n : Disk.names(base.resolve(sub))) if (n.endsWith(".json")) rels.add(sub + "/" + n);
-        Map<String, Object> files = new LinkedHashMap<>();
-        long total = 0;
-        for (String rel : rels) {
-            byte[] data = Disk.readBytes(base.resolve(rel));
-            if (data == null) continue;
-            total += data.length;
-            if (total > rules.maxSaveSize) break;
-            files.put(rel, new String(data, StandardCharsets.UTF_8));
-        }
-        return files;
-    }
+    static String cut(String s, int n) { return s.length() > n ? s.substring(0, n) : s; }
 
     // ----- backups, the older one-request save, History, pictures
 

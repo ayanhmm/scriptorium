@@ -21,8 +21,10 @@ public final class Pages {
 
     /** The story page (with __SERVER__ and __DATA__ still to fill), the stories screen (with <!--__BOOT__--> to fill), the guide for AI agents, the product's name. */
     public final String storyPage, home, aiGuide, product;
+    private final AddOns addOns;
 
     Pages(Path staticDir, AddOns addOns) throws IOException {
+        this.addOns = addOns;
         Path pageDir = staticDir.resolve("page");
         String html = read(pageDir.resolve("page.html"));
         TreeSet<String> listed = new TreeSet<>();
@@ -57,7 +59,9 @@ public final class Pages {
 
     /** The stories screen with its data: every "<" in the data escaped, so a title like <!--<script> can never end the script early. */
     public String homeWith(Map<String, Object> lib) {
-        String boot = ICON_LINKS + "<script>window.__LIB=" + Json.write(lib) + ";window.__TL_SERVER={};</script>";
+        Map<String, Object> on = new java.util.LinkedHashMap<>();
+        for (String id : addOns.installed.keySet()) on.put(id, true);
+        String boot = ICON_LINKS + "<script>window.__LIB=" + Json.write(lib) + ";window.__TL_SERVER={};window.__ADDONS=" + Json.write(on) + ";</script>";   // (the add-ons installed: the stories screen asks before a place of theirs)
         return home.replace("<!--__BOOT__-->", boot);
     }
 

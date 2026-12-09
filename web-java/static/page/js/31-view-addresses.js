@@ -45,7 +45,7 @@ function openFileMenu(anchor) {   // in a browser there is no menu bar: the File
     ['Rename Story…', renameStory],
     null,
     ['Export', [['Export a Copy…', exportCopy], ['Export a Viewable Application Copy…', exportViewable], ['Export Story Bible or Script…', openBible]]],
-    ['Import', [['Import a Copy…', function () { $('#fileIn').click(); }], ['Import Agent Suggestions…', openSuggestions]]],
+    ['Import', [['Import a Copy…', function () { $('#fileIn').click(); }], ['Import Agent Suggestions…', function () { if (needAddon('ai-agents')) openSuggestions(); }]]],
     ['Compile', [['Compile to Manuscript (Reading Order)…', function () { compileManuscript('read'); }], ['Compile to Manuscript (Chronological Order)…', function () { compileManuscript('chrono'); }]]]];
   openPop(anchor, 'File', function (pop) {
     items.forEach(function (it) {

@@ -545,10 +545,13 @@ def verify_old_fix_lib(tmp):
             "renaming a story (Mac app) leaves no lost save behind": load_json(f"{tmp}/lib/split/data.json", {}).get("meta", {}).get("title") == "Split Story renamed" and storyfiles.lost_saves(f"{tmp}/lib/split", "data.json") == []}
 
 
-def setup_without(*ids):
-    """A story, with every add-on of the app's own folder except these (they are taken out)."""
+def setup_without(*ids, lib=False):
+    """A story (or, lib, a stories folder), with every add-on of the app's own folder except these (they are taken out)."""
     def setup(tmp):
-        setup_story(tmp)
+        if lib:
+            write_json(f"{tmp}/lib/the-salt-road/data.json", story())
+        else:
+            setup_story(tmp)
         os.makedirs(f"{tmp}/_addons")
         for n in os.listdir(f"{ROOT}/user-additional-features"):
             j = f"{ROOT}/user-additional-features/{n}/addon.json"
@@ -784,6 +787,8 @@ TESTS = [
     ("without the writing desk add-on: its places say to contact the app administrator, the rest works", "story", setup_without("writing-desk"), ["noaddon_writing.js"], verify_saved_without),
     ("without the storylines add-on: its places say to contact the app administrator, the rest works", "story", setup_without("storylines"), ["noaddon_storylines.js"], verify_saved_without_storylines),
     ("without the pictures add-on: its places say to contact the app administrator, the rest works", "story", setup_without("pictures"), ["noaddon_pictures.js"], verify_saved_without),
+    ("without the AI agents add-on: its places say to contact the app administrator, the rest works", "story", setup_without("ai-agents"), ["noaddon_ai.js"], verify_saved_without),
+    ("without the AI agents add-on, on the stories screen: Import a story says to contact the app administrator", "lib", setup_without("ai-agents", lib=True), ["noaddon_ai_lib.js"], None),
     ("locations reorder only when asked (toolbar button)", "story", setup_story, ["rowsbtn.js"], None),
     ("light or dark from the page's own View menu", "story", setup_story, ["theme1.js"], None),
     ("legend and help only on the chart", "story", setup_story, ["legend.js"], None),

@@ -331,7 +331,8 @@ function openHelp(tab) {   // Legend and help, and a guide for AI agents (how a 
     tabs.appendChild(b);
   });
   sh.body.appendChild(tabs);
-  if (HELP_TAB === 'ai') {
+  if (HELP_TAB === 'ai' && !ADDONS['ai-agents']) sh.body.appendChild(h('p', { 'class': 'muted', text: 'AI agents cannot connect. Contact the app administrator to get it.' }));   // (the guide for AI agents is the AI agents add-on's place here)
+  else if (HELP_TAB === 'ai') {
     var g = aiGuideText(), st = h('span', { 'class': 'muted small' });
     sh.body.appendChild(h('p', { 'class': 'muted', text: 'Give this guide to an AI assistant to import a story written somewhere else (a PDF, Word or Pages file, a Google Doc, plain text) with every word, line of dialogue and turn of phrase exactly as you wrote it, or to build the rest from a story you wrote here: characters, locations, who is where, relationships, storylines, arcs and callbacks. The assistant never changes your story: it asks you about anything unclear and leaves its work in the “agent-suggestions” folder beside your stories, in a folder for each story. File ▸ Import ▸ Import Agent Suggestions… in that story then shows each change for you to keep or leave. It is also a ready-made skill for Claude.' }));
     var cp = h('button', { 'class': 'btn small', type: 'button', id: 'aiCopy', text: 'Copy the guide' }), sv = h('button', { 'class': 'btn small', type: 'button', id: 'aiSave', text: 'Save as SKILL.md…' });
