@@ -23,8 +23,7 @@ import java.util.regex.Matcher;
 /**
  * What the page asks of one story, file by file, while it saves (the same requests the Mac app and the web store answer):
  * begin (take the story's turn), read, write, remove, end; and unlock, stamps, checks (lost saves and conflicted copies),
- * readCopy and dropCopy, presence and leave (agent suggestions are the AI agents add-on's). Plus the older one-request save, folder backups
- * and History. (Pictures are the pictures add-on's: user-additional-features/pictures/.)
+ * readCopy and dropCopy, presence and leave (agent suggestions are the AI agents add-on's). Plus folder backups and History. (Pictures are the pictures add-on's: user-additional-features/pictures/.)
  */
 public final class Store {
     final Library lib;
@@ -263,7 +262,7 @@ public final class Store {
 
     /** The rest of begin, once this save holds the story's turn (its caller lets the turn go if anything here fails). */
     private Map<String, Object> begin(String folder, Path path, Map<String, Object> m, List<Object> paths, Map<String, Object> bases, String token) throws IOException {
-        if (Json.truthy(m.get("fresh")) && Long.valueOf(4).equals(lib.layoutOf(path))) {   // review 2026-12-09 #1: "fresh" (this page's first save into pieces), but another window or writer
+        if (Json.truthy(m.get("fresh")) && lib.split(path)) {   // review 2026-12-09 #1: "fresh" (this page's first save into pieces), but another window or writer
             Map<String, Object> conflicts = new LinkedHashMap<>();   // has split the story since: clearing the pieces would lose their save, so every file on disk goes back to be merged
             for (String p : allPieces(path).keySet()) conflicts.put(p, Disk.stamp(path.resolve(p)));
             dropLock(path, token);
@@ -284,6 +283,7 @@ public final class Store {
         if (Json.truthy(m.get("migrate")) || Json.truthy(m.get("fresh"))) {   // review 2026-12-09 #3: every first save into pieces keeps the story as it was, whole (not only the oldest layout's)
             String whole = lib.wholeText(path);
             if (whole != null) putBackup(path.resolve("backups"), whole, "-before-split");
+            Disk.keepNewest(path.resolve("backups"), rules.backupsKept, n -> n.startsWith("data-2") && n.endsWith(".json"));   // the newest 60 whole-story files (review 2026-12-09 mac/web #26)
         }
         boolean backed = Json.truthy(m.get("backup")) && snapshotBackup(folder, "");
         if (Json.truthy(m.get("fresh"))) lib.clearOldPieces(path);   // an older layout: nothing of it may stay
@@ -484,7 +484,7 @@ public final class Store {
 
     static String cut(String s, int n) { return Disk.cut(s, n); }
 
-    // ----- backups, the older one-request save, History, pictures
+    // ----- backups, History
 
     /**
      * A copy of the story as it is on disk now (data.json and every piece folder) in backups/data-&lt;time&gt;&lt;tag&gt;/, for a story
@@ -508,102 +508,7 @@ public final class Store {
         return true;
     }
 
-    /**
-     * The older one-request save: the pieces the page sends (layout 4), each checked against the stamp the page read it with.
-     * If someone else changed or removed one since, nothing is written and the current files go back to be merged (409).
-     * Answers [status, answer].
-     */
-    Object[] save(String folder, String text) throws IOException {
-        if (text.getBytes(StandardCharsets.UTF_8).length > rules.maxSaveSize) return new Object[] {413, Map.of("error", "The story is larger than 60 MB, which looks wrong.")};
-        Object[] bad = {400, Map.of("error", "That is not a story file.")};
-        Map<String, Object> m = Json.object(text);
-        if (m == null || !m.containsKey("files")) return bad;
-        Map<String, Object> files = Json.map(m.get("files"));
-        List<Object> removed = m.get("removed") == null || Boolean.FALSE.equals(m.get("removed")) ? List.of() : Json.list(m.get("removed"));
-        Map<String, Object> bases = m.get("bases") == null ? Map.of() : Json.map(m.get("bases"));
-        Object backup = m.get("backup");
-        if (files == null || removed == null || bases == null || !(backup == null || backup instanceof String)) return bad;
-        for (String p : files.keySet()) if (!okPath(p)) return bad;
-        for (Object p : removed) if (!okPath(p)) return bad;
-        for (Map.Entry<String, Object> e : files.entrySet()) {
-            if (!(e.getValue() instanceof String)) return bad;
-            Map<String, Object> j = Json.object((String) e.getValue());
-            if (j == null || ((String) e.getValue()).getBytes(StandardCharsets.UTF_8).length > rules.maxFileSize) return bad;
-            if (e.getKey().equals("data.json") && !(j.get("version") instanceof Long && (Long) j.get("version") >= 3)) return bad;
-        }
-        Path path = lib.path(folder);
-        List<String> touched = new ArrayList<>(files.keySet());
-        if (Json.truthy(m.get("fresh")) && Long.valueOf(4).equals(lib.layoutOf(path))) {   // (review 2026-12-09 #1, as in begin)
-            Map<String, Object> conflicts = new LinkedHashMap<>();
-            for (String p : allPieces(path).keySet()) {
-                Map<String, Object> c = new LinkedHashMap<>();
-                c.put("text", Disk.readText(path.resolve(p)));
-                c.put("stamp", Disk.stamp(path.resolve(p)));
-                conflicts.put(p, c);
-            }
-            Map<String, Object> r = new LinkedHashMap<>();
-            r.put("ok", false);
-            r.put("error", "Someone else changed this story.");
-            r.put("conflicts", conflicts);
-            return new Object[] {409, r};
-        }
-        for (Object p : removed) touched.add((String) p);
-        if (!Json.truthy(m.get("fresh"))) {
-            Map<String, Object> conflicts = new LinkedHashMap<>();
-            for (String p : touched) {
-                String now = Disk.stamp(path.resolve(p));
-                Object base = bases.get(p);
-                if (!Objects.equals(now, base)) {
-                    Map<String, Object> c = new LinkedHashMap<>();
-                    c.put("text", Disk.readText(path.resolve(p)));
-                    c.put("stamp", now);
-                    conflicts.put(p, c);
-                }
-            }
-            if (!conflicts.isEmpty()) {
-                Map<String, Object> r = new LinkedHashMap<>();
-                r.put("ok", false);
-                r.put("error", "Someone else changed this story.");
-                r.put("conflicts", conflicts);
-                return new Object[] {409, r};
-            }
-        }
-        Path bdir = path.resolve("backups");
-        if (Json.truthy(m.get("migrate")) || Json.truthy(m.get("fresh"))) {
-            String whole = lib.wholeText(path);
-            if (whole != null) putBackup(bdir, whole, "-before-split");   // the story as it was, whole, whatever older layout it was in (review 2026-12-09 #3: every first save)
-        }
-        if (backup != null) putBackup(bdir, (String) backup, "");
-        Disk.keepNewest(bdir, rules.backupsKept, n -> n.startsWith("data-2") && n.endsWith(".json"));   // the newest 60 whole-story files (folder copies are trimmed on their own)
-        if (Json.truthy(m.get("fresh"))) lib.clearOldPieces(path);
-        List<String> order = new ArrayList<>();
-        for (String p : files.keySet()) if (!p.equals("data.json")) order.add(p);
-        if (files.containsKey("data.json")) order.add("data.json");   // data.json last
-        for (String p : order) {
-            Path dest = path.resolve(p);
-            Disk.mkdirs(dest.getParent());
-            if (!Json.truthy(m.get("fresh"))) versions.keepPlain(path, p);
-            Disk.writeAtomic(dest, (String) files.get(p));
-        }
-        for (Object p : removed) {
-            versions.keepPlain(path, (String) p);
-            try {
-                Files.deleteIfExists(path.resolve((String) p));
-            } catch (IOException ignored) {
-                // (as the other versions: what can't go stays)
-            }
-        }
-        lib.applyCard(folder, m.get("card"));
-        Library.dropOldCopies(path);
-        Map<String, Object> stamps = new LinkedHashMap<>();
-        for (String p : touched) stamps.put(p, Disk.stamp(path.resolve(p)));
-        Map<String, Object> r = ok();
-        r.put("time", Disk.clock());
-        r.put("stamps", stamps);
-        return new Object[] {200, r};
-    }
-
-    private static void putBackup(Path bdir, String text, String tag) throws IOException {
+    static void putBackup(Path bdir, String text, String tag) throws IOException {
         Disk.mkdirs(bdir);
         String base = "data-" + Disk.timeName() + tag;
         Disk.writeNew(Disk.freePath(bdir.resolve(base + ".json"), n -> bdir.resolve(base + "-" + n + ".json")), text.getBytes(StandardCharsets.UTF_8));
@@ -613,7 +518,7 @@ public final class Store {
     List<Map<String, Object>> versionList(String folder, Object paths) {
         List<Map<String, Object>> out = new ArrayList<>();
         for (Object p : Json.listOrEmpty(paths)) {
-            if (!okPath(p)) continue;
+            if (!okPath(p) || !Versions.readable(lib.path(folder), (String) p)) continue;   // (no folder on the way is a shortcut: review 2026-12-09 mac/web #23)
             Path vdir = Versions.versionDir(lib.path(folder), (String) p);
             for (String n : Disk.names(vdir)) {
                 if (!rules.versionName.matcher(n).matches()) continue;
@@ -637,7 +542,7 @@ public final class Store {
 
     /** One kept version's text, or null (not one of this file's, or not UTF-8 text). */
     String version(String folder, Object p, Object name) {
-        if (!okPath(p) || !(name instanceof String) || !rules.versionName.matcher((String) name).matches()) return null;
+        if (!okPath(p) || !(name instanceof String) || !rules.versionName.matcher((String) name).matches() || !Versions.readable(lib.path(folder), (String) p)) return null;
         return Disk.readText(Versions.versionDir(lib.path(folder), (String) p).resolve((String) name));
     }
 }

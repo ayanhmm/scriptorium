@@ -48,7 +48,7 @@ def verify_viewcopy(tmp):
         "the File menu command makes one viewable copy named after the story": len(files) == 1 and "viewable-copy-test-viewable-" in files[0],
         "the copy is the page with the changed story inside, read-only": "Viewable copy test" in html and "var SERVER = null;" in html and "</html>" in html,
         "a save left no story.html or timeline.html, and removed the old ones": not os.path.exists(f"{tmp}/story/story.html") and not os.path.exists(f"{tmp}/story/timeline.html"),
-        "the save changed the title, so it wrote the story's card (version, folder, title, chapters)": (lambda c: c == {"v": 1, "folder": "story", "title": "Viewable copy test", "chapters": 8})(json.load(open(f"{tmp}/story/card.json", encoding="utf-8")) if os.path.exists(f"{tmp}/story/card.json") else {}),
+        "the save changed the title, so it wrote the story's card (version, folder, title, chapters, when saved)": (lambda c: isinstance(c.pop("saved", None), (int, float)) and c == {"v": 1, "folder": "story", "title": "Viewable copy test", "chapters": 8})(json.load(open(f"{tmp}/story/card.json", encoding="utf-8")) if os.path.exists(f"{tmp}/story/card.json") else {}),
         "the save itself reached data.json": json.load(open(f"{tmp}/story/data.json", encoding="utf-8"))["meta"]["title"] == "Viewable copy test",
     }
 
@@ -580,9 +580,9 @@ def verify_cards(tmp):
             return {}
     a, b, c = card("alpha"), card("bravo"), card("charlie")
     return {
-        "a story with no card gets one: version, folder, title, number of chapters, nothing else": sorted(a) == ["chapters", "folder", "title", "v"] and a.get("folder") == "alpha" and a.get("title") == "Alpha" and a.get("chapters") == 8,
+        "a story with no card gets one: version, folder, title, number of chapters (and when saved, once saved), nothing else": sorted(k for k in a if k != "saved") == ["chapters", "folder", "title", "v"] and a.get("folder") == "alpha" and a.get("title") == "Alpha" and a.get("chapters") == 8,
         "a card that is right is left as it was": b == {"v": 1, "folder": "bravo", "title": "Bravo from the card", "chapters": 8},
-        "a card that names another folder is rewritten from the story": c == {"v": 1, "folder": "charlie", "title": "Charlie", "chapters": 8},
+        "a card that names another folder is rewritten from the story": {k: v for k, v in c.items() if k != "saved"} == {"v": 1, "folder": "charlie", "title": "Charlie", "chapters": 8},
         "the story files themselves were not changed by listing": json.load(open(f"{tmp}/lib/bravo/data.json", encoding="utf-8"))["meta"]["title"] == "Bravo",
     }
 

@@ -60,14 +60,17 @@ public final class Http {
         return name.equals("127.0.0.1") || name.equals("localhost") || name.equals(SITE_HOST);
     }
 
-    /** The browser holds the secret (the tl cookie). */
+    /** The secret's cookie is named after this server's port, so a second server on another port never replaces the first one's (review 2026-12-09 mac/web #16). */
+    String cookieName() { return "tl" + ex.getLocalAddress().getPort(); }
+
+    /** The browser holds the secret (the tl&lt;port&gt; cookie). */
     boolean authed(String token) {
         String c = header("Cookie");
         if (c == null) return false;
         for (String part : c.split(";")) {
             String p = part.strip();
             int eq = p.indexOf('=');
-            if (eq > 0 && p.substring(0, eq).equals("tl")
+            if (eq > 0 && p.substring(0, eq).equals(cookieName())
                     && MessageDigest.isEqual(p.substring(eq + 1).getBytes(StandardCharsets.UTF_8), token.getBytes(StandardCharsets.UTF_8))) return true;
         }
         return false;
@@ -102,6 +105,7 @@ public final class Http {
         h.set("Cache-Control", "no-store");
         h.set("X-Content-Type-Options", "nosniff");
         h.set("Referrer-Policy", "no-referrer");
+        h.set("X-Frame-Options", "DENY");   // (never inside another page's frame: review 2026-12-09 mac/web #28)
         if (extra != null) extra.forEach(h::set);
         boolean head = method.equals("HEAD");
         ex.sendResponseHeaders(code, head || body.length == 0 ? -1 : body.length);

@@ -64,7 +64,8 @@
       "server",
       "edges",
       "review",
-      "review2"
+      "review2",
+      "mac_web"
     ],
     "src/main/java/scriptorium/Disk.java": [
       "@all"
@@ -74,7 +75,8 @@
       "server",
       "edges",
       "review",
-      "review2"
+      "review2",
+      "mac_web"
     ],
     "tests/storyfixtures.py": [
       "library",
@@ -99,7 +101,8 @@
       "edges",
       "addons",
       "review",
-      "review2"
+      "review2",
+      "mac_web"
     ],
     "tests/page_test.py": [
       "sources"

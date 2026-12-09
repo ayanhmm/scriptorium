@@ -127,7 +127,7 @@ public final class App {
             return;
         }
         if (h.path.equals("/") && token.equals(h.query.get("t"))) {   // the link printed at start: remember it in a cookie, then show the stories
-            h.send(303, new byte[0], "text/html; charset=utf-8", Map.of("Set-Cookie", "tl=" + token + "; Path=/; HttpOnly; SameSite=Strict", "Location", "/"));
+            h.send(303, new byte[0], "text/html; charset=utf-8", Map.of("Set-Cookie", h.cookieName() + "=" + token + "; Path=/; HttpOnly; SameSite=Strict", "Location", "/"));
             return;
         }
         if (site.serve(h)) return;   // the website's pages: nothing private in them
@@ -181,16 +181,6 @@ public final class App {
         String body = new String(raw, java.nio.charset.StandardCharsets.UTF_8);
         if (h.path.equals("/api/library")) {
             library(h, Json.object(body));
-            return;
-        }
-        if (h.path.startsWith("/api/save/")) {   // the older one-request save
-            String folder = story(h.path.substring("/api/save/".length()));
-            if (folder == null) {
-                h.json(404, Map.of("error", "No such story."));
-                return;
-            }
-            Object[] r = store.save(folder, body);
-            h.json((Integer) r[0], r[1]);
             return;
         }
         if (h.path.startsWith("/api/viewable/")) {   // a viewable application copy of what the page holds now (nothing is written to the folder)

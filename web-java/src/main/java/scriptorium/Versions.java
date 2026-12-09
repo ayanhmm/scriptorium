@@ -67,6 +67,17 @@ public final class Versions {
         return out.size() > 5 ? new ArrayList<>(out.subList(0, 5)) : out;
     }
 
+    /** A file's earlier versions are read only if no folder on the way to them is a shortcut (review 2026-12-09 mac/web #23: one planted in versions/ was read and shown). */
+    static boolean readable(Path story, String rel) {
+        Path d = story.resolve("versions");
+        if (Files.isSymbolicLink(d)) return false;
+        for (String part : rel.substring(0, rel.length() - 5).split("/")) {
+            d = d.resolve(part);
+            if (Files.isSymbolicLink(d)) return false;
+        }
+        return true;
+    }
+
     static Path versionDir(Path story, String rel) { return story.resolve("versions").resolve(rel.substring(0, rel.length() - 5)); }
 
     /** The kept versions of one file that say what they were built on. */
@@ -146,17 +157,5 @@ public final class Versions {
         Logged best = null;
         for (Logged e : es) if (best == null || e.name().compareTo(best.name()) > 0) best = e;
         return best;
-    }
-
-    /** Keeps the file at rel as an earlier version (versions/&lt;path&gt;/&lt;time&gt;.json, newest 30) before the older one-request save replaces or removes it. */
-    void keepPlain(Path story, String rel) throws IOException {
-        Path src = story.resolve(rel);
-        if (!Disk.isFile(src)) return;
-        Path vdir = versionDir(story, rel);
-        Disk.mkdirs(vdir);
-        String base = Disk.utcTimeName();
-        Path dest = Disk.freePath(vdir.resolve(base + ".json"), n -> vdir.resolve(base + "-" + n + ".json"));
-        Files.copy(src, dest, java.nio.file.StandardCopyOption.COPY_ATTRIBUTES);
-        Disk.keepNewest(vdir, rules.versionsKept, x -> x.endsWith(".json"));
     }
 }

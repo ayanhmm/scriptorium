@@ -156,3 +156,19 @@ Every step of building it, dated, with what it gives you. The plan is [docs/PLAN
 - Tests: the website's 10 page tests for these fixes (28 checks), each failing on the page before (16 of its 23 checks failed there; where a fix was missing a script stopped early, so fewer checks ran). Page 484 + 28, server 238, all pass.
 - Not here yet: the server-side fixes (the card's save time, shortcut checks in versions and backups, reserved folder names, the frame header and length checks, `--adopt` taking the turn); the Java server needs them written in Java.
 
+## The Mac app and web review's server fixes, in Java (2026-12-09 mac/web)
+*2026-12-09*
+
+- **#16** The secret's cookie is named after the port (`tl<port>`), so a second server on another port no longer logs the first one's tabs out.
+- **#22** A first save into pieces is refused while `data.json` can't be read for a moment beside the pieces' folders, instead of clearing them.
+- **#23** History never lists or reads versions through a folder that is a shortcut; suggestions are never listed or read through a shortcut above their set.
+- **#25** Starting a save no longer walks every old backup for shortcuts (a shortcut deep in a backup no longer stops saving); version folders are still checked.
+- **#26** The whole-story backup before a first save into pieces, and the one before a rename, are named apart and trimmed to the newest 60.
+- **#27** The older one-request save (`/api/save`) the page never used is gone.
+- **#28** Pages may not be shown inside another site's frame (`X-Frame-Options`); a story this version can't read no longer stops the stories screen listing the others. (Bad request lengths and odd cookies were already answered here.)
+- **#38** A story titled "Agent suggestions" gets a folder of its own, never the suggestions folder.
+- **#39** The story's card keeps when it was last saved (`saved`); the stories screen shows that time and sorts by it.
+- **#40** A set of suggestions over 60 MB is refused with a message, never handed back cut short.
+- Not needed here: **#29** (`--adopt` is the Python server's), **#13** (History already lists an unreadable version).
+- Tests: a `mac_web` group (9 checks) in `api_test.py`, and the `server` scenario brought in line with the Python server's (it saves file by file now); each new check failed on the code before (with only the cookie fix put back, so the others could be seen one by one). Server 250, page 512, all pass.
+

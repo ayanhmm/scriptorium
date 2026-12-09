@@ -24,6 +24,7 @@ public final class Library {
     final Rules rules;
     final Versions versions;
     private final Map<String, String> cardKnown = new ConcurrentHashMap<>();   // folder -> "title\0chapters" the card holds, so a save rewrites it only when one of them changed
+    private final Map<String, Long> cardSaved = new ConcurrentHashMap<>();   // folder -> when its card says it was last saved (ms)
 
     Library(Path root, Rules rules, Versions versions) {
         this.root = root;
@@ -51,7 +52,8 @@ public final class Library {
     }
 
     String unique(String title) {
-        String base = slug(title);
+        String slugged = slug(title);
+        String base = slugged.equals(rules.suggestionsFolder) || slugged.equals("deleted-stories") ? slugged + "-story" : slugged;   // never the agent-suggestions folder (a story there became every story's suggestions folder: review 2026-12-09 mac/web #38)
         return Disk.freePath(path(base), n -> path(base + "-" + n)).getFileName().toString();
     }
 
@@ -70,6 +72,8 @@ public final class Library {
     Object[] cardRead(String folder) {
         Map<String, Object> c = Disk.readObject(path(folder).resolve("card.json"));
         if (c != null && Long.valueOf(1).equals(c.get("v")) && folder.equals(c.get("folder")) && c.get("title") instanceof String && c.get("chapters") instanceof Long) {
+            if (c.get("saved") instanceof Number) cardSaved.put(folder, ((Number) c.get("saved")).longValue());
+            else cardSaved.remove(folder);
             return new Object[] {c.get("title"), ((Long) c.get("chapters")).intValue()};
         }
         return null;
@@ -81,9 +85,12 @@ public final class Library {
         c.put("folder", folder);
         c.put("title", title);
         c.put("chapters", chapters);
+        long now = System.currentTimeMillis();
+        c.put("saved", now);   // when: the stories screen shows the last save's time (data.json is rarely written by a save of a story in pieces: review 2026-12-09 mac/web #39)
         try {
             Disk.writeAtomic(path(folder).resolve("card.json"), Json.file(c) + "\n");
             cardKnown.put(folder, title + "\0" + chapters);
+            cardSaved.put(folder, now);
         } catch (IOException ignored) {
             // (the card is made again from the story next time)
         }
@@ -97,7 +104,8 @@ public final class Library {
         if (t.isEmpty()) t = "Untitled story";
         int ch = ((Long) c.get("chapters")).intValue();
         Object[] now = cardRead(folder);
-        if (!(t + "\0" + ch).equals(cardKnown.get(folder)) && !(now != null && now[0].equals(t) && (int) now[1] == ch)) cardWrite(folder, t, ch);
+        boolean stale = System.currentTimeMillis() - cardSaved.getOrDefault(folder, 0L) > 60000;   // (the card also says when it was last saved, kept to the minute)
+        if ((!(t + "\0" + ch).equals(cardKnown.get(folder)) && !(now != null && now[0].equals(t) && (int) now[1] == ch)) || stale) cardWrite(folder, t, ch);
     }
 
     /**
@@ -127,7 +135,7 @@ public final class Library {
             out.put("title", title);
             out.put("chapters", chapters);
         }
-        out.put("modified", mod);
+        out.put("modified", Math.max(mod, cardSaved.getOrDefault(folder, 0L)));
         return out;
     }
 
@@ -138,8 +146,8 @@ public final class Library {
             if (n.startsWith(".") || !isStory(n)) continue;
             try {
                 out.add(info(n));
-            } catch (IOException ignored) {
-                // (gone between listing and reading)
+            } catch (IOException | RuntimeException ignored) {
+                // (gone between listing and reading, or not a story this version can read: the others are still listed, review 2026-12-09 mac/web #28)
             }
         }
         out.sort(Comparator.comparingLong(m -> -((Long) m.get("modified"))));
@@ -224,7 +232,10 @@ public final class Library {
         Path story = path(folder), bdir = story.resolve("backups");
         Files.createDirectories(bdir);
         String whole = wholeText(story);
-        if (whole != null) Disk.writeAtomic(bdir.resolve("data-" + Disk.timeName() + "-before-rename.json"), whole);   // an older layout: the whole story, in one file
+        if (whole != null) {   // an older layout: the whole story, in one file (named uniquely, the newest 60 kept: review 2026-12-09 mac/web #26)
+            Store.putBackup(bdir, whole, "-before-rename");
+            Disk.keepNewest(bdir, rules.backupsKept, n -> n.startsWith("data-2") && n.endsWith(".json"));
+        }
         String oldFp = versions.keepUnlogged(story, "data.json", was);
         Map<String, Object> meta = Json.map(o.get("meta")) == null ? new LinkedHashMap<>() : new LinkedHashMap<>(Json.map(o.get("meta")));
         meta.put("title", t);
@@ -373,9 +384,29 @@ public final class Library {
                 out.add(top);
                 continue;
             }
+            if (top.equals("backups")) continue;   // (each backup is checked when it is restored, never written through: review 2026-12-09 mac/web #25)
+            if (top.equals("versions")) {   // versions/<area>/<file>/: only its folders can be written through (each version file is new, and read with no shortcut followed)
+                for (String a : Disk.names(p)) {
+                    Path ap = p.resolve(a);
+                    if (Files.isSymbolicLink(ap)) {
+                        out.add("versions/" + a);
+                        continue;
+                    }
+                    for (String n : Disk.names(ap)) if (Files.isSymbolicLink(ap.resolve(n))) out.add("versions/" + a + "/" + n);
+                }
+                continue;
+            }
             if (Files.isDirectory(p, LinkOption.NOFOLLOW_LINKS)) walkLinks(story, p, out);
         }
         return out;
+    }
+
+    /** Is the story kept in pieces (layout 4)? A data.json that can't be read this instant, beside the pieces' folders, still counts (review 2026-12-09 mac/web #22: a first save would otherwise clear them). */
+    boolean split(Path story) {
+        Long l = layoutOf(story);
+        if (l != null) return l == 4;
+        for (String d : List.of("index", "entries", "chart")) if (Files.isDirectory(story.resolve(d), LinkOption.NOFOLLOW_LINKS)) return true;
+        return false;
     }
 
     private static void walkLinks(Path story, Path dir, List<String> out) {

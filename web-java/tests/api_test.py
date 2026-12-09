@@ -24,6 +24,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.parse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from testkit import map_entry   # noqa: E402
@@ -81,7 +82,7 @@ class Server:
         c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=20)
         h = dict(headers or {})
         if cookie:
-            h["Cookie"] = "tl=" + self.token
+            h["Cookie"] = f"tl{self.port}=" + self.token   # (the cookie is named after the port: review 2026-12-09 mac/web #16)
         if host:
             h["Host"] = host
         if isinstance(body, (dict, list)):
@@ -132,7 +133,7 @@ def group_basics():
     ck["a page from another site is refused (its Origin)"] = s.get("/", headers={"Origin": "http://evil.example"})[0] == 403 and s.post("/api/library", {"type": "new", "title": "x"}, headers={"Origin": "http://evil.example"})[0] == 403
     ck["no secret, no access"] = s.get("/", cookie=False)[0] == 401
     st, hd, _ = s.get("/?t=" + s.token, cookie=False)
-    ck["the link sets the secret as a cookie (HttpOnly, SameSite=Strict) and goes to the stories"] = st == 303 and hd.get("location") == "/" and "tl=" + s.token in hd.get("set-cookie", "") and "HttpOnly" in hd.get("set-cookie", "") and "SameSite=Strict" in hd.get("set-cookie", "")
+    ck["the link sets the secret as a cookie (HttpOnly, SameSite=Strict) and goes to the stories"] = st == 303 and hd.get("location") == "/" and f"tl{s.port}=" + s.token in hd.get("set-cookie", "") and "HttpOnly" in hd.get("set-cookie", "") and "SameSite=Strict" in hd.get("set-cookie", "")
     ck["a wrong secret in the link is not taken"] = s.get("/?t=wrong", cookie=False)[0] == 401
     st, hd, body = s.get("/")
     html = body.decode("utf-8")
@@ -232,7 +233,7 @@ def group_library():
     ck["the older single story was moved into a folder of its own when the server started, with its backups"] = "an-older-single-story" in folders and not os.path.exists(f"{lib}/data.json") and os.path.isfile(f"{lib}/an-older-single-story/backups/data-20260101-000000.json")
     ck["the stories screen lists every story, a folder with any letters too (not one starting with a dot)"] = sorted(folders) == sorted(["an-older-single-story", "the-salt-road", "रामायण (old) — notes", "in-pieces"])
     card = load_json(f"{lib}/the-salt-road/card.json", {})
-    ck["listing writes a small card.json: version, folder, title, number of chapters, and nothing else"] = card == {"v": 1, "folder": "the-salt-road", "title": "The Salt Road", "chapters": 8}
+    ck["listing writes a small card.json: version, folder, title, number of chapters, when last saved, and nothing else"] = isinstance(card.pop("saved", None), int) and card == {"v": 1, "folder": "the-salt-road", "title": "The Salt Road", "chapters": 8}
     ck["a story kept in pieces gets its chapters from its own chapters file"] = load_json(f"{lib}/in-pieces/card.json", {}).get("chapters") == 8
     ck["each card says when the story was changed"] = all(isinstance(x.get("modified"), int) and x["modified"] > 1.7e12 for x in L["stories"])
     ck["the list carries no counts of characters, scenes or words"] = all(sorted(x) == ["chapters", "folder", "modified", "title"] for x in L["stories"])
@@ -249,7 +250,7 @@ def group_library():
     # new
     st, a = api({"type": "new", "title": "  Fresh One  "})
     d = load_json(f"{lib}/fresh-one/data.json", {})
-    ck["New story makes a folder named from the title, with an empty story and its card, and says to open it"] = st == 200 and a == {"open": "fresh-one"} and d.get("version") == 4 and d["meta"]["title"] == "Fresh One" and d["moments"] == [] and d["entities"] == [] and load_json(f"{lib}/fresh-one/card.json", {}) == {"v": 1, "folder": "fresh-one", "title": "Fresh One", "chapters": 0}
+    ck["New story makes a folder named from the title, with an empty story and its card, and says to open it"] = st == 200 and a == {"open": "fresh-one"} and d.get("version") == 4 and d["meta"]["title"] == "Fresh One" and d["moments"] == [] and d["entities"] == [] and {k: v for k, v in load_json(f"{lib}/fresh-one/card.json", {}).items() if k != "saved"} == {"v": 1, "folder": "fresh-one", "title": "Fresh One", "chapters": 0}
     ck["a new story's meta has its title, a fresh id and no saved time"] = all(d["meta"].get(k) == "" for k in ("saved", "id", "rev", "source")) and d["meta"].get("nextId") == 1
     st, a = api({"type": "new", "title": "Fresh One"})
     ck["a second story of the same name gets a folder of its own (fresh-one-2)"] = a == {"open": "fresh-one-2"}
@@ -299,7 +300,7 @@ def group_library():
 
 def group_server():
     """The local server's own checks (the same scenario the Python server passes), run against the Java server: a scratch library, talked to like a browser would."""
-    import base64, http.client, socket, time
+    import base64, http.client, socket, time, urllib.parse
     tmp = tempfile.mkdtemp(prefix=TMP_PREFIX)
     proc = None
     try:
@@ -323,19 +324,63 @@ def group_server():
             c = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
             h = dict(headers or {})
             if cookie:
-                h["Cookie"] = "tl=" + token
+                h["Cookie"] = f"tl{port}=" + token
             if host:
                 h["Host"] = host
-            c.request(method, path, body=body, headers=h)
-            r = c.getresponse()
-            data = r.read()
+            try:
+                c.request(method, path, body=body, headers=h)
+                r = c.getresponse()
+                data = r.read()
+            except (http.client.HTTPException, OSError):   # the server dropped the request unanswered: status 0, a failed check, never a stopped run
+                return 0, {}, b""
             return r.status, r.headers, data   # (header names in any case, as HTTP says: Java writes Set-cookie)
+        def post_save(folder, text, headers=None, cookie=True):
+            """A save as the page makes it, file by file at /api/call (begin, write each file, remove, end), answered the way the checks read it: 200 with
+            each file's stamp, 409 with the files someone else changed (their words and stamp), 400 when refused, 403 without the header or cookie
+            (review 2026-12-09 mac/web #27: the one-request /api/save the page never used is gone)."""
+            path = "/api/call/" + urllib.parse.quote(folder)
+            def call(m):
+                st, _, b = req("POST", path, json.dumps(m), headers, cookie=cookie)
+                try:
+                    return st, json.loads(b or b"{}")
+                except ValueError:
+                    return st, {}
+            try:
+                m = json.loads(text); files, removed, bases = m["files"], m.get("removed") or [], m.get("bases") or {}
+                assert isinstance(files, dict) and isinstance(removed, list)
+            except (ValueError, KeyError, TypeError, AssertionError):   # (still asked, so a missing header or cookie is answered as such)
+                st, b = call({"op": "begin", "paths": [], "bases": {}, "writer": "Tester"})
+                if b.get("lock"):
+                    call({"op": "end", "lock": b["lock"]})
+                return (st if st != 200 else 400), {}, b'{"error": "That is not a story file."}'
+            fresh = bool(m.get("fresh"))
+            st, b = call({"op": "begin", "paths": list(files) + removed, "bases": bases, "fresh": fresh, "migrate": bool(m.get("migrate")), "writer": m.get("writer") or "Tester"})
+            if st != 200:
+                return st, {}, json.dumps(b).encode()
+            if b.get("conflicts") is not None and not b.get("ok"):
+                conf = {p: {"text": call({"op": "read", "path": p})[1].get("text"), "stamp": s} for p, s in b["conflicts"].items()}
+                return 409, {}, json.dumps({"ok": False, "error": "Someone else changed this story.", "conflicts": conf}).encode()
+            if not b.get("ok"):
+                return 400, {}, json.dumps(b).encode()
+            lock, stamps = b.get("lock"), {}
+            for p in sorted(files, key=lambda x: x == "data.json"):   # (data.json last, as the page writes it)
+                _, w = call({"op": "write", "path": p, "text": files[p], "lock": lock, "fresh": fresh})
+                if not w.get("ok"):
+                    call({"op": "end", "lock": lock})
+                    return 400, {}, json.dumps(w).encode()
+                stamps[p] = w.get("stamp")
+            for p in removed:
+                call({"op": "remove", "path": p, "lock": lock})
+                stamps[p] = None
+            _, e = call({"op": "end", "lock": lock, "card": m.get("card")})
+            return 200, {}, json.dumps({"ok": True, "stamps": stamps, "time": e.get("time")}).encode()
         ck["it started and printed a link with a secret"] = bool(token)
         ck["the link it prints is http://scriptorium.localhost:<port>/ (any .localhost name is this computer)"] = line.strip().endswith(f"http://scriptorium.localhost:{port}/?t={token}")
         ck["it answers at scriptorium.localhost (and still at 127.0.0.1 and localhost), and refuses any other name"] = req("GET", "/", host=f"scriptorium.localhost:{port}")[0] == 200 and req("GET", "/", host=f"localhost:{port}")[0] == 200 and req("GET", "/")[0] == 200 and req("GET", "/", host=f"evil.example:{port}")[0] in (400, 403, 421)
         ck["no secret, no access"] = req("GET", "/", cookie=False)[0] == 401
         st, hd, _ = req("GET", "/?t=" + token, cookie=False)
-        ck["the link sets a cookie and goes to the stories"] = st == 303 and "tl=" in hd.get("Set-Cookie", "") and "HttpOnly" in hd.get("Set-Cookie", "")
+        ck["the link sets a cookie and goes to the stories"] = st == 303 and f"tl{port}=" in hd.get("Set-Cookie", "") and "HttpOnly" in hd.get("Set-Cookie", "")
+        ck["#16 (2026-12-09) the secret's cookie is named after this server's port, so another server's cookie on scriptorium.localhost does not replace it"] = req("GET", "/", cookie=False, headers={"Cookie": f"tl{port + 1}=someone-elses; tl{port}={token}"})[0] == 200 and req("GET", "/", cookie=False, headers={"Cookie": f"tl={token}"})[0] == 401
         st, _, body = req("GET", "/")
         ck["the stories screen lists the story"] = st == 200 and b"The Salt Road" in body and b"__LIB" in body
         def put_card(path, v):
@@ -343,7 +388,7 @@ def group_server():
                 f.write(v if isinstance(v, str) else json.dumps(v))
         cardp = f"{lib}/the-salt-road/card.json"
         card = json.load(open(cardp, encoding="utf-8")) if os.path.exists(cardp) else {}
-        ck["listing writes a small card.json: version, folder, title, number of chapters, and nothing else"] = sorted(card) == ["chapters", "folder", "title", "v"] and card.get("v") == 1 and card.get("folder") == "the-salt-road" and card.get("title") == "The Salt Road" and card.get("chapters") == 8
+        ck["listing writes a small card.json: version, folder, title, number of chapters, when last saved, and nothing else"] = sorted(card) == ["chapters", "folder", "saved", "title", "v"] and isinstance(card.get("saved"), int) and card.get("v") == 1 and card.get("folder") == "the-salt-road" and card.get("title") == "The Salt Road" and card.get("chapters") == 8
         put_card(cardp, dict(card, title="From the card"))
         ck["the card is trusted: the stories screen does not open the story to draw its card"] = b"From the card" in req("GET", "/")[2]
         put_card(cardp, dict(card, folder="another-story", title="A copied card"))
@@ -364,10 +409,10 @@ def group_server():
         ck["a story that does not exist is a 404"] = req("GET", "/story/nope")[0] == 404 and req("GET", "/story/..%2F..%2Fetc")[0] == 404
         d = story("Edited In The Browser")
         text = json.dumps(d)
-        ck["saving needs the page's own header"] = req("POST", "/api/save/the-salt-road", text)[0] == 403
-        ck["saving needs the cookie"] = req("POST", "/api/save/the-salt-road", text, {"X-TL": "1"}, cookie=False)[0] == 403
+        ck["saving needs the page's own header"] = post_save("the-salt-road", text)[0] == 403
+        ck["saving needs the cookie"] = post_save("the-salt-road", text, {"X-TL": "1"}, cookie=False)[0] == 403
         SR = f"{lib}/the-salt-road"
-        st, _, body = req("POST", "/api/save/the-salt-road", save4(SR, d, fresh=True, migrate=True), {"X-TL": "1"})
+        st, _, body = post_save("the-salt-road", save4(SR, d, fresh=True, migrate=True), {"X-TL": "1"})
         ans = json.loads(body or b"{}")
         on_disk = json.load(open(f"{SR}/data.json", encoding="utf-8"))
         ck["a save is written, says who saved each file and when, and answers with each file's new stamp"] = st == 200 and ans.get("ok") and on_disk["meta"]["title"] == "Edited In The Browser" and on_disk.get("_by") == "Tester" and ans.get("stamps", {}).get("data.json") == disk_stamp(SR, "data.json")
@@ -387,46 +432,48 @@ def group_server():
         m2_doc = json.load(open(f"{SR}/{m2}", encoding="utf-8"))
         write_json(f"{SR}/{m2}", dict(m2_doc, marker="untouched"))
         d2 = copy.deepcopy(d); d2["details"]["char:Mira"]["text"]["premise"] = "Changed premise"
-        st, _, body = req("POST", "/api/save/the-salt-road", save4(SR, d2, only={mira}), {"X-TL": "1"})
+        st, _, body = post_save("the-salt-road", save4(SR, d2, only={mira}), {"X-TL": "1"})
         vers = os.listdir(f"{SR}/versions/bodies/char--Mira") if os.path.isdir(f"{SR}/versions/bodies/char--Mira") else []
         ck["a save writes only the files that changed; another is left exactly as it was"] = st == 200 and json.load(open(f"{SR}/{mira}", encoding="utf-8"))["text"]["premise"] == "Changed premise" and json.load(open(f"{SR}/{m2}", encoding="utf-8")).get("marker") == "untouched"
-        ck["the file it replaced is kept as an earlier version, saying who saved that one"] = len(vers) == 1 and json.load(open(f"{SR}/versions/bodies/char--Mira/{vers[0]}", encoding="utf-8")).get("_by") == "Tester" and json.load(open(f"{SR}/versions/bodies/char--Mira/{vers[0]}", encoding="utf-8"))["text"]["premise"] != "Changed premise"
+        olds = [json.load(open(f"{SR}/versions/bodies/char--Mira/{v}", encoding="utf-8")) for v in vers]   # (every saved version is kept, the new one too)
+        ck["the file it replaced is kept as an earlier version, saying who saved that one"] = any(o.get("_by") == "Tester" and o["text"]["premise"] != "Changed premise" for o in olds)
         st, _, vb = req("POST", "/api/versions/the-salt-road", json.dumps({"paths": [mira, "../x.json"]}), {"X-TL": "1"})
         vl = json.loads(vb or b"{}").get("versions", [])
-        st2, _, vt = req("POST", "/api/version/the-salt-road", json.dumps({"path": mira, "name": vl[0]["name"] if vl else ""}), {"X-TL": "1"})
-        ck["the earlier versions can be listed (who, when) and read, and nothing outside the story can be asked for"] = st == 200 and len(vl) == 1 and vl[0]["by"] == "Tester" and st2 == 200 and "Changed premise" not in (json.loads(vt or b"{}").get("text") or "Changed premise") and req("POST", "/api/version/the-salt-road", json.dumps({"path": "../../etc.json", "name": "x.json"}), {"X-TL": "1"})[2].find(b'"text": null') >= 0
+        older = [v for v in vl if "Changed premise" not in (json.loads(req("POST", "/api/version/the-salt-road", json.dumps({"path": mira, "name": v["name"]}), {"X-TL": "1"})[2] or b"{}").get("text") or "Changed premise")]
+        st2, _, vt = req("POST", "/api/version/the-salt-road", json.dumps({"path": mira, "name": older[0]["name"] if older else ""}), {"X-TL": "1"})
+        ck["the earlier versions can be listed (who, when) and read, and nothing outside the story can be asked for"] = st == 200 and len(vl) >= 1 and all(v["by"] == "Tester" for v in vl) and st2 == 200 and "Changed premise" not in (json.loads(vt or b"{}").get("text") or "Changed premise") and req("POST", "/api/version/the-salt-road", json.dumps({"path": "../../etc.json", "name": "x.json"}), {"X-TL": "1"})[2].find(b'"text": null') >= 0
         # a file someone else changed since it was read is never overwritten unseen
         stale = disk_stamp(SR, mira)
         theirs_doc = json.load(open(f"{SR}/{mira}", encoding="utf-8")); theirs_doc["text"]["premise"] = "Their premise"; theirs_doc["_by"] = "Priya"
         time.sleep(0.01); write_json(f"{SR}/{mira}", theirs_doc)
         d3 = copy.deepcopy(d2); d3["details"]["char:Mira"]["text"]["premise"] = "My premise"
-        st, _, body = req("POST", "/api/save/the-salt-road", save4(SR, d3, only={mira}, bases={mira: stale}), {"X-TL": "1"})
+        st, _, body = post_save("the-salt-road", save4(SR, d3, only={mira}, bases={mira: stale}), {"X-TL": "1"})
         cf = json.loads(body or b"{}").get("conflicts", {})
         ck["a file someone else changed since it was read is refused, nothing is written, and their file and stamp come back to be merged"] = st == 409 and mira in cf and "Their premise" in (cf[mira].get("text") or "") and cf[mira].get("stamp") == disk_stamp(SR, mira) and json.load(open(f"{SR}/{mira}", encoding="utf-8"))["text"]["premise"] == "Their premise"
-        st, _, body = req("POST", "/api/save/the-salt-road", save4(SR, d3, only={mira}, bases={mira: cf.get(mira, {}).get("stamp")}), {"X-TL": "1"})
+        st, _, body = post_save("the-salt-road", save4(SR, d3, only={mira}, bases={mira: cf.get(mira, {}).get("stamp")}), {"X-TL": "1"})
         ck["with their stamp (after merging) the save goes through"] = st == 200 and json.load(open(f"{SR}/{mira}", encoding="utf-8"))["text"]["premise"] == "My premise"
-        st, _, body = req("POST", "/api/save/the-salt-road", save4(SR, d3, only=set(), removed=[m2], bases={m2: "1:1"}), {"X-TL": "1"})
+        st, _, body = post_save("the-salt-road", save4(SR, d3, only=set(), removed=[m2], bases={m2: "1:1"}), {"X-TL": "1"})
         ck["removing a file someone else changed is refused too"] = st == 409 and os.path.exists(f"{SR}/{m2}")
-        st, _, body = req("POST", "/api/save/the-salt-road", save4(SR, d3, only=set(), removed=[m2]), {"X-TL": "1"})
+        st, _, body = post_save("the-salt-road", save4(SR, d3, only=set(), removed=[m2]), {"X-TL": "1"})
         ck["a file the page says is gone is deleted (and kept as an earlier version)"] = st == 200 and not os.path.exists(f"{SR}/{m2}") and os.path.isdir(f"{SR}/versions/bodies/episode--m2")
         os.makedirs(f"{SR}/details", exist_ok=True); open(f"{SR}/details/stray.json", "w").write("{}")
-        st, _, body = req("POST", "/api/save/the-salt-road", save4(SR, d, fresh=True), {"X-TL": "1"})
+        st, _, body = post_save("the-salt-road", save4(SR, d, fresh=True), {"X-TL": "1"})
         # (web-java, review 2026-12-09 #1: this story is already in pieces, so a "fresh" save is refused and clears nothing; the Python scenario expected it to go through)
         ck["a \"fresh\" save on a story already in pieces is refused and clears nothing (web-java, review 2026-12-09 #1)"] = st == 409 and os.path.exists(f"{SR}/details/stray.json") and os.path.isdir(f"{SR}/bodies")
         OLD = f"{lib}/older-layout"
         write_layout3(OLD, d)
         os.makedirs(f"{OLD}/details", exist_ok=True); open(f"{OLD}/details/stray.json", "w").write("{}")
-        st, _, body = req("POST", "/api/save/older-layout", save4(OLD, d, fresh=True), {"X-TL": "1"})
+        st, _, body = post_save("older-layout", save4(OLD, d, fresh=True), {"X-TL": "1"})
         ck["a first save into pieces (fresh) clears the older layout's folders, then writes every file"] = st == 200 and not os.path.exists(f"{OLD}/details") and sorted(os.listdir(f"{OLD}/bodies")) == sorted(detail_file(k) for k in d["details"])
-        bad_names = [req("POST", "/api/save/the-salt-road", json.dumps({"files": {nm: json.dumps({"key": "a:b"})}, "bases": {}}), {"X-TL": "1"})[0] for nm in ("../x.json", "bodies/a.txt", "sub/x.json", "bodies/.hidden.json", "char--Mira.json", "bodies/../x.json", "index/other.json", "chart/../x.json")]
+        bad_names = [post_save("the-salt-road", json.dumps({"files": {nm: json.dumps({"key": "a:b"})}, "bases": {}}), {"X-TL": "1"})[0] for nm in ("../x.json", "bodies/a.txt", "sub/x.json", "bodies/.hidden.json", "char--Mira.json", "bodies/../x.json", "index/other.json", "chart/../x.json")]
         ck["files with unsafe or unknown names are refused"] = bad_names == [400] * 8 and not os.path.exists(f"{lib}/the-salt-road/x.json")
-        ck["a file that is not a JSON object is refused, and data.json must be a story"] = req("POST", "/api/save/the-salt-road", json.dumps({"files": {mira: "[1]"}, "bases": {}}), {"X-TL": "1"})[0] == 400 and req("POST", "/api/save/the-salt-road", json.dumps({"files": {"data.json": "{}"}, "bases": {}}), {"X-TL": "1"})[0] == 400
+        ck["a file that is not a JSON object is refused, and data.json must be a story"] = post_save("the-salt-road", json.dumps({"files": {mira: "[1]"}, "bases": {mira: disk_stamp(SR, mira)}}), {"X-TL": "1"})[0] == 400 and post_save("the-salt-road", json.dumps({"files": {"data.json": "{}"}, "bases": {"data.json": disk_stamp(SR, "data.json")}}), {"X-TL": "1"})[0] == 400
         ck["a save that changes the title rewrites the card"] = json.load(open(cardp, encoding="utf-8")).get("title") == "Edited In The Browser"
         put_card(cardp, dict(json.load(open(cardp, encoding="utf-8")), marker="untouched"))
-        st, _, body = req("POST", "/api/save/the-salt-road", save4(SR, d, only={"data.json"}), {"X-TL": "1"})
+        st, _, body = post_save("the-salt-road", save4(SR, d, only={"data.json"}), {"X-TL": "1"})
         ck["a following save works"] = st == 200
         ck["a save that changes neither the title nor the number of chapters leaves the card alone"] = json.load(open(cardp, encoding="utf-8")).get("marker") == "untouched"
-        st, _, body = req("POST", "/api/save/the-salt-road", "not json", {"X-TL": "1"})
+        st, _, body = post_save("the-salt-road", "not json", {"X-TL": "1"})
         ck["rubbish is refused"] = st == 400
         png = base64.b64encode(base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==")).decode()
         st, _, body = req("POST", "/api/image/the-salt-road", json.dumps({"ext": "png", "data": png}), {"X-TL": "1"})
@@ -560,7 +607,7 @@ def group_server():
             writer(OL, d4)
             st, _, pg = req("GET", f"/story/older{lay}")
             ck[f"a story in layout {lay} opens whole, and the page knows it must be converted"] = st == 200 and b"Silver compass" in pg and f'"layout": {lay}'.encode() in pg and b"An earlier draft" in pg
-            st, _, body = req("POST", f"/api/save/older{lay}", save4(OL, d4, fresh=True, migrate=True), {"X-TL": "1"})
+            st, _, body = post_save(f"older{lay}", save4(OL, d4, fresh=True, migrate=True), {"X-TL": "1"})
             bk_old = [n for n in os.listdir(f"{OL}/backups") if "before-split" in n] if os.path.isdir(f"{OL}/backups") else []
             whole_old = json.load(open(f"{OL}/backups/{bk_old[0]}", encoding="utf-8")) if bk_old else {}
             ck[f"its first save converts layout {lay}: the older folders go, layout 4's are written, and the story as it was is kept whole (before-split)"] = st == 200 and not os.path.exists(f"{OL}/details") and json.load(open(f"{OL}/data.json", encoding="utf-8"))["meta"]["layout"] == 4 and os.listdir(f"{OL}/snaps") == [detail_file("episode:m1")] and whole_old.get("meta", {}).get("title") == "Older Layout" and bool(whole_old.get("details", {}).get("episode:m1")) and "layout" not in whole_old.get("meta", {})
@@ -594,6 +641,11 @@ def group_server():
         r = json.loads(req("POST", AQ, json.dumps({"op": "begin", "paths": ["data.json"], "bases": {"data.json": disk_stamp(f"{lib}/Récit dété", "data.json")}, "backup": True}), {"X-TL": "1"})[2] or b"{}")
         req("POST", AQ, json.dumps({"op": "end"}), {"X-TL": "1"})
         ck["a folder copy trims only older folder copies, never the whole-story backups (each kind keeps its newest 60)"] = r.get("ok") and r.get("backedUp") and len([x for x in os.listdir(BK) if x.endswith(".json")]) == n_files >= 60 and len([x for x in os.listdir(BK) if os.path.isdir(f"{BK}/{x}")]) == 1
+        # 28 (2026-12-09 mac/web review): bad input is answered, never a dropped connection
+        write_json(f"{lib}/odd-moments/data.json", dict(story("Odd moments"), moments=5))
+        st, hd, body = req("GET", "/")
+        ck["#28 (2026-12-09) a hand-copied story with \"moments\": 5 does not empty the stories screen, and the pages may not be framed"] = st == 200 and b"The Salt Road" in body and hd.get("X-Frame-Options") == "DENY"
+        ck["#28 (2026-12-09) a request with a bad length is answered, and a stray cookie that is not ASCII does not stop the server"] = req("POST", "/api/library", "{}", {"X-TL": "1", "Content-Length": "-5"})[0] == 400 and req("GET", "/", cookie=False, headers={"Cookie": f"tl{port}=é; tl{port}={token}"})[0] in (200, 401) and req("GET", "/")[0] == 200
         return ck
     finally:
         if proc:
@@ -623,8 +675,8 @@ def group_edges():
     b = call({"op": "begin", "paths": [MIRA], "bases": {MIRA: cur["stamp"]}, "writer": "A"})
     ck["a shortcut left in place of a temporary file also stops a save from beginning"] = b.get("ok") is False and "char--Mira.json.tmp" in b.get("error", "")
     o = json.loads(cur["text"]); o["text"]["premise"] = [{"id": "p1", "t": "Written past a shortcut"}]
-    st, w = s.post("/api/save/tale", {"files": {MIRA: json.dumps(o)}, "removed": [], "bases": {MIRA: cur["stamp"]}})   # (the older one-request save checks no shortcuts: its temporary file must never follow one)
-    ck["a temporary file is never written through a shortcut left in its place"] = st == 200 and open(victim).read() == "KEEP" and not os.path.islink(f"{lib}/tale/bodies/char--Mira.json.tmp") and "Written past a shortcut" in open(f"{lib}/tale/{MIRA}").read()
+    w = call({"op": "write", "path": MIRA, "text": json.dumps(o), "base": cur["stamp"]})   # (a write itself checks no shortcuts, begin does: its temporary file must never follow one. The one-request save is gone: review 2026-12-09 mac/web #27)
+    ck["a temporary file is never written through a shortcut left in its place"] = w.get("ok") is True and open(victim).read() == "KEEP" and not os.path.islink(f"{lib}/tale/bodies/char--Mira.json.tmp") and "Written past a shortcut" in open(f"{lib}/tale/{MIRA}").read()
     os.makedirs(f"{secret}/other-app"); old = f"{secret}/other-app/settings.json"; open(old, "w").write("{}"); os.utime(old, (1, 1))
     os.symlink(f"{secret}/other-app", f"{lib}/tale/.presence")
     r = call({"op": "presence", "me": {"id": "window0001", "name": "A"}})
@@ -649,8 +701,8 @@ def group_edges():
     os.remove(f"{lib}/tale/bodies/char--Bad.json")
     # sizes are counted in bytes: 4,000,001 Devanagari letters (12 MB of UTF-8) is too large for one file
     big = json.dumps({"key": "char:Big", "text": {"premise": "क" * 4000001}}, ensure_ascii=False)
-    st, a = s.post("/api/save/tale", json.dumps({"files": {"bodies/char--Big.json": big}, "removed": [], "bases": {}}, ensure_ascii=False))
-    ck["a file over 12 MB in UTF-8 (though fewer characters) is refused, as the Mac app counts it"] = st == 400 and not os.path.exists(f"{lib}/tale/bodies/char--Big.json")
+    a = call({"op": "write", "path": "bodies/char--Big.json", "text": big})
+    ck["a file over 12 MB in UTF-8 (though fewer characters) is refused, as the Mac app counts it"] = a.get("ok") is False and not os.path.exists(f"{lib}/tale/bodies/char--Big.json")
     # a folder backup that fails part way is taken away
     os.makedirs(f"{lib}/tale/snaps", exist_ok=True); open(f"{lib}/tale/snaps/x.json", "w").write("{}")
     before = set(os.listdir(f"{lib}/tale/backups")) if os.path.isdir(f"{lib}/tale/backups") else set()
@@ -818,7 +870,7 @@ def group_review():
     after = sorted(os.path.relpath(os.path.join(d, n), f"{lib}/split") for d, _, fs in os.walk(f"{lib}/split") for n in fs)
     ck["#1 a first save from a page opened before another window split the story is refused, with every piece to merge, and nothing is removed"] = b.get("ok") is False and "entries/" + detail_file("char:Mira") in (b.get("conflicts") or {}) and "data.json" in (b.get("conflicts") or {}) and after == before and not os.path.exists(f"{lib}/split/.saving")
     st, a = s.post("/api/save/split", {"files": {}, "removed": [], "bases": {}, "fresh": True})
-    ck["#1 the older one-request save refuses it too (409, the files to merge)"] = st == 409 and "data.json" in (a.get("conflicts") or {}) and os.path.isdir(f"{lib}/split/entries")
+    ck["(2026-12-09 mac/web #27) the older one-request save the page never used is gone (404), and the story's pieces stay"] = st == 404 and os.path.isdir(f"{lib}/split/entries")
     # 3. the first save of a story still in one file keeps that file whole first
     write_json(f"{lib}/single/data.json", story("Single"))
     whole = open(f"{lib}/single/data.json", encoding="utf-8").read()
@@ -1014,7 +1066,70 @@ def group_review2():
     return ck
 
 
-GROUPS = {"basics": group_basics, "settings": group_settings, "sources": group_sources, "library": group_library, "server": group_server, "edges": group_edges, "cli": group_cli, "website": group_website, "addons": group_addons, "review": group_review, "runner": group_runner, "review2": group_review2}
+def group_mac_web():
+    """The server side of the 2026-12-09 Mac app and web review's fixes, as the Python server has them (each check fails on the code before its fix)."""
+    ck = {}
+    lib = tempfile.mkdtemp(prefix=TMP_PREFIX)
+    outside = tempfile.mkdtemp(prefix=TMP_PREFIX)
+    # 22: a split story whose data.json can't be read this instant
+    write_layout4(f"{lib}/half", story()); open(f"{lib}/half/data.json", "w").write("{ being written")
+    # 23: a version folder that is a shortcut; the suggestions folder a shortcut
+    write_layout4(f"{lib}/tale", story())
+    os.makedirs(f"{outside}/vers"); write_json(f"{outside}/vers/20991231-000000-0123456789abcdef-0.json", {"_by": "OUTSIDE SECRET", "meta": {"title": "OUTSIDE SECRET"}})
+    os.makedirs(f"{lib}/tale/versions"); os.symlink(f"{outside}/vers", f"{lib}/tale/versions/data")
+    os.makedirs(f"{outside}/sugg/tale/aset"); write_json(f"{outside}/sugg/tale/aset/data.json", {"version": 4, "meta": {"title": "OUTSIDE SET"}})
+    # 25: a shortcut deep inside an old backup
+    write_layout4(f"{lib}/bk", story()); os.makedirs(f"{lib}/bk/backups/data-20260101-120000/entries"); os.symlink("/etc/hosts", f"{lib}/bk/backups/data-20260101-120000/entries/x.json")
+    # 26: stories in one file with 61 whole-story backups already
+    for f in ("old-split", "old-rename"):
+        write_json(f"{lib}/{f}/data.json", story("Old"))
+        for i in range(61):
+            write_json(f"{lib}/{f}/backups/data-20200101-0000{i:02d}.json", {"n": i})
+    # 39: a story in pieces whose data.json and card are old
+    write_layout4(f"{lib}/dated", story("Dated"))
+    write_json(f"{lib}/dated/card.json", {"v": 1, "folder": "dated", "title": "Dated", "chapters": 8, "saved": 1000}); os.utime(f"{lib}/dated/data.json", (1, 1))
+    s = Server(lib)
+    call = lambda f, m: s.post(f"/api/call/{urllib.parse.quote(f)}", m)[1]
+    st, a = s.post("/api/library", {"type": "new", "title": "Agent suggestions"})
+    ck["#38 a story titled \"Agent suggestions\" gets a folder of its own, not the suggestions folder"] = st == 200 and a.get("open") not in (None, "agent-suggestions")
+    if os.path.lexists(f"{lib}/agent-suggestions"):   # (on code without #38's fix the new story took the name: moved aside, so the checks below still run)
+        shutil.move(f"{lib}/agent-suggestions", f"{outside}/taken-name")
+    os.symlink(f"{outside}/sugg", f"{lib}/agent-suggestions")   # (made after #38, so its folder name is free then)
+    b = call("half", {"op": "begin", "paths": [], "bases": {}, "fresh": True, "writer": "Late"})
+    ck["#22 a fresh save on a split story whose data.json can't be read this instant is refused, and its pieces stay"] = b.get("ok") is False and "index/cast.json" in (b.get("conflicts") or {}) and os.path.isfile(f"{lib}/half/index/cast.json")
+    _, vl = s.post("/api/versions/tale", {"paths": ["data.json"]}); _, one = s.post("/api/version/tale", {"path": "data.json", "name": "20991231-000000-0123456789abcdef-0.json"})
+    ck["#23 History never lists or reads versions through a version folder that is a shortcut"] = "OUTSIDE SECRET" not in json.dumps(vl) and "20991231" not in json.dumps(vl) and (one or {}).get("text") is None
+    sets, got = call("tale", {"op": "suggestions"}), call("tale", {"op": "suggestion", "name": "aset"})
+    ck["#23 suggestions in an agent-suggestions folder that is a shortcut are neither listed nor read"] = "OUTSIDE SET" not in json.dumps(sets) and got.get("ok") is False
+    b1 = call("bk", {"op": "begin", "paths": [], "bases": {}, "writer": "A"}); call("bk", {"op": "end", "lock": b1.get("lock")})
+    os.makedirs(f"{outside}/vers2"); os.makedirs(f"{lib}/bk/versions/bodies", exist_ok=True); os.symlink(f"{outside}/vers2", f"{lib}/bk/versions/bodies/char--Mira")
+    b2 = call("bk", {"op": "begin", "paths": [], "bases": {}, "writer": "A"})
+    ck["#25 a shortcut deep inside an old backup no longer stops a save; one in place of a version folder still does"] = b1.get("ok") is True and b2.get("ok") is False and "shortcut" in (b2.get("error") or "")
+    b = call("old-split", {"op": "begin", "paths": [], "bases": {}, "fresh": True, "writer": "A"}); call("old-split", {"op": "end", "lock": b.get("lock")})
+    kept = [n for n in os.listdir(f"{lib}/old-split/backups") if n.endswith(".json")]
+    ck["#26 the whole-story backup before the first save into pieces is kept, and only the newest 60 such backups stay"] = b.get("ok") is True and len(kept) == 60 and any(n.endswith("-before-split.json") for n in kept)
+    r1, r2 = s.post("/api/library", {"type": "rename", "folder": "old-rename", "title": "Renamed once"})[1], s.post("/api/library", {"type": "rename", "folder": "old-rename", "title": "Renamed twice"})[1]
+    kept = [n for n in os.listdir(f"{lib}/old-rename/backups") if n.endswith(".json")]
+    ck["#26 two renames in the same second keep two before-rename backups (named apart), and only the newest 60 stay"] = r1.get("ok") and r2.get("ok") and len(kept) == 60 and len([n for n in kept if "-before-rename" in n]) == 2
+    before = [x for x in stories_listed(s)["stories"] if x["folder"] == "dated"][0]["modified"]
+    b = call("dated", {"op": "begin", "paths": [], "bases": {}, "writer": "A"}); call("dated", {"op": "end", "lock": b.get("lock"), "card": {"title": "Dated", "chapters": 8}})
+    after = [x for x in stories_listed(s)["stories"] if x["folder"] == "dated"][0]["modified"]
+    ck["#39 after a save the stories screen shows the save's time (the card keeps it), though data.json was not written"] = before < 1e12 and after > 1.7e12 and isinstance(load_json(f"{lib}/dated/card.json", {}).get("saved"), int)
+    s.stop()
+    os.remove(f"{lib}/agent-suggestions")   # 40: a set over the limit, in a real suggestions folder
+    os.makedirs(f"{lib}/agent-suggestions/dated/huge/bodies"); write_json(f"{lib}/agent-suggestions/dated/huge/data.json", {"version": 4, "meta": {"title": "Huge"}})
+    for i in range(7):
+        open(f"{lib}/agent-suggestions/dated/huge/bodies/x{i}.json", "w").write('{"a": "' + "x" * 9_000_000 + '"}')
+    s = Server(lib)
+    call = lambda f, m: s.post(f"/api/call/{urllib.parse.quote(f)}", m)[1]
+    r = call("dated", {"op": "suggestion", "name": "huge"})
+    ck["#40 a set of suggestions over 60 MB is refused with a message, never handed back cut short"] = r.get("ok") is False and "60 MB" in (r.get("error") or "")
+    s.stop()
+    shutil.rmtree(lib, ignore_errors=True); shutil.rmtree(outside, ignore_errors=True)
+    return ck
+
+
+GROUPS = {"basics": group_basics, "settings": group_settings, "sources": group_sources, "library": group_library, "server": group_server, "edges": group_edges, "cli": group_cli, "website": group_website, "addons": group_addons, "review": group_review, "runner": group_runner, "review2": group_review2, "mac_web": group_mac_web}
 
 
 # ----- which groups to run: --changed
