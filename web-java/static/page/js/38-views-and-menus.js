@@ -57,46 +57,8 @@ else {
   $('#homeBtn').classList.add('plain');
   $('#homeBtn .chev').hidden = true;
 }
-// pinch (and ctrl + scroll) changes the text size on the writing desk
-$('#wrExit').addEventListener('click', leaveWriting);
-$('#wrJump').addEventListener('click', function () { openWrJump(this); });
-$('#wrSideClose').addEventListener('click', function () {
-  WSIDE = null;
-  WHIST = [];
-  WFWD = [];
-  buildWrSide();
-});
-$('#wrSideBack').addEventListener('click', wrBack);
-$('#wrSideFwd').addEventListener('click', wrForward);
-$('#wrOrder').addEventListener('change', function () { setStory($('#wrOrder').value === 'chrono'); });
-(function () {
-  pinchZoom($('#detail'), { get: wrZ, set: function (z, ev) { wrZoomTo(z, ev.clientY); }, pow: 1.6, k: 0.012, when: function () { return !!WR; } });
-  $('#wrZoomIn').addEventListener('click', function () { wrZoomBy(1.1); }); $('#wrZoomOut').addEventListener('click', function () { wrZoomBy(1 / 1.1); });
-  $('#wrZoomLbl').addEventListener('click', function () { S.wrZoom = 1; applyWrZoom(); persistPrefs(); });
-  document.addEventListener('mousedown', function (ev) {   // whole script: pressing anywhere outside the scene being edited goes back to reading
-    if (!WR || !WR.all || !WRE) return; var t = ev.target; if (!t || !t.closest) return;
-    if (t.closest('.ncard.wr.editing, #colPop, dialog, #ask, #toast, #tip, #pFormat, #pScene, #sceneBar, #wrSide, #writeBar')) return;
-    setScriptEdit(null);
-  }, true);
-})();
-$('#wrAll').addEventListener('change', function () {
-  S.wrAll = $('#wrAll').checked;
-  persistPrefs();
-  if (WR) {
-    blurActive();
-    enterWriting(WR.mid, WR.sid, true);
-  }
-});
 $('#viewBtn').addEventListener('click', function () { openViewMenu($('#viewBtn')); });
 $('#toolsBtn').addEventListener('click', function () { openToolsMenu($('#toolsBtn')); });
-$('#wrPrev').addEventListener('click', function () { writingStep(-1); });
-$('#wrNext').addEventListener('click', function () { writingStep(1); });
-document.addEventListener('keydown', function (ev) {
-  if (WR && ev.key === 'Escape' && !document.querySelector('#colPop, dialog[open]')) {
-    ev.preventDefault();
-    leaveWriting();
-  }
-});
 function setTable(on) {
   if (on && S.board) setBoard(false);
   if (on && S.rel) setRel(false);
@@ -245,7 +207,7 @@ var MENU_CMDS = {   // what each menu command does (the Mac app's menu bar, the 
   search: function () { openSearch(); }, rename: function () { renameStory(); },
   board: function () { if (WR) goView('scenes'); else setBoard(!S.board); },   // from the writing desk: leave it first, as the View menu does
   table: function () { if (WR) goView('table'); else setTable(!S.table); },
-  writing: function () { if (WR) leaveWriting(); else enterWriting(); },
+  writing: function () { if (WR) leaveWriting(); else if (needAddon('writing-desk')) enterWriting(); },
   bible: function () { openBible(); }, save: function () { saveNow(); }, review: function () { openReview(); }, suggestions: function () { openSuggestions(); },
   export: function () { exportCopy(); }, exportview: function () { exportViewable(); }, import: function () { $('#fileIn').click(); },
   undo: function () { undoOrRedo('undo'); }, redo: function () { undoOrRedo('redo'); },
@@ -263,7 +225,7 @@ if (window.__TL_TEST) window.__tlTest = {   // helpers for the checks only: made
     return new Promise(function (res) { var r = kind === 'weapon' ? renameWeapon(id, name, res) : renameEntity(id, name, res); if (r !== 'reading') res(r); });
   },
   importCopy: function (doc) { return importCopy(validateData(doc)); }, unreadWhy: function () { return unreadWhy(); }, roomForNote: function (k) { return roomForNote(D.details[k]); },
-  entityCard: function (k, id) { var b = h('div'); wrEntity(b, { k: k, id: id }); return b.textContent; }, queueAfterSaved: function (fn) { afterSaved.push(fn); }, mergePending: function () { return MERGE_PENDING; }, remove: function (kind, id) { if (kind === 'weapon') removeWeapon(id); else removeEntityNow(id); }, unread: unread, textCuts: function () { return textCuts(D); }, status: function () { return ($('#saveState') || {}).textContent || ''; },
+  entityCard: function (k, id) { var b = h('div'); if (ADDONS['writing-desk']) wrEntity(b, { k: k, id: id }); return b.textContent; }, queueAfterSaved: function (fn) { afterSaved.push(fn); }, mergePending: function () { return MERGE_PENDING; }, remove: function (kind, id) { if (kind === 'weapon') removeWeapon(id); else removeEntityNow(id); }, unread: unread, textCuts: function () { return textCuts(D); }, status: function () { return ($('#saveState') || {}).textContent || ''; },
   cell: function (t, ri) {
     var r = svg.getBoundingClientRect();
     return { x: r.left + X(t), y: r.top + (ri === 'gone' ? GONE.y0 + GONE.h / 2 : BAND[ri].y0 + BAND[ri].h / 2) };

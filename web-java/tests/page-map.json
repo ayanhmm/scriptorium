@@ -327,6 +327,13 @@
       "noaddon_connections.js",
       "topbar.js",
       "filters_cast.js"
+    ],
+    "user-additional-features/writing-desk/": [
+      "writing",
+      "noaddon_writing.js",
+      "fold1.js",
+      "fix_damaged1.js",
+      "order.js"
     ]
   }
 }

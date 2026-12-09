@@ -749,6 +749,7 @@ def group_addons():
     ck["the app's own add-ons folder is used when no other is named"] = "var ADDONS = " in real and "__testAddon" not in real
     ck["the scene board add-on (user-additional-features/scene-board/) is installed and in the page, its styles too"] = '"scene-board": true' in real and "function buildBoard(" in real and ".bcard {" in real
     ck["the connections page add-on (user-additional-features/connections/) is installed and in the page, its styles too"] = '"connections": true' in real and "function buildRel(" in real and ".rnode {" in real
+    ck["the writing desk add-on (user-additional-features/writing-desk/) is installed and in the page, its styles too"] = '"writing-desk": true' in real and "function enterWriting(" in real and "body.writing #writeBar {" in real
     s.stop()
     shutil.rmtree(lib, ignore_errors=True); shutil.rmtree(empty, ignore_errors=True)
     return ck

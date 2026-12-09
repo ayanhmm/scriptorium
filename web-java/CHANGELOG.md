@@ -70,3 +70,11 @@ Every step of building it, dated, with what it gives you. The plan is [docs/PLAN
 - The Relationships page (View ▸ Connections, the Relationships button) is now the add-on `user-additional-features/connections/`: its script and its look. The core keeps `relEnt` / `relHas` (search uses them) and the view switch `setRel`, which asks first; the rest of that part (the views, the table, zoom, theme, the menus) is now `static/page/js/38-views-and-menus.js` (renamed with its history).
 - Without it: the Relationships button and View ▸ Connections say *"The connections page cannot connect. Contact the app administrator to get it."*; the links stay in the story.
 - Tests: a page test with it taken out (7 checks, shown to fail with it installed) and a server check that it is in the page.
+
+## Step 10 · The writing desk becomes an add-on
+*2026-12-09*
+
+- The writing desk (View ▸ Writing Desk, ⌥W, ✎ Write, the entire script) is now the add-on `user-additional-features/writing-desk/`: its code (364 lines from the view-addresses part, `wrUpdate`, and the wiring of its own buttons and keys) and its look (57 style lines). The core keeps `WR` (null when the desk is closed), the views' addresses, the menus, the shared `pinchZoom`, and the desk's markup, hidden.
+- Without it: View ▸ Writing Desk, ⌥W, ✎ Write and `?view=writing` say *"The writing desk cannot connect. Contact the app administrator to get it."*; scenes are still written in the details panel.
+- Found on the way: the desk's button wiring read its functions when the page loads, so without the add-on the page would not have opened at all; that wiring now lives in the add-on.
+- Tests: a page test with it taken out (7 checks, shown to fail with it installed) and a server check that it is in the page.

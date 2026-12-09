@@ -437,74 +437,17 @@ body.focus #bar, body.focus .panel, body.focus #detail, body.focus #capBar { dis
 .aiguide { white-space: pre-wrap; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: rgba(127,127,127,.08); border: 1px solid var(--card-ring); border-radius: 8px; padding: 10px 12px; margin: 0; max-height: 52vh; overflow: auto; }
 .helpbox > div { margin: 9px 0 !important; }
 #pScene { display: none; }
-body.writing #pScene { display: flex; flex-direction: column; width: var(--sideW, 262px); flex: none; border-right: 1px solid var(--ring); border-bottom: 0; }
 #pScene.collapsed { width: 30px !important; } #pScene.collapsed .ph .t { display: none; } #pScene.collapsed #sceneBar { display: none; }
-#sceneBar { flex: 1; min-height: 0; overflow: auto; padding: 6px 12px 14px; }
-#sceneBar .smeta { margin: 0; flex-direction: column; align-items: stretch; gap: 14px; }
 .sfield .sflab { font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 5px; }
 .sfield .sfv { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-#sceneBar select, #sceneBar input[type=number] { width: 100%; box-sizing: border-box; }
 #wrSide { display: none; }
-body.writing #wrSide:not([hidden]) { display: flex; flex-direction: column; width: 400px; flex: none; border-left: 1px solid var(--ring); background: var(--surface-1); min-height: 0; }
-.wrSideNav { display: inline-flex; gap: 4px; }
-#wrSideHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--ring); }
-#wrSideTabs { display: flex; gap: 2px; padding: 4px 8px 0; border-bottom: 1px solid var(--ring); flex-wrap: wrap; }
-#wrSideTabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 6px 8px; color: var(--text-secondary); cursor: pointer; font-size: 13px; }
-#wrSideTabs button.on { color: var(--text-primary); border-bottom-color: var(--s1); font-weight: 600; }
-#wrSideBody { flex: 1; min-height: 0; overflow: auto; padding: 12px; }
 #colPop.wrjump { max-height: min(70vh, 560px); overflow-y: auto; min-width: 240px; }
 #colPop .mi.wjh { display: flex; align-items: center; gap: 6px; font-weight: 600; width: 100%; }
 #colPop .wjh .wjarrow { width: 12px; opacity: .6; font-size: 11px; flex: none; } #colPop .wjh .wjt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; } #colPop .wjh .wjn { opacity: .55; font-weight: 400; font-size: 11.5px; }
 #colPop .wjl { padding-left: 18px; } #colPop .wje { cursor: default; }
-#writeBar select { background: var(--surface-1); border: 1px solid var(--ring); border-radius: 8px; padding: 3px 6px; font-size: 12px; }
 #writeBar { display: none; }
-body.writing #app { padding-top: 44px; box-sizing: border-box; }
-body.writing #writeBar { position: fixed; top: 0; left: 0; right: 0; z-index: 60; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; background: var(--surface-1); border-bottom: 1px solid var(--ring); font-size: 13px; }
-body.writing #writeBar .wrL { display: flex; align-items: baseline; gap: 10px; min-width: 0; overflow: hidden; white-space: nowrap; }
-body.writing #writeBar #wrChap { color: var(--text-secondary); font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
-body.writing #writeBar #wrScene { font-size: 15px; overflow: hidden; text-overflow: ellipsis; }
-body.writing #writeBar .wrR { display: flex; align-items: center; gap: 12px; flex: none; }
-body.writing #writeBar .wrNav { display: inline-flex; gap: 4px; }
-body.writing #writeBar .wrAll { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--text-secondary); cursor: pointer; }
-body.writing #writeBar .wrAll input { margin: 0; cursor: pointer; }
-body.writing #dBody.scriptAll .wrChapHead { margin: 16px 0 2px; padding-top: 8px; border-top: 1px solid var(--ring); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-secondary); }
-body.writing #dBody.scriptAll .wrAllBar + .wrChap .wrChapHead, body.writing #dBody.scriptAll > .wrChap:first-child .wrChapHead { margin-top: 0; border-top: 0; padding-top: 0; }
-body.writing #dBody.scriptAll .wrAllBar { display: flex; gap: 6px; margin: 0 0 14px; }
-body.writing #dBody.scriptAll .wrChapHead { display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
-body.writing #dBody.scriptAll .wrChapHead:hover { color: var(--text-primary); }
-body.writing #dBody.scriptAll .wrChap.closed .wrChapBody { display: none; }
-body.writing #dBody.scriptAll .ncard.wr.folded > :not(.scenehead) { display: none !important; }
-body.writing #dBody.scriptAll .ncard.wr .wrTog, body.writing #dBody.scriptAll .wrChapHead .wrTog { display: inline-flex !important; padding: 0 6px; min-width: 24px; justify-content: center; }
-body.writing #dBody.scriptAll .ncard.wr .wrTitle { cursor: pointer; flex: 1; }
-body.writing #dBody.scriptAll .ncard.wr { margin-bottom: 6px; }
-body.writing #dBody.scriptAll .ncard.wr.folded { margin-bottom: 0; padding-top: 2px; padding-bottom: 2px; }
-body.writing #dBody.scriptAll .ncard.wr.folded .scenehead { margin: 0; padding: 0; border-bottom: 0; min-height: 0; }
-body.writing #dBody.scriptAll .ncard.wr.folded .wrTitle { font-size: calc(13px * var(--wrz)); }
-body.writing #dBody.scriptAll .wrTog { height: 20px; min-height: 0; line-height: 1; font-size: 11px; }
-body.writing #dBody.scriptAll .wrChapHead .wrTog { height: 18px; }
-body.writing #dBody.scriptAll .wrAllBar { margin-bottom: 6px; }
-body.writing #dBody.scriptAll .wrAllBar .btn { padding-top: 2px; padding-bottom: 2px; font-size: 12px; }
-body.writing #dBody.scriptAll .ncard.wr .ssub { margin: 2px 0 6px 30px; font-size: 12px; }
-body.writing #dBody.scriptAll .ncard.wr .rte { min-height: 5em; }
-body.writing #dBody.scriptAll .ncard.wr .wrEd { margin-left: auto; opacity: 0; transition: opacity .12s; font-size: 12px; }
-body.writing #dBody.scriptAll .ncard.wr:hover .wrEd, body.writing #dBody.scriptAll .ncard.wr.cur .wrEd, body.writing #dBody.scriptAll .ncard.wr .wrEd:focus-visible { opacity: 1; }
-body.writing #dBody.scriptAll .ncard.wr:not(.editing) .rich { cursor: text; }
-body.writing #dBody.scriptAll .ncard.wr.cur .scenehead input, body.writing #dBody.scriptAll .ncard.wr.cur .wrTitle { color: var(--text-primary); }
-body.writing #dBody.scriptAll .ncard.wr:not(.cur) .scenehead input, body.writing #dBody.scriptAll .ncard.wr:not(.cur) .wrTitle { color: var(--text-secondary); }
-body.writing #bar, body.writing #capBar, body.writing .panel:not(#pFormat):not(#pScene), body.writing #side, body.writing #sideResize, body.writing #chartArea, body.writing #boardView, body.writing #relView, body.writing #tableView, body.writing #detailResize, body.writing #dHead, body.writing #dTabs { display: none !important; }
-body.writing #pFormat:not([hidden]) { display: block !important; }
-body.writing #detail { width: 100%; flex: 1; border-left: none; align-items: center; }
-body.writing #dBody { width: 100%; max-width: 780px; padding: 18px 20px 60px; box-sizing: border-box; }
-body.writing #dBody .bar, body.writing #dBody .ncard.scene:not(.wr), body.writing #dBody .agroup, body.writing .ncard.wr .smeta, body.writing .ncard.wr .scenehead button:not(.wrEd):not(.wrTog), body.writing .ncard.wr .sgrip, body.writing #dBody > .hintline { display: none !important; }
-body.writing .ncard.wr { border-left-width: 0; box-shadow: none; background: transparent; border: none; }
-body.writing #dBody { --wrz: 1; }
-body.writing .ncard.wr .rte { font-size: calc(17px * var(--wrz)); --rb: calc(13.5px * var(--wrz)); line-height: 1.75; min-height: 60vh; background: transparent; border: none; box-shadow: none; }
-body.writing .ncard.wr .rich { font-size: calc(17px * var(--wrz)); --rb: calc(13.5px * var(--wrz)); line-height: 1.75; }
-body.writing .ncard.wr .scenehead input, body.writing .ncard.wr .scenehead .wrTitle { font-size: calc(15px * var(--wrz)); }
 button.tb.ico { display: inline-flex; align-items: center; justify-content: center; vertical-align: top; height: 23px; padding: 0 8px; }
 button.tb.ico svg { display: block; width: 16px; height: 16px; }
-body.writing #writeBar .wrZoom { display: inline-flex; gap: 3px; }
-body.writing #writeBar #wrZoomLbl { min-width: 46px; }
 
 svg { display: block; font-family: inherit; }
 svg text { font-size: 11px; fill: var(--text-secondary); }
