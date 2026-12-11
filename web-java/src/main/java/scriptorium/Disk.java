@@ -49,10 +49,19 @@ public final class Disk {
     /** The file's bytes, or null when it isn't there or can't be read. */
     public static byte[] readBytes(Path p) {
         try (java.io.InputStream in = Files.newInputStream(p, LinkOption.NOFOLLOW_LINKS)) {   // (review 2026-12-09 #21: a story's file that is a shortcut is not read through)
-            return in.readAllBytes();
+            byte[] data = in.readAllBytes();
+            ReadCounter.one();
+            return data;
         } catch (IOException | SecurityException e) {
             return null;
         }
+    }
+
+    /** A file of the app's own (an icon, a picture): its bytes, counted like every read. */
+    public static byte[] allBytes(Path p) throws IOException {
+        byte[] data = Files.readAllBytes(p);
+        ReadCounter.one();
+        return data;
     }
 
     /** Bytes as text, or null when there are none or they aren't UTF-8. */

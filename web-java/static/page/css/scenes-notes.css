@@ -1,0 +1,52 @@
+.agebox { margin: 0 0 6px 24px; display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; }
+.agerow { display: contents; }
+.arowwrap { margin: 0; }
+.snrow { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--grid); } .snm { min-width: 0; font-size: 12px; } .snb { display: flex; gap: 4px; flex: none; }
+.gsec { border-top: 1px solid var(--grid); padding: 6px 0 8px; } .gsec > summary { cursor: pointer; font-weight: 600; font-size: 13px; padding: 4px 0; color: var(--text-primary); }
+.fsq { font-size: 12px; font-style: italic; color: var(--text-secondary); margin: 0 0 6px; }
+.rte a.flink { cursor: text; }
+a.nlink.broken { color: var(--critical); }
+.ncard { background: var(--card); border: 1px solid var(--card-ring); border-left: 4px solid var(--s1); border-radius: 12px; padding: 10px 12px 12px; margin-bottom: 14px; box-shadow: 0 2px 10px rgba(0,0,0,.22); }
+.ncard.scene { border-left-color: var(--text-muted); }
+.ssub { font-size: 12px; color: var(--text-secondary); margin: -4px 0 8px 2px; }
+.plname { white-space: nowrap; } .plname i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 0; }
+.stime { font-size: 12px; color: var(--text-secondary); display: inline-flex; align-items: center; gap: 4px; }
+.stime input { width: 80px; background: var(--surface-1); border: 1px solid var(--ring); border-radius: 8px; padding: 2px 6px; font-size: 12px; color: var(--text-primary); }
+.sgrip { cursor: grab; color: var(--text-muted); padding: 0 4px; letter-spacing: -2px; user-select: none; touch-action: none; }
+.sgrip:hover { color: var(--text-primary); }
+.ncard.dragging { opacity: .45; }
+.lkgrid { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; margin-top: 6px; }
+.lkgrid select { min-width: 0; background: var(--surface-1); border: 1px solid var(--ring); border-radius: 8px; padding: 3px 6px; }
+.ncard.lk { border-left-color: var(--s5); }
+.lkchip { border-color: var(--s5); }
+.smeta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px; }
+.sstatus { background: var(--surface-1); border: 1.5px solid var(--card-ring); border-radius: 999px; padding: 2px 8px; font-size: 12px; color: var(--text-primary); }
+.spill, .plchip { display: inline-block; border: 1.5px solid var(--card-ring); border-radius: 999px; padding: 1px 9px; font-size: 12px; }
+.sdots { display: inline-flex; gap: 4px; align-items: center; margin-left: 4px; }
+.sdot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.sdot.sq { border-radius: 3px; }
+.dropcol { position: fixed; width: 4px; border-radius: 2px; background: var(--s1); z-index: 90; pointer-events: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--s1) 30%, transparent); }
+.dropline { position: fixed; height: 4px; border-radius: 2px; background: var(--s1); z-index: 90; pointer-events: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--s1) 30%, transparent); }
+.ncard .rte, .ncard textarea { background: var(--surface-1); }
+.ncard.flash { outline: 2px solid var(--s1); }
+.ncard .nh { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-muted); margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--card-ring); }
+.ncard .nh .sp { flex: 1; }
+.ntitle { font-weight: 600; font-size: 13px; color: var(--text-primary); flex: 1 1 140px; min-width: 0; background: none; border: 1px solid transparent; border-radius: 6px; padding: 2px 6px; }
+input.ntitle:hover { border-color: var(--ring); }
+input.ntitle:focus { border-color: var(--s1); background: var(--surface-1); outline: none; }
+.ncm { margin-top: 6px; }
+.ncmbox { margin-top: 6px; display: flex; flex-direction: column; gap: 6px; }
+.ncomment { position: relative; background: var(--surface-1); border: 1px solid var(--card-ring); border-radius: 8px; padding: 6px 30px 6px 10px; }
+.ncomment .ct { white-space: pre-wrap; font-size: 13px; }
+.ncomment textarea { width: 100%; min-height: 48px; background: var(--surface-1); border: 1px solid var(--s1); border-radius: 8px; padding: 4px 8px; }
+.ncomment .cmeta { font-size: 11px; }
+.ncomment .btn { position: absolute; top: 4px; right: 4px; padding: 0 6px; }
+.ncadd { display: flex; gap: 6px; }
+.ncadd input { flex: 1; min-width: 0; }
+.ncard textarea { min-height: 90px !important; }
+.refs { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 0; }
+.refs button { border: 1px solid var(--ring); background: var(--surface-1); border-radius: 999px; padding: 1px 9px; cursor: pointer; font-size: 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+svg .mhit { cursor: pointer; }
+svg .mhit:hover { fill: var(--grid); opacity: .6; }
+#projTitle.untitled { font-style: italic; opacity: .6; }
+

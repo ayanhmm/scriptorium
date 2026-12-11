@@ -4,6 +4,9 @@ Asked: "create a new folder /web-java and start creating a java based app for th
 
 **Read first:** `web-java/docs/PLAN.md` (the plan, the steps, where it stands), `web-java/README.md` (the guide), `web-java/user-additional-features/README.md` (the add-ons), `web-java/tests/README.md`, `web-java/CHANGELOG.md` (each step, dated).
 
+## Restructure under way (2026-12-11)
+The code is being reorganised: **[restructure/progress.md](restructure/progress.md) says where it stands**, and lists file names that changed. Done so far: the frontend (page parts in `static/page/js/<folder>/` and `css/`, add-on scripts split) and `src/test/` with a layout guard; `src/test/run.sh` is the one command. Page part names written elsewhere in this folder as `NN-name.js` are the old ones.
+
 ## The owner's choices
 - Serves the app **and** the website's pages. The local browser tool's role, in Java: stories in `web-java/user-data/`, the secret link, this Mac only (port 8766, `http://scriptorium.localhost:8766/`).
 - Add-ons (as Pixel Studios): **timeline chart, writing desk, scene board, storylines, connections page, AI agents, pictures**. Exports stay core (not picked).

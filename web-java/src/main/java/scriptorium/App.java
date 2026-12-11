@@ -123,7 +123,7 @@ public final class App {
     private void get(Http h, String token) throws IOException {
         Path icon = icon(h.path);
         if (icon != null) {   // just the icons: nothing private, and browsers ask for them without the cookie
-            h.send(200, Files.readAllBytes(icon), "image/png", Map.of("Cache-Control", "public, max-age=3600"));
+            h.send(200, Disk.allBytes(icon), "image/png", Map.of("Cache-Control", "public, max-age=3600"));
             return;
         }
         if (h.path.equals("/") && token.equals(h.query.get("t"))) {   // the link printed at start: remember it in a cookie, then show the stories
@@ -133,6 +133,10 @@ public final class App {
         if (site.serve(h)) return;   // the website's pages: nothing private in them
         if (!h.authed(token)) {
             h.html(401, "<p style='font:16px system-ui;margin:40px'>Open the link that was printed in the terminal when Scriptorium started (it carries a secret, so only you can use it). <a href='/homepage'>What is Scriptorium?</a></p>");
+            return;
+        }
+        if (ReadCounter.SHOWN && h.path.equals("/api/test/reads")) {
+            h.json(200, Map.of("reads", ReadCounter.soFar()));
             return;
         }
         if (h.path.equals("/")) {

@@ -1,0 +1,38 @@
+#pEdit > .ph { display: none; }
+#pEdit .pb { padding: 6px 12px; display: flex; gap: 12px; align-items: baseline; }
+#pEdit .hhead { white-space: nowrap; font-size: 13px; }
+#pEdit .hint { flex: 1; min-width: 0; }
+#undoNote { position: fixed; left: 16px; bottom: 44px; max-width: 420px; z-index: 71; background: var(--pop); color: var(--text-primary); border: 2px solid var(--s2); padding: 9px 14px; border-radius: 12px; font-size: 13px; font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,.4); pointer-events: none; }
+#undoNote.warn { border-color: var(--s4); }
+#toast { position: fixed; left: 50%; bottom: 50px; transform: translateX(-50%); z-index: 70; background: var(--pop); color: var(--text-primary); border: 2px solid var(--s1); padding: 10px 20px; border-radius: 999px; font-size: 14px; font-weight: 600; box-shadow: 0 0 0 4px color-mix(in srgb, var(--s1) 28%, transparent), 0 14px 38px rgba(0,0,0,.45); pointer-events: none; }
+.crow.sel { box-shadow: inset 3px 0 0 var(--s1); }
+svg .fan-bg { fill: var(--surface-1); stroke: var(--baseline); stroke-width: 1; opacity: .97; filter: drop-shadow(0 4px 10px rgba(0,0,0,.25)); }
+svg .pie { stroke: var(--surface-1); stroke-width: 1; }
+svg .pie-ring { fill: none; stroke: var(--surface-1); stroke-width: 1.6; }
+
+#chartArea { flex: 1; min-width: 0; position: relative; background: var(--surface-1); }
+#plot { position: absolute; inset: 0; overflow: auto; }
+#chartTools { position: absolute; bottom: 14px; right: 26px; z-index: 5; display: flex; gap: 4px; padding: 3px; background: var(--surface-1); border: 1px solid var(--ring); border-radius: 9px; box-shadow: 0 2px 10px rgba(0,0,0,.12); }
+#chartTools .btn { padding: 3px 9px; }
+#chartTools .chk { display: inline-flex; align-items: center; gap: 6px; user-select: none; }
+#chartTools .chk input { margin: 0; accent-color: var(--s1); cursor: pointer; }
+body.editing #chartArea::after { content: ''; position: absolute; inset: 0; border: 2px solid var(--s1); pointer-events: none; z-index: 4; }
+#empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; color: var(--text-secondary); pointer-events: none; padding: 0 40px; }
+#empty .btn { pointer-events: auto; }
+#empty h2 { margin: 0; font-size: 16px; color: var(--text-primary); }
+body.focus #bar, body.focus .panel, body.focus #detail, body.focus #capBar { display: none; }
+#capBar { flex: none; padding: 5px 12px; border-top: 1px solid var(--ring); background: var(--surface-1); }
+.helpbox { font-size: 13px; line-height: 1.5; }
+.helptabs { display: flex; gap: 6px; margin: 2px 0 10px; }
+.helptabs .btn.on { background: var(--action); border-color: var(--action); color: #fff; }
+.aiguide { white-space: pre-wrap; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: rgba(127,127,127,.08); border: 1px solid var(--card-ring); border-radius: 8px; padding: 10px 12px; margin: 0; max-height: 52vh; overflow: auto; }
+.helpbox > div { margin: 9px 0 !important; }
+#pScene { display: none; }
+#pScene.collapsed { width: 30px !important; } #pScene.collapsed .ph .t { display: none; } #pScene.collapsed #sceneBar { display: none; }
+.sfield .sflab { font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 5px; }
+.sfield .sfv { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+#wrSide { display: none; }
+#writeBar { display: none; }
+button.tb.ico { display: inline-flex; align-items: center; justify-content: center; vertical-align: top; height: 23px; padding: 0 8px; }
+button.tb.ico svg { display: block; width: 16px; height: 16px; }
+

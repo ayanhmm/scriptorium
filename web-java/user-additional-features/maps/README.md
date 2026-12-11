@@ -23,11 +23,11 @@ The **Journeys** tab puts a chapter slider under the map. Every character the ch
 
 A map is shapes, not paint. Each shape is kept as its kind, points and colours in the story's own file `index/maps.json`, so it stays sharp at any zoom. It's saved, merged with a co-writer's drawing shape by shape, kept in History, and undone one change at a time like the rest of the story.
 
-- `page/maps.js`: the desk (put into the page's script where `<!--#addon maps js-->` marks its place). It tells the core about its view with `addOnView(…)`, so the core's View menu, the address (`?view=map`), undo and redrawing list it without naming it.
+- `page/`: the desk, one file per job: `shapes.js` (drawing shapes), `view.js`, `side-panel.js`, `symbols.js`, `places-pins.js`, `journeys.js`, `export.js`, `editing.js`, `wiring.js` (put into the page's script where `<!--#addon maps js-->` marks its place). It tells the core about its view with `addOnView(…)`, so the core's View menu, the address (`?view=map`), undo and redrawing list it without naming it.
 - `page/maps.css`: its look.
 - `server/MapsAddOn.java`: `GET /api/maps/symbols`, the packs as they are (never through a shortcut, 4 MB each at most), built with the app by run.sh.
 - `user-map-symbols/map-symbols.json`: the desk's own pack (27 symbols); add more beside it.
 
-**Without it:** View has no Map, and `?view=map` shows the chart. A story's maps stay in it untouched: the core checks and keeps `maps` (`validMaps` in `static/page/js/02-arcs.js`), and saves them in `index/maps.json` as before. The pins, symbols and your pieces stay too.
+**Without it:** View has no Map, and `?view=map` shows the chart. A story's maps stay in it untouched: the core checks and keeps `maps` (`validMaps` in `static/page/js/checks/map-checks.js`), and saves them in `index/maps.json` as before. The pins, symbols and your pieces stay too.
 
 **Needs:** the **Pictures** add-on only for Trace a picture (it stores the picture); without it, that button says Pictures cannot connect.

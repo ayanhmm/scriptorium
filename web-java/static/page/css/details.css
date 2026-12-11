@@ -1,0 +1,35 @@
+#detail { width: var(--detailW, 410px); flex: none; display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--ring); background: var(--surface-1); }
+#dHead { padding: 10px 12px 4px; }
+#dHead .top { display: flex; align-items: center; gap: 8px; }
+#dHead h2 { font-size: 15px; margin: 0; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#dHead .sub { color: var(--text-muted); font-size: 12px; margin: 2px 0 6px; }
+#dHead input.q { width: 100%; margin-bottom: 4px; }
+#dTabs { display: flex; flex-wrap: wrap; gap: 0 2px; padding: 0 8px; border-bottom: 1px solid var(--grid); flex: none; }
+#dTabs button { border: 0; background: none; padding: 7px 10px; cursor: pointer; color: var(--text-secondary); border-bottom: 2px solid transparent; white-space: nowrap; font-size: 12.5px; }
+#dTabs button:hover { color: var(--text-primary); }
+#dTabs button[aria-selected="true"] { color: var(--text-primary); border-bottom-color: var(--s1); font-weight: 600; }
+#dTabs button.add { color: var(--text-muted); }
+#dBody { flex: 1; min-height: 0; overflow: auto; padding: 12px 12px 20px; background: var(--page); }   /* darker than the cards on it, so the cards stand out */
+#dBody textarea { width: 100%; min-height: 250px; resize: vertical; background: var(--card); border: 1px solid var(--card-ring); border-radius: 8px; padding: 8px 10px; line-height: 1.5; }
+#dBody .bar { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+#dBody .hintline { color: var(--text-muted); font-size: 12px; margin: 6px 0; }
+.ed.alias { width: 100%; border-collapse: separate; border-spacing: 0 6px; }
+.ed.alias th { text-align: left; font-size: 12px; color: var(--text-muted); font-weight: 600; padding: 2px 4px; }
+.ed.alias td { padding: 8px 8px; vertical-align: middle; background: var(--card); border-top: 1px solid var(--card-ring); border-bottom: 1px solid var(--card-ring); }
+.ed.alias td:first-child { border-left: 1px solid var(--card-ring); border-radius: 10px 0 0 10px; }
+.ed.alias td:last-child { border-right: 1px solid var(--card-ring); border-radius: 0 10px 10px 0; }
+.ed.alias input[type=text] { width: 100%; }
+.ed.alias select, .aadd select { max-width: 100%; min-width: 0; background: var(--surface-1); border: 1px solid var(--ring); border-radius: 8px; padding: 3px 6px; }
+.aspan { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.aspan select { flex: 1 1 110px; }
+.aadd { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+.aadd .btn { align-self: flex-start; }
+.arow { display: flex; align-items: center; gap: 8px; padding: 7px 10px; margin-bottom: 5px; background: var(--card); border: 1px solid var(--card-ring); border-radius: 9px; }
+.arow .sp { flex: 1; }
+.agroup { margin: 16px 0 6px; padding-bottom: 3px; border-bottom: 1px solid var(--card-ring); font-size: 12px; font-weight: 700; color: var(--text-secondary); letter-spacing: .03em; text-transform: uppercase; }
+.avia { font-size: 12px; color: var(--text-muted); }
+.abadge { font-size: 11px; color: var(--text-muted); border: 1px solid var(--ring); border-radius: 999px; padding: 0 8px; }
+button.link, button.chip-link { background: none; border: 0; padding: 0; color: var(--text-primary); cursor: pointer; text-align: left; font-size: 13.5px; }
+button.link:hover, button.chip-link:hover { text-decoration: underline; }
+button.chip-link { border: 1px solid var(--ring); border-radius: 999px; padding: 1px 9px; margin: 0 4px 4px 0; font-size: 12px; color: var(--text-secondary); }
+.appmk { background: color-mix(in srgb, var(--s3) 22%, transparent); border-bottom: 2px solid var(--s3); border-radius: 3px; cursor: pointer; }

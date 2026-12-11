@@ -108,49 +108,70 @@
     ]
   },
   "files": {
-    "static/page/js/00-opening.js": [
+    "static/page/js/core/opening.js": [
       "@all"
     ],
-    "static/page/js/01-validation.js": [
+    "static/page/js/core/validation.js": [
       "@all"
     ],
-    "static/page/js/02-arcs.js": [
+    "static/page/js/core/arcs.js": [
       "@all"
     ],
-    "static/page/js/03-state.js": [
+    "static/page/js/core/arc-dialog.js": [
       "@all"
     ],
-    "static/page/js/04-derived-data.js": [
+    "static/page/js/checks/story-checks.js": [
+      "@all"
+    ],
+    "static/page/js/checks/map-checks.js": [
+      "@all"
+    ],
+    "static/page/js/checks/limits.js": [
+      "@all"
+    ],
+    "static/page/js/core/state.js": [
+      "@all"
+    ],
+    "static/page/js/core/derived-data.js": [
       "chart",
       "fix_page1.js"
     ],
-    "static/page/js/05-story-order.js": [
+    "static/page/js/core/story-order.js": [
       "order.js",
       "writing.js",
       "split.js"
     ],
-    "static/page/js/06-geometry.js": [
+    "static/page/js/chart/geometry.js": [
       "chart"
     ],
-    "static/page/js/07-marks.js": [
+    "static/page/js/chart/marks.js": [
       "chart"
     ],
-    "static/page/js/08-drawing-the-chart.js": [
+    "static/page/js/chart/drawing.js": [
       "chart"
     ],
-    "static/page/js/09-pointer.js": [
+    "static/page/js/chart/pointer.js": [
       "chart",
       "fix_damaged1.js"
     ],
-    "static/page/js/10-saving.js": [
+    "static/page/js/saving/pieces.js": [
       "@all"
     ],
-    "static/page/js/11-lost-saves.js": [
+    "static/page/js/saving/undo.js": [
+      "@all"
+    ],
+    "static/page/js/saving/disk-state.js": [
+      "@all"
+    ],
+    "static/page/js/saving/save.js": [
+      "@all"
+    ],
+    "static/page/js/saving/lost-saves.js": [
       "found1.js",
       "turns1.js",
       "review_mac_web"
     ],
-    "static/page/js/12-presence.js": [
+    "static/page/js/saving/presence.js": [
       "presence1.js",
       "found1.js",
       "turns1.js",
@@ -162,42 +183,48 @@
       "fix_merge1.js",
       "review_mac_web"
     ],
-    "static/page/js/13-lazy-loading.js": [
+    "static/page/js/saving/lazy-loading.js": [
       "lazy",
       "fix_merge1.js"
     ],
-    "static/page/js/14-autosave.js": [
+    "static/page/js/saving/autosave.js": [
       "autosave1.js",
       "lazy",
       "old_fix2.js",
       "fix_page1.js"
     ],
-    "static/page/js/15-who-changed-what.js": [
+    "static/page/js/merging/who-changed-what.js": [
       "compare1.js",
       "merge4.js",
       "pieces1.js"
     ],
-    "static/page/js/16-fingerprints.js": [
+    "static/page/js/saving/fingerprints.js": [
       "turns1.js",
       "found1.js"
     ],
-    "static/page/js/17-paragraphs.js": [
+    "static/page/js/merging/paragraphs.js": [
       "paras1.js",
       "merge4.js",
       "fix_merge1.js"
     ],
-    "static/page/js/18-merging.js": [
+    "static/page/js/merging/merge.js": [
       "merge",
       "old_fix1.js",
       "review_mac_web",
       "maps"
     ],
-    "static/page/js/19-review-changes.js": [
+    "static/page/js/merging/conflict-window.js": [
+      "merge",
+      "old_fix1.js",
+      "review_mac_web",
+      "maps"
+    ],
+    "static/page/js/merging/review-changes.js": [
       "paras1.js",
       "review2.js",
       "review5.js"
     ],
-    "static/page/js/20-agent-suggestions.js": [
+    "static/page/js/merging/agent-suggestions.js": [
       "suggest1.js",
       "fix_sugg1.js",
       "undo",
@@ -206,7 +233,7 @@
       "review_mac_web",
       "maps"
     ],
-    "static/page/js/21-editing-the-chart.js": [
+    "static/page/js/chart/editing.js": [
       "review2.js",
       "review5.js",
       "filters_cast.js",
@@ -214,91 +241,186 @@
       "old_fix1.js",
       "review_mac_web"
     ],
-    "static/page/js/22-cast-list.js": [
+    "static/page/js/cast/tools.js": [
       "filters_cast.js",
       "review2.js",
       "old_fix1.js",
       "review_mac_web"
     ],
-    "static/page/js/23-filters-tools-legend-table.js": [
+    "static/page/js/cast/colour-popups.js": [
+      "filters_cast.js",
+      "review2.js",
+      "old_fix1.js",
+      "review_mac_web"
+    ],
+    "static/page/js/cast/list.js": [
+      "filters_cast.js",
+      "review2.js",
+      "old_fix1.js",
+      "review_mac_web"
+    ],
+    "static/page/js/filters/filters.js": [
       "filters_cast.js",
       "legend.js",
       "fix_page1.js",
       "old_fix1.js"
     ],
-    "static/page/js/24-dialogs.js": [
+    "static/page/js/filters/caption-table.js": [
+      "filters_cast.js",
+      "legend.js",
+      "fix_page1.js",
+      "old_fix1.js"
+    ],
+    "static/page/js/dialogs/chapters-places.js": [
       "topbar.js",
       "review2.js",
       "review_mac_web"
     ],
-    "static/page/js/25-details-panel.js": [
+    "static/page/js/dialogs/cast-belongings-groups.js": [
+      "topbar.js",
+      "review2.js",
+      "review_mac_web"
+    ],
+    "static/page/js/details/panel.js": [
       "review2.js",
       "review5.js",
       "fold1.js",
       "pictures.js"
     ],
-    "static/page/js/26-text-formatting.js": [
+    "static/page/js/details/head-tabs-columns.js": [
+      "review2.js",
+      "review5.js",
+      "fold1.js",
+      "pictures.js"
+    ],
+    "static/page/js/text/markup.js": [
       "writing.js",
       "fold1.js",
       "review1.js",
       "fix_page1.js",
       "review_mac_web"
     ],
-    "static/page/js/27-foreshadowing.js": [
+    "static/page/js/text/serialize-popups.js": [
+      "writing.js",
+      "fold1.js",
+      "review1.js",
+      "fix_page1.js",
+      "review_mac_web"
+    ],
+    "static/page/js/text/toolbar.js": [
+      "writing.js",
+      "fold1.js",
+      "review1.js",
+      "fix_page1.js",
+      "review_mac_web"
+    ],
+    "static/page/js/text/editor.js": [
+      "writing.js",
+      "fold1.js",
+      "review1.js",
+      "fix_page1.js",
+      "review_mac_web"
+    ],
+    "static/page/js/text/detail-body.js": [
+      "writing.js",
+      "fold1.js",
+      "review1.js",
+      "fix_page1.js",
+      "review_mac_web"
+    ],
+    "static/page/js/scenes/foreshadowing.js": [
       "writing.js",
       "fold1.js",
       "fix_damaged1.js",
       "review_mac_web"
     ],
-    "static/page/js/28-scene-status-plotlines.js": [
+    "static/page/js/scenes/status-plotlines.js": [
       "writing.js",
       "split.js",
       "fix_page1.js"
     ],
-    "static/page/js/29-scene-snapshots.js": [
+    "static/page/js/scenes/snapshots.js": [
       "snaps1.js",
       "compare1.js"
     ],
-    "static/page/js/30-writing-mode.js": [
+    "static/page/js/scenes/writing-mode.js": [
       "writing",
       "review_mac_web",
       "maps"
     ],
-    "static/page/js/31-view-addresses.js": [
+    "static/page/js/views/addresses-menus.js": [
       "writing",
       "topbar.js",
       "fix_damaged1.js",
       "maps"
     ],
-    "static/page/js/32-appearances.js": [
+    "static/page/js/views/plot-tab.js": [
+      "writing",
+      "topbar.js",
+      "fix_damaged1.js",
+      "maps"
+    ],
+    "static/page/js/details/appears.js": [
       "pictures.js",
       "fold1.js",
       "review2.js",
       "fix_page1.js",
       "review_mac_web"
     ],
-    "static/page/js/33-copies-in-and-out.js": [
+    "static/page/js/details/appears-tab.js": [
+      "pictures.js",
+      "fold1.js",
+      "review2.js",
+      "fix_page1.js",
+      "review_mac_web"
+    ],
+    "static/page/js/details/names-belongings.js": [
+      "pictures.js",
+      "fold1.js",
+      "review2.js",
+      "fix_page1.js",
+      "review_mac_web"
+    ],
+    "static/page/js/details/notes-tab.js": [
+      "pictures.js",
+      "fold1.js",
+      "review2.js",
+      "fix_page1.js",
+      "review_mac_web"
+    ],
+    "static/page/js/details/custom-tabs.js": [
+      "pictures.js",
+      "fold1.js",
+      "review2.js",
+      "fix_page1.js",
+      "review_mac_web"
+    ],
+    "static/page/js/export/copies.js": [
       "viewcopy.js",
       "review3.js",
       "review6.js"
     ],
-    "static/page/js/34-story-bible-and-script-export.js": [
+    "static/page/js/export/bible.js": [
       "review1.js",
       "old_fix2.js"
     ],
-    "static/page/js/35-search-everything.js": [
+    "static/page/js/export/script-help.js": [
+      "review1.js",
+      "old_fix2.js"
+    ],
+    "static/page/js/export/search.js": [
       "review3.js",
       "review6.js",
       "fix_page1.js",
       "old_fix2.js",
       "review_mac_web"
     ],
-    "static/page/js/36-panels-focus-zoom-buttons.js": [
+    "static/page/js/views/panel-buttons.js": [
       "topbar.js",
       "theme1.js",
       "legend.js"
     ],
-    "static/page/js/39-start.js": [
+    "static/page/js/start.js": [
       "@all"
     ],
     "static/page/page.html": [
@@ -307,7 +429,7 @@
       "review_mac_web",
       "maps"
     ],
-    "static/page/style.css": [
+    "static/page/css/": [
       "chart",
       "theme1.js",
       "review_mac_web",
@@ -349,7 +471,7 @@
     "user-additional-features/": [
       "@app"
     ],
-    "static/page/js/37-scene-helpers.js": [
+    "static/page/js/scenes/helpers.js": [
       "order.js",
       "topbar.js",
       "review5.js",
@@ -363,7 +485,16 @@
       "noaddon_board.js",
       "review_mac_web"
     ],
-    "static/page/js/38-views-and-menus.js": [
+    "static/page/js/views/switching.js": [
+      "@all"
+    ],
+    "static/page/js/views/zoom.js": [
+      "@all"
+    ],
+    "static/page/js/views/startup-wiring.js": [
+      "@all"
+    ],
+    "static/page/js/views/test-hooks.js": [
       "@all"
     ],
     "user-additional-features/connections/": [

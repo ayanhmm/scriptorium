@@ -39,6 +39,13 @@ TMP_PREFIX = "scriptorium-java-test-"
 JAVA = os.path.join(subprocess.run(["/usr/libexec/java_home", "-v", "21+"], capture_output=True, text=True).stdout.strip(), "bin", "java")
 
 
+def page_css():
+    """The page's whole stylesheet: its parts in static/page/css/ (a check must never read none of them)."""
+    parts = sorted(glob.glob(f"{HOME}/static/page/css/*.css"))
+    assert parts, "no stylesheet parts"
+    return "".join(open(f, encoding="utf-8").read() for f in parts)
+
+
 def ignore_rules():
     """The Scriptorium folder's ignore rules, one per line (review 2026-12-09 #15: the checks read them; they never run git)."""
     return [l.strip() for l in open(os.path.join(os.path.dirname(HOME), ".gitignore"), encoding="utf-8").read().splitlines() if l.strip() and not l.startswith("#")]
@@ -189,12 +196,12 @@ def group_sources():
     """What the sources must hold, read from the files themselves."""
     ck = {}
     rules = json.load(open(f"{HOME}/defaults/storage-rules.json", encoding="utf-8"))
-    arcs = open(f"{HOME}/static/page/js/02-arcs.js", encoding="utf-8").read()
+    arcs = open(f"{HOME}/static/page/js/core/arcs.js", encoding="utf-8").read()
     m = re.search(r"var MAX_SCENES = (\d+), MAX_TEXT = (\d+), MAX_NOTES = (\d+), MAX_NOTE = (\d+);", arcs)
-    ck["the page's text limits are the storage rules' (static/page/js/02-arcs.js and defaults/storage-rules.json agree)"] = bool(m) and [int(x) for x in m.groups()] == [rules["maxScenes"], rules["maxText"], rules["maxNotes"], rules["maxNoteText"]]
+    ck["the page's text limits are the storage rules' (static/page/js/core/arcs.js and defaults/storage-rules.json agree)"] = bool(m) and [int(x) for x in m.groups()] == [rules["maxScenes"], rules["maxText"], rules["maxNotes"], rules["maxNoteText"]]
     page = open(f"{HOME}/static/page/page.html", encoding="utf-8").read()
-    listed = set(re.findall(r"<!--#include (js/[\w.-]+)-->", page))
-    ck["every part in static/page/js/ is in the page, and every part the page names is there"] = listed == {"js/" + os.path.basename(f) for f in glob.glob(f"{HOME}/static/page/js/*.js")}
+    listed = set(re.findall(r"<!--#include (js/[\w./-]+)-->", page))
+    ck["every part in static/page/js/ is in the page, and every part the page names is there"] = listed == {os.path.relpath(f, f"{HOME}/static/page") for f in glob.glob(f"{HOME}/static/page/js/**/*.js", recursive=True)}
     out = []
     for f in source_files():
         t = open(os.path.join(HOME, f), encoding="utf-8", errors="ignore").read()
@@ -1043,9 +1050,9 @@ def group_review2():
     ck["#20 a style part holding </style is refused (it would end the page's styles)"] = ".x { color: red; }" not in page
     s.stop()
     src = "".join(open(os.path.join(HOME, "src/main/java/scriptorium", n), encoding="utf-8").read() for n in os.listdir(f"{HOME}/src/main/java/scriptorium"))
-    ck["#27 a viewable copy made without an add-on says so (no administrator to contact)"] = "This copy was made without" in open(f"{HOME}/static/page/js/00-opening.js", encoding="utf-8").read() and "This copy was made without the timeline chart" in open(f"{HOME}/static/page/js/08-drawing-the-chart.js", encoding="utf-8").read()
+    ck["#27 a viewable copy made without an add-on says so (no administrator to contact)"] = "This copy was made without" in open(f"{HOME}/static/page/js/core/opening.js", encoding="utf-8").read() and "This copy was made without the timeline chart" in open(f"{HOME}/static/page/js/chart/drawing.js", encoding="utf-8").read()
     ck["#34 no dead code (recordReplaced, pieceBytes) and one rule for “has it changed”"] = "recordReplaced" not in src and "pieceBytes" not in src and "== null ? base != null" not in src
-    ck["#35 the core keeps no writing-desk styles, and App's comment says what needs the secret"] = "wrjump" not in open(f"{HOME}/static/page/style.css", encoding="utf-8").read() and "except the icons and the website's pages" in src
+    ck["#35 the core keeps no writing-desk styles, and App's comment says what needs the secret"] = "wrjump" not in page_css() and "except the icons and the website's pages" in src
     shutil.rmtree(lib, ignore_errors=True); shutil.rmtree(outside, ignore_errors=True)
     # 30: run.sh rebuilds when a source's content changes, whatever its date
     app = tempfile.mkdtemp(prefix=TMP_PREFIX)

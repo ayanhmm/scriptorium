@@ -215,3 +215,7 @@ Every step of building it, dated, with what it gives you. The plan is [docs/PLAN
   - server: the `maps` group gains the packs (sent as they are; a pack that is a shortcut, or a file that is not a pack, left out; only with the secret).
   - On the code before, every new check failed, except those that say what is already true there.
   - Page 612 of 612 and server 257 of 257 pass.
+
+## 2026-12-11: tidier code, first part (nothing looks or works differently)
+- The page's script is now in folders by job (`static/page/js/`), its styles in `static/page/css/`, and the large add-on scripts are split too. The assembled page is the same as before, byte for byte but for two comments.
+- New: `src/test/run.sh` runs every check; a layout check stops files growing too long again, and a read check fails if a request starts reading more files.

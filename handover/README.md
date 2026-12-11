@@ -41,6 +41,7 @@ Everything about how Scriptorium was built, why, and how to keep working on it: 
 | See the 2026-11-29 code review's changes | [log/code-review-2026-11-29.md](log/code-review-2026-11-29.md) |
 | Know what's in `user-data/` (real story vs demo data) | [demo-data.md](demo-data.md) |
 | Work on Scriptorium in Java (`web-java/`): its plan, layout, add-ons, tests | [web-java.md](web-java.md) |
+| Restructure `web-java/` into layers and small files (approved 2026-12-11, in progress: see the plan and its [progress.md](restructure/progress.md)) | [restructure/plan-2026-12-11.md](restructure/plan-2026-12-11.md) |
 
 ## Elsewhere
 - `mac-app/README.md` and `web/README.md`: the **user guides** (every feature as the user sees it). `Scriptorium/README.md`: a short map of the two folders. `Scriptorium/CHANGELOG.md`: every feature with its date.

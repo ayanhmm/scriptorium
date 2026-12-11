@@ -1,0 +1,32 @@
+svg { display: block; font-family: inherit; }
+svg text { font-size: 11px; fill: var(--text-secondary); }
+svg .plc { font-size: 12px; fill: var(--text-primary); }
+svg .ttl { font-size: 11.5px; fill: var(--text-primary); }
+svg .muted { fill: var(--text-muted); }
+svg .halo { paint-order: stroke; stroke: var(--surface-1); stroke-width: 3px; stroke-linejoin: round; }
+svg .ln { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; pointer-events: none; }
+svg .ln.w { stroke: var(--text-primary); stroke-width: 1.5; stroke-dasharray: 5 3; }
+svg .mk { stroke: var(--surface-1); stroke-width: 1.6; paint-order: stroke; }
+svg .mk.w { fill: var(--surface-1); stroke: var(--text-primary); stroke-width: 1.5; }
+svg .mk-hole { fill: var(--surface-1); }
+svg .pdrag, svg .kdrag { cursor: grab; }
+svg .lh { fill: none; stroke: transparent; stroke-width: 9; pointer-events: stroke; cursor: pointer; }
+svg .grid { stroke: var(--grid); stroke-width: 1; }
+svg .band { fill: var(--grid); opacity: .32; }
+svg .hl { fill: var(--grid); opacity: .5; pointer-events: none; }
+svg .rowhl { fill: var(--s1); opacity: .09; pointer-events: none; }
+svg .ghost { opacity: .55; pointer-events: none; }
+
+#tip { position: fixed; z-index: 50; pointer-events: none; max-width: 330px; background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--ring); border-radius: 8px; padding: 7px 10px; box-shadow: 0 6px 24px rgba(0,0,0,.22); font-size: 12.5px; }
+#tip strong { display: block; font-size: 13.5px; }
+#tip .l { color: var(--text-secondary); }
+#tableView .tbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 12px; }
+#tableView .tbar select { background: var(--surface-1); border: 1px solid var(--ring); border-radius: 8px; padding: 4px 8px; }
+table.view td.val { white-space: pre-wrap; min-width: 260px; max-width: 70ch; }
+table.view tr.clickable { cursor: pointer; }
+table.view tr.clickable:hover td { background: var(--grid); }
+#tableView { flex: 1; min-height: 0; overflow: auto; padding: 12px; }
+table.view { border-collapse: collapse; width: 100%; font-size: 13px; }
+table.view th, table.view td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+table.view th { color: var(--text-muted); font-weight: 600; position: sticky; top: 0; background: var(--surface-1); }
+

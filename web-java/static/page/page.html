@@ -5,7 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Scriptorium</title>
 <style>
-<!--#include style.css-->
+<!--#include css/theme.css-->
+<!--#include css/topbar-saving.css-->
+<!--#include css/history-merging.css-->
+<!--#include css/panels-filters.css-->
+<!--#include css/cast.css-->
+<!--#include css/menus-popups.css-->
+<!--#include css/details.css-->
+<!--#include css/views-search.css-->
+<!--#include css/rich-text.css-->
+<!--#include css/scenes-notes.css-->
+<!--#include css/chart-panels.css-->
+<!--#include css/chart-table.css-->
+<!--#include css/dialogs.css-->
 <!--#addon timeline-chart css-->
 <!--#addon writing-desk css-->
 <!--#addon scene-board css-->
@@ -92,54 +104,80 @@
 </script>
 <script id="data" type="application/json">__DATA__</script>
 <script>
-<!--#include js/00-opening.js-->
-<!--#include js/01-validation.js-->
-<!--#include js/02-arcs.js-->
-<!--#include js/03-state.js-->
-<!--#include js/04-derived-data.js-->
-<!--#include js/05-story-order.js-->
-<!--#include js/06-geometry.js-->
-<!--#include js/07-marks.js-->
-<!--#include js/08-drawing-the-chart.js-->
-<!--#include js/09-pointer.js-->
+<!--#include js/core/opening.js-->
+<!--#include js/core/validation.js-->
+<!--#include js/core/arcs.js-->
+<!--#include js/core/arc-dialog.js-->
+<!--#include js/checks/story-checks.js-->
+<!--#include js/checks/map-checks.js-->
+<!--#include js/checks/limits.js-->
+<!--#include js/core/state.js-->
+<!--#include js/core/derived-data.js-->
+<!--#include js/core/story-order.js-->
+<!--#include js/chart/geometry.js-->
+<!--#include js/chart/marks.js-->
+<!--#include js/chart/drawing.js-->
+<!--#include js/chart/pointer.js-->
 <!--#addon timeline-chart js-->
-<!--#include js/10-saving.js-->
-<!--#include js/11-lost-saves.js-->
-<!--#include js/12-presence.js-->
-<!--#include js/13-lazy-loading.js-->
-<!--#include js/14-autosave.js-->
-<!--#include js/15-who-changed-what.js-->
-<!--#include js/16-fingerprints.js-->
-<!--#include js/17-paragraphs.js-->
-<!--#include js/18-merging.js-->
-<!--#include js/19-review-changes.js-->
-<!--#include js/20-agent-suggestions.js-->
+<!--#include js/saving/pieces.js-->
+<!--#include js/saving/undo.js-->
+<!--#include js/saving/disk-state.js-->
+<!--#include js/saving/save.js-->
+<!--#include js/saving/lost-saves.js-->
+<!--#include js/saving/presence.js-->
+<!--#include js/saving/lazy-loading.js-->
+<!--#include js/saving/autosave.js-->
+<!--#include js/merging/who-changed-what.js-->
+<!--#include js/saving/fingerprints.js-->
+<!--#include js/merging/paragraphs.js-->
+<!--#include js/merging/merge.js-->
+<!--#include js/merging/conflict-window.js-->
+<!--#include js/merging/review-changes.js-->
+<!--#include js/merging/agent-suggestions.js-->
 <!--#addon ai-agents js-->
-<!--#include js/21-editing-the-chart.js-->
-<!--#include js/22-cast-list.js-->
-<!--#include js/23-filters-tools-legend-table.js-->
-<!--#include js/24-dialogs.js-->
-<!--#include js/25-details-panel.js-->
+<!--#include js/chart/editing.js-->
+<!--#include js/cast/tools.js-->
+<!--#include js/cast/colour-popups.js-->
+<!--#include js/cast/list.js-->
+<!--#include js/filters/filters.js-->
+<!--#include js/filters/caption-table.js-->
+<!--#include js/dialogs/chapters-places.js-->
+<!--#include js/dialogs/cast-belongings-groups.js-->
+<!--#include js/details/panel.js-->
+<!--#include js/details/head-tabs-columns.js-->
 <!--#addon pictures js-->
-<!--#include js/26-text-formatting.js-->
-<!--#include js/27-foreshadowing.js-->
-<!--#include js/28-scene-status-plotlines.js-->
+<!--#include js/text/markup.js-->
+<!--#include js/text/serialize-popups.js-->
+<!--#include js/text/toolbar.js-->
+<!--#include js/text/editor.js-->
+<!--#include js/text/detail-body.js-->
+<!--#include js/scenes/foreshadowing.js-->
+<!--#include js/scenes/status-plotlines.js-->
 <!--#addon storylines js-->
-<!--#include js/29-scene-snapshots.js-->
-<!--#include js/30-writing-mode.js-->
+<!--#include js/scenes/snapshots.js-->
+<!--#include js/scenes/writing-mode.js-->
 <!--#addon writing-desk js-->
-<!--#include js/31-view-addresses.js-->
-<!--#include js/32-appearances.js-->
-<!--#include js/33-copies-in-and-out.js-->
-<!--#include js/34-story-bible-and-script-export.js-->
-<!--#include js/35-search-everything.js-->
-<!--#include js/36-panels-focus-zoom-buttons.js-->
-<!--#include js/37-scene-helpers.js-->
+<!--#include js/views/addresses-menus.js-->
+<!--#include js/views/plot-tab.js-->
+<!--#include js/details/appears.js-->
+<!--#include js/details/appears-tab.js-->
+<!--#include js/details/names-belongings.js-->
+<!--#include js/details/notes-tab.js-->
+<!--#include js/details/custom-tabs.js-->
+<!--#include js/export/copies.js-->
+<!--#include js/export/bible.js-->
+<!--#include js/export/script-help.js-->
+<!--#include js/export/search.js-->
+<!--#include js/views/panel-buttons.js-->
+<!--#include js/scenes/helpers.js-->
 <!--#addon scene-board js-->
-<!--#include js/38-views-and-menus.js-->
+<!--#include js/views/switching.js-->
+<!--#include js/views/zoom.js-->
+<!--#include js/views/startup-wiring.js-->
+<!--#include js/views/test-hooks.js-->
 <!--#addon connections js-->
 <!--#addon maps js-->
-<!--#include js/39-start.js-->
+<!--#include js/start.js-->
 </script>
 </body>
 </html>

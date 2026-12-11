@@ -4,7 +4,7 @@
   "what": "View ▸ Writing Desk (⌥W): one scene at a time (or the entire script on one page), everything else out of the way, with its settings bar, a side tab for notes and names, zoom, and the next or previous scene.",
   "page": {
     "js": [
-      "page/writing-desk.js"
+      "page/scene-bar-side.js", "page/open-close-zoom.js", "page/whole-script.js", "page/wiring.js"
     ],
     "css": [
       "page/writing-desk.css"

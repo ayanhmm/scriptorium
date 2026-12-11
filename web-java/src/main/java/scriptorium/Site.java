@@ -101,7 +101,7 @@ public final class Site {
             Path f = staticDir.resolve(m.group(1)).resolve(m.group(2));
             if (!Disk.isFile(f)) return false;
             String n = m.group(2), type = n.endsWith(".webp") ? "image/webp" : n.endsWith(".mp4") ? "video/mp4" : n.endsWith(".png") ? "image/png" : "application/octet-stream";
-            byte[] all = Files.readAllBytes(f);
+            byte[] all = Disk.allBytes(f);
             Matcher r = RANGE.matcher(String.valueOf(h.header("Range")));
             if (r.matches() && (!r.group(1).isEmpty() || !r.group(2).isEmpty())) {   // part of a clip, as Safari asks for one (review 2026-12-09 #26)
                 long first, last;

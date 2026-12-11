@@ -4,7 +4,7 @@
   "what": "The timeline chart: who was where in every chapter, one coloured line per character and belonging; drawing it, and everything the pointer does on it (placing people, marks, shared cells fanned out, dragging chapters and edges, tooltips).",
   "page": {
     "js": [
-      "page/timeline-chart.js"
+      "page/draw.js", "page/drag-marks.js", "page/clicks.js", "page/drag-arcs-chapters.js", "page/resize-rows.js", "page/tips-focus.js"
     ],
     "css": [
       "page/timeline-chart.css"

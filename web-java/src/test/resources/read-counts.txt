@@ -1,0 +1,11 @@
+# How many files each typical request reads (the second time it is made). Lower is fine; more fails the read_counts group.
+stories screen = 1
+open a story = 35
+front page = 0
+read one file = 1
+file stamps = 0
+lost-save checks = 68
+presence = 1
+history list = 0
+map symbols = 1
+AI suggestions = 0

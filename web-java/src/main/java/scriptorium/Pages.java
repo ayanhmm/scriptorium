@@ -2,13 +2,14 @@ package scriptorium;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 /**
  * The pages, put together once when the server starts: the story page from its parts (static/page/page.html with each
@@ -29,7 +30,7 @@ public final class Pages {
         String html = read(pageDir.resolve("page.html"));
         TreeSet<String> listed = new TreeSet<>();
         Matcher m = INCLUDE.matcher(html);
-        StringBuilder out = new StringBuilder();
+        StringBuilder out = new StringBuilder(), styles = new StringBuilder();
         while (m.find()) {
             String part = m.group(1);
             Path f = pageDir.resolve(part).normalize();
@@ -37,18 +38,18 @@ public final class Pages {
             String text = read(f);
             if (!text.endsWith("\n")) throw new IOException("page/" + part + " must end with a line break");
             listed.add(part);
+            if (part.endsWith(".css")) styles.append(text);
             m.appendReplacement(out, Matcher.quoteReplacement(text));
         }
         m.appendTail(out);
-        try (DirectoryStream<Path> js = Files.newDirectoryStream(pageDir.resolve("js"), "*.js")) {   // a part that is not in the page would silently do nothing
-            for (Path p : js) {
-                String rel = "js/" + p.getFileName();
-                if (!listed.contains(rel)) throw new IOException("page/js/" + p.getFileName() + " is not included by page/page.html");
+        for (String kind : List.of("css", "js")) {   // a part that is not in the page would silently do nothing
+            for (String rel : parts(pageDir, kind)) {
+                if (!listed.contains(rel)) throw new IOException("page/" + rel + " is not included by page/page.html");
             }
         }
         storyPage = addOns.intoPage(out.toString());   // each installed add-on's parts in their places
-        String css = read(pageDir.resolve("style.css")).replaceAll("/\\*[\\s\\S]*?\\*/", "");   // a stray or unclosed rule breaks every rule after it
-        if (count(css, '{') != count(css, '}')) throw new IOException("the braces of the page's stylesheet (page/style.css) do not balance");
+        String css = styles.toString().replaceAll("/\\*[\\s\\S]*?\\*/", "");   // a stray or unclosed rule breaks every rule after it
+        if (count(css, '{') != count(css, '}')) throw new IOException("the braces of the page's stylesheet (page/css/) do not balance");
         Matcher name = Pattern.compile("var APP_NAME = '([^']+)'").matcher(storyPage);
         product = name.find() ? name.group(1) : "Scriptorium";
         aiGuide = read(pageDir.resolve("ai-guide.md")).strip() + "\n";
@@ -75,6 +76,13 @@ public final class Pages {
         String sv = server == null ? "null" : Json.write(server), dt = Json.write(data, false);
         if (a < b) return page.substring(0, a) + sv + page.substring(a + "__SERVER__".length(), b) + dt + page.substring(b + "__DATA__".length());
         return page.substring(0, b) + dt + page.substring(b + "__DATA__".length(), a) + sv + page.substring(a + "__SERVER__".length());
+    }
+
+    /** The .css or .js files anywhere under page/css/ or page/js/, as page.html names them. */
+    private static List<String> parts(Path pageDir, String kind) throws IOException {
+        try (Stream<Path> all = Files.walk(pageDir.resolve(kind))) {
+            return all.filter(p -> p.getFileName().toString().endsWith("." + kind)).map(p -> pageDir.relativize(p).toString()).sorted().toList();
+        }
     }
 
     static String read(Path p) throws IOException { return Files.readString(p, StandardCharsets.UTF_8); }

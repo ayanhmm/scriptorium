@@ -1,0 +1,26 @@
+/* long words and strings wrap instead of running off the edge */
+#dBody, .rich, .rte, .dl, .ncomment, #tip, #ask, #toast, table.view td, .dlg, .hintline, .arow, .ncard { overflow-wrap: anywhere; }
+#dBody { overflow-x: hidden; }
+.refs button { white-space: normal !important; text-align: left; overflow: visible !important; text-overflow: clip !important; }
+.dl { display: block; padding-left: var(--dlw, 9em); text-indent: calc(-1 * var(--dlw, 9em)); margin: 3px 0; line-height: 1.55; }
+.dl .dn { display: inline-block; width: var(--dlw, 9em); text-indent: 0; padding-right: .5em; box-sizing: border-box; vertical-align: top; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dl .dn::after { content: ' ::'; }
+.dl .dt::before { content: '\201C'; }
+.dl .dt::after { content: '\201D'; }
+.dl a.nlink, .dl .appmk { text-indent: 0; }
+.blank { height: 1.2em; }
+.rich { white-space: pre-wrap; line-height: 1.6; font-size: 12px; --rb: 13.5px; font-family: Menlo, Monaco, "Courier New", monospace; }
+.rte { min-height: 250px; background: var(--card); border: 1px solid var(--card-ring); border-radius: 8px; padding: 8px 10px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; outline: none; font-size: 12px; --rb: 13.5px; font-family: Menlo, Monaco, "Courier New", monospace; resize: vertical; overflow: auto; }
+.rte:focus { border-color: var(--s1); }
+.rte.empty::before { content: attr(data-ph); color: var(--text-muted); pointer-events: none; }
+.ncard .rte { min-height: 90px; }
+.rte a.nlink { cursor: text; }
+.rtbar { gap: 3px !important; }
+#formatBar .rtbar { margin: 0; }
+.btn.tb { padding: 2px 7px; font-size: 12.5px; min-width: 26px; border-radius: 7px; }
+.tsep { width: 1px; align-self: stretch; background: var(--ring); margin: 2px 3px; }
+table.view td.val { --rb: 13.5px; }
+a.nlink { color: var(--link); text-decoration: underline dotted; cursor: pointer; }
+a.flink { color: inherit; text-decoration: underline double var(--s4); text-underline-offset: 3px; cursor: pointer; background: color-mix(in srgb, var(--s4) 16%, transparent); border-radius: 3px; }
+a.flink.broken { text-decoration-color: var(--critical); }
+a.flink.flash { outline: 2px solid var(--s4); }

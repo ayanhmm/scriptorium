@@ -1,0 +1,19 @@
+# The page's styles
+
+One file per screen or part. `../page.html` includes them in order, and the order matters: a later rule wins.
+
+| File | What |
+|---|---|
+| `theme.css` | colours (light and dark), the basics |
+| `topbar-saving.css` | the top bar, the save state, reviewing changes, agent suggestions |
+| `history-merging.css` | History, the merge window, differences, who else is here |
+| `panels-filters.css` | chips, panels, Filters |
+| `cast.css` | the cast list and its pop-ups |
+| `menus-popups.css` | menus and the colour picker |
+| `details.css` | the details panel, names over time, appearances |
+| `views-search.css` | the other views, Search |
+| `rich-text.css` | written text and its editor |
+| `scenes-notes.css` | foreshadowing, scenes, note cards |
+| `chart-panels.css` | the chart's area, its tools, help, the writing desk's frame |
+| `chart-table.css` | the chart's drawing, its tooltip, the table view |
+| `dialogs.css` | pop-up windows |

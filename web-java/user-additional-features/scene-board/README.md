@@ -2,9 +2,9 @@
 
 **View ▸ Scene Board** (⌥J): every scene as a card, one column per chapter, or **in the order things happen** (the same order as the chart and the writing desk). Click a card to read its first lines, open it in the details panel, filter the board by a status or a storyline, zoom (− +, Fit, ⌘−/⌘+ or pinch), drag a card to another place or chapter, and drag a chapter's heading to move the whole chapter.
 
-- `page/scene-board.js`: the board (put into the page's script where `<!--#addon scene-board js-->` marks its place).
+- `page/`: the board: `cards.js` (one card, the reading flow), `board.js`, `drag.js` (put into the page's script where `<!--#addon scene-board js-->` marks its place).
 - `page/scene-board.css`: its look.
 
 **Without it:** View ▸ Scene Board, the Scenes button and ⌥J say *"The scene board cannot connect. Contact the app administrator to get it."*, and the app opens on the chart as usual. Nothing in your stories changes: the scenes, their order and their statuses are the story's, and every other view still shows them.
 
-Uses from the core: the shared scene helpers (`planTab`, `sceneSnippet`, `openChapterScene` in `static/page/js/37-scene-helpers.js`) and the view switch (`setBoard`, which asks `needAddon('scene-board')` first).
+Uses from the core: the shared scene helpers (`planTab`, `sceneSnippet`, `openChapterScene` in `static/page/js/scenes/helpers.js`) and the view switch (`setBoard`, which asks `needAddon('scene-board')` first).

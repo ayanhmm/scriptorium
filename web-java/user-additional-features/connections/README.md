@@ -7,4 +7,4 @@
 
 **Without it:** View ▸ Connections and the Relationships button say *"The connections page cannot connect. Contact the app administrator to get it."*, and the chart stays. Nothing in your stories changes: the links and the cards' places are kept in the story (`index/links.json`) for when the add-on is back, and search still finds the links.
 
-Uses from the core: `relEnt` / `relHas` (is it a character or a belonging?) and the view switch `setRel`, which asks `needAddon('connections')` first (`static/page/js/38-views-and-menus.js`).
+Uses from the core: `relEnt` / `relHas` (is it a character or a belonging?) and the view switch `setRel`, which asks `needAddon('connections')` first (`static/page/js/views/switching.js`).

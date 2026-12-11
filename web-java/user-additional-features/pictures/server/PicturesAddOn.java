@@ -31,7 +31,7 @@ public final class PicturesAddOn implements AddOns.Server {
                 return true;
             }
             String ext = name.contains(".") ? name.substring(name.lastIndexOf('.') + 1).toLowerCase() : "";
-            h.send(200, Files.readAllBytes(f), MIMES.getOrDefault(ext, "application/octet-stream"), Map.of("Cache-Control", "private, max-age=3600"));
+            h.send(200, Disk.allBytes(f), MIMES.getOrDefault(ext, "application/octet-stream"), Map.of("Cache-Control", "private, max-age=3600"));
             return true;
         }
         if (h.method.equals("POST") && h.path.startsWith("/api/image/")) {
