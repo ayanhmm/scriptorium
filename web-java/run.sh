@@ -31,7 +31,7 @@ sources() {
 }
 # What was built is known by the content of every source (review 2026-12-09 #30: file times missed a file saved during a build, or an
 # add-on replaced by an older-dated copy): any source added, removed or changed means a new build.
-STATE="$(sources | sort | while IFS= read -r f; do printf '%s  %s\n' "$(shasum -a 256 < "$f" | cut -c1-64)" "$f"; done)"
+STATE="$(sources | sort | tr '\n' '\0' | xargs -0 shasum -a 256)"   # (one shasum for all of them: one per file took a second at every start)
 if [ "$STATE" != "$(cat "$CLASSES/.sources" 2>/dev/null)" ]; then
   echo "Building Scriptorium…"
   NEW="$CLASSES.new-$$"

@@ -219,3 +219,8 @@ Every step of building it, dated, with what it gives you. The plan is [docs/PLAN
 ## 2026-12-11: tidier code, first part (nothing looks or works differently)
 - The page's script is now in folders by job (`static/page/js/`), its styles in `static/page/css/`, and the large add-on scripts are split too. The assembled page is the same as before, byte for byte but for two comments.
 - New: `src/test/run.sh` runs every check; a layout check stops files growing too long again, and a read check fails if a request starts reading more files.
+
+## 2026-12-11: tidier code, second part (the Java; nothing works differently)
+- The server's code is in a folder per job (stories, saving, history, sharing, pages, website, add-ons), in small files; the add-ons' server code the same way.
+- Starting is quicker: about a quarter of a second, from about half a second.
+

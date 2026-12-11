@@ -5,5 +5,5 @@
   "page": {
     "js": ["page/ai-agents.js"]
   },
-  "server": "scriptorium.AiAgentsAddOn"
+  "server": "scriptorium.addon.aiagents.AiAgentsAddOn"
 }

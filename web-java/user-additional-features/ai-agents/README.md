@@ -8,6 +8,6 @@ Help from AI agents that **only suggests**, never changes your words by itself:
 
 Files:
 - `page/ai-agents.js`: the suggestions inbox (put into the page's script where `<!--#addon ai-agents js-->` marks its place).
-- `server/AiAgentsAddOn.java`: the two save-time requests the inbox uses, `suggestions` (this story's sets) and `suggestion` (one set's files), built with the app. It only reads.
+- `server/` (`AiAgentsAddOn`, `SuggestionDao`): the two save-time requests the inbox uses, `suggestions` (this story's sets) and `suggestion` (one set's files), built with the app. It only reads.
 
 **Without it:** Import Agent Suggestions…, the For AI agents tab and Import a story… say *"AI agents cannot connect. Contact the app administrator to get it."*, and the server answers no suggestion request. Nothing in your stories or in `agent-suggestions/` changes. (The website's `/import` page and `/AI-IMPORT-SKILL.md` stay: they are the website's.)

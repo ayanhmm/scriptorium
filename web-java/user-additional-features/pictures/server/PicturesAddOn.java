@@ -1,7 +1,12 @@
-package scriptorium;
+package scriptorium.addon.pictures;
+
+import scriptorium.addons.plugin.AddOnHost;
+import scriptorium.addons.plugin.AddOnServer;
+import scriptorium.http.Http;
+import scriptorium.util.Ids;
+import scriptorium.util.Json;
 
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Base64;
 import java.util.List;
@@ -12,26 +17,19 @@ import java.util.Map;
  * GET /img/&lt;story&gt;/&lt;file&gt; serves one (only plain file names, only from that folder, never through a shortcut);
  * POST /api/image/&lt;story&gt; adds one ({ext, data: base64}) under a new name and answers it.
  */
-public final class PicturesAddOn implements AddOns.Server {
+public final class PicturesAddOn implements AddOnServer {
     private static final Map<String, String> MIMES = Map.of("png", "image/png", "jpg", "image/jpeg", "jpeg", "image/jpeg", "gif", "image/gif", "webp", "image/webp");
-    private App app;
+
+    private AddOnHost app;
+    private final PictureDao pictures = new PictureDao();
 
     @Override
-    public void start(App app) { this.app = app; }
+    public void start(AddOnHost app) { this.app = app; }
 
     @Override
     public boolean route(Http h, String body) throws IOException {
         if (h.method.equals("GET") && h.path.startsWith("/img/")) {
-            String[] parts = h.path.substring("/img/".length()).split("/", -1);
-            String folder = parts.length == 2 ? app.story(parts[0]) : null;
-            String name = parts.length == 2 ? Http.decode(parts[1]) : "";
-            Path f = folder != null && app.rules.imageName.matcher(name).matches() && !Files.isSymbolicLink(app.lib.path(folder).resolve("images")) ? app.lib.path(folder).resolve("images").resolve(name) : null;   // (review 2026-12-09 #4: never through a shortcut)
-            if (f == null || !Disk.isFile(f)) {
-                h.text(404, "");
-                return true;
-            }
-            String ext = name.contains(".") ? name.substring(name.lastIndexOf('.') + 1).toLowerCase() : "";
-            h.send(200, Disk.allBytes(f), MIMES.getOrDefault(ext, "application/octet-stream"), Map.of("Cache-Control", "private, max-age=3600"));
+            serve(h);
             return true;
         }
         if (h.method.equals("POST") && h.path.startsWith("/api/image/")) {
@@ -45,8 +43,21 @@ public final class PicturesAddOn implements AddOns.Server {
         return false;
     }
 
+    private void serve(Http h) throws IOException {
+        String[] parts = h.path.substring("/img/".length()).split("/", -1);
+        String folder = parts.length == 2 ? app.story(parts[0]) : null;
+        String name = parts.length == 2 ? Http.decode(parts[1]) : "";
+        byte[] picture = folder != null && app.rules().imageName.matcher(name).matches() ? pictures.read(app.stories().path(folder), name) : null;
+        if (picture == null) {
+            h.text(404, "");
+            return;
+        }
+        String ext = name.contains(".") ? name.substring(name.lastIndexOf('.') + 1).toLowerCase() : "";
+        h.send(200, picture, MIMES.getOrDefault(ext, "application/octet-stream"), Map.of("Cache-Control", "private, max-age=3600"));
+    }
+
     /** A picture added to the story (png, jpg, gif, webp), saved in its images/ folder under a new name; answers the name, or null. */
-    String add(String folder, Object extObj, Object b64Obj) throws IOException {
+    private String add(String folder, Object extObj, Object b64Obj) throws IOException {
         String ext = String.valueOf(extObj).toLowerCase();
         if (ext.equals("jpeg")) ext = "jpg";
         String b64 = b64Obj instanceof String ? (String) b64Obj : "";
@@ -57,11 +68,10 @@ public final class PicturesAddOn implements AddOns.Server {
         } catch (IllegalArgumentException e) {
             return null;
         }
-        Path imgs = app.lib.path(folder).resolve("images");
-        if (!app.lib.links(app.lib.path(folder)).isEmpty()) return null;   // review 2026-12-09 #4: a story whose folder holds a shortcut takes no pictures
-        Disk.mkdirs(imgs);
-        String name = "img-" + System.currentTimeMillis() + "-" + Store.hex(2) + "." + ext;
-        Disk.writeNew(imgs.resolve(name), raw);
+        Path story = app.stories().path(folder);
+        if (!app.storyFiles().links(story).isEmpty()) return null;   // review 2026-12-09 #4: a story whose folder holds a shortcut takes no pictures
+        String name = "img-" + System.currentTimeMillis() + "-" + Ids.hex(2) + "." + ext;
+        pictures.add(story, name, raw);
         return name;
     }
 }

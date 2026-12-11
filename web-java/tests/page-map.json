@@ -547,7 +547,7 @@
     "tests/testkit.py": [
       "@all"
     ],
-    "src/main/java/scriptorium/AddOns.java": [
+    "src/main/java/scriptorium/addons/": [
       "noaddon_board.js",
       "noaddon_connections.js",
       "noaddon_writing.js",
@@ -559,7 +559,19 @@
       "save",
       "library"
     ],
-    "src/main/java/scriptorium/Pages.java": [
+    "src/main/java/scriptorium/store/dao/app/AddOnFolderDao.java": [
+      "noaddon_board.js",
+      "noaddon_connections.js",
+      "noaddon_writing.js",
+      "noaddon_storylines.js",
+      "noaddon_pictures.js",
+      "noaddon_ai.js",
+      "noaddon_ai_lib.js",
+      "noaddon_chart.js",
+      "save",
+      "library"
+    ],
+    "src/main/java/scriptorium/pages/": [
       "noaddon_board.js",
       "noaddon_connections.js",
       "noaddon_writing.js",
@@ -572,7 +584,68 @@
       "library",
       "chart"
     ],
-    "src/main/java/scriptorium/Store.java": [
+    "src/main/java/scriptorium/store/dao/app/StaticFilesDao.java": [
+      "noaddon_board.js",
+      "noaddon_connections.js",
+      "noaddon_writing.js",
+      "noaddon_storylines.js",
+      "noaddon_pictures.js",
+      "noaddon_ai.js",
+      "noaddon_ai_lib.js",
+      "noaddon_chart.js",
+      "save",
+      "library",
+      "chart"
+    ],
+    "src/main/java/scriptorium/saving/": [
+      "save",
+      "lazy",
+      "merge",
+      "found1.js",
+      "review_fresh1.js",
+      "presence1.js"
+    ],
+    "src/main/java/scriptorium/turns/": [
+      "save",
+      "lazy",
+      "merge",
+      "found1.js",
+      "review_fresh1.js",
+      "presence1.js"
+    ],
+    "src/main/java/scriptorium/sharing/": [
+      "save",
+      "lazy",
+      "merge",
+      "found1.js",
+      "review_fresh1.js",
+      "presence1.js"
+    ],
+    "src/main/java/scriptorium/store/dao/PieceDao.java": [
+      "save",
+      "lazy",
+      "merge",
+      "found1.js",
+      "review_fresh1.js",
+      "presence1.js"
+    ],
+    "src/main/java/scriptorium/store/dao/LockDao.java": [
+      "save",
+      "lazy",
+      "merge",
+      "found1.js",
+      "review_fresh1.js",
+      "presence1.js"
+    ],
+    "src/main/java/scriptorium/store/dao/PresenceDao.java": [
+      "save",
+      "lazy",
+      "merge",
+      "found1.js",
+      "review_fresh1.js",
+      "presence1.js"
+    ],
+    "src/main/java/scriptorium/store/dao/SyncCopyDao.java": [
       "save",
       "lazy",
       "merge",

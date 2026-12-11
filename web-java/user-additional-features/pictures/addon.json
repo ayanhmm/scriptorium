@@ -6,5 +6,5 @@
     "js": ["page/pictures.js"],
     "css": ["page/pictures.css"]
   },
-  "server": "scriptorium.PicturesAddOn"
+  "server": "scriptorium.addon.pictures.PicturesAddOn"
 }

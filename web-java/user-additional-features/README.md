@@ -18,9 +18,9 @@ Bigger features that not every owner needs are **add-ons**: one folder each, dir
 
 Everything of the add-on, including the code that puts it into the app:
 
-- `addon.json`: `{"id", "name", "what", "page": {"js": [...], "css": [...], "html": [...]}, "server": "scriptorium.<Class>"}`.
+- `addon.json`: `{"id", "name", "what", "page": {"js": [...], "css": [...], "html": [...]}, "server": "scriptorium.addon.<name>.<Class>"}`.
 - `page/`: its parts of the story page. The page is one script, so the server puts each part into it where the page marks its place (`<!--#addon <id> js|css|html-->` in `static/page/page.html`). The page knows which add-ons are here (`ADDONS`), and asks before it uses one (`needAddon(id)`).
-- `server/*.java` (optional): built with the app, in the `scriptorium` package. The class named in `addon.json` implements `AddOns.Server`: its own addresses (`route`), its own save-time requests (`call`), started once (`start`).
+- `server/*.java` (optional): built with the app, in the package `scriptorium.addon.<its id without dashes>`; a class that builds a file path is named `…Dao`. The class named in `addon.json` implements `AddOnServer` (`src/main/java/scriptorium/addons/plugin/`): its own addresses (`route`), its own save-time requests (`call`), started once (`start`).
 - `README.md`: what it does, and what happens without it.
 
 The checks use their own add-ons folder (`tests/fixtures/addons/`, with a small test add-on) to check an add-on present, absent and in the wrong place.

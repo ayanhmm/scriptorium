@@ -15,11 +15,29 @@ The plan: [plan-2026-12-11.md](plan-2026-12-11.md). The owner approved it on 202
 
 **Checks (2026-12-11):** layout guard and read counts 14/14, server 257/257, page 612/612 (440 s; before 498 s). Copied into `web-java/` and identical to the checked copy. Committed locally 2026-12-11 with the owner's yes.
 
-Over 500 lines now: only `tests/api_test.py`, `tests/page_test.py` (batch 12) and `Store.java` (batch 7).
-
 **Proof that nothing changed:** the assembled story page was compared byte for byte with the old one, with every add-on and without each one (identical after batches 2 and 3; after batch 4 the only difference is two comments that name moved files).
 
+## Batches 5–8 (2026-12-11): the Java in packages
+
+| Batch | What changed |
+|---|---|
+| 5 | `util/`, `config/`, `http/`, `store/`. |
+| 6 | `web/`: `RequestExecutor` (this Mac only, every error gets an answer), `Router`, one small `Route` class per group of addresses. |
+| 7 | A package per feature (`library`, `saving`, `turns`, `history`, `sharing`, `pages`, `website`, `addons`), each `api/` + `service/`; every file path is built in `store/dao/` (the app's own files in `store/dao/app/`). `App` joins the parts. `Store` (549 lines), `Library`, `Versions`, `Pages`, `Site`, `AddOns` and the old `App` routes are gone. The largest Java file is now under 300 lines. |
+| 8 | Add-on Java in packages `scriptorium.addon.<name>`, each with its own DAO. |
+
+**Committed locally 2026-12-11** with the owner's yes.
+
+**Checks:** layout, read counts and start-up 16/16; server 257/257; page 612/612 (the first full run had 2 timing failures on a busy Mac, both passed alone and in the second full run); 89 requests and `--list`/`--viewable` answered the same by the old and the new server (only random picture names and the key order of two-field replies differ).
+
+**Speed:** old and new run side by side, every typical request within 4%. Memory within 1%. Startup 474 ms → 235 ms.
+
+**One fix found on the way:** `run.sh` ran `shasum` once per source file at every start, which with 106 classes made starting take 1.6 s. Now once for all; `RunScriptTest` fails on the old script.
+
 ## File names that changed (for other sessions)
+
+- Java: `scriptorium/Store.java` → `saving/`, `turns/`, `sharing/`; `Library` → `library/`; `Versions` → `history/`; `Pages` → `pages/`; `Site` → `website/` and `web/WebsiteRoute`, `web/AssetRoute`; `AddOns` → `addons/`; `Rules` → `config/StorageRules`; `Json` → `util/`; `Http` → `http/`; `Disk` → `store/`. The map: `web-java/src/main/java/scriptorium/README.md`.
+- An add-on's server class now implements `scriptorium.addons.plugin.AddOnServer` (was `AddOns.Server`), is started with an `AddOnHost` (was `App`), and `addon.json` names it `scriptorium.addon.<name>.<Class>`.
 
 - `static/page/js/NN-name.js` → `static/page/js/<folder>/<name>.js`; `style.css` → `css/*.css`.
 - `user-additional-features/maps/page/maps.js` → `page/{shapes,view,side-panel,symbols,places-pins,journeys,export,editing,wiring}.js`.
@@ -27,8 +45,8 @@ Over 500 lines now: only `tests/api_test.py`, `tests/page_test.py` (batch 12) an
 
 ## Next
 
-Batches 5–8 (the Java into packages), then 9–13. See the plan.
+Batches 9–13: field-name constants, JSON configs, rate limit and slow log, tests into `src/test`, docs and the before/after table. Over 500 lines now: only `tests/api_test.py` and `tests/page_test.py` (batch 12).
 
 ## Noticed, for later (not part of this)
 
-(none yet)
+- Two page checks are sensitive to timing and failed once on a busy Mac: "renaming by capitals only" (fourth review) and "a new story saved from two windows" (its other window writes after a fixed 6 seconds).

@@ -1,16 +1,20 @@
 package scriptorium;
 
+import scriptorium.addons.plugin.AddOnHost;
+import scriptorium.addons.plugin.AddOnServer;
+import scriptorium.http.Http;
+
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 /** A test add-on's server part: one address of its own and one save-time request (only for the checks). */
-public final class TestAddOn implements AddOns.Server {
+public final class TestAddOn implements AddOnServer {
     private String started = "";
 
     @Override
-    public void start(App app) { started = app.lib != null ? "yes" : "no"; }   // (add-ons start before the page is put together: review 2026-12-09 #18)
+    public void start(AddOnHost app) { started = app.stories() != null ? "yes" : "no"; }   // (add-ons start before the page is put together: review 2026-12-09 #18)
 
     @Override
     public boolean route(Http h, String body) throws IOException {

@@ -10,5 +10,5 @@
       "page/maps.css"
     ]
   },
-  "server": "scriptorium.MapsAddOn"
+  "server": "scriptorium.addon.maps.MapsAddOn"
 }

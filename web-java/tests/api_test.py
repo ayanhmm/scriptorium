@@ -46,6 +46,13 @@ def page_css():
     return "".join(open(f, encoding="utf-8").read() for f in parts)
 
 
+def java_sources():
+    """All the server's Java, every package (a check must never read none of it)."""
+    files = sorted(glob.glob(f"{HOME}/src/main/java/**/*.java", recursive=True))
+    assert files, "no Java sources"
+    return "".join(open(f, encoding="utf-8").read() for f in files)
+
+
 def ignore_rules():
     """The Scriptorium folder's ignore rules, one per line (review 2026-12-09 #15: the checks read them; they never run git)."""
     return [l.strip() for l in open(os.path.join(os.path.dirname(HOME), ".gitignore"), encoding="utf-8").read().splitlines() if l.strip() and not l.startswith("#")]
@@ -1049,7 +1056,7 @@ def group_review2():
     ck["#19 a page part listed twice goes into the page once"] = page.count("window.__testAddon = ADDONS['scene-board'] === true;") == 1
     ck["#20 a style part holding </style is refused (it would end the page's styles)"] = ".x { color: red; }" not in page
     s.stop()
-    src = "".join(open(os.path.join(HOME, "src/main/java/scriptorium", n), encoding="utf-8").read() for n in os.listdir(f"{HOME}/src/main/java/scriptorium"))
+    src = java_sources()
     ck["#27 a viewable copy made without an add-on says so (no administrator to contact)"] = "This copy was made without" in open(f"{HOME}/static/page/js/core/opening.js", encoding="utf-8").read() and "This copy was made without the timeline chart" in open(f"{HOME}/static/page/js/chart/drawing.js", encoding="utf-8").read()
     ck["#34 no dead code (recordReplaced, pieceBytes) and one rule for “has it changed”"] = "recordReplaced" not in src and "pieceBytes" not in src and "== null ? base != null" not in src
     ck["#35 the core keeps no writing-desk styles, and App's comment says what needs the secret"] = "wrjump" not in page_css() and "except the icons and the website's pages" in src
@@ -1061,7 +1068,7 @@ def group_review2():
     shutil.copy(f"{HOME}/run.sh", f"{app}/run.sh"); os.makedirs(f"{app}/user-additional-features")
     cls = f"{app}/classes"
     b1 = subprocess.run([f"{app}/run.sh", "--build-only"], capture_output=True, text=True, env=dict(os.environ, SCRIPTORIUM_CLASSES=cls))
-    f = f"{app}/src/main/java/scriptorium/Rules.java"
+    f = f"{app}/src/main/java/scriptorium/config/StorageRules.java"
     open(f, "a").write("\n// a change saved with an old date\n"); os.utime(f, (1, 1))
     b2 = subprocess.run([f"{app}/run.sh", "--build-only"], capture_output=True, text=True, env=dict(os.environ, SCRIPTORIUM_CLASSES=cls))
     ck["#30 run.sh builds again when a source changes, even if the file's date is older than the last build"] = "Building" in b1.stdout and "Building" in b2.stdout

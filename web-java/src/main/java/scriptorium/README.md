@@ -1,0 +1,21 @@
+# scriptorium
+
+The server, a package per feature. A request goes: `web` → a feature's `api` → its `service` → `store/dao` → files on disk.
+
+| Folder | What it does |
+|---|---|
+| `web/` | Which address does what |
+| `library/` | The stories and the stories screen's requests |
+| `saving/` | What the page asks while it saves, file by file |
+| `turns/` | One save at a time for each story |
+| `history/` | Kept versions, lost saves, backups |
+| `sharing/` | Who else has a story open, syncing services' copies |
+| `pages/` | The story page and the stories screen |
+| `website/` | The front page, privacy and import pages |
+| `addons/` | Loading add-ons; `plugin/` is what an add-on's Java uses |
+| `store/` | Files on disk; `dao/` knows where everything lives |
+| `config/`, `http/`, `util/` | Settings, one request, small helpers |
+
+Here: `Main` (start), `App` (builds the parts and joins them), `CommandLine` (--list, --viewable), `Host` (what add-ons get).
+
+The layout check (`src/test/run.sh java layout_guard`) keeps it this way: an `api` uses only `util` and `http`; only a DAO builds a path; only `web` knows addresses; no two packages use each other.

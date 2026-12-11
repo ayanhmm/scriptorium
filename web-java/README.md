@@ -30,7 +30,8 @@ If you used an older version that kept one story directly in `user-data/`, it is
 | `start.command`, `run.sh` | Start it (double-click), or build if needed and start (`./run.sh [--open] [--port N]`). |
 | **`user-data/`** | **Your stories: one folder per story** (not in git). The same format as the Mac app's and the web version's, so a story folder opens in any of them. |
 | `settings.txt` | This computer's settings (the port, and the website's outside addresses). Made from `defaults/settings-template.txt` the first time; not in git. |
-| `src/main/java/scriptorium/` | The server, in Java (one class per job). |
+| `src/main/java/scriptorium/` | The server, in Java, a folder per feature ([its map](src/main/java/scriptorium/README.md)). |
+| `src/test/` | The checks; `src/test/run.sh` runs them all. |
 | `static/` | The pages: the story page in parts (`page/`), the stories screen (`home.html`), the website pages, icons, pictures and clips. |
 | `defaults/` | The settings template, the story format's rules (`storage-rules.json`), the example story. |
 | `user-additional-features/` | The add-ons (optional features, one folder each). |
@@ -430,7 +431,7 @@ Press **⌘F** (or **Search** in the top bar, or Edit ▸ Find in Story…).
 
 ## 22. For the curious: how it is built, and its checks
 
-Scriptorium in Java is a small Java 21 server with no libraries (`src/main/java/scriptorium/`: one class per job) around the story page, which it puts together from its parts in `static/page/` when it starts, the stories screen (`static/home.html`) and the website's pages (`static/`). Seven features are add-ons (`user-additional-features/`). `./run.sh` compiles the Java (and each add-on's) whenever it changed, then starts the server; it never touches your stories.
+Scriptorium in Java is a small Java 21 server with no libraries (`src/main/java/scriptorium/`: a package per feature) around the story page, which it puts together from its parts in `static/page/` when it starts, the stories screen (`static/home.html`) and the website's pages (`static/`). Seven features are add-ons (`user-additional-features/`). `./run.sh` compiles the Java (and each add-on's) whenever it changed, then starts the server; it never touches your stories.
 
 **Checks.** From the Scriptorium folder: `python3 web-java/tests/api_test.py --changed` runs the server's checks for what changed, and `python3 web-java/tests/page_test.py --changed` the page's checks in a headless Chrome (each runs everything once in a while; see `tests/README.md`).
 

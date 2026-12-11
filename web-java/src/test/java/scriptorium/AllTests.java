@@ -1,6 +1,7 @@
 package scriptorium;
 
 import scriptorium.layout.LayoutGuardTest;
+import scriptorium.start.RunScriptTest;
 import scriptorium.web.ReadCountsTest;
 import testsupport.Group;
 import testsupport.Runner;
@@ -16,6 +17,7 @@ public final class AllTests {
         LinkedHashMap<String, Group> groups = new LinkedHashMap<>();
         groups.put("layout_guard", LayoutGuardTest::run);
         groups.put("read_counts", ReadCountsTest::run);
+        groups.put("run_script", RunScriptTest::run);
         Runner.run(groups, List.of(args));
     }
 }

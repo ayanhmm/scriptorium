@@ -1,27 +1,3 @@
 # Breaks of the layout that are still to be mended. This list only gets shorter.
-a folder of Java with no README: src/main/java/scriptorium
-a folder of Java with no README: user-additional-features/ai-agents/server
-a folder of Java with no README: user-additional-features/maps/server
-a folder of Java with no README: user-additional-features/pictures/server
-a route is outside web: src/main/java/scriptorium/App.java
-a route is outside web: src/main/java/scriptorium/Site.java
-a storage path is built outside the DAOs: src/main/java/scriptorium/AddOns.java
-a storage path is built outside the DAOs: src/main/java/scriptorium/App.java
-a storage path is built outside the DAOs: src/main/java/scriptorium/Config.java
-a storage path is built outside the DAOs: src/main/java/scriptorium/Disk.java
-a storage path is built outside the DAOs: src/main/java/scriptorium/Library.java
-a storage path is built outside the DAOs: src/main/java/scriptorium/Main.java
-a storage path is built outside the DAOs: src/main/java/scriptorium/Pages.java
-a storage path is built outside the DAOs: src/main/java/scriptorium/Site.java
-a storage path is built outside the DAOs: src/main/java/scriptorium/Store.java
-a storage path is built outside the DAOs: src/main/java/scriptorium/Versions.java
-a storage path is built outside the DAOs: user-additional-features/ai-agents/server/AiAgentsAddOn.java
-a storage path is built outside the DAOs: user-additional-features/maps/server/MapsAddOn.java
-a storage path is built outside the DAOs: user-additional-features/pictures/server/PicturesAddOn.java
-longer than 500 lines: src/main/java/scriptorium/Store.java
 longer than 500 lines: tests/api_test.py
 longer than 500 lines: tests/page_test.py
-more than 15 classes in one package: scriptorium
-package is not its folder: user-additional-features/ai-agents/server/AiAgentsAddOn.java (should be scriptorium.addon.aiagents)
-package is not its folder: user-additional-features/maps/server/MapsAddOn.java (should be scriptorium.addon.maps)
-package is not its folder: user-additional-features/pictures/server/PicturesAddOn.java (should be scriptorium.addon.pictures)

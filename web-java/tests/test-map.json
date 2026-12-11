@@ -1,26 +1,46 @@
 {
   "_about": "Which test groups cover which file, for `python3 web-java/tests/api_test.py --changed` (runs only the groups of the files changed since the tests last passed). Paths are inside web-java/; a path ending in / covers everything under it. Values are groups (see --list) or @all. A file the map does not know runs everything, so nothing is skipped by accident. Keep it up to date when a group or a source file is added.",
   "files": {
-    "src/main/java/scriptorium/Json.java": [
+    "src/main/java/scriptorium/util/": [
       "@all"
     ],
-    "src/main/java/scriptorium/Http.java": [
+    "src/main/java/scriptorium/http/": [
       "@all"
     ],
     "src/main/java/scriptorium/App.java": [
       "@all"
     ],
+    "src/main/java/scriptorium/Host.java": [
+      "@all"
+    ],
+    "src/main/java/scriptorium/web/": [
+      "@all"
+    ],
     "src/main/java/scriptorium/Main.java": [
       "@all"
     ],
-    "src/main/java/scriptorium/Config.java": [
+    "src/main/java/scriptorium/CommandLine.java": [
+      "@all"
+    ],
+    "src/main/java/scriptorium/store/dao/app/ExportDao.java": [
+      "@all"
+    ],
+    "src/main/java/scriptorium/config/Config.java": [
       "basics",
       "settings"
     ],
-    "src/main/java/scriptorium/Rules.java": [
+    "src/main/java/scriptorium/config/StorageRules.java": [
       "@all"
     ],
-    "src/main/java/scriptorium/Pages.java": [
+    "src/main/java/scriptorium/pages/": [
+      "basics",
+      "sources",
+      "addons",
+      "review",
+      "website",
+      "review2"
+    ],
+    "src/main/java/scriptorium/store/dao/app/StaticFilesDao.java": [
       "basics",
       "sources",
       "addons",
@@ -59,7 +79,7 @@
       "@all"
     ],
     "tests/README.md": [],
-    "src/main/java/scriptorium/Library.java": [
+    "src/main/java/scriptorium/library/": [
       "library",
       "server",
       "edges",
@@ -67,10 +87,80 @@
       "review2",
       "mac_web"
     ],
-    "src/main/java/scriptorium/Disk.java": [
+    "src/main/java/scriptorium/store/dao/StoryDao.java": [
+      "library",
+      "server",
+      "edges",
+      "review",
+      "review2",
+      "mac_web"
+    ],
+    "src/main/java/scriptorium/store/dao/StoryFolderDao.java": [
+      "library",
+      "server",
+      "edges",
+      "review",
+      "review2",
+      "mac_web"
+    ],
+    "src/main/java/scriptorium/store/dao/StoryLinks.java": [
+      "library",
+      "server",
+      "edges",
+      "review",
+      "review2",
+      "mac_web"
+    ],
+    "src/main/java/scriptorium/store/dao/CardDao.java": [
+      "library",
+      "server",
+      "edges",
+      "review",
+      "review2",
+      "mac_web"
+    ],
+    "src/main/java/scriptorium/store/dao/OldLayoutDao.java": [
+      "library",
+      "server",
+      "edges",
+      "review",
+      "review2",
+      "mac_web"
+    ],
+    "src/main/java/scriptorium/store/dao/app/SeedDao.java": [
+      "library",
+      "server",
+      "edges",
+      "review",
+      "review2",
+      "mac_web"
+    ],
+    "src/main/java/scriptorium/store/Disk.java": [
       "@all"
     ],
-    "src/main/java/scriptorium/Versions.java": [
+    "src/main/java/scriptorium/store/FileTrees.java": [
+      "@all"
+    ],
+    "src/main/java/scriptorium/store/ReadCounter.java": [
+      "@all"
+    ],
+    "src/main/java/scriptorium/history/": [
+      "library",
+      "server",
+      "edges",
+      "review",
+      "review2",
+      "mac_web"
+    ],
+    "src/main/java/scriptorium/store/dao/VersionDao.java": [
+      "library",
+      "server",
+      "edges",
+      "review",
+      "review2",
+      "mac_web"
+    ],
+    "src/main/java/scriptorium/store/dao/BackupDao.java": [
       "library",
       "server",
       "edges",
@@ -96,7 +186,55 @@
       "review",
       "review2"
     ],
-    "src/main/java/scriptorium/Store.java": [
+    "src/main/java/scriptorium/saving/": [
+      "server",
+      "edges",
+      "addons",
+      "review",
+      "review2",
+      "mac_web"
+    ],
+    "src/main/java/scriptorium/turns/": [
+      "server",
+      "edges",
+      "addons",
+      "review",
+      "review2",
+      "mac_web"
+    ],
+    "src/main/java/scriptorium/sharing/": [
+      "server",
+      "edges",
+      "addons",
+      "review",
+      "review2",
+      "mac_web"
+    ],
+    "src/main/java/scriptorium/store/dao/PieceDao.java": [
+      "server",
+      "edges",
+      "addons",
+      "review",
+      "review2",
+      "mac_web"
+    ],
+    "src/main/java/scriptorium/store/dao/LockDao.java": [
+      "server",
+      "edges",
+      "addons",
+      "review",
+      "review2",
+      "mac_web"
+    ],
+    "src/main/java/scriptorium/store/dao/PresenceDao.java": [
+      "server",
+      "edges",
+      "addons",
+      "review",
+      "review2",
+      "mac_web"
+    ],
+    "src/main/java/scriptorium/store/dao/SyncCopyDao.java": [
       "server",
       "edges",
       "addons",
@@ -120,7 +258,12 @@
     "tests/scripts/": [
       "sources"
     ],
-    "src/main/java/scriptorium/Site.java": [
+    "src/main/java/scriptorium/website/": [
+      "website",
+      "review",
+      "review2"
+    ],
+    "src/main/java/scriptorium/store/dao/app/SiteFilesDao.java": [
       "website",
       "review",
       "review2"
@@ -148,7 +291,12 @@
       "website",
       "sources"
     ],
-    "src/main/java/scriptorium/AddOns.java": [
+    "src/main/java/scriptorium/addons/": [
+      "addons",
+      "review",
+      "review2"
+    ],
+    "src/main/java/scriptorium/store/dao/app/AddOnFolderDao.java": [
       "addons",
       "review",
       "review2"

@@ -25,7 +25,8 @@ final class JavaRules {
     private static final Map<String, String> DAO_OWNER = Map.ofEntries(
             Map.entry("StoryFolderDao", "library"), Map.entry("StoryDao", "library"), Map.entry("OldLayoutDao", "library"), Map.entry("CardDao", "library"), Map.entry("SeedDao", "library"),
             Map.entry("LockDao", "turns"), Map.entry("VersionDao", "history"), Map.entry("BackupDao", "history"), Map.entry("PieceDao", "saving"),
-            Map.entry("PresenceDao", "sharing"), Map.entry("SyncCopyDao", "sharing"), Map.entry("StaticFilesDao", "pages"));
+            Map.entry("PresenceDao", "sharing"), Map.entry("SyncCopyDao", "sharing"), Map.entry("StaticFilesDao", "pages"), Map.entry("ExportDao", "pages"),
+            Map.entry("SiteFilesDao", "website"), Map.entry("AddOnFolderDao", "addons"));
 
     static List<String> check(List<Source> core, List<Source> addOns) {
         List<String> out = new ArrayList<>();
@@ -70,7 +71,7 @@ final class JavaRules {
     /** A DAO is used only by its own feature (and by store, and by web's wiring in App and Main). */
     private static void daoRules(Source s, String bare, List<String> out) {
         if (s.addOn() != null) return;
-        if (s.declared().equals("scriptorium.store.dao") && s.name().endsWith("Dao") && !DAO_OWNER.containsKey(s.name())) out.add("a DAO with no owning feature in the layout guard: " + s.path());
+        if (s.declared().startsWith("scriptorium.store.dao") && s.name().endsWith("Dao") && !DAO_OWNER.containsKey(s.name())) out.add("a DAO with no owning feature in the layout guard: " + s.path());
         if (s.declared().startsWith("scriptorium.store") || s.declared().equals("scriptorium")) return;
         String[] parts = s.declared().split("\\.");
         Matcher m = DAO.matcher(bare);
