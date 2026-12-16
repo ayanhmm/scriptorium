@@ -1,4 +1,4 @@
-# Code review: Scriptorium in Java, web-java/ (2026-12-09)
+# Code review: Scriptorium in Java, ./ (2026-12-09)
 
 ## Status
 2026-12-09: 1–14 fixed (`beb05c3`), 15–35 fixed (`8761abf`) except 23, left as it is on purpose (the Mac app and the Python server also name backups in local time; people find them in Finder by their clock). Every fix has a check that failed on the code before it.
@@ -14,7 +14,7 @@ The Java server is in good shape where it matters most for safety: it answers on
 | Medium | 12 |
 | Low | 21 |
 
-**Baseline:** `python3 web-java/tests/api_test.py` 196 of 196 pass; `python3 web-java/tests/page_test.py` 434 of 434 pass (on commit f444cb2; the one commit after it, 5f1748e, changed only docs).
+**Baseline:** `python3 tests/api_test.py` 196 of 196 pass; `python3 tests/page_test.py` 434 of 434 pass (on commit f444cb2; the one commit after it, 5f1748e, changed only docs).
 **Reviewed:** the Java server core (Http, App, Main, Config, Json, Pages, Site, Rules), storage (Disk, Versions, Library, Store, AddOns) and both add-on servers, the seams between the page and its seven add-ons (with `tools/addon-uses.js` and load-order analysis), run.sh, both test runners and their maps, browser-run.js, the docs; and the folder format and HTTP answers against the Python server and the Mac app. Five reviewers in parallel, read-only; findings proved with scratch Java/Python programs where possible.
 **Not reviewed:** the page's own script beyond the add-on seams (the same page as the Mac app and the website, reviewed on 2026-12-01 and 2026-12-08); the add-ons' inner logic; web/webstore.js line by line.
 **Checked by hand:** nothing new in this review (no servers were started); the add-ons were checked by hand when built.

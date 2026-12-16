@@ -1,14 +1,14 @@
-# PRIVATE: your stories live here (mac-app/user-data/, and web/user-data/ for the local browser tool). Never commit them.
+# PRIVATE: your stories live here (user-data/, and archive/mac-app/user-data/ for the old Mac app). Never commit them.
 user-data/
 
 # working snapshots used to rebuild the history (see COMMIT-PLAN.md)
 history/
 
-# built or generated (each folder's build.py recreates them)
-mac-app/*.app/
-web/site/
-web/scriptorium.py
-web-java/build/
+# built or generated
+build/
+archive/mac-app/*.app/
+archive/web/site/
+archive/web/scriptorium.py
 __pycache__/
 *.pyc
 .DS_Store
@@ -16,12 +16,14 @@ __pycache__/
 # a local process note (it describes how the history was built)
 COMMIT-PLAN.md
 
-# the host's own settings: addresses and ids for the web version (the template is web/src/web-settings.txt)
-web/settings.txt
-web-java/settings.txt
+# this computer's own settings (the template is defaults/settings-template.txt); the old web version's too
+settings.txt
+archive/web/settings.txt
 
-# the tests' own record of what passed last (run-tests.py --changed)
-*/tests/.last-pass.json
-*/tests/.last-full.json
-web-java/tests/.page-last-pass.json
-web-java/tests/.page-last-full.json
+# the tests' own record of what passed last
+tests/.last-pass.json
+tests/.last-full.json
+archive/*/tests/.last-pass.json
+archive/*/tests/.last-full.json
+tests/.page-last-pass.json
+tests/.page-last-full.json

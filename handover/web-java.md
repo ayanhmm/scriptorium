@@ -1,22 +1,22 @@
-# Scriptorium in Java (web-java/), 2026-12-09
+# Scriptorium in Java (./), 2026-12-09
 
 Asked: "create a new folder /web-java and start creating a java based app for the same … follow the same folder structure/working structure [as] Pixel Studios … the method of having user-additional-features … make a stepwise plan … after every step … test all related stuff and commit the step".
 
-**Read first:** `web-java/docs/PLAN.md` (the plan, the steps, where it stands), `web-java/README.md` (the guide), `web-java/user-additional-features/README.md` (the add-ons), `web-java/tests/README.md`, `web-java/CHANGELOG.md` (each step, dated).
+**Read first:** `docs/PLAN.md` (the plan, the steps, where it stands), `README.md` (the guide), `user-additional-features/README.md` (the add-ons), `tests/README.md`, `CHANGELOG.md` (each step, dated).
 
 ## Restructure under way (2026-12-11)
 The code is being reorganised: **[restructure/progress.md](restructure/progress.md) says where it stands**, and lists file names that changed. Done so far: the frontend (page parts in `static/page/js/<folder>/` and `css/`, add-on scripts split), the Java in packages (core and add-ons), and `src/test/` with a layout guard; `src/test/run.sh` is the one command. Page part names written elsewhere in this folder as `NN-name.js` are the old ones.
 
 ## The owner's choices
-- Serves the app **and** the website's pages. The local browser tool's role, in Java: stories in `web-java/user-data/`, the secret link, this Mac only (port 8766, `http://scriptorium.localhost:8766/`).
+- Serves the app **and** the website's pages. The local browser tool's role, in Java: stories in `user-data/`, the secret link, this Mac only (port 8766, `http://scriptorium.localhost:8766/`).
 - Add-ons (as Pixel Studios): **timeline chart, writing desk, scene board, storylines, connections page, AI agents, pictures**. Exports stay core (not picked).
 - Java 21, no libraries, no Maven: `run.sh` compiles with javac into `build/classes` when sources change, add-ons' `server/*.java` with it.
 
 ## How it is made
-- `src/main/java/scriptorium/`: a package per feature; the map is [its README](../web-java/src/main/java/scriptorium/README.md). A request goes `web` → a feature's `api` → `service` → `store/dao`. `App` joins the parts.
+- `src/main/java/scriptorium/`: a package per feature; the map is [its README](../src/main/java/scriptorium/README.md). A request goes `web` → a feature's `api` → `service` → `store/dao`. `App` joins the parts.
 - The page and the website files were copied from `web/` with their history (two branches merged, `web/` restored). `web-java` names no path into `web/` or `mac-app/` (a check says so).
 - **Add-ons:** the page is one script in one function, so the server puts each installed add-on's parts into it at `<!--#addon <id> js|css|html-->` marks and tells the page `var ADDONS = {...}`; core code asks `ADDONS.x` / `needAddon(id)` before using one; a missing one says "… cannot connect. Contact the app administrator to get it." The stories screen gets `window.__ADDONS`. An add-on's Java (`server/`, class named in addon.json) answers its own routes and save-time ops (pictures: /img and /api/image; AI agents: suggestions/suggestion).
-- Before moving a feature: `node --expose-internals web-java/tools/addon-uses.js <parts>` lists every core use of its names (Node's own parser). Lesson: a value read at load (an event handler given as a function name, a test hook) breaks the whole page when the add-on is missing; those belong in the add-on or behind a check. The chart's widely used entry points became core fronts (`render` → `renderChart` when installed).
+- Before moving a feature: `node --expose-internals tools/addon-uses.js <parts>` lists every core use of its names (Node's own parser). Lesson: a value read at load (an event handler given as a function name, a test hook) breaks the whole page when the add-on is missing; those belong in the add-on or behind a check. The chart's widely used entry points became core fronts (`render` → `renderChart` when installed).
 
 ## Tests
 - `tests/api_test.py` (238): basics, settings, sources, library, **server** (the local Python server's scenario; its fresh-save check split in two by review fix 1), edges, cli, website, addons, review, runner, review2, addons (a test add-on in `tests/fixtures/addons/`).

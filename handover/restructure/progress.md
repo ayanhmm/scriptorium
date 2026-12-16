@@ -2,7 +2,7 @@
 
 The plan: [plan-2026-12-11.md](plan-2026-12-11.md). The owner approved it on 2026-12-11 ("Yes, start") with the recommended choices: server tests rewritten in Java (batch 12), one handover here, settings as JSON with his own values in `user-data/configs/` (batch 10).
 
-**How each batch is done:** built and checked in a scratch copy, copied into `web-java/` only when everything passes, committed only after the owner approves.
+**How each batch is done:** built and checked in a scratch copy, copied into the Scriptorium folder only when everything passes, committed only after the owner approves.
 
 ## Batches 1–4 (2026-12-11): the guard and the whole frontend
 
@@ -13,7 +13,7 @@ The plan: [plan-2026-12-11.md](plan-2026-12-11.md). The owner approved it on 202
 | 3 | The 40 page scripts → 65 files in 13 folders under `static/page/js/` (see its README). Largest now 334 lines (`checks/story-checks.js`, one function). |
 | 4 | Add-on scripts: maps → 9 files, timeline chart → 6, writing desk → 4, scene board → 3. |
 
-**Checks (2026-12-11):** layout guard and read counts 14/14, server 257/257, page 612/612 (440 s; before 498 s). Copied into `web-java/` and identical to the checked copy. Committed locally 2026-12-11 with the owner's yes.
+**Checks (2026-12-11):** layout guard and read counts 14/14, server 257/257, page 612/612 (440 s; before 498 s). Copied into the Scriptorium folder and identical to the checked copy. Committed locally 2026-12-11 with the owner's yes.
 
 **Proof that nothing changed:** the assembled story page was compared byte for byte with the old one, with every add-on and without each one (identical after batches 2 and 3; after batch 4 the only difference is two comments that name moved files).
 
@@ -36,7 +36,7 @@ The plan: [plan-2026-12-11.md](plan-2026-12-11.md). The owner approved it on 202
 
 ## File names that changed (for other sessions)
 
-- Java: `scriptorium/Store.java` → `saving/`, `turns/`, `sharing/`; `Library` → `library/`; `Versions` → `history/`; `Pages` → `pages/`; `Site` → `website/` and `web/WebsiteRoute`, `web/AssetRoute`; `AddOns` → `addons/`; `Rules` → `config/StorageRules`; `Json` → `util/`; `Http` → `http/`; `Disk` → `store/`. The map: `web-java/src/main/java/scriptorium/README.md`.
+- Java: `scriptorium/Store.java` → `saving/`, `turns/`, `sharing/`; `Library` → `library/`; `Versions` → `history/`; `Pages` → `pages/`; `Site` → `website/` and `web/WebsiteRoute`, `web/AssetRoute`; `AddOns` → `addons/`; `Rules` → `config/StorageRules`; `Json` → `util/`; `Http` → `http/`; `Disk` → `store/`. The map: `src/main/java/scriptorium/README.md`.
 - An add-on's server class now implements `scriptorium.addons.plugin.AddOnServer` (was `AddOns.Server`), is started with an `AddOnHost` (was `App`), and `addon.json` names it `scriptorium.addon.<name>.<Class>`.
 
 - `static/page/js/NN-name.js` → `static/page/js/<folder>/<name>.js`; `style.css` → `css/*.css`.

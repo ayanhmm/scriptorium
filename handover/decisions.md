@@ -55,5 +55,5 @@ Why Scriptorium is the way it is. Newest last. Quotes are his words.
 - **Scriptorium in Java, with add-ons** (2026-12-09: "create a new folder /web-java and start creating a java based app for the same … follow the same folder structure … user-additional-features … stepwise plan … test … commit the step"). His choices: it serves the app and the website pages; the add-ons are the timeline chart, writing desk, scene board, storylines, connections page, AI agents and pictures. Built in 14 committed steps; see [web-java.md](web-java.md).
 
 ## 2026-12-09: only the Java website goes on
-- "not being maintained after 9/12/2026 - all latest updates are only being applied to the java website". `mac-app/` and `web/` (Python) stay as they were that day, each README saying so at the top; every later change, fix and test goes to `web-java/` only. This ends the 2026-11-18 rule of making every change in both the app and the web version.
+- "not being maintained after 9/12/2026 - all latest updates are only being applied to the java website". `mac-app/` and `web/` (Python) stay as they were that day, each README saying so at the top; every later change, fix and test goes to the Scriptorium folder only. This ends the 2026-11-18 rule of making every change in both the app and the web version.
 
