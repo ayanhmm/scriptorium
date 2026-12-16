@@ -37,6 +37,7 @@ Everything about how Scriptorium was built, why, and how to keep working on it: 
 | Build, check by hand, settings, deploy the website | [process/build-test-deploy.md](process/build-test-deploy.md) |
 | Run, read or add tests | [process/tests.md](process/tests.md) |
 | Know how the owner works on this project | [process/working-with-ayan.md](process/working-with-ayan.md) |
+| Review a change before it's kept (a commit, a range, or work not committed: Scriptorium's "pull request"): what to read and check, how to run it, how to report | [pr-self-review.md](pr-self-review.md) |
 | Know why something is the way it is (his decisions, dated) | [decisions.md](decisions.md) |
 | Get the story of the build, day by day | [history.md](history.md) |
 | See what's postponed, suggested or turned down | [later-and-suggestions.md](later-and-suggestions.md) |
