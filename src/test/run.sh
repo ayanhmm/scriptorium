@@ -6,7 +6,7 @@
 set -e
 cd "$(dirname "$0")/../.."
 if [ -z "$JAVA_HOME" ]; then JAVA_HOME="$(/usr/libexec/java_home -v 21+ 2>/dev/null || true)"; fi
-PY=/usr/local/bin/python3
+PY=/usr/local/bin/python3; [ -x "$PY" ] || PY=python3   # (the Mac's Python with Pillow, else the one on the PATH)
 [ -x "$PY" ] || PY=python3
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/scriptorium-java-run-XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
