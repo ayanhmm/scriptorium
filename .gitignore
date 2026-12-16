@@ -1,8 +1,8 @@
 # PRIVATE: your stories live here (user-data/, and archive/mac-app/user-data/ for the old Mac app). Never commit them.
 user-data/
 
-# working snapshots used to rebuild the history (see COMMIT-PLAN.md)
-history/
+# working snapshots used to rebuild the history (see COMMIT-PLAN.md), at the top of the repo only: src/main/java/scriptorium/history/ is source
+/history/
 
 # built or generated
 build/
