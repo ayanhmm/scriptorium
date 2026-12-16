@@ -36,7 +36,13 @@ LAST_PASS = f"{HOME}/tests/.last-pass.json"
 LAST_FULL = f"{HOME}/tests/.last-full.json"
 FULL_EVERY_RUNS, FULL_EVERY_DAYS = 10, 7   # the owner: mostly only the tests of what changed, everything once in a while
 TMP_PREFIX = "scriptorium-java-test-"
-JAVA = os.path.join(subprocess.run(["/usr/libexec/java_home", "-v", "21+"], capture_output=True, text=True).stdout.strip(), "bin", "java")
+def find_java():
+    """Java 21+: JAVA_HOME if set, else what macOS says, else the one on the PATH (Linux, the tests on GitHub)."""
+    home = os.environ.get("JAVA_HOME") or (subprocess.run(["/usr/libexec/java_home", "-v", "21+"], capture_output=True, text=True).stdout.strip() if os.path.exists("/usr/libexec/java_home") else "")
+    return os.path.join(home, "bin", "java") if home else "java"
+
+
+JAVA = find_java()
 
 
 def page_css():
