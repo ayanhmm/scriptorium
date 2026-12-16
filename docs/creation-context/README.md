@@ -6,9 +6,13 @@ Everything about how Scriptorium was built, why, and how to keep working on it: 
 
 **Paths:** files here written before 2026-12-09 say `app-src/…`, `tests/…`, `web/` (built site) and `user-data/`. Read them as `mac-app/src/…` or `web/src/…` (the file exists in each folder that uses it), `mac-app/tests/…` or `web/tests/…`, `web/site/`, and `mac-app/user-data/`.
 
+## Where things are (2026-12-16)
+- **The Java app is the Scriptorium folder itself** (`Scriptorium/`: `run.sh`, `src/`, `static/`, `user-additional-features/`, `tests/`). Before 2026-12-16 it was in `web-java/`. The Mac app and the Python website are in `archive/mac-app/` and `archive/web/` (frozen); the old three-version README and CHANGELOG are `archive/README.md` and `archive/CHANGELOG.md`. This handover is `docs/creation-context/` (it was `handover/`); the user's guide is `docs/guide/`.
+- Older notes below and in the other files name `web-java/`, `handover/`, `docs/PLAN.md` (now [plan-2026-12-09-java-app.md](plan-2026-12-09-java-app.md)), `mac-app/` and `web/`: read them as the places above.
+
 ## Status (2026-12-09)
 - **Only the Scriptorium folder is maintained from 2026-12-09 on.** `mac-app/` and `web/` (the Python website and local server) are frozen as they were that day; every later change goes to the Scriptorium folder only (see [web-java.md](web-java.md)). Both frozen READMEs say so at the top.
-- Code: `<workspace>/Scriptorium/`: `mac-app/` (edit `mac-app/src/`, build `python3 mac-app/src/build.py`) and `web/` (edit `web/src/`, build `python3 web/src/build.py`). This folder lives in `Scriptorium/handover/` and is in git (moved out of the gitignored `mac-app/user-data/` on 2026-12-09, at the owner's word: "Move them into git").
+- Code: `<workspace>/Scriptorium/` (the Java app; the frozen `archive/mac-app/` and `archive/web/` build with their own `src/build.py`). This folder lives in `Scriptorium/docs/creation-context/` and is in git (moved out of the gitignored `mac-app/user-data/` on 2026-12-09, at the owner's word: "Move them into git").
 - Last commit: `4005243` (2026-12-09: the web-java review's fixes ported to the website; `0c371ab` the same for the Mac app). Git is local only: **no git commands unless the owner asks; never push.**
 - Tests (2026-12-09): `mac-app/tests/run-tests.py` → 575 of 575; `web/tests/run-tests.py` → 854/854 (the web page checks in headless Chrome plus the store, tool, server and site checks; see [process/tests.md](process/tests.md)); the Scriptorium folder → 238 server + 484 page checks. Each folder has its own `tests/prelude.js`.
 - **Third review (2026-12-01):** 37 numbered findings in [log/code-review-2026-12-01.md](log/code-review-2026-12-01.md). 1–9 fixed 2026-12-02 (`6f1a584`); 10–37 fixed and committed (`c9db66a`).

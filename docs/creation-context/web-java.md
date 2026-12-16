@@ -2,7 +2,7 @@
 
 Asked: "create a new folder /web-java and start creating a java based app for the same … follow the same folder structure/working structure [as] Pixel Studios … the method of having user-additional-features … make a stepwise plan … after every step … test all related stuff and commit the step".
 
-**Read first:** `docs/PLAN.md` (the plan, the steps, where it stands), `README.md` (the guide), `user-additional-features/README.md` (the add-ons), `tests/README.md`, `CHANGELOG.md` (each step, dated).
+**Read first:** [plan-2026-12-09-java-app.md](plan-2026-12-09-java-app.md) (the plan, the steps, where it stands), `../../README.md` and `../guide/` (the guide), `user-additional-features/README.md` (the add-ons), `tests/README.md`, `CHANGELOG.md` (each step, dated).
 
 ## Restructure under way (2026-12-11)
 The code is being reorganised: **[restructure/progress.md](restructure/progress.md) says where it stands**, and lists file names that changed. Done so far: the frontend (page parts in `static/page/js/<folder>/` and `css/`, add-on scripts split), the Java in packages (core and add-ons), and `src/test/` with a layout guard; `src/test/run.sh` is the one command. Page part names written elsewhere in this folder as `NN-name.js` are the old ones.

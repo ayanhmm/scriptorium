@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Speed and memory of Scriptorium in Java, for the restructure's before/after table.
 
-    /usr/local/bin/python3 handover/restructure/measure.py <a SCRATCH copy of web-java>
+    /usr/local/bin/python3 docs/creation-context/restructure/measure.py <a SCRATCH copy of the app folder>
 
 Builds it into a temporary folder, starts it several times on an invented story, and prints startup time, memory, the
 median time of each typical request, and the number of classes. Run it with nothing else heavy running.

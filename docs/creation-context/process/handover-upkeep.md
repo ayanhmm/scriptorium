@@ -21,4 +21,4 @@ Also keep the short summary in the preferences folder in step: `app creation via
 - Short files, each about one thing; split one that grows past a couple of screens and link it from the README.
 - Date anything new (YYYY-MM-DD). Fix what is wrong instead of adding a contradicting note.
 - Never record secrets, passwords, or the content of his private story.
-- This folder is `Scriptorium/handover/`, in git since 2026-12-09: commit its changes along with the code commits the owner asks for (only when he asks; never push). Nothing private goes in it: no secrets, nothing from his own story.
+- This folder is `Scriptorium/docs/creation-context/` (was `handover/` until 2026-12-16), in git since 2026-12-09: commit its changes along with the code commits the owner asks for (only when he asks; never push). Nothing private goes in it: no secrets, nothing from his own story.

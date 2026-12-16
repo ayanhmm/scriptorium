@@ -41,7 +41,7 @@ Edit in the page → `touch()` → redraw → *Unsaved changes* → **Save** (or
 | `docs/` | Screenshots and clips used by the README and the website. |
 | `README.md`, `CHANGELOG.md`, `COMMIT-PLAN.md` | User guide; every feature with date; old commit plan. |
 | `user-data/` | **The stories** (gitignored). The owner's real story is `user-data/my-story/`. |
-| `../handover/` (`Scriptorium/handover/`) | **This handover folder**, in git, shared by the three versions (it was `mac-app/user-data/creation-context/` until 2026-12-09). |
+| `docs/creation-context/` (was `handover/`) | **This handover folder**, in git, shared by the three versions (it was `mac-app/user-data/creation-context/` until 2026-12-09). |
 | Made by the build | `scriptorium.py`, `Scriptorium.app`, `web/`, `AI-IMPORT-SKILL.md` |
 
 ## Technology choices (and why)

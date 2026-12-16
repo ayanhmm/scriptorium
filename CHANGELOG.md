@@ -1,6 +1,11 @@
-# Changelog: Scriptorium in Java (web-java/)
+# Changelog: Scriptorium in Java
 
-Every step of building it, dated, with what it gives you. The plan is [docs/PLAN.md](docs/PLAN.md).
+Every step of building it, dated, with what it gives you. The plan is [docs/creation-context/plan-2026-12-09-java-app.md](docs/creation-context/plan-2026-12-09-java-app.md). Entries before 2026-12-16 say `web-java/` for the folder that is now the Scriptorium folder itself.
+
+## 2026-12-16 · The Java app is the main app
+- The app moved out of `web-java/` into the Scriptorium folder itself, as in Pixel Studios: `./run.sh` is run from there. The Mac app and the Python website are in `archive/` (frozen).
+- `docs/` holds the guide (`docs/guide/`, split out of the README, which is now a short front page) and the creation notes (`docs/creation-context/`, was `handover/`).
+- No behaviour changed (Java 16/16, server 257/257, page 612/612).
 
 ## Step 1 · Skeleton: the Java server, the secret link, the stories screen
 *2026-12-09*
