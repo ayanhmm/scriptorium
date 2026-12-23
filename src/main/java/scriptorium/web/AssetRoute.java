@@ -27,7 +27,11 @@ final class AssetRoute implements Route {
         byte[] all = asset.bytes();
         String type = asset.type();
         Matcher r = RANGE.matcher(String.valueOf(h.header("Range")));
-        if (r.matches() && (!r.group(1).isEmpty() || !r.group(2).isEmpty())) {   // part of a clip, as Safari asks for one (review 2026-12-09 #26)
+        if (r.matches() && (!r.group(1).isEmpty() || !r.group(2).isEmpty())) {
+            if (r.group(1).length() > 18 || r.group(2).length() > 18) {   // too big for a number: nothing of the file can be meant
+                h.send(416, new byte[0], type, Map.of("Content-Range", "bytes */" + all.length, "Accept-Ranges", "bytes"));
+                return true;
+            }   // part of a clip, as Safari asks for one (review 2026-12-09 #26)
             long first, last;
             if (r.group(1).isEmpty()) { first = Math.max(0, all.length - Long.parseLong(r.group(2))); last = all.length - 1; }
             else { first = Long.parseLong(r.group(1)); last = r.group(2).isEmpty() ? all.length - 1 : Math.min(Long.parseLong(r.group(2)), all.length - 1); }

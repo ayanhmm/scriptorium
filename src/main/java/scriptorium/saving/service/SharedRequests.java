@@ -44,6 +44,8 @@ public final class SharedRequests {
     }
 
     Map<String, Object> readCopy(Path story, Object copy) {
+        String refused = files.refusal(story);
+        if (refused != null) return Replies.no("error", refused);
         String rel = sharing.originalOf(copy);
         if (rel == null) return Replies.no("error", "No such file.");
         byte[] data = sharing.readCopy(story, (String) copy);

@@ -6,6 +6,7 @@ final class PagePartCheck {
 
     /** Why the part can't go in, or null. */
     static String problem(String kind, String t) {
+        if (t.contains("__SERVER__") || t.contains("__DATA__")) return "a part may not hold __SERVER__ or __DATA__ (the page fills those in itself)";
         String low = t.toLowerCase();
         if (kind.equals("js") && low.contains("</script")) return "a script part may not hold </script";
         if (kind.equals("js") && low.contains("<!--")) return "a script part may not hold <!-- (the page's script would not end where it should)";

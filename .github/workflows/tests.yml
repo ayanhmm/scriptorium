@@ -47,6 +47,11 @@ jobs:
           python3 --version
           google-chrome --version
 
+      - name: Java checks (layout guard, read counts)
+        env:
+          TMPDIR: ${{ runner.temp }}
+        run: src/test/run.sh java
+
       - name: Server checks
         env:
           TMPDIR: ${{ runner.temp }}
