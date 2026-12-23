@@ -19,5 +19,11 @@ public final class PieceDao {
 
     public void delete(Path story, String rel) throws IOException { Files.deleteIfExists(story.resolve(rel)); }
 
+    /** A folder on the way to the file (entries/, bodies/, index/ …) is a shortcut: the file may be anywhere (the file itself is never followed). */
+    public boolean behindShortcut(Path story, String rel) {
+        for (Path d = story.resolve(rel).getParent(); d != null && !d.equals(story) && d.startsWith(story); d = d.getParent()) if (Files.isSymbolicLink(d)) return true;
+        return false;
+    }
+
     public boolean exists(Path story, String rel) { return Files.exists(story.resolve(rel), LinkOption.NOFOLLOW_LINKS); }
 }

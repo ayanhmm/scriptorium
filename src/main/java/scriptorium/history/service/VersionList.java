@@ -45,7 +45,8 @@ final class VersionList {
                 out.add(v);
             }
         }
-        out.sort(Comparator.comparing((Map<String, Object> v) -> (String) v.get("at")).thenComparing(v -> (String) v.get("name")).reversed());
+        // by the name's UTC time, not _at (the page's own local time, with no zone): writers in other time zones share a story
+        out.sort(Comparator.comparing((Map<String, Object> v) -> ((String) v.get("name")).substring(0, 15)).thenComparing(v -> (String) v.get("at")).thenComparing(v -> (String) v.get("name")).reversed());
         return out;
     }
 

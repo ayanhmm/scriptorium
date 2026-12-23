@@ -43,15 +43,16 @@ final class GuideHtml {
                 i++;
                 continue;
             }
-            if (ln.startsWith("|")) {
+            if (tableRow(ln)) {   // a line that is only "|", or one that does not end in "|", is no table row
                 List<List<String>> rows = new ArrayList<>();
-                while (i < lines.length && lines[i].startsWith("|")) {
+                while (i < lines.length && tableRow(lines[i])) {
                     String row = lines[i].strip();
                     List<String> cells = new ArrayList<>();
                     for (String c : row.substring(1, row.length() - 1).split("(?<!\\\\)\\|", -1)) cells.add(c.strip());
                     if (!cells.stream().allMatch(c -> c.matches(":?-+:?"))) rows.add(cells);
                     i++;
                 }
+                if (rows.isEmpty()) rows.add(List.of());   // (only a separator row: an empty table, not a crash)
                 StringBuilder t = new StringBuilder("<div class=\"tbl\"><table><tr>");
                 for (String c : rows.get(0)) t.append("<th>").append(inline(c)).append("</th>");
                 t.append("</tr>");
@@ -98,6 +99,8 @@ final class GuideHtml {
         }
         return String.join("\n", out);
     }
+
+    private static boolean tableRow(String ln) { String r = ln.strip(); return ln.startsWith("|") && r.length() > 1 && r.endsWith("|"); }
 
     private static String ul(List<String> items) {
         StringBuilder b = new StringBuilder("<ul>");

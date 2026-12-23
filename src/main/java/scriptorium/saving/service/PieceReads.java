@@ -25,6 +25,7 @@ public final class PieceReads {
         Object p = m.get("path");
         if (!rules.isPiece(p)) return Replies.no("error", "No such file.");
         String rel = (String) p;
+        if (pieces.behindShortcut(story, rel)) return Replies.no("error", "The file " + rel + " is behind a shortcut, which Scriptorium never reads through.");
         byte[] data = pieces.read(story, rel);
         String text = Texts.utf8(data);
         if (data != null && text == null) return Replies.no("error", "The file " + rel + " is not readable text.");   // never taken for "no such file" (as the Mac app)
@@ -37,7 +38,7 @@ public final class PieceReads {
 
     Map<String, Object> stamps(Path story, Map<String, Object> m) {
         Map<String, Object> stamps = new LinkedHashMap<>();
-        for (Object p : Json.listOrEmpty(m.get("paths"))) if (rules.isPiece(p)) stamps.put((String) p, pieces.stamp(story, (String) p));
+        for (Object p : Json.listOrEmpty(m.get("paths"))) if (rules.isPiece(p) && !pieces.behindShortcut(story, (String) p)) stamps.put((String) p, pieces.stamp(story, (String) p));
         Map<String, Object> r = Replies.ok();
         r.put("stamps", stamps);
         return r;

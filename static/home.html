@@ -187,6 +187,7 @@ html.look .permnote { background: var(--card); }
       .then(function (r) { return r.json(); })
       .then(function (j) {
         if (j.error) alert(j.error);
+        else if (j.ok === false) alert('That could not be done: the story was left as it was.');
         else if (j.open) location.href = '/story/' + encodeURIComponent(j.open);
         else location.reload();
       }, function () { alert('The local server cannot be reached. Is it still running?'); });

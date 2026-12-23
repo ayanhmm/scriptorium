@@ -689,6 +689,14 @@ def group_edges():
     copied = any("PRIVATE" in open(os.path.join(d, n), errors="ignore").read() for d, _, fs in os.walk(f"{lib}/tale/backups") for n in fs if not os.path.islink(os.path.join(d, n))) if os.path.isdir(f"{lib}/tale/backups") else False
     ck["a save refuses while the story's folder holds a shortcut, and says where it is"] = b.get("ok") is False and "bodies/char--Zed.json" in (b.get("error") or "") and not copied and not os.path.exists(f"{lib}/tale/.saving")
     os.remove(f"{lib}/tale/bodies/char--Zed.json")
+    # a story folder that is itself a shortcut is not read through (the stamp and the text of a file outside the story)
+    outside_dir = f"{secret}/outside-entries"; os.makedirs(outside_dir, exist_ok=True); open(f"{outside_dir}/x.json", "w").write('{"PRIVATE": 1}')
+    shutil.move(f"{lib}/tale/entries", f"{lib}/tale/entries-aside") if os.path.isdir(f"{lib}/tale/entries") else None
+    os.symlink(outside_dir, f"{lib}/tale/entries")
+    r = call({"op": "read", "path": "entries/x.json"})
+    ck["a file behind a shortcut folder is not read, though the story's own files still are"] = r.get("ok") is False and "PRIVATE" not in json.dumps(r) and call({"op": "read", "path": "data.json"}).get("ok") is True
+    os.remove(f"{lib}/tale/entries")
+    shutil.move(f"{lib}/tale/entries-aside", f"{lib}/tale/entries") if os.path.isdir(f"{lib}/tale/entries-aside") else None
     victim = f"{secret}/victim.txt"; open(victim, "w").write("KEEP")
     os.symlink(victim, f"{lib}/tale/bodies/char--Mira.json.tmp")
     cur = call({"op": "read", "path": MIRA})
@@ -726,7 +734,7 @@ def group_edges():
     # a folder backup that fails part way is taken away
     os.makedirs(f"{lib}/tale/snaps", exist_ok=True); open(f"{lib}/tale/snaps/x.json", "w").write("{}")
     before = set(os.listdir(f"{lib}/tale/backups")) if os.path.isdir(f"{lib}/tale/backups") else set()
-    os.chmod(f"{lib}/tale/snaps", 0o000)
+    if os.geteuid() != 0: os.chmod(f"{lib}/tale/snaps", 0o000)   # (root ignores permissions: the failure can't be made, and the check below would only say so)
     try:
         cur = call({"op": "read", "path": "data.json"})
         b = call({"op": "begin", "paths": ["data.json"], "bases": {"data.json": cur["stamp"]}, "backup": True, "writer": "A"})
@@ -734,7 +742,7 @@ def group_edges():
     finally:   # (readable again whatever happens, or nothing could remove the scratch folder: review 2026-12-09 #31)
         os.chmod(f"{lib}/tale/snaps", 0o755)
     after = set(os.listdir(f"{lib}/tale/backups")) if os.path.isdir(f"{lib}/tale/backups") else set()
-    ck["a folder backup that fails part way is taken away, never left half made (and the save still begins)"] = b.get("ok") is True and b.get("backedUp") is False and after == before
+    if os.geteuid() != 0: ck["a folder backup that fails part way is taken away, never left half made (and the save still begins)"] = b.get("ok") is True and b.get("backedUp") is False and after == before
     # the lock: a second save waits its turn; a lapsed one is taken over
     b1 = call({"op": "begin", "paths": [], "bases": {}, "writer": "Priya"})
     b2 = call({"op": "begin", "paths": [], "bases": {}, "writer": "Me"})
