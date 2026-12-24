@@ -2,7 +2,9 @@
 # The one command for Scriptorium's checks. Everything runs on scratch folders; user-data/ is never touched.
 #   src/test/run.sh                  every check: the Java groups, the server's checks, the page's checks
 #   src/test/run.sh java [group …]   only the Java groups (layout_guard, read_counts)
-#   src/test/run.sh --changed        the Java groups, then the other checks for what changed
+#   src/test/run.sh --changed        the Java groups, then the other checks for what changed since they last passed here
+#   src/test/run.sh --files a b …    the Java groups, then the checks the test maps give these files (GitHub's runs on a PR)
+#   src/test/run.sh --list --files a b …   only say which checks those files would run
 set -e
 cd "$(dirname "$0")/../.."
 if [ -z "$JAVA_HOME" ]; then JAVA_HOME="$(/usr/libexec/java_home -v 21+ 2>/dev/null || true)"; fi
@@ -23,6 +25,12 @@ java_checks() {
 case "$1" in
   java) shift; java_checks "$@" ;;
   --changed) java_checks; "$PY" src/test/checks/api_test.py --changed; "$PY" src/test/checks/page_test.py --changed ;;
+  --list) shift; [ "$1" = "--files" ] || { echo "usage: src/test/run.sh --list --files a b …"; exit 2; }
+          "$PY" src/test/checks/api_test.py --list "$@"; "$PY" src/test/checks/page_test.py --list "$@" ;;
+  --files) java_checks; code=0
+           "$PY" src/test/checks/api_test.py "$@" || code=1
+           "$PY" src/test/checks/page_test.py "$@" || code=1
+           exit $code ;;
   "") java_checks; "$PY" src/test/checks/api_test.py; "$PY" src/test/checks/page_test.py ;;
-  *) echo "usage: src/test/run.sh [java [group …] | --changed]"; exit 2 ;;
+  *) echo "usage: src/test/run.sh [java [group …] | --changed | [--list] --files a b …]"; exit 2 ;;
 esac

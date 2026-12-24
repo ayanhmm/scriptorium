@@ -1,5 +1,7 @@
 # Scriptorium
 
+[![Tests](https://github.com/ayanhmm/scriptorium/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/ayanhmm/scriptorium/actions/workflows/tests.yml)
+
 An app for planning and writing a story, in one place, in your web browser: the cast, the locations, the chapters and scenes, the storylines and the notes together, shown in several views (a timeline chart, a writing desk, a scene board, connections, maps). It runs only on your own computer (a Mac or a Windows PC), with a small **Java server** (Java 21, no libraries), and your stories stay on it as small files in `user-data/`. Nothing is sent anywhere.
 
 ## Install and run
@@ -33,7 +35,7 @@ Notes for whoever builds on it (where things stand, rules, how it fits together,
 | **`user-data/`** | **Your stories: one folder per story** (not in git). The same story format as the old Mac app's and web version's. |
 | `settings.txt` | This computer's settings (the port, and the website's outside addresses). Made from `src/main/resources/configs/settings-template.txt` the first time; not in git. |
 | `src/main/java/scriptorium/` | The server, a folder per feature ([its map](src/main/java/scriptorium/README.md)). |
-| `src/test/` | All the checks; `src/test/run.sh` runs the Java groups (`java`) and then the Python ones. |
+| `src/test/` | All the checks; `src/test/run.sh` runs the Java groups (`java`) and then the Python ones. GitHub runs them on Linux for every pull request and every push to `main` (the badge above): every fifth PR the whole suite, the others only what the test maps give their changed files. |
 | `src/test/checks/` | The server and page checks: `python3 src/test/checks/api_test.py --changed` and `python3 src/test/checks/page_test.py --changed` (the page, in Chrome); see [src/test/checks/README.md](src/test/checks/README.md). |
 | `static/` | The pages: the story page in parts (`page/`), the stories screen, the website pages, icons, pictures and clips. |
 | `src/main/resources/configs/` | The settings template, the story format's rules, the example story. |

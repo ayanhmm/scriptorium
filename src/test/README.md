@@ -1,6 +1,6 @@
 # Checks (src/test/)
 
-`src/test/run.sh` is the one command; everything runs on scratch folders.
+`src/test/run.sh` is the one command; everything runs on scratch folders. `src/test/run.sh --files a b …` runs only the checks the test maps give those files (`--list --files` only says which), as GitHub does on most pull requests; `src/test/check-pages.sh` checks that the page's script parses. GitHub's runs: [docs/creation-context/process/tests.md](../../docs/creation-context/process/tests.md), "On GitHub".
 
 | Where | What |
 |---|---|
