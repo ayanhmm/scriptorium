@@ -1,6 +1,6 @@
 # Changelog: Scriptorium in Java
 
-Every step of building it, dated, with what it gives you. The plan is [docs/creation-context/plan-2026-12-09-java-app.md](docs/creation-context/plan-2026-12-09-java-app.md). Entries before 2026-12-16 say `web-java/` for the folder that is now the Scriptorium folder itself.
+Every step of building it, dated, with what it gives you. The plan is [docs/creation-context/plan-2026-12-09-java-app.md](docs/creation-context/plan-2026-12-09-java-app.md). The changelog moved here from the Scriptorium folder's top on 2026-12-24 (as Pixel Studios keeps its notes in `docs/creation-context/`). Entries before 2026-12-16 say `web-java/` for the folder that is now the Scriptorium folder itself.
 
 ## 2026-12-23 · Platform-wide bug fixes, and a test for each
 - Fixed (PR #2): an add-on page part that mentions `__DATA__` or `__SERVER__` no longer stops the app starting (it is left out with a note); reads through a shortcut folder are refused; History sorts versions by their UTC name, not the page's zoneless local time; a too-big byte range answers 416; Rename/Duplicate refused by the server now says so; the guide's table converter no longer crashes on a lone `|`; the page-check runner no longer hides a script's real error when the page also moved; CI also runs the Java groups.

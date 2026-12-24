@@ -20,7 +20,7 @@ java_checks() {
 
 case "$1" in
   java) shift; java_checks "$@" ;;
-  --changed) java_checks; "$PY" tests/api_test.py --changed; "$PY" tests/page_test.py --changed ;;
-  "") java_checks; "$PY" tests/api_test.py; "$PY" tests/page_test.py ;;
+  --changed) java_checks; "$PY" src/test/checks/api_test.py --changed; "$PY" src/test/checks/page_test.py --changed ;;
+  "") java_checks; "$PY" src/test/checks/api_test.py; "$PY" src/test/checks/page_test.py ;;
   *) echo "usage: src/test/run.sh [java [group …] | --changed]"; exit 2 ;;
 esac

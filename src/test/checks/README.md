@@ -1,12 +1,12 @@
-# tests/
+# src/test/checks/
 
 Checks for Scriptorium in Java, run against the real server on a **scratch** stories folder and port. Nothing in `user-data/` is touched.
 
 ```bash
-python3 tests/api_test.py --changed     # the server's checks for what changed (everything once in a while)
-python3 tests/page_test.py --changed    # the page's checks for what changed, in a headless Chrome (everything once in a while)
-python3 tests/api_test.py               # every server check;   api_test.py basics   one group (see --list)
-python3 tests/page_test.py              # every page check;     page_test.py -k stories   by name;   --keep   keep the scratch folders
+python3 src/test/checks/api_test.py --changed     # the server's checks for what changed (everything once in a while)
+python3 src/test/checks/page_test.py --changed    # the page's checks for what changed, in a headless Chrome (everything once in a while)
+python3 src/test/checks/api_test.py               # every server check;   api_test.py basics   one group (see --list)
+python3 src/test/checks/page_test.py              # every page check;     page_test.py -k stories   by name;   --keep   keep the scratch folders
 ```
 
 Needs Python 3.9+ (standard library only), Java 21, and for the page checks Node 22 and Google Chrome (nothing to install). The tests build into their own classes folder, so a server you are running is never disturbed, and they sweep scratch folders older runs left behind.

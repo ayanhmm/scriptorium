@@ -5,7 +5,7 @@
 2. Read the rules below. The owner's general rules for every app are in his preferences folder: `<workspace>/app creation via claude/rules/non-negotiables.md` and `rules/working-with-ayan.md`. Read those two too.
 3. Open only the file for the area you will touch (see the README's table).
 4. `cd "<workspace>/Scriptorium"`, then build and check the side you will touch: `/usr/local/bin/python3 mac-app/src/build.py` + `mac-app/tests/run-tests.py --changed`, and/or `web/src/build.py` + `web/tests/run-tests.py --changed`. **Run no git command** unless the owner asks in that message.
-5. For the user's view of any feature, search the user guides `mac-app/README.md` and `web/README.md`, and `Scriptorium/CHANGELOG.md` (every feature with its date).
+5. For the user's view of any feature, search the user guides `mac-app/README.md` and `web/README.md`, and [changelog.md](changelog.md) (every feature with its date; it was `CHANGELOG.md` at the top until 2026-12-24).
 
 ## Rules for this project (all from the owner; see [decisions.md](decisions.md) for when and why)
 - **Two separate folders since 2026-12-09** (the owner's decision): `mac-app/` (the Mac app) and `web/` (the website and the local tool `scriptorium.py`). **Neither may need anything from the other** (each has its own copy of the page, `storage-rules.json`, home screen, demo story, icon, build and tests; the checks fail on a path from one into the other). **Every change still goes to both** (all three versions): make it in `mac-app/src/…` and again in `web/src/…`, and run both suites. If one can't have it, say why.
@@ -15,7 +15,7 @@
 - **Never touch the real stories in `mac-app/user-data/` while testing** (above all `mac-app/user-data/my-story/`, the owner's own story; moved there from `Scriptorium/user-data/` on 2026-12-09, with this handover folder). Use scratch copies: `--data-dir` / `--library` with a scratch folder, or `TIMELINE_DATA_DIR=<scratch> python3 web/scriptorium.py --serve`.
 - **Never quit or kill the owner's running app.** Check the Mac app with the built binary in test mode on scratch data (see [process/build-test-deploy.md](process/build-test-deploy.md)), or a renamed copy (`Scriptorium QA`, bundle id `local.scriptorium.qa`).
 - **Saving only when asked** (Save button; autosave only if he turns it on). **Nothing is lost**: versions, backups, undo, questions before leaving.
-- After a change: update the user guide in each folder (`mac-app/README.md`, `web/README.md`) and `CHANGELOG.md`, add tests, rebuild, run the full suite, check by hand, tell him to quit and reopen the Mac app (⌘Q). **Commit only on "Commit locally"; never push.**
+- After a change: update the user guide in each folder (`mac-app/README.md`, `web/README.md`) and [changelog.md](changelog.md), add tests, rebuild, run the full suite, check by hand, tell him to quit and reopen the Mac app (⌘Q). **Commit only on "Commit locally"; never push.**
 - **Keep this folder up to date** in every task: see [process/handover-upkeep.md](process/handover-upkeep.md).
 
 ## Gotchas that cost time before

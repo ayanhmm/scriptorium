@@ -23,4 +23,4 @@ Everything of the add-on, including the code that puts it into the app:
 - `server/*.java` (optional): built with the app, in the package `scriptorium.addon.<its id without dashes>`; a class that builds a file path is named `…Dao`. The class named in `addon.json` implements `AddOnServer` (`src/main/java/scriptorium/addons/plugin/`): its own addresses (`route`), its own save-time requests (`call`), started once (`start`).
 - `README.md`: what it does, and what happens without it.
 
-The checks use their own add-ons folder (`tests/fixtures/addons/`, with a small test add-on) to check an add-on present, absent and in the wrong place.
+The checks use their own add-ons folder (`src/test/checks/fixtures/addons/`, with a small test add-on) to check an add-on present, absent and in the wrong place.

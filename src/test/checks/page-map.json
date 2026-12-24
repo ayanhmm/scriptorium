@@ -1,5 +1,5 @@
 {
-  "_about": "Which page checks cover which file, for `python3 tests/page_test.py --changed` (runs only the checks of the files changed since they last passed). Paths are inside the Scriptorium folder a path ending in / covers everything under it. Values are test scripts (tests/scripts/*.js) or groups: @all (everything), @app (every page check). The Java server's own checks are in api_test.py (test-map.json); a Java change here runs a smoke set of page checks. A file not listed here runs everything, so nothing is skipped by accident.",
+  "_about": "Which page checks cover which file, for `python3 src/test/checks/page_test.py --changed` (runs only the checks of the files changed since they last passed). Paths are inside the Scriptorium folder a path ending in / covers everything under it. Values are test scripts (src/test/checks/scripts/*.js) or groups: @all (everything), @app (every page check). The Java server's own checks are in api_test.py (test-map.json); a Java change here runs a smoke set of page checks. A file not listed here runs everything, so nothing is skipped by accident.",
   "groups": {
     "chart": [
       "topbar.js",
@@ -443,13 +443,13 @@
       "library",
       "old_fix_lib1.js"
     ],
-    "defaults/demo-story.json": [
+    "src/main/resources/configs/demo-story.json": [
       "newstory1.js"
     ],
-    "defaults/storage-rules.json": [
+    "src/main/resources/configs/storage-rules.json": [
       "@all"
     ],
-    "tests/prelude.js": [
+    "src/test/checks/prelude.js": [
       "@app"
     ],
     "src/main/java/": [
@@ -461,13 +461,13 @@
       "presence1.js",
       "stories1.js"
     ],
-    "tests/page_test.py": [
+    "src/test/checks/page_test.py": [
       "@all"
     ],
-    "tests/browser-run.js": [
+    "src/test/checks/browser-run.js": [
       "@all"
     ],
-    "tests/page-map.json": [],
+    "src/test/checks/page-map.json": [],
     "user-additional-features/": [
       "@app"
     ],
@@ -541,10 +541,10 @@
     "run.sh": [
       "@all"
     ],
-    "tests/fixtures/": [
+    "src/test/checks/fixtures/": [
       "@all"
     ],
-    "tests/testkit.py": [
+    "src/test/checks/testkit.py": [
       "@all"
     ],
     "src/main/java/scriptorium/addons/": [

@@ -1,5 +1,5 @@
 // Runs page checks in Scriptorium in Java, in a headless Chrome, as the Mac app's test mode runs them in its window.
-// Used by tests/page_test.py:  node tests/browser-run.js <job.json>
+// Used by src/test/checks/page_test.py:  node src/test/checks/browser-run.js <job.json>
 // The job: { chrome, origin, token, start, scripts: [path, ...], downloads, timeout }
 //   origin, token  the Java server (started by page_test.py on a scratch stories folder) and the secret from its link
 //   start          the address to open once the browser holds the secret (/story/<folder>, or / for the stories screen)

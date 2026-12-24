@@ -4,7 +4,7 @@ Made 2026-12-16 at the owner's request, after Pixel Studios' own `docs/creation-
 
 ## 1. Read first
 - [start-here.md](start-here.md), [process/working-with-ayan.md](process/working-with-ayan.md) (his rules) and [decisions.md](decisions.md). Then the architecture file for the area ([architecture/](architecture/)), [web-java.md](web-java.md), and the restructure's layout rules ([restructure/plan-2026-12-11.md](restructure/plan-2026-12-11.md), [progress.md](restructure/progress.md)).
-- The change's own claims are in its `CHANGELOG.md` entry, its row in [log/session-log.md](log/session-log.md) and its commit message: check every one.
+- The change's own claims are in its [changelog](changelog.md) entry, its row in [log/session-log.md](log/session-log.md) and its commit message: check every one.
 - **Getting the change:** git only when the owner's message asks for it (a request to review a commit or a branch counts). Use `git show <commit>`, or `git diff <base>..<head>`, or the working tree for work not committed. Read the whole diff, then the code around it: callers, the other add-ons, the page parts and Java classes that use what changed. Compare with the current commit, which may already hold later changes. Without git, compare against a copy of the folder from before the change.
 
 ## 2. What to check
@@ -38,7 +38,7 @@ Made 2026-12-16 at the owner's request, after Pixel Studios' own `docs/creation-
   - each fix has a check that fails on the code before it. Prove it on a scratch copy without the change; say so when a race can't be tested;
   - new tests are in the test maps;
   - at the end, the full suites with their counts (see [process/tests.md](process/tests.md)).
-- **Docs** kept in step: `CHANGELOG.md`, the guide in `docs/guide/`, the add-on's README, the AI guide (`static/page/ai-guide.md`) when the story files change, this handover (README status, session log, commits, topic files) and the preferences folder ("app creation via claude").
+- **Docs** kept in step: [changelog.md](changelog.md), the guide in `docs/guide/`, the add-on's README, the AI guide (`static/page/ai-guide.md`) when the story files change, this handover (README status, session log, commits, topic files) and the preferences folder ("app creation via claude").
 - **Verify every finding** in the code before reporting it, and drop the ones that don't hold up.
 
 ## 3. How to run it
