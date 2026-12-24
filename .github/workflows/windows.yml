@@ -1,0 +1,50 @@
+# Scriptorium on a real Windows (2026-12-24: everything works on Windows too). Every push to main and every pull request starts
+# it with run.bat, then runs the Java groups (windows_files tries real junctions, a held file and the Recycle Bin there) and the
+# server's groups. Left out: the groups that need a Mac's file permissions or run.sh itself (edges, review, review2, mac_web,
+# runner, sources) and the page checks, which run on Linux in tests.yml: the page is the same everywhere.
+name: Windows
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Start it the way someone does
+        shell: pwsh
+        run: src/test/windows/start-check.ps1
+
+      - name: Java checks
+        if: always()
+        shell: bash
+        run: src/test/run.sh java
+
+      - name: Server checks
+        if: always()
+        shell: bash
+        run: python src/test/checks/api_test.py windows basics settings library server cli website addons maps dec24

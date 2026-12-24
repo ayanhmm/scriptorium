@@ -5,6 +5,7 @@ import scriptorium.library.api.StoryFiles;
 import scriptorium.store.dao.app.SeedDao;
 import scriptorium.store.dao.StoryDao;
 import scriptorium.store.dao.StoryFolderDao;
+import scriptorium.util.FileNames;
 import scriptorium.util.Json;
 import scriptorium.util.Texts;
 
@@ -47,7 +48,7 @@ public final class NewStories {
     /** A folder name for this title that nothing is using yet. */
     String freeFolder(String title) {
         String slugged = slug(title);
-        String base = slugged.equals(rules.suggestionsFolder) || slugged.equals("deleted-stories") ? slugged + "-story" : slugged;   // never the agent-suggestions folder (a story there became every story's suggestions folder: review 2026-12-09 mac/web #38)
+        String base = slugged.equals(rules.suggestionsFolder) || slugged.equals("deleted-stories") || FileNames.reserved(slugged) ? slugged + "-story" : slugged;   // never the agent-suggestions folder (a story there became every story's suggestions folder: review 2026-12-09 mac/web #38), nor a name Windows keeps for itself, like con (a story may move there later)
         return folders.freeName(base);
     }
 

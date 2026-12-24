@@ -2,6 +2,7 @@ package scriptorium.addons.service;
 
 import scriptorium.addons.plugin.AddOnServer;
 import scriptorium.store.dao.app.AddOnFolderDao;
+import scriptorium.util.Computer;
 import scriptorium.util.Json;
 
 import java.util.ArrayList;
@@ -55,7 +56,7 @@ final class AddOnLoader {
             try {
                 server = (AddOnServer) Class.forName(cls).getDeclaredConstructor().newInstance();
             } catch (ReflectiveOperationException | ClassCastException | LinkageError e) {
-                notes.add(n + ": its server part " + cls + " could not be loaded (" + e.getClass().getSimpleName() + "); run ./run.sh to build it");
+                notes.add(n + ": its server part " + cls + " could not be loaded (" + e.getClass().getSimpleName() + "); run " + Computer.RUN + " to build it");
                 whole = false;
             }
         }

@@ -27,7 +27,8 @@ import time
 import urllib.parse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from testkit import map_entry   # noqa: E402
+from windows_checks import windows_group   # noqa: E402
+from testkit import end, in_trash, inside, map_entry, starter   # noqa: E402
 from storyfixtures import AREAS, story, split3, split4, write_json, write_layout4, write_layout3, write_layout2, load_json, detail_file, disk_stamp, save4, pieces, pt   # noqa: E402
 
 HOME = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))   # ./
@@ -76,7 +77,7 @@ class Server:
         else:
             sk = socket.socket(); sk.bind(("127.0.0.1", 0)); self.port = sk.getsockname()[1]; sk.close()
         e = dict(os.environ, SCRIPTORIUM_DATA_DIR=self.lib, SCRIPTORIUM_CLASSES=CLASSES, **(env or {}))
-        self.proc = subprocess.Popen([f"{HOME}/run.sh", "--port", str(self.port), "--no-open"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=e)
+        self.proc = subprocess.Popen([starter(HOME), "--port", str(self.port), "--no-open"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=e)
         self.lines = []
         while True:
             line = self.proc.stdout.readline()
@@ -91,12 +92,7 @@ class Server:
         atexit.register(self.stop)
 
     def stop(self):
-        if self.proc.poll() is None:
-            self.proc.terminate()
-            try:
-                self.proc.wait(5)
-            except subprocess.TimeoutExpired:
-                self.proc.kill()
+        end(self.proc)
 
     def req(self, method, path, body=None, headers=None, cookie=True, host=None):
         c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=20)
@@ -128,16 +124,11 @@ class Server:
 
 def stop(p):
     """A server started directly is stopped, whatever happened (review 2026-12-09 #31)."""
-    if p.poll() is None:
-        p.terminate()
-        try:
-            p.wait(5)
-        except subprocess.TimeoutExpired:
-            p.kill()
+    end(p)
 
 
 def build():
-    r = subprocess.run([f"{HOME}/run.sh", "--build-only"], capture_output=True, text=True, env=dict(os.environ, SCRIPTORIUM_CLASSES=CLASSES))
+    r = subprocess.run([starter(HOME), "--build-only"], capture_output=True, text=True, env=dict(os.environ, SCRIPTORIUM_CLASSES=CLASSES))
     if r.returncode != 0:
         sys.exit("The Java did not build:\n" + r.stdout + r.stderr)
 
@@ -214,7 +205,7 @@ def group_sources():
     ck["the page's text limits are the storage rules' (static/page/js/core/arcs.js and src/main/resources/configs/storage-rules.json agree)"] = bool(m) and [int(x) for x in m.groups()] == [rules["maxScenes"], rules["maxText"], rules["maxNotes"], rules["maxNoteText"]]
     page = open(f"{HOME}/static/page/page.html", encoding="utf-8").read()
     listed = set(re.findall(r"<!--#include (js/[\w./-]+)-->", page))
-    ck["every part in static/page/js/ is in the page, and every part the page names is there"] = listed == {os.path.relpath(f, f"{HOME}/static/page") for f in glob.glob(f"{HOME}/static/page/js/**/*.js", recursive=True)}
+    ck["every part in static/page/js/ is in the page, and every part the page names is there"] = listed == {inside(f, f"{HOME}/static/page") for f in glob.glob(f"{HOME}/static/page/js/**/*.js", recursive=True)}
     out = []
     for f in source_files():
         t = open(os.path.join(HOME, f), encoding="utf-8", errors="ignore").read()
@@ -306,9 +297,9 @@ def group_library():
     os.remove(f"{lib}/the-salt-road/images")
     # delete
     st, a = api({"type": "delete", "folder": "fresh-one-2"})
-    ck["Delete moves the story to the Trash, whole"] = a == {"ok": True} and not os.path.exists(f"{lib}/fresh-one-2") and os.path.isfile(f"{home}/.Trash/fresh-one-2/data.json")
+    ck["Delete moves the story to the Trash, whole"] = a == {"ok": True} and not os.path.exists(f"{lib}/fresh-one-2") and in_trash(home, "fresh-one-2")
     api({"type": "new", "title": "Fresh One"}); api({"type": "delete", "folder": "fresh-one-2"})
-    ck["a second story of the same name in the Trash gets a name of its own"] = os.path.isdir(f"{home}/.Trash/fresh-one-2 2")
+    ck["a second story of the same name in the Trash gets a name of its own"] = in_trash(home, "fresh-one-2 2")
     # what is refused
     ck["a folder that is not a story is refused"] = api({"type": "rename", "folder": "nope", "title": "x"})[0] == 404 and api({"type": "delete", "folder": "../" + os.path.basename(lib)})[0] == 404 and api({"type": "delete", "folder": ".hidden"})[0] == 404
     ck["an unknown request, or one that is not JSON, is refused"] = api({"type": "explode", "folder": "in-pieces"})[0] == 404 and s.post("/api/library", "not json")[0] == 400
@@ -329,7 +320,7 @@ def group_server():
         os.makedirs(f"{tmp}/home/.Trash")
         s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()
         env = dict(os.environ, TIMELINE_DATA_DIR=lib, HOME=f"{tmp}/home")
-        proc = subprocess.Popen([f"{HOME}/run.sh", "--port", str(port), "--no-open"], stdout=subprocess.PIPE, text=True, env=dict(env, SCRIPTORIUM_DATA_DIR=lib, SCRIPTORIUM_CLASSES=CLASSES))
+        proc = subprocess.Popen([starter(HOME), "--port", str(port), "--no-open"], stdout=subprocess.PIPE, text=True, env=dict(env, SCRIPTORIUM_DATA_DIR=lib, SCRIPTORIUM_CLASSES=CLASSES))
         line = ""
         while "?t=" not in line:   # (the secret is on whichever line prints the link, and the port is the one in it: review 2026-12-09 #32)
             line = proc.stdout.readline()
@@ -645,7 +636,7 @@ def group_server():
         api({"type": "duplicate", "folder": new["open"]})
         ck["duplicate adds a copy"] = any(os.path.isfile(f"{lib}/{d}/data.json") and json.load(open(f"{lib}/{d}/data.json", encoding="utf-8"))["meta"]["title"] == "Renamed Tale copy" for d in os.listdir(lib))
         api({"type": "delete", "folder": new["open"]})
-        ck["delete moves the story to the Trash"] = not os.path.exists(f"{lib}/{new['open']}") and os.path.isdir(f"{tmp}/home/.Trash/{new['open']}")
+        ck["delete moves the story to the Trash"] = not os.path.exists(f"{lib}/{new['open']}") and in_trash(f"{tmp}/home", new['open'])
         import urllib.parse
         AC = "Récit d’été"   # (no such folder: a name it would allow, but not there)
         shutil.copytree(f"{lib}/older3", f"{lib}/Récit dété")
@@ -669,7 +660,7 @@ def group_server():
         return ck
     finally:
         if proc:
-            proc.terminate()
+            end(proc)
         shutil.rmtree(tmp, ignore_errors=True)
 
 
@@ -767,7 +758,7 @@ def group_cli():
         write_json(f"{lib}/the-salt-road/data.json", story())
         write_layout4(f"{lib}/harbour-notes", story("Harbour Notes"))
         env = dict(os.environ, SCRIPTORIUM_DATA_DIR=lib, SCRIPTORIUM_CLASSES=CLASSES)
-        tool = lambda *a: subprocess.run([f"{HOME}/run.sh", *a], capture_output=True, text=True, env=env, timeout=60)
+        tool = lambda *a: subprocess.run([starter(HOME), *a], capture_output=True, text=True, env=env, timeout=60)
         lst = [l for l in tool("--list").stdout.splitlines() if "\t" in l]
         out = f"{tmp}/viewable"
         run = tool("--viewable", out)
@@ -893,9 +884,9 @@ def group_review():
     call = lambda f, m: s.post(f"/api/call/{f}", m)[1]
     # 1. a "fresh" save on a story another window has split since: refused, every file listed, nothing removed
     write_layout4(f"{lib}/split", story("Split"))
-    before = sorted(os.path.relpath(os.path.join(d, n), f"{lib}/split") for d, _, fs in os.walk(f"{lib}/split") for n in fs)
+    before = sorted(inside(os.path.join(d, n), f"{lib}/split") for d, _, fs in os.walk(f"{lib}/split") for n in fs)
     b = call("split", {"op": "begin", "paths": [], "bases": {}, "fresh": True, "writer": "Late tab"})
-    after = sorted(os.path.relpath(os.path.join(d, n), f"{lib}/split") for d, _, fs in os.walk(f"{lib}/split") for n in fs)
+    after = sorted(inside(os.path.join(d, n), f"{lib}/split") for d, _, fs in os.walk(f"{lib}/split") for n in fs)
     ck["#1 a first save from a page opened before another window split the story is refused, with every piece to merge, and nothing is removed"] = b.get("ok") is False and "entries/" + detail_file("char:Mira") in (b.get("conflicts") or {}) and "data.json" in (b.get("conflicts") or {}) and after == before and not os.path.exists(f"{lib}/split/.saving")
     st, a = s.post("/api/save/split", {"files": {}, "removed": [], "bases": {}, "fresh": True})
     ck["(2026-12-09 mac/web #27) the older one-request save the page never used is gone (404), and the story's pieces stay"] = st == 404 and os.path.isdir(f"{lib}/split/entries")
@@ -931,7 +922,7 @@ def group_review():
     call("busy", {"op": "end", "lock": b.get("lock")})
     rn2 = s.post("/api/library", {"type": "rename", "folder": "busy", "title": "Renamed after"})[1]
     de2 = s.post("/api/library", {"type": "delete", "folder": "busy"})[1]
-    ck["#5 once the save is over they go ahead, and leave no turn held behind"] = rn2 == {"ok": True} and de2 == {"ok": True} and os.path.isdir(f"{home}/.Trash/busy") and not os.path.exists(f"{home}/.Trash/busy/.saving")
+    ck["#5 once the save is over they go ahead, and leave no turn held behind"] = rn2 == {"ok": True} and de2 == {"ok": True} and in_trash(home, "busy") and not os.path.exists(f"{home}/.Trash/busy/.saving")
     # 6. a story too large for the memory gets an answer, and the server goes on (here with a small ceiling); with the normal ceiling it is fine
     big = story("Big")
     big["details"]["char:Mira"]["text"]["premise"] = "Mira’s note. " * 1_700_000   # about 20 MB, with a curly quote (two bytes a letter inside Java)
@@ -1224,7 +1215,7 @@ def group_dec24():
     ck["a story renamed on the stories screen is not put down as a save by whoever saved it last"] = (d.get("meta") or {}).get("title") == "Renamed here" and not d.get("_by") and str(d.get("_at", "")) > "2026-01-02T03:04:05"
     s.stop()
     for args, says in ((["--port"], "--port needs"), (["--port", "abc"], "--port needs a number"), (["--port", "70000"], "--port needs a number"), (["--data-dir"], "--data-dir needs"), (["--viewable", "--story"], "--viewable needs")):
-        r = subprocess.run([f"{HOME}/run.sh", *args], capture_output=True, text=True, env=dict(os.environ, SCRIPTORIUM_DATA_DIR=lib, SCRIPTORIUM_CLASSES=CLASSES), timeout=60)
+        r = subprocess.run([starter(HOME), *args], capture_output=True, text=True, env=dict(os.environ, SCRIPTORIUM_DATA_DIR=lib, SCRIPTORIUM_CLASSES=CLASSES), timeout=60)
         ck[f"{' '.join(args)}: one line that says what is missing, not a Java error"] = r.returncode == 2 and says in r.stderr and "Exception" not in r.stderr
     s = Server(lib, env={"JAVA_TOOL_OPTIONS": "-Duser.language=tr -Duser.country=TR"})
     gif = "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
@@ -1235,7 +1226,7 @@ def group_dec24():
     return ck
 
 
-GROUPS = {"basics": group_basics, "settings": group_settings, "sources": group_sources, "library": group_library, "server": group_server, "edges": group_edges, "cli": group_cli, "website": group_website, "addons": group_addons, "review": group_review, "runner": group_runner, "review2": group_review2, "mac_web": group_mac_web, "maps": group_maps, "dec24": group_dec24}
+GROUPS = {"basics": group_basics, "settings": group_settings, "sources": group_sources, "library": group_library, "server": group_server, "edges": group_edges, "cli": group_cli, "website": group_website, "addons": group_addons, "review": group_review, "runner": group_runner, "review2": group_review2, "mac_web": group_mac_web, "maps": group_maps, "dec24": group_dec24, "windows": lambda: windows_group(Server, TMP_PREFIX)}
 
 
 # ----- which groups to run: --changed
@@ -1248,8 +1239,8 @@ def source_files():
             dirs[:] = [x for x in dirs if x not in ("__pycache__", "user-data", "img", "video", "icons")]
             for n in files:
                 if not n.startswith(".") and not n.endswith((".pyc", ".png", ".webp", ".mp4", ".jpg")):
-                    out.append(os.path.relpath(os.path.join(d, n), HOME))
-    for n in ("run.sh",):
+                    out.append(inside(os.path.join(d, n), HOME))
+    for n in ("run.sh", "run.bat", "start.bat"):
         out.append(n)
     return sorted(out)
 

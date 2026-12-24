@@ -28,7 +28,7 @@ public final class StaticFilesDao {
     /** The .css or .js files anywhere under page/css/ or page/js/, as page.html names them. */
     public List<String> pageParts(String kind) throws IOException {
         try (Stream<Path> all = Files.walk(pageDir().resolve(kind))) {
-            return all.filter(p -> p.getFileName().toString().endsWith("." + kind)).map(p -> pageDir().relativize(p).toString()).sorted().toList();
+            return all.filter(p -> p.getFileName().toString().endsWith("." + kind)).map(p -> Disk.inside(pageDir(), p)).sorted().toList();
         }
     }
 

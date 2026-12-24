@@ -3,6 +3,7 @@ package scriptorium.store.dao;
 import scriptorium.config.StorageRules;
 import scriptorium.store.Disk;
 import scriptorium.store.FileTrees;
+import scriptorium.store.Links;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -22,10 +23,10 @@ public final class VersionDao {
     /** A file's earlier versions are read only if no folder on the way to them is a shortcut (review 2026-12-09 mac/web #23: one planted in versions/ was read and shown). */
     public boolean readable(Path story, String rel) {
         Path d = story.resolve("versions");
-        if (Files.isSymbolicLink(d)) return false;
+        if (Links.isShortcut(d)) return false;
         for (String part : rel.substring(0, rel.length() - 5).split("/")) {
             d = d.resolve(part);
-            if (Files.isSymbolicLink(d)) return false;
+            if (Links.isShortcut(d)) return false;
         }
         return true;
     }

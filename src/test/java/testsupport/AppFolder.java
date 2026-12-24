@@ -21,6 +21,9 @@ public final class AppFolder {
         }
     }
 
+    /** Where p is inside folder, with / on every computer. */
+    public static String inside(Path folder, Path p) { return folder.relativize(p).toString().replace('\\', '/'); }
+
     public static Path scratch() throws IOException { return Files.createTempDirectory("scriptorium-java-test-"); }
 
     public static void copy(Path from, Path to) throws IOException {

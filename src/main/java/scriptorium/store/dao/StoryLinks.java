@@ -2,14 +2,13 @@ package scriptorium.store.dao;
 
 import scriptorium.config.StorageRules;
 import scriptorium.store.Disk;
+import scriptorium.store.Links;
 
-import java.nio.file.Files;
-import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Finds the shortcuts (symbolic links) in a story's folder. */
+/** Finds the shortcuts (symbolic links, and Windows' junctions) in a story's folder. */
 final class StoryLinks {
     private StoryLinks() {}
 
@@ -20,7 +19,7 @@ final class StoryLinks {
         for (String d : rules.oldPieceDirs) if (!tops.contains(d)) tops.add(d);
         for (String top : tops) {
             Path p = story.resolve(top);
-            if (Files.isSymbolicLink(p)) {
+            if (Links.isShortcut(p)) {
                 out.add(top);
                 continue;
             }
@@ -29,7 +28,7 @@ final class StoryLinks {
                 inVersions(p, out);
                 continue;
             }
-            if (Files.isDirectory(p, LinkOption.NOFOLLOW_LINKS)) walk(story, p, out);
+            if (Links.isFolder(p)) walk(story, p, out);
         }
         return out;
     }
@@ -38,19 +37,19 @@ final class StoryLinks {
     private static void inVersions(Path versions, List<String> out) {
         for (String a : Disk.names(versions)) {
             Path ap = versions.resolve(a);
-            if (Files.isSymbolicLink(ap)) {
+            if (Links.isShortcut(ap)) {
                 out.add("versions/" + a);
                 continue;
             }
-            for (String n : Disk.names(ap)) if (Files.isSymbolicLink(ap.resolve(n))) out.add("versions/" + a + "/" + n);
+            for (String n : Disk.names(ap)) if (Links.isShortcut(ap.resolve(n))) out.add("versions/" + a + "/" + n);
         }
     }
 
     private static void walk(Path story, Path dir, List<String> out) {
         for (String n : Disk.names(dir)) {
             Path p = dir.resolve(n);
-            if (Files.isSymbolicLink(p)) out.add(story.relativize(p).toString());
-            else if (Files.isDirectory(p, LinkOption.NOFOLLOW_LINKS)) walk(story, p, out);
+            if (Links.isShortcut(p)) out.add(Disk.inside(story, p));
+            else if (Links.isFolder(p)) walk(story, p, out);
         }
     }
 }

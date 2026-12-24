@@ -1,20 +1,22 @@
 # Scriptorium
 
-An app for planning and writing a story, in one place, in your web browser: the cast, the locations, the chapters and scenes, the storylines and the notes together, shown in several views (a timeline chart, a writing desk, a scene board, connections, maps). It runs only on this Mac, with a small **Java server** (Java 21, no libraries), and your stories stay on this Mac as small files in `user-data/`. Nothing is sent anywhere.
+An app for planning and writing a story, in one place, in your web browser: the cast, the locations, the chapters and scenes, the storylines and the notes together, shown in several views (a timeline chart, a writing desk, a scene board, connections, maps). It runs only on your own computer (a Mac or a Windows PC), with a small **Java server** (Java 21, no libraries), and your stories stay on it as small files in `user-data/`. Nothing is sent anywhere.
 
 ## Install and run
 
-**Needs:** Java 21 or newer. Nothing else: no libraries, no Maven.
+**Needs:** Java 21 or newer (a JDK). Nothing else: no libraries, no Maven.
 
-Double-click **`start.command`** in Finder, or from Terminal in this folder:
+**On a Mac** double-click **`start.command`** in Finder, or from Terminal in this folder:
 
 ```bash
 ./run.sh --open
 ```
 
+**On Windows** double-click **`start.bat`**, or in a Command Prompt in this folder run `run.bat --open`. If Java is missing it says how to install it.
+
 The first start builds the Java (a few seconds), then your browser opens on the stories screen at `http://scriptorium.localhost:8766/`. The link it prints carries a secret: only a browser that opened that link can use the app. The port is set in `settings.txt` (if it is busy, any free one is used and printed). To stop it, close the window or press `Ctrl+C`.
 
-On the command line: `./run.sh --list` lists the stories; `./run.sh --viewable DIR` writes a viewable copy of each story into `DIR` (`--story NAME` for one).
+On the command line: `./run.sh --list` lists the stories; `./run.sh --viewable DIR` writes a viewable copy of each story into `DIR` (`--story NAME` for one). On Windows write `run.bat` for `./run.sh`; the options are the same.
 
 ## Guides
 
@@ -27,6 +29,7 @@ Notes for whoever builds on it (where things stand, rules, how it fits together,
 | Item | What it is |
 |---|---|
 | `start.command`, `run.sh` | Start it (double-click), or build if needed and start (`./run.sh [--open] [--port N]`). |
+| `start.bat`, `run.bat` | The same two on Windows (`src/main/windows/` holds what they use). |
 | **`user-data/`** | **Your stories: one folder per story** (not in git). The same story format as the old Mac app's and web version's. |
 | `settings.txt` | This computer's settings (the port, and the website's outside addresses). Made from `src/main/resources/configs/settings-template.txt` the first time; not in git. |
 | `src/main/java/scriptorium/` | The server, a folder per feature ([its map](src/main/java/scriptorium/README.md)). |

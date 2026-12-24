@@ -4,13 +4,10 @@ import scriptorium.config.StorageRules;
 import scriptorium.store.Disk;
 
 import java.io.IOException;
-import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.nio.file.StandardOpenOption;
 import java.util.Map;
 
 /** A story's lock file. */
@@ -29,9 +26,7 @@ public final class LockDao {
 
     /** Makes the lock only if it isn't there (a FileAlreadyExistsException says it is). */
     public void create(Path story, String text) throws IOException {
-        try (OutputStream o = Files.newOutputStream(lock(story), StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS)) {
-            o.write(text.getBytes(StandardCharsets.UTF_8));
-        }
+        Disk.writeNew(lock(story), text.getBytes(StandardCharsets.UTF_8));
     }
 
     public void write(Path story, String text) throws IOException { Disk.writeAtomic(lock(story), text); }
@@ -41,13 +36,13 @@ public final class LockDao {
     /** Moves the lock to a name of its own beside it, and answers where. */
     public Path moveAside(Path story, String ending) throws IOException {
         Path aside = lock(story).resolveSibling(rules.lockFile + ending);
-        Files.move(lock(story), aside, StandardCopyOption.ATOMIC_MOVE);
+        Disk.move(lock(story), aside);
         return aside;
     }
 
-    public void putBack(Path story, Path aside) throws IOException { Files.move(aside, lock(story), StandardCopyOption.ATOMIC_MOVE); }
+    public void putBack(Path story, Path aside) throws IOException { Disk.move(aside, lock(story)); }
 
-    public void remove(Path file) throws IOException { Files.deleteIfExists(file); }
+    public void remove(Path file) throws IOException { Disk.delete(file); }
 
-    public void delete(Path story) throws IOException { Files.deleteIfExists(lock(story)); }
+    public void delete(Path story) throws IOException { Disk.delete(lock(story)); }
 }

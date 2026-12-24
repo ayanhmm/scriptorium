@@ -3,11 +3,11 @@ package scriptorium.store.dao;
 import scriptorium.config.StorageRules;
 import scriptorium.store.Disk;
 import scriptorium.store.FileTrees;
+import scriptorium.store.Links;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -37,7 +37,7 @@ public final class StoryDao {
     /** The chapters of a story kept in pieces. */
     public Map<String, Object> chapterIndex(Path story) { return Disk.readObject(story.resolve("index").resolve("chapters.json")); }
 
-    public boolean isFolder(Path story, String name) { return Files.isDirectory(story.resolve(name), LinkOption.NOFOLLOW_LINKS); }
+    public boolean isFolder(Path story, String name) { return Links.isFolder(story.resolve(name)); }
 
     public String stamp(Path story, String rel) { return Disk.stamp(story.resolve(rel)); }
 
@@ -64,7 +64,7 @@ public final class StoryDao {
     public void dropOldCopies(Path folder) {
         for (String old : List.of("story.html", "timeline.html")) {
             try {
-                Files.deleteIfExists(folder.resolve(old));
+                Disk.delete(folder.resolve(old));
             } catch (IOException ignored) {
                 // (stays)
             }

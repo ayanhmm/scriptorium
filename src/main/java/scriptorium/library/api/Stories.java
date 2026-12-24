@@ -25,7 +25,7 @@ public interface Stories {
     /** A new title (the folder keeps its name). */
     boolean rename(String folder, String title) throws IOException;
 
-    /** Moves the story to the Mac's Trash (never deletes it outright). */
+    /** Moves the story to the Trash, or the Recycle Bin on Windows (never deletes it outright). */
     boolean trash(String folder) throws IOException;
 
     /** One story kept directly in the stories folder (the oldest layout) is moved into a folder of its own. */

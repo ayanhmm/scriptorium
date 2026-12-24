@@ -720,6 +720,11 @@
       "dec24_keys1.js",
       "topbar.js",
       "review1.js"
-    ]
+    ],
+    "run.bat": [],
+    "start.bat": [],
+    "src/main/windows/": [],
+    "src/test/windows/": [],
+    "src/test/checks/windows_checks.py": []
   }
 }

@@ -2,6 +2,7 @@ package scriptorium.store.dao;
 
 import scriptorium.config.StorageRules;
 import scriptorium.store.Disk;
+import scriptorium.store.Links;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -17,11 +18,11 @@ public final class PresenceDao {
 
     private Path dir(Path story) { return story.resolve(rules.presenceFolder); }
 
-    public boolean folderIsShortcut(Path story) { return Files.isSymbolicLink(dir(story)); }
+    public boolean folderIsShortcut(Path story) { return Links.isShortcut(dir(story)); }
 
     public List<String> names(Path story) { return Disk.names(dir(story)); }
 
-    public boolean isShortcut(Path story, String name) { return Files.isSymbolicLink(dir(story).resolve(name)); }
+    public boolean isShortcut(Path story, String name) { return Links.isShortcut(dir(story).resolve(name)); }
 
     public long modified(Path story, String name) throws IOException { return Files.getLastModifiedTime(dir(story).resolve(name)).toMillis(); }
 
@@ -32,5 +33,5 @@ public final class PresenceDao {
         Disk.writeAtomic(dir(story).resolve(name), text);
     }
 
-    public void delete(Path story, String name) throws IOException { Files.deleteIfExists(dir(story).resolve(name)); }
+    public void delete(Path story, String name) throws IOException { Disk.delete(dir(story).resolve(name)); }
 }

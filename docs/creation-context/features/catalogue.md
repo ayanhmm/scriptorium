@@ -57,6 +57,8 @@ Every feature, where its code is, and the test that covers it. The user's descri
 | Several stories folders (Mac app and website), Google Drive (website) | `Libraries` (Swift), `webstore.js`, `webdrive.js` | multi1–8, webstore-test |
 | Import a story… link (the AI guide), the website's look (light/dark) | `home.html` `openImport`, `html.look` CSS | stories1 |
 
+| On Windows: start, words, Recycle Bin, junctions, held files (2026-12-24) | `run.bat`, `util/Computer`, `store/Links`, `Busy`, `Trash`: [../architecture/windows.md](../architecture/windows.md) | Java `windows_*`, server `windows` |
+
 ## Look, menus, help (see [menus-and-ui.md](menus-and-ui.md))
 | Feature | Code | Test |
 |---|---|---|

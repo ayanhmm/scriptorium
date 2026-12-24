@@ -44,7 +44,7 @@ record Source(String path, String addOn, String name, String declared, String ex
         Path root = AppFolder.HOME.resolve("src/main/java");
         List<Source> out = new ArrayList<>();
         for (Path f : AppFolder.files(root)) {
-            if (f.toString().endsWith(".java")) out.add(of(f, null, root.relativize(f.getParent()).toString().replace('/', '.')));
+            if (f.toString().endsWith(".java")) out.add(of(f, null, AppFolder.inside(root, f.getParent()).replace('/', '.')));
         }
         return out;
     }
@@ -57,7 +57,7 @@ record Source(String path, String addOn, String name, String declared, String ex
             Path rel = root.relativize(f);
             if (!f.toString().endsWith(".java") || rel.getNameCount() < 3 || !rel.getName(1).toString().equals("server")) continue;
             String id = rel.getName(0).toString();
-            String below = root.resolve(id).resolve("server").relativize(f.getParent()).toString().replace('/', '.');
+            String below = AppFolder.inside(root.resolve(id).resolve("server"), f.getParent()).replace('/', '.');
             out.add(of(f, id, "scriptorium.addon." + id.replace("-", "") + (below.isEmpty() ? "" : "." + below)));
         }
         return out;
@@ -67,6 +67,6 @@ record Source(String path, String addOn, String name, String declared, String ex
         String text = Files.readString(f);
         Matcher p = PACKAGE.matcher(text);
         String name = f.getFileName().toString().replace(".java", "");
-        return new Source(AppFolder.HOME.relativize(f).toString(), addOn, name, p.find() ? p.group(1) : "", expected, strip(text, true));
+        return new Source(AppFolder.inside(AppFolder.HOME, f), addOn, name, p.find() ? p.group(1) : "", expected, strip(text, true));
     }
 }

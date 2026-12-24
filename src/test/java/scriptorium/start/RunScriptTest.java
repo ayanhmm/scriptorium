@@ -16,6 +16,7 @@ public final class RunScriptTest {
      * take a second once there were a hundred files. A stand-in shasum counts how often it is run.
      */
     public static void run(Checks c) throws Exception {
+        if (System.getProperty("os.name").startsWith("Windows")) return;   // (Windows has run.bat: the group windows_start)
         Path scratch = AppFolder.scratch();
         try {
             Path calls = scratch.resolve("calls"), stand = scratch.resolve("shasum");

@@ -1,9 +1,9 @@
 package scriptorium.addon.pictures;
 
 import scriptorium.store.Disk;
+import scriptorium.store.Links;
 
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 
 /** A story's images/ folder. */
@@ -11,7 +11,7 @@ final class PictureDao {
     /** A picture's bytes, or null. Never through a shortcut (review 2026-12-09 #4). */
     byte[] read(Path story, String name) throws IOException {
         Path images = story.resolve("images");
-        if (Files.isSymbolicLink(images)) return null;
+        if (Links.isShortcut(images)) return null;
         Path f = images.resolve(name);
         return Disk.isFile(f) ? Disk.allBytes(f) : null;
     }

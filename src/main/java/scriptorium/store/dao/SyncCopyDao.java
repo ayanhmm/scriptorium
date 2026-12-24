@@ -17,7 +17,7 @@ public final class SyncCopyDao {
 
     public byte[] read(Path story, String rel) { return Disk.readBytes(story.resolve(rel)); }
 
-    public void delete(Path story, String rel) throws IOException { Files.deleteIfExists(story.resolve(rel)); }
+    public void delete(Path story, String rel) throws IOException { Disk.delete(story.resolve(rel)); }
 
     public boolean exists(Path story, String rel) { return Files.exists(story.resolve(rel), LinkOption.NOFOLLOW_LINKS); }
 }

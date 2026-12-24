@@ -54,10 +54,12 @@
       "sources"
     ],
     "static/home.html": [
-      "basics"
+      "basics",
+      "windows"
     ],
     "static/": [
-      "basics"
+      "basics",
+      "windows"
     ],
     "src/main/resources/configs/settings-template.txt": [
       "settings"
@@ -321,6 +323,24 @@
       "maps",
       "addons",
       "basics"
+    ],
+    "run.bat": [
+      "windows"
+    ],
+    "start.bat": [
+      "windows"
+    ],
+    "src/main/windows/": [
+      "windows"
+    ],
+    "src/test/windows/": [
+      "windows"
+    ],
+    "src/test/checks/windows_checks.py": [
+      "windows"
+    ],
+    "src/main/java/scriptorium/store/": [
+      "@all"
     ]
   }
 }

@@ -10,6 +10,7 @@
 ## Rules for this project (all from the owner; see [decisions.md](decisions.md) for when and why)
 - **Only the Java app is maintained.** `archive/` (the Mac app and the Python website) stays exactly as it is.
 - **The layout:** a package or folder per feature, one way through the layers (`web` → a feature's `api` → `service` → `store/dao`), files under 300 lines (never over 500), a README in each code folder. The layout guard checks it.
+- **Everything works on Windows too** (owner, 2026-12-24). What differs is asked of `util/Computer`, `util/ComputerUser`, `util/FileNames`, and `Links`, `Busy` and `Trash` in `store/`; other code never looks at the system itself. Write files through `Disk`; ask `Links.isShortcut`, never `Files.isSymbolicLink`; write paths inside a story with `Disk.inside` (/ everywhere). A change to how `run.sh` builds or starts goes into `run.bat` and `src/main/windows/AppBuilder.java` too. See [architecture/windows.md](architecture/windows.md).
 - **Add-ons are independent:** everything of an add-on is in `user-additional-features/<id>/`, and the core works without it (`ADDONS.<id>`, `needAddon(id)`).
 - **Shortcuts are in one table**, `static/page/js/core/shortcuts.js`: the keys, the menus and the hover texts all read it. The guide's list is `docs/guide/10-shortcuts.md`.
 - **Nothing about a particular story in the code**, and nothing personal in any file (the repository is public).

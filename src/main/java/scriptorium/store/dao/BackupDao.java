@@ -3,14 +3,13 @@ package scriptorium.store.dao;
 import scriptorium.config.StorageRules;
 import scriptorium.store.Disk;
 import scriptorium.store.FileTrees;
+import scriptorium.store.Links;
 import scriptorium.util.Times;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.nio.file.LinkOption;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 
 /** A story's backups folder: whole stories as one file (data-&lt;time&gt;….json) or as a copy of the story's files (a folder). */
 public final class BackupDao {
@@ -32,8 +31,8 @@ public final class BackupDao {
         Path dest = Disk.freePath(bdir.resolve(base), n -> bdir.resolve(base + "-" + n));
         Disk.mkdirs(dest);
         try {
-            Files.copy(story.resolve("data.json"), dest.resolve("data.json"), StandardCopyOption.COPY_ATTRIBUTES);
-            for (String sub : rules.pieceDirs) if (Files.isDirectory(story.resolve(sub), LinkOption.NOFOLLOW_LINKS)) FileTrees.copyTree(story.resolve(sub), dest.resolve(sub));
+            FileTrees.copyTree(story.resolve("data.json"), dest.resolve("data.json"));
+            for (String sub : rules.pieceDirs) if (Links.isFolder(story.resolve(sub))) FileTrees.copyTree(story.resolve(sub), dest.resolve(sub));
         } catch (IOException e) {
             FileTrees.deleteTree(dest);   // a half copy is never left for Restore to offer
             return false;

@@ -68,7 +68,7 @@ Scriptorium is in good shape: the server is careful, saves are checked file by f
 - Unused styles: `.gname(s)`, `.spill`, `.sdot(s)`, `.sq`, `.chip.cf`, `.mlabel`. Harmless.
 
 ## Bigger structure (observations, not urgent)
-- **Windows.** The owner's rule since 2026-12-24 is that everything also works on Windows, with full capability. Scriptorium does not: it starts with `run.sh`, opens the browser with `open`, asks `id -F` for the user's name and moves deleted stories to `~/.Trash`. This is a feature-sized piece of work, not a fix.
+- **Windows.** The owner's rule since 2026-12-24 is that everything also works on Windows, with full capability. Scriptorium does not: it starts with `run.sh`, opens the browser with `open`, asks `id -F` for the user's name and moves deleted stories to `~/.Trash`. This is a feature-sized piece of work, not a fix. (Built the same day: [../architecture/windows.md](../architecture/windows.md).)
 - **No Restore.** The server makes backups (the newest 60 folders and 60 files) but there is no command to go back to one, as the Mac app had. *Import a Copy…* takes a whole-story file; a folder copy has to be put into `user-data/` by hand. History brings back one item at a time.
 - **Code for hosts that are gone.** The page still holds branches for the Mac app (`NATIVE`) and the website's own storage (`SERVER.web`). Taking them out would make the page smaller and easier to read; it touches many files, so it is best done alone, once it is certain that neither comes back.
 

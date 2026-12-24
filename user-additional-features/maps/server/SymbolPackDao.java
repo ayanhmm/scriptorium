@@ -1,6 +1,7 @@
 package scriptorium.addon.maps;
 
 import scriptorium.store.Disk;
+import scriptorium.store.Links;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -17,7 +18,7 @@ final class SymbolPackDao {
 
     /** The files in the folder (hidden ones aside); none when the folder is a shortcut. */
     List<String> names() {
-        if (dir == null || Files.isSymbolicLink(dir)) return List.of();
+        if (dir == null || Links.isShortcut(dir)) return List.of();
         return Disk.names(dir).stream().filter(n -> !n.startsWith(".")).toList();
     }
 

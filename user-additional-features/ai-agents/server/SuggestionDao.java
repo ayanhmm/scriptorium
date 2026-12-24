@@ -2,6 +2,7 @@ package scriptorium.addon.aiagents;
 
 import scriptorium.config.StorageRules;
 import scriptorium.store.Disk;
+import scriptorium.store.Links;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -24,14 +25,14 @@ final class SuggestionDao {
     /** The names of this story's sets: each a folder with a data.json. */
     List<String> sets(Path story) {
         Path sd = dir(story);
-        if (Files.isSymbolicLink(sd) || Files.isSymbolicLink(sd.getParent())) return List.of();   // (no folder on the way is a shortcut)
-        return Disk.names(sd).stream().filter(n -> rules.suggestionSetName.matcher(n).matches() && !Files.isSymbolicLink(sd.resolve(n)) && Disk.isFile(sd.resolve(n).resolve("data.json"))).toList();
+        if (Links.isShortcut(sd) || Links.isShortcut(sd.getParent())) return List.of();   // (no folder on the way is a shortcut)
+        return Disk.names(sd).stream().filter(n -> rules.suggestionSetName.matcher(n).matches() && !Links.isShortcut(sd.resolve(n)) && Disk.isFile(sd.resolve(n).resolve("data.json"))).toList();
     }
 
     boolean has(Path story, String set) {
         if (!rules.suggestionSetName.matcher(set).matches()) return false;
         Path base = dir(story).resolve(set);
-        return !(Files.isSymbolicLink(base.getParent()) || Files.isSymbolicLink(base.getParent().getParent()) || Files.isSymbolicLink(base)) && Disk.isFile(base.resolve("data.json"));
+        return !(Links.isShortcut(base.getParent()) || Links.isShortcut(base.getParent().getParent()) || Links.isShortcut(base)) && Disk.isFile(base.resolve("data.json"));
     }
 
     Map<String, Object> object(Path story, String set, String file) { return Disk.readObject(dir(story).resolve(set).resolve(file)); }

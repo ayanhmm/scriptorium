@@ -1,0 +1,4 @@
+# The same bytes on every computer. Git for Windows would otherwise turn line ends into Windows' own: bash can't run a script
+# like that, and some pages are put together by their line ends. Command files are the opposite: Windows needs its own in them.
+* text=auto eol=lf
+*.bat text eol=crlf

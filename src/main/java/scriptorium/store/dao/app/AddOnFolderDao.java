@@ -1,9 +1,8 @@
 package scriptorium.store.dao.app;
 
 import scriptorium.store.Disk;
+import scriptorium.store.Links;
 
-import java.nio.file.Files;
-import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -16,7 +15,7 @@ public final class AddOnFolderDao {
 
     /** The folders directly in it that have an addon.json (only those count). */
     public List<String> withManifest() {
-        return Disk.names(dir).stream().filter(n -> Files.isDirectory(folder(n), LinkOption.NOFOLLOW_LINKS) && Disk.isFile(folder(n).resolve("addon.json"))).toList();
+        return Disk.names(dir).stream().filter(n -> Links.isFolder(folder(n)) && Disk.isFile(folder(n).resolve("addon.json"))).toList();
     }
 
     public Path folder(String name) { return dir.resolve(name); }

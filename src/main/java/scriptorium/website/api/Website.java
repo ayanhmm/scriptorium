@@ -3,7 +3,7 @@ package scriptorium.website.api;
 import java.io.IOException;
 
 /**
- * The website's pages, put together once at start. They are served to anyone on this Mac (they hold nothing private).
+ * The website's pages, put together once at start. They are served to anyone on this computer (they hold nothing private).
  */
 public interface Website {
     String landing();

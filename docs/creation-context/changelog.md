@@ -2,6 +2,14 @@
 
 Every step of building it, dated, with what it gives you. The plan is [docs/creation-context/plan-2026-12-09-java-app.md](docs/creation-context/plan-2026-12-09-java-app.md). The changelog moved here from the Scriptorium folder's top on 2026-12-24 (as Pixel Studios keeps its notes in `docs/creation-context/`). Entries before 2026-12-16 say `web-java/` for the folder that is now the Scriptorium folder itself.
 
+## 2026-12-24 · Scriptorium on Windows
+- **Start it** with `start.bat` (a double-click) or `run.bat` with run.sh's options. They find a Java 21 or newer, or say how to install it, and build only when the code changed.
+- **The same app:** the browser opens by itself, saves carry your Windows name, and the pages say Ctrl, Alt, Recycle Bin and File Explorer. What you wrote is never changed.
+- **Deleting** goes to the Recycle Bin. If the bin can't take a story, it is kept in `deleted-stories/` beside the stories.
+- **Safe files:** Windows' folder shortcuts (junctions) are refused as symbolic links are; before, clearing old copies there could have emptied a folder outside the story. A file held for a moment by a virus scanner or OneDrive is tried again for two seconds, and then the message says so.
+- **Names:** a story titled Con, Aux or Com1 gets a folder Windows takes (`con-story`), on a Mac too, so it can move there later.
+- Built on a Mac and checked there; a GitHub check runs it on a real Windows at the next push. **Not yet seen on a real Windows.** Java 45 of 45, server 281 of 281, page 672 of 672.
+
 ## 2026-12-24 · The whole app reviewed, and what was found fixed
 - **Shortcuts that work:** the buttons, menus and the guide showed the old Mac app's keys. They now show the ones that work in a browser: ⌥E Edit, ⌥J Scene Board, ⌥T Table, ⌥W Writing Desk, ⌥F Focus, ⌥B black out, ⌥H hide, and new, ⌥+ ⌥− ⌥0 to zoom (Alt on other keyboards). In a text box ⌥E types é again.
 - **Nothing lost:** undoing a second deletion of an item brings back its text too; removing a chapter keeps names and carried belongings right; a scene moved to another chapter keeps the ages given in it.

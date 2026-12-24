@@ -23,19 +23,22 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Function;
-import java.util.function.Predicate;
 
 /**
  * Small file jobs every part uses. Nothing here follows a shortcut (symbolic link) when it writes, moves or removes:
- * one could point anywhere on this Mac.
+ * one could point anywhere on this computer. A file another program holds for a moment is tried again (Busy).
  */
 public final class Disk {
     private Disk() {}
 
     /** The file's bytes, or null when it isn't there or can't be read. */
     public static byte[] readBytes(Path p) {
-        try (java.io.InputStream in = Files.newInputStream(p, LinkOption.NOFOLLOW_LINKS)) {   // (review 2026-12-09 #21: a story's file that is a shortcut is not read through)
-            byte[] data = in.readAllBytes();
+        try {
+            byte[] data = Busy.retry(() -> {
+                try (java.io.InputStream in = Files.newInputStream(p, LinkOption.NOFOLLOW_LINKS)) {   // (review 2026-12-09 #21: a story's file that is a shortcut is not read through)
+                    return in.readAllBytes();
+                }
+            });
             ReadCounter.one();
             return data;
         } catch (IOException | SecurityException e) {
@@ -62,20 +65,33 @@ public final class Disk {
      */
     public static void writeAtomic(Path dest, byte[] data) throws IOException {
         Path tmp = dest.resolveSibling(dest.getFileName() + ".tmp");
-        Files.deleteIfExists(tmp);   // (removes a shortcut itself, never what it points at)
-        try (OutputStream o = Files.newOutputStream(tmp, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS)) {
-            o.write(data);
-        }
-        Files.move(tmp, dest, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        delete(tmp);   // (removes a shortcut itself, never what it points at)
+        writeNew(tmp, data);
+        Busy.retry(() -> { Files.move(tmp, dest, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE); });
     }
 
     public static void writeAtomic(Path dest, String text) throws IOException { writeAtomic(dest, text.getBytes(StandardCharsets.UTF_8)); }
 
     /** Writes a new file that must not be there yet (never through a shortcut). */
     public static void writeNew(Path dest, byte[] data) throws IOException {
-        try (OutputStream o = Files.newOutputStream(dest, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS)) {
+        try (OutputStream o = Busy.retry(() -> Files.newOutputStream(dest, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS))) {
             o.write(data);
         }
+    }
+
+    /** Removes a file, a shortcut itself or an empty folder, if it is there. */
+    public static void delete(Path p) throws IOException { Busy.retry(() -> { Files.deleteIfExists(p); }); }
+
+    /** Gives a file or a folder another place on the same disk, in one step (a file there already is replaced; look first). */
+    public static void move(Path from, Path to) throws IOException {
+        Busy.retry(() -> { Files.move(from, to, StandardCopyOption.ATOMIC_MOVE); });
+    }
+
+    /** Where p is inside folder, as the story format and the pages write it: with / on every computer. */
+    public static String inside(Path folder, Path p) {
+        List<String> parts = new ArrayList<>();
+        for (Path part : folder.relativize(p)) parts.add(part.toString());
+        return String.join("/", parts);
     }
 
     /** "ms:size", the stamp a file is compared by before it is written (null when it isn't there). The same stamp every version gives. */
@@ -95,10 +111,10 @@ public final class Disk {
         return p;
     }
 
-    /** The names in a folder, sorted (none when it isn't a folder). */
+    /** The names in a folder, sorted (none when it isn't a folder, or is a shortcut to one). */
     public static List<String> names(Path dir) {
         List<String> out = new ArrayList<>();
-        if (!Files.isDirectory(dir, LinkOption.NOFOLLOW_LINKS)) return out;
+        if (!Links.isFolder(dir)) return out;
         try (DirectoryStream<Path> ds = Files.newDirectoryStream(dir)) {
             for (Path p : ds) out.add(p.getFileName().toString());
         } catch (IOException e) {
@@ -113,7 +129,7 @@ public final class Disk {
 
     /** Makes a folder and the ones above it, unless there; a shortcut in the way is an error (review 2026-12-09 #4: it was followed). */
     public static void mkdirs(Path p) throws IOException {
-        if (Files.isSymbolicLink(p)) throw new IOException(p.getFileName() + " is a shortcut (symbolic link), so nothing is written into it");
+        if (Links.isShortcut(p)) throw new IOException(p.getFileName() + " is a shortcut (symbolic link), so nothing is written into it");
         try {
             Files.createDirectories(p);
         } catch (FileAlreadyExistsException e) {

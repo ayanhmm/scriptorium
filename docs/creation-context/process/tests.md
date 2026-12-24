@@ -1,6 +1,6 @@
 # The tests, one by one
 
-> **The Java app's checks (since 2026-12-16):** `src/test/run.sh`; page scripts in `src/test/checks/scripts/`, listed in `page_test.py`; server groups in `api_test.py`; what covers which file in `page-map.json` and `test-map.json`. Java 16 of 16, server 268 of 268, page 672 of 672 (2026-12-24). The two suites below are the frozen versions'; how a page test works is the same.
+> **The Java app's checks (since 2026-12-16):** `src/test/run.sh`; page scripts in `src/test/checks/scripts/`, listed in `page_test.py`; server groups in `api_test.py`; what covers which file in `page-map.json` and `test-map.json`. Java 45 of 45, server 281 of 281, page 672 of 672 (2026-12-24). `.github/workflows/windows.yml` runs the Java groups and most server groups on a real Windows ([windows.md](../architecture/windows.md)). The two suites below are the frozen versions'; how a page test works is the same.
 
 Two suites, one per folder (rewritten for the two folders by review 2026-12-09 mac/web #43):
 - **Mac app:** `python3 mac-app/tests/run-tests.py`: the page tests in the built Mac app (as below) plus source checks. Helper `mac-app/tests/storyfiles.py` writes the version log as the app does. Problem messages on the stories screen are written to a file the runner names (`SCRIPTORIUM_PROBLEMS`); a test that expects one reads and removes it, and any left over fails the test.

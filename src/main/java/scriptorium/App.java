@@ -34,17 +34,19 @@ import scriptorium.store.dao.StoryFolderDao;
 import scriptorium.store.dao.SyncCopyDao;
 import scriptorium.store.dao.VersionDao;
 import scriptorium.turns.service.LockTurns;
-import scriptorium.util.MacUser;
+import scriptorium.util.ComputerUser;
 import scriptorium.web.Routes;
 import scriptorium.website.service.WebsiteService;
 
 import java.io.IOException;
+import java.util.concurrent.CompletableFuture;
 
 /** Builds the app's parts and hands each what it needs. The one place that knows how they fit together. */
 final class App {
     final Routes.Parts parts;
 
     App(Config cfg) throws IOException {
+        CompletableFuture<String> writer = CompletableFuture.supplyAsync(ComputerUser::name);   // (Windows takes a second to say it: asked for while the rest is built)
         StorageRules rules = new StorageRules(cfg.storageRules);
         AddOnRegistry addOns = new AddOnRegistry(new AddOnFolderDao(cfg.addOnsDir));
 
@@ -70,6 +72,6 @@ final class App {
         PagesService pages = new PagesService(new StaticFilesDao(cfg.staticDir), addOns);
         WebsiteService website = new WebsiteService(new SiteFilesDao(cfg.staticDir), cfg.page, pages.aiGuide());
 
-        this.parts = new Routes.Parts(stories, files, new ShelfService(stories, files, turns), saving, history, pages, website, addOns, MacUser.name(), cfg.library.toString());
+        this.parts = new Routes.Parts(stories, files, new ShelfService(stories, files, turns), saving, history, pages, website, addOns, writer.join(), cfg.library.toString());
     }
 }

@@ -57,3 +57,6 @@ Why Scriptorium is the way it is. Newest last. Quotes are his words.
 ## 2026-12-09: only the Java website goes on
 - "not being maintained after 9/12/2026 - all latest updates are only being applied to the java website". `mac-app/` and `web/` (Python) stay as they were that day, each README saying so at the top; every later change, fix and test goes to the Scriptorium folder only. This ends the 2026-11-18 rule of making every change in both the app and the web version.
 
+
+## 2026-12-24: Windows
+- Everything also works on Windows, with full capability. He said "Go ahead" to the plan: `start.bat`/`run.bat`, what differs in a few small classes, a deleted story to the Recycle Bin or else to `deleted-stories/` (never deleted for good), Windows' words on the pages with the story's own text untouched, and a GitHub check on a real Windows.

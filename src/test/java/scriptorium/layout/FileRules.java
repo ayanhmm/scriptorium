@@ -21,15 +21,15 @@ final class FileRules {
         List<String> out = new ArrayList<>();
         for (String top : LOOKED_IN) {
             for (Path f : AppFolder.files(AppFolder.HOME.resolve(top))) {
-                if (!f.toString().matches(".*\\.(java|js|css|html|py|sh)")) continue;
-                if (Files.readAllLines(f).size() > MOST_LINES) out.add("longer than " + MOST_LINES + " lines: " + AppFolder.HOME.relativize(f));
+                if (!f.toString().matches(".*\\.(java|js|css|html|py|sh|bat|ps1)")) continue;
+                if (Files.readAllLines(f).size() > MOST_LINES) out.add("longer than " + MOST_LINES + " lines: " + AppFolder.inside(AppFolder.HOME, f));
             }
         }
         Set<String> folders = new TreeSet<>();
-        for (Source s : core) folders.add(Path.of(s.path()).getParent().toString());
-        for (Source s : addOns) folders.add(Path.of(s.path()).getParent().toString());
+        for (Source s : core) folders.add(AppFolder.inside(AppFolder.HOME, AppFolder.HOME.resolve(s.path()).getParent()));
+        for (Source s : addOns) folders.add(AppFolder.inside(AppFolder.HOME, AppFolder.HOME.resolve(s.path()).getParent()));
         for (Path f : AppFolder.files(AppFolder.HOME.resolve("src/test/java"))) {
-            if (f.toString().endsWith(".java")) folders.add(AppFolder.HOME.relativize(f.getParent()).toString());
+            if (f.toString().endsWith(".java")) folders.add(AppFolder.inside(AppFolder.HOME, f.getParent()));
         }
         for (String d : folders) if (!Files.exists(AppFolder.HOME.resolve(d).resolve("README.md"))) out.add("a folder of Java with no README: " + d);
         return out;

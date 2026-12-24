@@ -13,8 +13,10 @@ Everything about how Scriptorium was built, why, and how to keep working on it: 
 ## Status (2026-12-24)
 - **Only the Java app (the Scriptorium folder) is maintained.** `archive/mac-app/` and `archive/web/` are frozen since 2026-12-09.
 - **Git:** `main` is on GitHub, in a **public** repository, so nothing personal goes into a file here (no names, no local paths, nothing of the owner's story). **No git command, and never a push, unless the owner asks for it in that message.** Commits go straight to `main`, without pull requests.
-- **Checks:** `src/test/run.sh` runs all of them (Java 16 of 16, server 268 of 268, page 672 of 672); after a change `src/test/run.sh --changed` runs what it touches. See [process/tests.md](process/tests.md).
-- **Review of 2026-12-24** ([log/code-review-2026-12-24.md](log/code-review-2026-12-24.md)): the whole of the Java app; 36 findings (4 High), all fixed, each checked where a check was possible. Open from it: Scriptorium does not run on Windows yet; there is no Restore command; the page still holds code for the Mac app and the website.
+- **Checks:** `src/test/run.sh` runs all of them (Java 45 of 45, server 281 of 281, page 672 of 672); after a change `src/test/run.sh --changed` runs what it touches. See [process/tests.md](process/tests.md).
+- **Review of 2026-12-24** ([log/code-review-2026-12-24.md](log/code-review-2026-12-24.md)): the whole of the Java app; 36 findings (4 High), all fixed, each checked where a check was possible. Open from it: there is no Restore command; the page still holds code for the Mac app and the website.
+
+- **Windows (2026-12-24):** everything is written for Windows too (`run.bat`, `start.bat`), **not yet seen on a real Windows**: read the first run of `.github/workflows/windows.yml` after the next push. See [architecture/windows.md](architecture/windows.md).
 
 ### Earlier reviews
 - **Third review (2026-12-01):** 37 numbered findings in [log/code-review-2026-12-01.md](log/code-review-2026-12-01.md). 1–9 fixed 2026-12-02 (`6f1a584`); 10–37 fixed and committed (`c9db66a`).
@@ -45,6 +47,7 @@ Everything about how Scriptorium was built, why, and how to keep working on it: 
 | Know why something is the way it is (his decisions, dated) | [decisions.md](decisions.md) |
 | Get the story of the build, day by day | [history.md](history.md) |
 | See what's postponed, suggested or turned down | [later-and-suggestions.md](later-and-suggestions.md) |
+| Work on anything that differs on Windows, or see what is not tried there yet | [architecture/windows.md](architecture/windows.md) |
 | See the commits | [log/commits.md](log/commits.md) |
 | See what each session asked and did | [log/session-log.md](log/session-log.md) |
 | See the 2026-11-29 code review's changes | [log/code-review-2026-11-29.md](log/code-review-2026-11-29.md) |

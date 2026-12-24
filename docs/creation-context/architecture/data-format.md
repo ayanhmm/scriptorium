@@ -2,7 +2,7 @@
 
 ## Where stories live
 - A **stories folder** holds one folder per story (default `Scriptorium/user-data/`; the Mac app and website can use several folders, and the website can use the user's Google Drive). A folder is a story if it has a `data.json` and its name follows `storyFolder` in `storage-rules.json` (anything but `/ \ :` and control characters, not starting with a dot, at most 120; the same in all three versions since 2026-12-08).
-- Beside the stories: `Deleted stories/` (website) or the Trash (Mac), and `agent-suggestions/<story folder>/<set>/` (AI suggestions, never part of a story).
+- Beside the stories: `Deleted stories/` (website) or the Trash (Mac; on Windows the Recycle Bin, or `deleted-stories/` when it can't take a story), and `agent-suggestions/<story folder>/<set>/` (AI suggestions, never part of a story).
 
 ## The whole-story shape (version 4)
 What the page works on (`D`) and what backups, exports and imports use:

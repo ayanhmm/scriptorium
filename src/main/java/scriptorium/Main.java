@@ -4,6 +4,7 @@ import scriptorium.config.Config;
 import scriptorium.http.Http;
 import scriptorium.web.RequestExecutor;
 import scriptorium.web.Routes;
+import scriptorium.util.Computer;
 import com.sun.net.httpserver.HttpServer;
 
 import java.io.IOException;
@@ -15,7 +16,7 @@ import java.util.Base64;
 import java.util.concurrent.Executors;
 
 /**
- * Scriptorium in Java: the stories screen, the story page and the website pages, served on this Mac only.
+ * Scriptorium in Java: the stories screen, the story page and the website pages, served on this computer only.
  *
  * <pre>
  *   ./run.sh                    build if needed, then start (prints the link with its secret)
@@ -24,6 +25,7 @@ import java.util.concurrent.Executors;
  *   ./run.sh --list                         the stories (folder and title), then stop
  *   ./run.sh --viewable DIR [--story NAME]  a viewable application copy of each story (or one) in DIR, then stop
  * </pre>
+ * On Windows: run.bat, with the same options.
  * The stories live in user-data/ (or --data-dir, or SCRIPTORIUM_DATA_DIR): one folder per story.
  */
 public final class Main {
@@ -78,11 +80,11 @@ public final class Main {
         server.start();
         String url = "http://" + Http.SITE_HOST + ":" + server.getAddress().getPort() + "/?t=" + token;
         System.out.println("Scriptorium is running in your browser: " + url);
-        System.out.println("It only answers this Mac. Press Ctrl+C here (or close this window) to stop it.");
+        System.out.println("It only answers this computer. Press Ctrl+C here (or close this window) to stop it.");
         System.out.flush();
         if (open) {
             try {
-                new ProcessBuilder("open", url).start();
+                Computer.openPage(url);
             } catch (IOException e) {
                 System.out.println("(Open the link above in your browser.)");
             }
@@ -91,7 +93,7 @@ public final class Main {
 
     /** What follows the option at args[i]. */
     private static String value(String[] args, int i) {
-        if (i + 1 >= args.length || args[i + 1].startsWith("--")) stop(args[i] + " needs something after it (see the notes at the top of run.sh)");
+        if (i + 1 >= args.length || args[i + 1].startsWith("--")) stop(args[i] + " needs something after it (the README says how it is started)");
         return args[i + 1];
     }
 

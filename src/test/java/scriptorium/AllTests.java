@@ -2,6 +2,9 @@ package scriptorium;
 
 import scriptorium.layout.LayoutGuardTest;
 import scriptorium.start.RunScriptTest;
+import scriptorium.start.WindowsStartTest;
+import scriptorium.store.WindowsFilesTest;
+import scriptorium.util.WindowsWordsTest;
 import scriptorium.web.ReadCountsTest;
 import testsupport.Group;
 import testsupport.Runner;
@@ -18,6 +21,9 @@ public final class AllTests {
         groups.put("layout_guard", LayoutGuardTest::run);
         groups.put("read_counts", ReadCountsTest::run);
         groups.put("run_script", RunScriptTest::run);
+        groups.put("windows_start", WindowsStartTest::run);
+        groups.put("windows_words", WindowsWordsTest::run);
+        groups.put("windows_files", WindowsFilesTest::run);
         Runner.run(groups, List.of(args));
     }
 }

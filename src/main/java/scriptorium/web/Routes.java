@@ -15,7 +15,7 @@ import java.util.List;
 public final class Routes {
     private Routes() {}
 
-    /** Everything the routes call. writer: this Mac's user; root: the stories folder, as the stories screen shows it. */
+    /** Everything the routes call. writer: this computer's user; root: the stories folder, as the stories screen shows it. */
     public record Parts(Stories stories, StoryFiles storyFiles, Shelf shelf, Saving saving, History history, Pages pages, Website website, AddOnRoutes addOns, String writer, String root) {}
 
     public static Router router(Parts p, String token) {

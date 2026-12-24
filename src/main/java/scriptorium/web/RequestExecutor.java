@@ -6,7 +6,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.Map;
 
-/** Every request goes through here: only from this Mac, and anything that goes wrong still gets an answer. */
+/** Every request goes through here: only from this computer, and anything that goes wrong still gets an answer. */
 public final class RequestExecutor {
     private final Router router;
 
@@ -17,9 +17,9 @@ public final class RequestExecutor {
             if (!h.hostOk()) h.text(403, "Forbidden");
             else router.route(h);
         } catch (OutOfMemoryError e) {   // review 2026-12-09 #6: a story too large for the memory this server may use gets an answer, never a request left hanging
-            answerOrClose(h, 507, "This story is too large for the memory Scriptorium may use on this Mac. Nothing was changed.");
+            answerOrClose(h, 507, "This story is too large for the memory Scriptorium may use on this computer. Nothing was changed.");
         } catch (Exception | StackOverflowError e) {
-            answerOrClose(h, 500, "Something went wrong on this Mac: " + e.getClass().getSimpleName());
+            answerOrClose(h, 500, "Something went wrong on this computer: " + e.getClass().getSimpleName());
         }
     }
 

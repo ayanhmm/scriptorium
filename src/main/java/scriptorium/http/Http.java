@@ -16,7 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * One request and its answer. Who may talk to this server: this Mac only (the Host header must name it, and a page
+ * One request and its answer. Who may talk to this server: this computer only (the Host header must name it, and a page
  * from anywhere else is refused by its Origin), and only a browser holding the secret from the link printed at start
  * (kept in a cookie). Every answer says not to keep it and not to guess its type.
  */
@@ -51,7 +51,7 @@ public final class Http {
 
     public String header(String name) { return ex.getRequestHeaders().getFirst(name); }
 
-    /** The Host header names this Mac (127.0.0.1, localhost or scriptorium.localhost), and a page that sent an Origin is this server's own. */
+    /** The Host header names this computer (127.0.0.1, localhost or scriptorium.localhost), and a page that sent an Origin is this server's own. */
     public boolean hostOk() {
         String host = header("Host");
         if (host == null) return false;

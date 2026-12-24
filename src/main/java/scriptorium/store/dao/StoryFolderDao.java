@@ -2,12 +2,13 @@ package scriptorium.store.dao;
 
 import scriptorium.store.Disk;
 import scriptorium.store.FileTrees;
+import scriptorium.store.Links;
+import scriptorium.store.Trash;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.List;
 import java.util.Map;
 
@@ -25,7 +26,7 @@ public final class StoryFolderDao {
 
     /** A real folder (not a shortcut: review 2026-12-09 #21) with a data.json in it. */
     public boolean holdsStory(String folder) {
-        if (Files.isSymbolicLink(path(folder))) return false;
+        if (Links.isShortcut(path(folder))) return false;
         return Disk.isFile(path(folder).resolve("data.json"));
     }
 
@@ -43,19 +44,8 @@ public final class StoryFolderDao {
         }
     }
 
-    public boolean moveToTrash(String folder) throws IOException {
-        String home = System.getenv("HOME");
-        Path trash = Path.of(home == null || home.isEmpty() ? System.getProperty("user.home") : home, ".Trash");
-        if (!Files.isDirectory(trash)) return false;
-        Path dest = Disk.freePath(trash.resolve(folder), n -> trash.resolve(folder + " " + n));
-        try {
-            Files.move(path(folder), dest, StandardCopyOption.ATOMIC_MOVE);
-        } catch (IOException e) {
-            FileTrees.copyTree(path(folder), dest);   // (another disk: copied, then the story's folder goes)
-            FileTrees.deleteTree(path(folder));
-        }
-        return true;
-    }
+    /** To the Trash (on Windows the Recycle Bin, or deleted-stories/ beside the stories). */
+    public boolean moveToTrash(String folder) throws IOException { return Trash.take(path(folder)); }
 
     /** One story kept directly in the stories folder: the layout before there were several. */
     public boolean oldestStoryThere() { return Disk.isFile(root.resolve("data.json")); }
@@ -66,7 +56,7 @@ public final class StoryFolderDao {
         Files.createDirectories(path(folder));
         for (String name : List.of("data.json", "backups", "images")) {
             Path src = root.resolve(name);
-            if (Files.exists(src, LinkOption.NOFOLLOW_LINKS)) Files.move(src, path(folder).resolve(name));
+            if (Files.exists(src, LinkOption.NOFOLLOW_LINKS)) Disk.move(src, path(folder).resolve(name));
         }
     }
 }

@@ -2,7 +2,7 @@
 
 ## 20. All shortcuts
 
-⌥ is the Option key. On a keyboard without it, use **Alt** for ⌥ and **Ctrl** for ⌘. The menus and the buttons' hover texts show the same keys.
+⌥ is the Option key. **On Windows** use **Alt** for ⌥, **Ctrl** for ⌘ and **Shift** for ⇧: Edit is Alt+E, Undo is Ctrl+Z, Redo is Ctrl+Shift+Z. The menus and the buttons' hover texts show the keys of the computer you are on.
 
 | Keys | Does |
 |---|---|

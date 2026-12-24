@@ -5,6 +5,8 @@
 - **Nothing happens when I click the chart:** turn Edit on (✎ Edit on the chart) and pick a person first (Cast list or their line). The chip at the top shows who is picked.
 - **I clicked a mark and nothing moved:** by design. Drag the mark to move it; ⌥-click removes it.
 - **"NOT SAVED" in the top bar:** read the message. Usually the Desktop-folder permission was refused: allow it in System Settings → Privacy & Security → Files and Folders.
+- **On Windows, "another program is using …":** a virus scanner or a syncing service (OneDrive, Google Drive) is holding one of the story's files. Scriptorium has already tried for two seconds; press Save again in a moment. If it keeps happening, tell that program to leave `user-data/` alone.
+- **On Windows, the window closes or says Java is missing:** install Java 21 with `winget install EclipseAdoptium.Temurin.21.JDK`, open a new window, and start it again.
 - **I cannot tell two people apart:** click a name to select them, rest the pointer on a shared mark to fan the names out, or give one a custom colour (section 10).
 - **Someone vanished:** look at their box in the Cast list. Empty means hidden: click it. A dashed ＋ means a filter, their group or the chapter focus is keeping them off the chart: click it to add them, or press *Show everyone* in Filters.
 - **The old chart from before the redesign:** it is kept for reference in `user-data/backups/` as `data-before-reset-*.json`. It uses an older format that the app cannot import.

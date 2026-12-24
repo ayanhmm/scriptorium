@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
 
 /**
  * Where things are, and this computer's settings (settings.txt: "name = value" per line, # for notes). Every address
- * outside this Mac that the pages use is a setting, never written into the code. The file is made from
+ * outside this computer that the pages use is a setting, never written into the code. The file is made from
  * src/main/resources/configs/settings-template.txt the first time; it is not in git.
  */
 public final class Config {

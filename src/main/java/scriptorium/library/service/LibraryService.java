@@ -4,6 +4,8 @@ import scriptorium.config.StorageRules;
 import scriptorium.library.api.Stories;
 import scriptorium.store.dao.StoryDao;
 import scriptorium.store.dao.StoryFolderDao;
+import scriptorium.util.Computer;
+import scriptorium.util.FileNames;
 import scriptorium.util.Json;
 
 import java.io.IOException;
@@ -39,6 +41,7 @@ public final class LibraryService implements Stories {
     public boolean isStory(String folder) {
         if (folder == null) return false;
         if (!rules.storyFolder.matcher(Normalizer.normalize(folder, Normalizer.Form.NFC)).matches()) return false;   // (checked in its NFC form)
+        if (Computer.WINDOWS && !FileNames.fineOnWindows(folder)) return false;   // ("tale." would be the folder "tale" there, under another name)
         return folders.holdsStory(folder);
     }
 
