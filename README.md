@@ -18,6 +18,8 @@ The first start builds the Java (a few seconds), then your browser opens on the 
 
 On the command line: `./run.sh --list` lists the stories; `./run.sh --viewable DIR` writes a viewable copy of each story into `DIR` (`--story NAME` for one). On Windows write `run.bat` for `./run.sh`; the options are the same.
 
+To go back to an earlier version of a story, use **File ▸ Restore a Previous Version…** in the story page: it lists the story's backups, and keeps the version you have now first.
+
 ## Guides
 
 The user's guide is in [docs/guide/](docs/guide/README.md): opening it, the chart, chapters and locations, people and groups, the details panel, the scenes board and maps, search and export, saving and undo, all shortcuts, and what to do when something looks wrong.

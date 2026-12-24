@@ -1,6 +1,6 @@
 # The tests, one by one
 
-> **The Java app's checks (since 2026-12-16):** `src/test/run.sh`; page scripts in `src/test/checks/scripts/`, listed in `page_test.py`; server groups in `api_test.py`; what covers which file in `page-map.json` and `test-map.json`. Java 45 of 45, server 281 of 281, page 672 of 672 (2026-12-24). `.github/workflows/windows.yml` runs the Java groups and most server groups on a real Windows ([windows.md](../architecture/windows.md)). The two suites below are the frozen versions'; how a page test works is the same.
+> **The Java app's checks (since 2026-12-16):** `src/test/run.sh`; page scripts in `src/test/checks/scripts/`, listed in `page_test.py`; server groups in `api_test.py`; what covers which file in `page-map.json` and `test-map.json`. Java 45 of 45, server 281 of 281, page 672 of 672 (2026-12-24). With Restore a Previous Version (2026-12-24, on Linux in a cloud session): Java 45 of 45, server 329 of 329 (new groups `restore` and `restore_repair`); the page checks, `restore_web1–3` among them, run in GitHub's checks. `.github/workflows/windows.yml` runs the Java groups and most server groups on a real Windows ([windows.md](../architecture/windows.md)). The two suites below are the frozen versions'; how a page test works is the same.
 
 Two suites, one per folder (rewritten for the two folders by review 2026-12-09 mac/web #43):
 - **Mac app:** `python3 mac-app/tests/run-tests.py`: the page tests in the built Mac app (as below) plus source checks. Helper `mac-app/tests/storyfiles.py` writes the version log as the app does. Problem messages on the stories screen are written to a file the runner names (`SCRIPTORIUM_PROBLEMS`); a test that expects one reads and removes it, and any left over fails the test.
@@ -39,7 +39,7 @@ Each entry of `TESTS` in `src/test/checks/run-tests.py` is `(name, kind, setup, 
 | saves take turns | turns1 | lock, busy, replaced save merged |
 | lost saves and conflicted copies | found1 | handleFound |
 | older pieces layout converted | layout2 | conversion |
-| restore a version (pieces / whole) | restore_split1–2, restore1–2 | Restore |
+| restore a version (pieces / whole) | restore_split1–2, restore1–2 (Mac app); restore_web1–3 (browser: list, Cancel, keyboard, refused while someone saves, failed save, Save and go back, success) | Restore |
 | copying and renaming (pieces) | splitlib1–3 | stories screen actions |
 | saving only on Save | savebtn | no save on its own |
 | locations reorder only when asked | rowsbtn | rows button |

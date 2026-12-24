@@ -2,6 +2,7 @@ package scriptorium.saving.service;
 
 import scriptorium.addons.api.AddOnRoutes;
 import scriptorium.library.api.Stories;
+import scriptorium.restore.api.Restores;
 import scriptorium.saving.api.Saving;
 import scriptorium.turns.api.Turns;
 import scriptorium.util.Replies;
@@ -19,8 +20,9 @@ public final class SavingService implements Saving {
     private final PieceReads reads;
     private final SharedRequests shared;
     private final AddOnRoutes addOns;
+    private final Restores restores;
 
-    public SavingService(Stories stories, Turns turns, SaveTurn saveTurn, PieceWrites writes, PieceReads reads, SharedRequests shared, AddOnRoutes addOns) {
+    public SavingService(Stories stories, Turns turns, SaveTurn saveTurn, PieceWrites writes, PieceReads reads, SharedRequests shared, AddOnRoutes addOns, Restores restores) {
         this.stories = stories;
         this.turns = turns;
         this.saveTurn = saveTurn;
@@ -28,6 +30,7 @@ public final class SavingService implements Saving {
         this.reads = reads;
         this.shared = shared;
         this.addOns = addOns;
+        this.restores = restores;
     }
 
     @Override
@@ -48,6 +51,13 @@ public final class SavingService implements Saving {
         return r != null ? r : Replies.no("error", "Unknown request.");
     }
 
+    /** File ▸ Restore a Previous Version…'s list. */
+    private Map<String, Object> backupList(Path story) {
+        Map<String, Object> r = Replies.ok();
+        r.put("backups", restores.backups(story));
+        return r;
+    }
+
     /** The core's requests, or null when the op isn't one of them. */
     private Map<String, Object> own(String op, String folder, Path story, Map<String, Object> m) throws IOException {
         return switch (op) {
@@ -62,6 +72,8 @@ public final class SavingService implements Saving {
             case "presence", "leave" -> shared.presence(story, m.get("me"), op.equals("leave"));
             case "readCopy" -> shared.readCopy(story, m.get("copy"));
             case "dropCopy" -> shared.dropCopy(story, m.get("copy"));
+            case "backups" -> backupList(story);
+            case "restore" -> restores.restore(folder, story, m.get("name"), m.get("writer"));
             default -> null;
         };
     }

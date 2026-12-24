@@ -19,6 +19,7 @@ CHROME = os.environ.get("SCRIPTORIUM_CHROME") or "/Applications/Google Chrome.ap
 CLASSES = os.path.join(tempfile.gettempdir(), "scriptorium-java-classes-page")   # this runner's own build (review 2026-12-09 #10: api_test.py builds its own, so the two never swap each other's)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from testkit import map_entry   # noqa: E402
+import restore_page_checks   # noqa: E402  (File ▸ Restore a Previous Version… in a browser)
 from storyfixtures import FIXTURE, AREAS, detail_file, split3, split4, disk_stamp, write_layout4, save4, pieces, load_json, pt, story, write_json, write_layout3, write_layout2   # noqa: E402,F401  (one copy of the story helpers: review 2026-12-09 #33)
 
 
@@ -810,7 +811,7 @@ TESTS = [
     ("tests for the 2026-12-09 mac/web review #21: the suggestions list names each change and keeps the keyboard in place", "story", setup_suggest, ["review_sugg_a11y1.js"], None),
     ("tests for the 2026-12-09 mac/web review #37: names for screen readers (icon buttons, search, cast rows)", "story", setup_story, ["review_a11y1.js"], None),
     ("tests for the 2026-12-09 mac/web review #30, #33, #34, #36: long links refused, Esc in Search, the desk without its chapter, long messages", "story", setup_story, ["review_page_low1.js"], None),
-]
+] + restore_page_checks.TESTS
 
 
 def with_prelude(tmp, name):

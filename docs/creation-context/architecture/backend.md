@@ -26,6 +26,7 @@ There is no central server. The "backend" is whichever **host** runs the page: t
 | `readCopy`, `dropCopy` | read / take away a conflicted copy (kept with the versions first) |
 | `presence`, `leave` | write this window's `.presence/<id>.json`, return everyone's; remove it |
 | `suggestions`, `suggestion` | list / read this story's sets in `agent-suggestions/<story folder>/` only |
+| `backups`, `restore` | (the Java server only, since 2026-12-24) the story's backups, newest first; go back to one, as a whole (see [saving-and-sharing.md](../features/saving-and-sharing.md#restore-a-previous-version-java-server-restore-page-savingrestorejs)) |
 
 Stories screen messages (`home.html`): `open`, `new`, `rename`, `duplicate`, `delete` (to the Trash / "Deleted stories"), `reveal`, `addFolder`, `removeFolder`, `revealFolder`, `chooseLibrary`.
 

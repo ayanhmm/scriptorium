@@ -13,6 +13,7 @@ import scriptorium.library.service.ShelfService;
 import scriptorium.library.service.StoryFilesService;
 import scriptorium.library.service.WholeStory;
 import scriptorium.pages.service.PagesService;
+import scriptorium.restore.service.RestoreService;
 import scriptorium.saving.service.PieceReads;
 import scriptorium.saving.service.PieceWrites;
 import scriptorium.saving.service.SaveTurn;
@@ -21,11 +22,13 @@ import scriptorium.saving.service.SharedRequests;
 import scriptorium.sharing.service.SharingService;
 import scriptorium.store.dao.app.AddOnFolderDao;
 import scriptorium.store.dao.BackupDao;
+import scriptorium.store.dao.BackupReadDao;
 import scriptorium.store.dao.CardDao;
 import scriptorium.store.dao.LockDao;
 import scriptorium.store.dao.OldLayoutDao;
 import scriptorium.store.dao.PieceDao;
 import scriptorium.store.dao.PresenceDao;
+import scriptorium.store.dao.RestoreDao;
 import scriptorium.store.dao.app.SeedDao;
 import scriptorium.store.dao.app.SiteFilesDao;
 import scriptorium.store.dao.app.StaticFilesDao;
@@ -62,16 +65,18 @@ final class App {
         NewStories newStories = new NewStories(rules, folders, storyDao, cards, files, new SeedDao(cfg.demoStory));
         LibraryService stories = new LibraryService(rules, folders, storyDao, cards, newStories, new Renaming(folders, storyDao, cards, files, history, backups));
 
+        RestoreService restores = new RestoreService(stories, files, turns, backups, history, new BackupReadDao(rules), new RestoreDao(rules, cfg.library), rules.lockMs);
         PieceDao pieces = new PieceDao();
-        SavingService saving = new SavingService(stories, turns, new SaveTurn(rules, stories, files, turns, backups, pieces),
-                new PieceWrites(rules, history, pieces), new PieceReads(rules, pieces), new SharedRequests(files, history, sharing), addOns);
+        SavingService saving = new SavingService(stories, turns, new SaveTurn(rules, stories, files, turns, backups, pieces, restores),
+                new PieceWrites(rules, history, pieces), new PieceReads(rules, pieces), new SharedRequests(files, history, sharing), addOns, restores);
 
         stories.migrateOldest();   // one story kept directly in the stories folder (the layout before there were several) gets a folder of its own
+        restores.repairAll();   // a restore the program stopped in the middle of is undone or finished, before any story is listed or opened
         addOns.start(new Host(rules, stories, files, addOns));
         for (String n : addOns.notes()) System.out.println("add-ons: " + n);
         PagesService pages = new PagesService(new StaticFilesDao(cfg.staticDir), addOns);
         WebsiteService website = new WebsiteService(new SiteFilesDao(cfg.staticDir), cfg.page, pages.aiGuide());
 
-        this.parts = new Routes.Parts(stories, files, new ShelfService(stories, files, turns), saving, history, pages, website, addOns, writer.join(), cfg.library.toString());
+        this.parts = new Routes.Parts(stories, files, new ShelfService(stories, files, turns), saving, history, pages, website, addOns, writer.join(), cfg.library.toString(), restores);
     }
 }

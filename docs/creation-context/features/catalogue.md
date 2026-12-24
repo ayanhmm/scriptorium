@@ -37,7 +37,7 @@ Every feature, where its code is, and the test that covers it. The user's descri
 | History, compare versions and snapshots | `openHistory`, `openVersionCompare`, `openSnapDiff` | compare1 |
 | Who else has the story open | `presenceTick`, `showPresence` | presence1 |
 | Autosave 2/5/10 min + failure warning | `AUTO`, `autosaveTick`, `showAutoWarn` | autosave1 |
-| Restore a previous version (Mac menu only) | `main.swift` `restoreNow` | restore1/2, restore_split1/2 |
+| Restore a previous version (File menu in the browser; before, the Mac menu) | `openRestore` (page), `restore/` (server), `RestoreDao` | restore_web1–3; server groups restore, restore_repair |
 | Export / import a copy, viewable application copy | `exportCopy`, `exportViewable` | viewcopy |
 
 ## Memory (see [memory-and-loading.md](memory-and-loading.md))

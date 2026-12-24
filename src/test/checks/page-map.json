@@ -91,7 +91,10 @@
       "restore_folder1.js",
       "fix_restore_whole1.js",
       "fix_leave1.js",
-      "old_fix4.js"
+      "old_fix4.js",
+      "restore_web1.js",
+      "restore_web2.js",
+      "restore_web3.js"
     ],
     "review_mac_web": [
       "review_merge_now1.js",
@@ -382,7 +385,8 @@
       "fix_damaged1.js",
       "maps",
       "dec24_keys1.js",
-      "dec24_look1.js"
+      "dec24_look1.js",
+      "restore"
     ],
     "static/page/js/views/plot-tab.js": [
       "writing",
@@ -475,7 +479,8 @@
       "chart",
       "theme1.js",
       "review_mac_web",
-      "maps"
+      "maps",
+      "restore"
     ],
     "static/page/css/": [
       "chart",
@@ -660,7 +665,8 @@
       "merge",
       "found1.js",
       "review_fresh1.js",
-      "presence1.js"
+      "presence1.js",
+      "restore"
     ],
     "src/main/java/scriptorium/turns/": [
       "save",
@@ -725,6 +731,31 @@
     "start.bat": [],
     "src/main/windows/": [],
     "src/test/windows/": [],
-    "src/test/checks/windows_checks.py": []
+    "src/test/checks/windows_checks.py": [],
+    "static/page/js/saving/restore.js": [
+      "restore"
+    ],
+    "src/main/java/scriptorium/restore/": [
+      "restore",
+      "save"
+    ],
+    "src/main/java/scriptorium/store/dao/RestoreDao.java": [
+      "restore"
+    ],
+    "src/main/java/scriptorium/store/dao/BackupReadDao.java": [
+      "restore"
+    ],
+    "src/test/checks/restore_page_checks.py": [
+      "restore"
+    ],
+    "src/test/checks/scripts/restore_web1.js": [
+      "restore_web1.js"
+    ],
+    "src/test/checks/scripts/restore_web2.js": [
+      "restore"
+    ],
+    "src/test/checks/scripts/restore_web3.js": [
+      "restore"
+    ]
   }
 }

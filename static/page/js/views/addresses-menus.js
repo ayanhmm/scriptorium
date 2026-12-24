@@ -44,11 +44,11 @@ function openFileMenu(anchor) {   // in a browser there is no menu bar: the File
   });
   var items = [['Review Unsaved Changes…', openReview],
     ['Autosave', autos],
-    ['Rename Story…', renameStory],
+    ['Rename Story…', renameStory]].concat(SERVER && !SERVER.web ? [['Restore a Previous Version…', openRestore]] : [], [
     null,
     ['Export', [['Export a Copy…', exportCopy], ['Export a Viewable Application Copy…', exportViewable], ['Export Story Bible or Script…', openBible]]],
     ['Import', [['Import a Copy…', function () { $('#fileIn').click(); }], ['Import Agent Suggestions…', function () { if (needAddon('ai-agents')) openSuggestions(); }]]],
-    ['Compile', [['Compile to Manuscript (Reading Order)…', function () { compileManuscript('read'); }], ['Compile to Manuscript (Chronological Order)…', function () { compileManuscript('chrono'); }]]]];
+    ['Compile', [['Compile to Manuscript (Reading Order)…', function () { compileManuscript('read'); }], ['Compile to Manuscript (Chronological Order)…', function () { compileManuscript('chrono'); }]]]]);
   openPop(anchor, 'File', function (pop) {
     items.forEach(function (it) {
       if (!it) { pop.appendChild(h('div', { 'class': 'msep', role: 'separator' })); return; }

@@ -4,6 +4,7 @@ import scriptorium.http.Http;
 import scriptorium.library.api.Stories;
 import scriptorium.library.api.StoryFiles;
 import scriptorium.pages.api.Pages;
+import scriptorium.restore.api.Restores;
 import scriptorium.util.Texts;
 
 import java.io.IOException;
@@ -17,12 +18,14 @@ final class StoryRoute implements Route {
     private final StoryFiles files;
     private final Pages pages;
     private final String writer;
+    private final Restores restores;
 
-    StoryRoute(Stories stories, StoryFiles files, Pages pages, String writer) {
+    StoryRoute(Stories stories, StoryFiles files, Pages pages, String writer, Restores restores) {
         this.stories = stories;
         this.files = files;
         this.pages = pages;
         this.writer = writer;
+        this.restores = restores;
     }
 
     @Override
@@ -34,8 +37,9 @@ final class StoryRoute implements Route {
             return true;
         }
         Path p = stories.path(folder);
+        String restored = restores.mark(p);   // read before the story's files: a restore in between makes this page's first save refused, never the other way round
         if (Long.valueOf(4).equals(files.layoutOf(p))) {
-            h.html(200, pages.storyWith(files.piecesForPage(p, true), serverSettings(folder)));
+            h.html(200, pages.storyWith(files.piecesForPage(p, true), serverSettings(folder, restored)));
             return true;
         }
         Map<String, Object> data = files.readWhole(p);   // an older layout: the whole story (the page checks it, upgrades it, and splits it into pieces at its first save)
@@ -44,16 +48,17 @@ final class StoryRoute implements Route {
             h.text(500, "This story could not be opened: " + (data == null ? "its data.json is not a story file" : "this story file is from an older version"));
             return true;
         }
-        h.html(200, pages.storyWith(data, serverSettings(folder)));
+        h.html(200, pages.storyWith(data, serverSettings(folder, restored)));
         return true;
     }
 
     /** What the story page needs to talk to this server. */
-    private Map<String, Object> serverSettings(String folder) {
+    private Map<String, Object> serverSettings(String folder, String restored) {
         Map<String, Object> c = new LinkedHashMap<>();
         c.put("story", folder);
         c.put("img", "/img/" + Texts.quote(folder) + "/");
         c.put("writer", writer);
+        c.put("restored", restored);   // sent back with each save: a page that opened the story before its last restore may not save over it
         return c;
     }
 }

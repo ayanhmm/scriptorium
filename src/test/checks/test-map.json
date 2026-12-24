@@ -170,7 +170,9 @@
       "edges",
       "review",
       "review2",
-      "mac_web"
+      "mac_web",
+      "restore",
+      "restore_repair"
     ],
     "src/test/checks/storyfixtures.py": [
       "library",
@@ -196,7 +198,9 @@
       "addons",
       "review",
       "review2",
-      "mac_web"
+      "mac_web",
+      "restore",
+      "restore_repair"
     ],
     "src/main/java/scriptorium/turns/": [
       "server",
@@ -341,6 +345,27 @@
     ],
     "src/main/java/scriptorium/store/": [
       "@all"
+    ],
+    "src/main/java/scriptorium/restore/": [
+      "restore",
+      "restore_repair"
+    ],
+    "src/main/java/scriptorium/store/dao/RestoreDao.java": [
+      "restore",
+      "restore_repair"
+    ],
+    "src/main/java/scriptorium/store/dao/BackupReadDao.java": [
+      "restore",
+      "restore_repair"
+    ],
+    "src/test/checks/restore_checks.py": [
+      "restore"
+    ],
+    "src/test/checks/restore_repair_checks.py": [
+      "restore_repair"
+    ],
+    "src/test/checks/restore_page_checks.py": [
+      "sources"
     ]
   }
 }

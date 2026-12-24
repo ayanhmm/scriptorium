@@ -2,6 +2,13 @@
 
 Every step of building it, dated, with what it gives you. The plan is [docs/creation-context/plan-2026-12-09-java-app.md](docs/creation-context/plan-2026-12-09-java-app.md). The changelog moved here from the Scriptorium folder's top on 2026-12-24 (as Pixel Studios keeps its notes in `docs/creation-context/`). Entries before 2026-12-16 say `web-java/` for the folder that is now the Scriptorium folder itself.
 
+## 2026-12-24 · Restore a previous version, in the browser
+- **File ▸ Restore a Previous Version…** in the page on the local server (before, only the Mac app had it). The list shows each backup's date, chapters, characters and words, newest first, for both kinds (folder copies and whole-story files).
+- **Safe:** the restore takes the story's save turn, copies the backup into `.restoring` and checks it, keeps the current story as `-before-restore`, then swaps the files with a list of what moved (`.restoring-old`). Any failure puts the story back byte for byte. Renaming to `.restoring-done` is the point of no return; the next start finishes it or puts it back, whichever applies.
+- **No lost saves:** the restored files are recorded as new versions, so the History and lost-save checks don't bring the replaced saves back.
+- **A second window can't save over it:** each restore leaves a mark (`.restored`); a save from a page opened before it is refused with the reason.
+- Checks: server groups `restore` and `restore_repair` (they fail on the old code: the ops don't exist), browser checks `restore_web1–3`.
+
 ## 2026-12-24 · Scriptorium on Windows
 - **Start it** with `start.bat` (a double-click) or `run.bat` with run.sh's options. They find a Java 21 or newer, or say how to install it, and build only when the code changed.
 - **The same app:** the browser opens by itself, saves carry your Windows name, and the pages say Ctrl, Alt, Recycle Bin and File Explorer. What you wrote is never changed.
