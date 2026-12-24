@@ -1,4 +1,4 @@
-/* ---------- autosave: File ▸ Autosave ▸ Off / Every 2, 5 or 10 Minutes (off unless chosen; one choice for every story: the Mac app keeps it, a browser remembers it).
+/* ---------- autosave: Site Settings ▸ Saving ▸ Autosave: Off, or 2, 5 or 10 minutes (off unless chosen; one choice for every story: the Mac app keeps it, a browser remembers it).
    When it is on, a change is saved that many minutes after the first change that is not saved yet, as if Save were pressed; never while a window (a merge, a question) is open. ---------- */
 var AUTOSAVE_MS = 300000, AUTO = { on: false, min: 0, since: 0, saving: false };
 var AUTO_CHOICES = [0, 2, 5, 10];   // minutes; 0 = off

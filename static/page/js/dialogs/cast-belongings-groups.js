@@ -51,7 +51,7 @@ function aliasSpanText(a) {
 }
 function fillAlias(id) {
   var rec = D.entities.filter(function (x) { return x.id === id; })[0]; if (!rec) return;
-  var dlg = $('#dlgAlias'), sh = dlgShell(dlg, 'Chart names of ' + rec.id), body = sh.body;
+  popupPart('dlgAlias', id); var dlg = $('#dlgAlias'), sh = dlgShell(dlg, 'Chart names of ' + rec.id), body = sh.body;
   body.appendChild(h('p', { 'class': 'muted', text: 'The main name (“' + rec.id + '”) is what the Cast list shows and what the app uses everywhere. On the chart the name can be different for a stretch of chapters: choose the first and last chapter (or “to the end”). Outside every stretch the main name is shown. If two stretches overlap, the one that starts later wins.' }));
   var al = rec.aliases = rec.aliases || [], order = function (a) { return CIDX[a.m] === undefined ? 1e9 : CIDX[a.m]; };
   al.sort(function (x, y) { return order(x) - order(y); });

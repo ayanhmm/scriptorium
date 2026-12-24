@@ -2,8 +2,8 @@ const T = window.__tlTest;
 const vis = el => !!(el && el.offsetParent !== null && el.getBoundingClientRect().height > 0);
 
 const D = T.data();
-ck('the story name is inside the back button', q('#homeBtn').textContent.indexOf('The Salt Road') >= 0 && q('#homeBtn .chev').textContent === '‹');
-ck('there is no separate heading', !q('#bar h1'));
+ck('the top bar names the story and the view', q('#bar h1 #projTitle').textContent === 'The Salt Road' && q('#viewTitle').textContent === 'Timeline Chart');
+ck('Home and Save are in the left menu, not in the top bar', !!q('#rail #homeBtn') && !!q('#rail #saveBtn') && !q('#bar #homeBtn') && !q('#bar #saveBtn') && !q('#viewBtn'));
 ck('there is no top-bar Edit button', !q('#editBtn'));
 ck('the chart has its own Edit button', !!q('#editBtn2'));
 ck('Legend and help is a button, not a panel', !!q('#capBtn') && !q('#pCap'));

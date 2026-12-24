@@ -10,8 +10,7 @@ ck('a colour that is not #rrggbb is replaced, never kept', !!m && m.shapes.every
 ck('a shape of an unknown kind, and a second one with the same id, are left out', !!m && m.shapes.length === 3 && !m.shapes.some(s => s.k === 'script'));
 ck('a picture to trace that is not a plain file name is left out', !!m && !m.trace);
 ck('a line with a style not known is drawn plain', !!m && m.shapes.filter(s => s.k === 'path')[0].st === '');
-q('#viewBtn').click(); await wait(150);
-qa('#colPop .mi, #colPop button, #colPop [role=menuitem]').find(x => /Map/.test(x.textContent) && !/Timeline/.test(x.textContent)).click();
+await goTo('map');
 await until(() => q('#mapView .msvg'), 3000);
 const all = qa('#mapView .msvg *');
 ck('nothing on the map carries the file’s cursor:url(…)', all.every(el => !/url\(/.test(el.getAttribute('fill') || '') && !/url\(/.test(el.getAttribute('stroke') || '') && !/url\(/.test(el.getAttribute('style') || '')));

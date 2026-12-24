@@ -1,9 +1,10 @@
 /* ---------- shortcuts: Option (Alt) and a key, the ones a browser leaves free. The handler (views/startup-wiring.js), the menus, the buttons' hover texts and
    the hints all read this one list, so a shortcut shown is a shortcut that works. ⌘S, ⌘F and ⌘Z are beside what they do. ---------- */
-var SHORTCUTS = [   // the menu command (MENU_CMDS), the keys as pressed, the key as written; text: in a text box the key types a character of its own (é, –), so it is left alone there
-  { cmd: 'edit', codes: ['KeyE'], name: 'E', text: true }, { cmd: 'board', codes: ['KeyJ'], name: 'J' }, { cmd: 'table', codes: ['KeyT'], name: 'T' },
-  { cmd: 'writing', codes: ['KeyW'], name: 'W' }, { cmd: 'blackout', codes: ['KeyB'], name: 'B' }, { cmd: 'hide', codes: ['KeyH'], name: 'H' }, { cmd: 'focus', codes: ['KeyF'], name: 'F' },
-  { cmd: 'zoomin', codes: ['Equal', 'NumpadAdd'], name: '+', text: true, shift: true }, { cmd: 'zoomout', codes: ['Minus', 'NumpadSubtract'], name: '−', text: true }, { cmd: 'zoomfit', codes: ['Digit0', 'Numpad0'], name: '0', text: true }
+var SHORTCUTS = [   // the menu command (MENU_CMDS), the keys as pressed, the key as written; what: in words, for Site Settings; text: in a text box the key types a character of its own (é, –), so it is left alone there
+  { cmd: 'edit', what: 'Edit on or off, on the chart', codes: ['KeyE'], name: 'E', text: true }, { cmd: 'board', what: 'Scene Board, or back to the chart', codes: ['KeyJ'], name: 'J' }, { cmd: 'table', what: 'Table View, or back to the chart', codes: ['KeyT'], name: 'T' },
+  { cmd: 'writing', what: 'Writing Desk, or leave it', codes: ['KeyW'], name: 'W' }, { cmd: 'blackout', what: 'Selected character: black out, or its colour back', codes: ['KeyB'], name: 'B' }, { cmd: 'hide', what: 'Selected character: hide or show', codes: ['KeyH'], name: 'H' }, { cmd: 'focus', what: 'Show or hide the panels', codes: ['KeyF'], name: 'F' },
+  { cmd: 'zoomin', what: 'Zoom in', codes: ['Equal', 'NumpadAdd'], name: '+', text: true, shift: true }, { cmd: 'zoomout', what: 'Zoom out', codes: ['Minus', 'NumpadSubtract'], name: '−', text: true }, { cmd: 'zoomfit', what: 'Fit the view in the window', codes: ['Digit0', 'Numpad0'], name: '0', text: true },
+  { cmd: 'settings', what: 'Site Settings', codes: ['Comma'], name: ',', text: true }
 ];
 var ON_MAC = /Mac|iPhone|iPad/.test(navigator.platform || '');
 function keyHint(cmd) {   // the shortcut as written (⌥E, or Alt+E away from a Mac); '' where shortcuts do not work (a read-only copy)

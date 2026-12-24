@@ -18,7 +18,7 @@ await until(() => q('#dlgConflicts') || (/^Saved /.test(T.status()) && !T.dirty(
 const ch = JSON.parse((await T.host({ op: 'read', path: CH })).text).moments.map(m => m.id);
 ck('the other writer’s new order of the chapters is kept when I did not reorder them', ch[0] === 'm8' && JSON.parse((await T.host({ op: 'read', path: CH })).text).moments.find(m => m.id === 'm2').title === 'My renamed two');
 // 21. a menu from the keyboard: focus goes into it, the arrows move, Escape brings focus back to the button
-const fb = q('#viewBtn');   // (the page's View menu)
+const fb = q('#toolsBtn');   // (Elements)
 fb.focus(); fb.click(); await wait(300);
 const pop = q('#colPop'), first = document.activeElement;
 ck('opening a menu puts the keyboard in it, and the button says it is open', !!pop && pop.contains(first) && fb.getAttribute('aria-expanded') === 'true');

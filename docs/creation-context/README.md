@@ -13,7 +13,7 @@ Everything about how Scriptorium was built, why, and how to keep working on it: 
 ## Status (2026-12-24)
 - **Only the Java app (the Scriptorium folder) is maintained.** `archive/mac-app/` and `archive/web/` are frozen since 2026-12-09.
 - **Git:** `main` is on GitHub, in a **public** repository, so nothing personal goes into a file here (no names, no local paths, nothing of the owner's story). **No git command, and never a push, unless the owner asks for it in that message.** Commits go straight to `main`, without pull requests.
-- **Checks:** `src/test/run.sh` runs all of them (Java 45 of 45, server 281 of 281, page 672 of 672); after a change `src/test/run.sh --changed` runs what it touches. See [process/tests.md](process/tests.md).
+- **Checks:** `src/test/run.sh` runs all of them (Java 46 of 46, server 281 of 281, page 744 of 744); after a change `src/test/run.sh --changed` runs what it touches. See [process/tests.md](process/tests.md).
 - **Review of 2026-12-24** ([log/code-review-2026-12-24.md](log/code-review-2026-12-24.md)): the whole of the Java app; 36 findings (4 High), all fixed, each checked where a check was possible. Open from it: there is no Restore command; the page still holds code for the Mac app and the website.
 
 - **Windows (2026-12-24):** everything is written for Windows too (`run.bat`, `start.bat`), **not yet seen on a real Windows**: read the first run of `.github/workflows/windows.yml` after the next push. See [architecture/windows.md](architecture/windows.md).

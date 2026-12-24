@@ -6,9 +6,9 @@ Bigger features that not every owner needs are **add-ons**: one folder each, dir
 
 | Add-on | Folder | What it adds |
 |---|---|---|
-| 🗂 **Scene board** | `scene-board/` | View ▸ Scene Board (⌥J): every scene as a card, by chapter or in the order things happen; filter, zoom, drag to reorder. Without it the chart, the writing desk and the details panel still show every scene. |
-| 🕸 **Connections page** | `connections/` | View ▸ Connections: characters and belongings as cards with labelled links, tidy layout, zoom. Without it the links stay in the story and search still finds them. |
-| ✍️ **Writing desk** | `writing-desk/` | View ▸ Writing Desk (⌥W), ✎ Write: one scene, or the entire script, with everything else out of the way. Without it scenes are still written in the details panel. |
+| 🗂 **Scene board** | `scene-board/` | Scenes in the left menu (⌥J): every scene as a card, by chapter or in the order things happen; filter, zoom, drag to reorder. Without it the chart, the writing desk and the details panel still show every scene. |
+| 🕸 **Connections page** | `connections/` | Connections in the left menu: characters and belongings as cards with labelled links, tidy layout, zoom. Without it the links stay in the story and search still finds them. |
+| ✍️ **Writing desk** | `writing-desk/` | Writing in the left menu (⌥W), ✎ Write: one scene, or the entire script, with everything else out of the way. Without it scenes are still written in the details panel. |
 | 🧵 **Storylines** | `storylines/` | Elements ▸ Storylines…, putting scenes on storylines, Filters ▸ Storylines. Without it the story keeps its storylines and scenes still show them. |
 | 🖼 **Pictures** | `pictures/` | An item's Pictures tab (captions first, Fetch image, add by choosing or dropping files), and the server's picture addresses (`server/PicturesAddOn.java`). Without it the pictures and captions stay in the story. |
 | 🤖 **AI agents** | `ai-agents/` | Import Agent Suggestions… (every change to keep or leave), Legend and help ▸ For AI agents, Import a story…, and the server's suggestion requests (`server/AiAgentsAddOn.java`). Without it `agent-suggestions/` is left as it is. |

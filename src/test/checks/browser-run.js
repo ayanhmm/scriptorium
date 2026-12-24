@@ -87,7 +87,7 @@ function connect(url) {
   const ready = async () => {   // the story page or the stories screen is up (as the Mac app's "page finished loading")
     for (let i = 0; i < 600; i++) {
       try {
-        const st = await evaluate(`(() => { if (document.readyState !== 'complete') return ''; if (window.__tlTest && document.getElementById('saveBtn')) return 'story'; if (window.__LIB && document.getElementById('backHome')) return 'home'; return ''; })()`);
+        const st = await evaluate(`(() => { if (document.readyState !== 'complete') return ''; if (window.__tlTest && document.getElementById('saveBtn')) return 'story'; if (window.__LIB && document.getElementById('grid')) return 'home'; return ''; })()`);
         if (st) return st;
       } catch (e) {}
       await wait(100);

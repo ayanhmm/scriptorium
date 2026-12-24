@@ -1,6 +1,6 @@
 # Maps (add-on)
 
-**View ▸ Map**: draw your story's maps, laid out like Pixel Studios' drawing desk. The tools run along the top:
+**Map in the left menu**: draw your story's maps, laid out like Pixel Studios' drawing desk. The tools run along the top:
 - the drawing desk's own: Select, Fill, Ellipse, Rectangle, Rounded box, Freehand and Line;
 - the map's own: **Coast or region** (click point after point, then close it), **River or road** (plain, river, road, path, border or wall) and **Label**.
 

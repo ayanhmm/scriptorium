@@ -62,8 +62,9 @@ Every feature, where its code is, and the test that covers it. The user's descri
 ## Look, menus, help (see [menus-and-ui.md](menus-and-ui.md))
 | Feature | Code | Test |
 |---|---|---|
-| Menus: File (Autosave ▸, Export ▸, Import ▸, Compile ▸), View (Appearance ▸), Elements; Mac menu bar the same | `openFileMenu`, `subMenuItem`, `openViewMenu`, `MENU_CMDS`; `main.swift` menu | topbar, autosave1, theme1 |
-| Light / dark / match system (Mac app and browser), remembered | `setTheme`, `PREFS.theme`, `scriptorium:theme` | theme1 |
+| Left menu, Site Settings, addresses for views, items, scenes and pop-ups (2026-12-24) | `js/shell/`, `views/story-menu.js`, `openFromAddress` | shell1, shell2 |
+| Menus: File (Export ▸, Import ▸, Compile ▸), Elements | `openFileMenu`, `subMenuItem`, `openToolsMenu`, `MENU_CMDS` | topbar, autosave1 |
+| Light / dark / match system (Mac app and browser), remembered | `setTheme`, `scriptorium:theme` (one choice for every page) | theme1 |
 | Folding sections start folded (details panel scenes and notes, entire script, Jump to…) | `allFolds`, `WRC.init` | fold1, writing |
 | Legend and help (only on the chart) with For AI agents tab | `openHelp`, `buildCaption` | legend, guide1 |
 

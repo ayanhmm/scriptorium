@@ -1,0 +1,28 @@
+/* The shell every page wears (home.html includes this file too): the left menu and what makes room for it. Its look is Pixel Studios'. */
+:root { --rail: 92px; }
+#rail { position: fixed; left: 0; top: 0; bottom: 0; width: var(--rail); z-index: 61; display: flex; flex-direction: column; padding: 10px 6px 6px; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; background: var(--page); border-right: 1px solid var(--ring); font: 13.5px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+#rail::-webkit-scrollbar { display: none; }
+#railNav { display: flex; flex-direction: column; gap: 2px; }
+.rail-item, .rail-btn { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; padding: 7px 2px; border: 0; border-radius: 12px; background: none; color: var(--text-secondary); font: inherit; font-size: 12px; font-weight: 500; line-height: 1.2; text-align: center; text-decoration: none; cursor: pointer; }
+.rail-item:hover, .rail-btn:hover:not(:disabled) { background: var(--grid); color: var(--text-primary); }
+.rail-item:focus-visible, .rail-btn:focus-visible { outline-offset: -2px; }
+.rail-item.on { color: var(--link, var(--s1)); font-weight: 650; background: radial-gradient(ellipse 70% 38% at 50% 100%, color-mix(in srgb, var(--s1) 34%, transparent), transparent 72%); }
+.rail-item.on::after { content: ''; position: absolute; left: 22%; right: 22%; bottom: 0; height: 2px; border-radius: 2px; background: var(--s1); }
+.rail-pic { display: grid; place-items: center; width: 29px; height: 29px; border-radius: 50%; color: #fff; }
+.rail-pic img { display: block; width: 29px; height: 29px; border-radius: 9px; }
+.tint1 { background: linear-gradient(135deg, #4a86e8, #6a5ae0); } .tint2 { background: linear-gradient(135deg, #d9862b, #d85a4a); } .tint3 { background: linear-gradient(135deg, #2f9a94, #2c7f9e); }
+.tint4 { background: linear-gradient(135deg, #cf5a8e, #8a5bd0); } .tint5 { background: linear-gradient(135deg, #3d9a5f, #2c8577); } .tint6 { background: linear-gradient(135deg, #b8791c, #a65f2e); } .tint7 { background: linear-gradient(135deg, #6b7688, #4d5a70); }
+.line-ic { display: inline-grid; place-items: center; flex: none; } .line-ic svg { display: block; }
+.rail-sep { flex: none; height: 1px; margin: 6px 12px; background: var(--ring); }
+#railFoot { position: sticky; bottom: -6px; margin-top: auto; display: flex; padding: 6px 0; border-top: 1px solid var(--ring); background: var(--page); }
+#railFoot .rail-btn { flex: 1 1 50%; width: 50%; min-width: 0; font-size: 11px; }
+#railFoot .rail-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* only their pictures: the words are for screen readers and the hover text */
+#saveBtn:disabled { cursor: default; opacity: .75; }
+#saveBtn:not([data-state="saved"]) .save-txt { position: static; width: auto; height: auto; clip-path: none; }   /* "Save" is written out while something is not saved, so it cannot be missed */
+#saveBtn[data-state="unsaved"] { color: var(--link, var(--s1)); font-weight: 650; }
+#saveBtn[data-state="failed"] { color: var(--critical); font-weight: 650; }
+#railMenu { position: fixed; z-index: 73; min-width: 230px; padding: 6px; border: 1px solid var(--card-ring); border-radius: 12px; background: var(--surface-1); color: var(--text-primary); box-shadow: 0 12px 36px rgba(0,0,0,.3); }
+.rm-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; font-size: 14px; text-align: left; text-decoration: none; cursor: pointer; }
+.rm-item:hover, .rm-item:focus-visible { background: var(--grid); } .rm-item .line-ic { color: var(--text-secondary); }
+@media (max-width: 760px) { :root { --rail: 72px; } #rail { padding-inline: 3px; } .rail-item { font-size: 11px; } }
+@media (max-height: 560px) { .rail-item { padding: 4px 2px; gap: 2px; } }

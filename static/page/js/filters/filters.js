@@ -161,7 +161,7 @@ function showDlg(sel) { var d = $(sel); if (!d.open) d.showModal(); return d; } 
 function openFilter(id) { fillFilter(id); showDlg('#dlgFilter'); }
 function fillFilter(id) {
   var fl = (D.filters || []).filter(function (x) { return x.id === id; })[0]; if (!fl) return;
-  var dlg = $('#dlgFilter'), sh = dlgShell(dlg, 'Custom filter'), body = sh.body;
+  popupPart('dlgFilter', id); var dlg = $('#dlgFilter'), sh = dlgShell(dlg, 'Custom filter'), body = sh.body;
   body.appendChild(h('p', { 'class': 'muted', text: 'A filter is a named set of characters and belongings. Switch it on in the Filters panel to show only them (switch on several to show all of them together).' }));
   var nm = h('input', { type: 'text', value: fl.name, maxlength: 40, 'aria-label': 'Filter name', style: 'width:100%' });
   nm.addEventListener('input', function () {

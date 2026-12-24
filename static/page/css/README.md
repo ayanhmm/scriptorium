@@ -5,6 +5,8 @@ One file per screen or part. `../page.html` includes them in order, and the orde
 | File | What |
 |---|---|
 | `theme.css` | colours (light and dark), the basics |
+| `shell.css` | the left menu (the stories screen includes it too) |
+| `site-settings.css` | Site Settings (the stories screen too) |
 | `topbar-saving.css` | the top bar, the save state, reviewing changes, agent suggestions |
 | `history-merging.css` | History, the merge window, differences, who else is here |
 | `panels-filters.css` | chips, panels, Filters |

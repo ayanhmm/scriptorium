@@ -12,9 +12,8 @@ const shapes = () => (T.data().maps[0] || { shapes: [] }).shapes;
 const key = (k, o) => board().dispatchEvent(new KeyboardEvent('keydown', Object.assign({ key: k, bubbles: true, cancelable: true }, o || {})));
 try {
 await wait(400);
-q('#viewBtn').click(); await wait(150);
-const item = qa('#colPop .mi, #colPop button, #colPop [role=menuitem]').find(x => /Map/.test(x.textContent) && !/Timeline/.test(x.textContent));
-ck('View lists Map', !!item);
+const item = q('#rail [data-view="map"]');
+ck('the left menu lists Map', !!item && item.textContent === 'Map');
 item.click(); await until(() => q('#mapView') && !q('#mapView').hidden, 3000);
 ck('View ▸ Map shows the map desk, and the chart is out of the way', !q('#mapView').hidden && getComputedStyle(q('#chartArea')).display === 'none');
 await until(() => new URLSearchParams(location.search).get('view') === 'map', 2000);
@@ -108,9 +107,8 @@ fireOn(q('#mapView .mshape[data-id="' + s[7].id + '"] .mapHit'), 'pointerdown', 
 key('Delete'); await wait(80);
 ck('Delete removes the picked shape', !shapes().some(x => x.id === s[7].id));
 // leaving and coming back
-q('#viewBtn').click(); await wait(150);
-qa('#colPop .mi, #colPop button, #colPop [role=menuitem]').find(x => /Timeline Chart/.test(x.textContent)).click(); await wait(200);
-ck('View ▸ Timeline Chart leaves the map', q('#mapView').hidden && getComputedStyle(q('#chartArea')).display !== 'none' && new URLSearchParams(location.search).get('view') === 'chart');
+await goTo('chart');
+ck('Chart in the left menu leaves the map', q('#mapView').hidden && getComputedStyle(q('#chartArea')).display !== 'none' && new URLSearchParams(location.search).get('view') === 'chart');
 T.save(); await saved();
 ck('the save went through', !T.status || /^Saved /.test(T.status()));
 } catch (e) { ck('ERROR ' + e.message, false); }

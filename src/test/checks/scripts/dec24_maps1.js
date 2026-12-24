@@ -11,8 +11,7 @@ const newMap = async name => { window.prompt = () => name; const pick = q('#mapV
 const pickMap = async id => { const p = q('#mapView .mpick'); p.value = id; p.dispatchEvent(new Event('change')); await wait(80); };
 try {
 await wait(400);
-q('#viewBtn').click(); await wait(150);
-qa('#colPop .mi, #colPop button, #colPop [role=menuitem]').find(x => /Map/.test(x.textContent) && !/Timeline/.test(x.textContent)).click();
+await goTo('map');
 await until(() => q('#mapView .mpick'), 3000);
 await newMap('First');
 await tool('coast'); await click(200, 200); await click(600, 200); await click(600, 500); await dbl(300, 600);

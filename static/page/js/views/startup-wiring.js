@@ -8,14 +8,9 @@ function setTheme(mode) {
   renderAll();
 }
 try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { renderAll(); }); } catch (e) {}
-if (APP && PREFS.theme) document.documentElement.setAttribute('data-theme', PREFS.theme);
-// a story never set: the browser's last choice
-else if (SERVER && PREFS.theme === undefined) {
-  try {
-    var gth = localStorage.getItem('scriptorium:theme');
-    if (gth === 'light' || gth === 'dark') document.documentElement.setAttribute('data-theme', gth);
-  } catch (e) {}
-}
+// light or dark is one choice for every page: a browser keeps it beside the stories' own view settings
+var OLDTHEME = SERVER ? siteChoice('theme') : PREFS.theme;
+if (APP && (OLDTHEME === 'light' || OLDTHEME === 'dark')) document.documentElement.setAttribute('data-theme', OLDTHEME);
 if (!APP) { $('#editBtn2').hidden = true; }
 $('#saveBtn').hidden = !APP;
 $('#saveBtn').addEventListener('click', saveNow);
@@ -68,17 +63,17 @@ var MENU_CMDS = {   // what each menu command does (the Mac app's menu bar, the 
   blackout: function () { if (RTE_ACTIVE) RTE_ACTIVE.exec('bold'); else toggleBlackSelected(); },
   hide: function () { toggleHideSelected(); },
   edit: function () {
-    if (S.board || S.rel || S.table || WR) toast('Edit works on the timeline chart: switch to it with View ▸ Timeline Chart.');
+    if (S.board || S.rel || S.table || WR) toast('Edit works on the timeline chart: press Chart in the left menu.');
     else setEdit(!S.edit);
   },
   search: function () { openSearch(); }, rename: function () { renameStory(); },
-  board: function () { if (WR) goView('scenes'); else setBoard(!S.board); },   // from the writing desk: leave it first, as the View menu does
+  board: function () { if (WR) goView('scenes'); else setBoard(!S.board); },   // from the writing desk: leave it first, as the left menu does
   table: function () { if (WR) goView('table'); else setTable(!S.table); },
   writing: function () { if (WR) leaveWriting(); else if (needAddon('writing-desk')) enterWriting(); },
   bible: function () { openBible(); }, save: function () { saveNow(); }, review: function () { openReview(); }, suggestions: function () { if (needAddon('ai-agents')) openSuggestions(); },
   export: function () { exportCopy(); }, exportview: function () { exportViewable(); }, import: function () { $('#fileIn').click(); },
   undo: function () { undoOrRedo('undo'); }, redo: function () { undoOrRedo('redo'); },
-  focus: function () { setFocus(!UI.focus); },
+  focus: function () { setFocus(!UI.focus); }, settings: function () { if (!document.querySelector('dialog[open]')) openSettings(); },
   zoomin: function () { viewZoom(1.15); }, zoomout: function () { viewZoom(1 / 1.15); }, zoomfit: function () { viewZoom(0); }
 };
 window.__tlMenu = function (cmd) {

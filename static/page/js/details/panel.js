@@ -115,11 +115,13 @@ function closeDetail() {
   DFWD = [];
   DT.kind = null;
   $('#detail').hidden = true;
+  scheduleViewUrl();
   followFocus();
   var pf = $('#pFormat');
   if (pf) pf.hidden = true;
 }
 function showDetail() {
+  scheduleViewUrl();
   if (!dInfo()) { closeDetail(); return; }
   if (APP && !RBAR) { RBAR = richBar(); $('#formatBar').appendChild(RBAR.el); }
   followFocus(); $('#pFormat').hidden = !APP; buildDetailHead(); buildDetailTabs(); buildDetailBody(); }

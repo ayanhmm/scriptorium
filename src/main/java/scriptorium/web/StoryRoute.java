@@ -17,15 +17,16 @@ final class StoryRoute implements Route {
     private final Stories stories;
     private final StoryFiles files;
     private final Pages pages;
-    private final String writer;
+    private final String writer, root;
     private final Restores restores;
 
-    StoryRoute(Stories stories, StoryFiles files, Pages pages, String writer, Restores restores) {
+    StoryRoute(Stories stories, StoryFiles files, Pages pages, String writer, String root, Restores restores) {
         this.stories = stories;
         this.files = files;
         this.pages = pages;
         this.writer = writer;
         this.restores = restores;
+        this.root = root;
     }
 
     @Override
@@ -59,6 +60,7 @@ final class StoryRoute implements Route {
         c.put("img", "/img/" + Texts.quote(folder) + "/");
         c.put("writer", writer);
         c.put("restored", restored);   // sent back with each save: a page that opened the story before its last restore may not save over it
+        c.put("root", root);   // told in Site Settings
         return c;
     }
 }

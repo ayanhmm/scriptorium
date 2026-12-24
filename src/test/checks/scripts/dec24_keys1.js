@@ -4,9 +4,8 @@ const press = (code, el) => { const ev = new KeyboardEvent('keydown', { code, ke
 const view = () => new URLSearchParams(location.search).get('view') || 'chart';
 try {
 await wait(400);
-q('#viewBtn').click(); await wait(150); const menu = q('#colPop').textContent;
-ck('the View menu names the browser’s keys: ⌥J, ⌥T and ⌥W', /⌥J/.test(menu) && /⌥T/.test(menu) && /⌥W/.test(menu) && !/⌘[JTW]/.test(menu));
-document.body.click(); q('#viewBtn').click(); await wait(100);
+const menu = qa('#rail [data-view]').map(b => b.title).join(' ');
+ck('the left menu names the browser’s keys: ⌥J, ⌥T and ⌥W', /⌥J/.test(menu) && /⌥T/.test(menu) && /⌥W/.test(menu) && !/⌘[JTW]/.test(menu));
 const titles = qa('[title]').map(x => x.title + ' ' + x.textContent.slice(0, 0)).join('\n');
 ck('no button names a key only the old Mac app had', !/⌘[EJTVB\\0+−-]/.test(titles.replace(/Bold {2}\(⌘B[^)]*\)/, '')));
 ck('Edit says ⌥E, the panels say ⌥F', /⌥E/.test(q('#editBtn2').title) && /⌥F/.test(q('#focusBtn2').title));

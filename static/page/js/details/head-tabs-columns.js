@@ -113,6 +113,7 @@ function selectTab(id) {
   DT.readTab = null;
   DT.editTab = null;
   persistPrefs();
+  scheduleViewUrl();
   buildDetailTabs();
   buildDetailBody();
 }

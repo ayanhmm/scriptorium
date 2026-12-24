@@ -4,8 +4,8 @@ var svg = $('#chart'), plot = $('#plot'), tip = $('#tip'), gLeft = null, gTop = 
 function render() {   // the chart drawn again; without the timeline chart add-on its place says so
   if (ADDONS['timeline-chart']) { renderChart(); return; }
   var e = $('#empty'); if (!e) return;
-  if (SERVER === null) { e.replaceChildren(h('h2', { text: 'This copy was made without the timeline chart' }), h('div', { text: 'The details panel and the Table view (View ▸ Table View) show the story.' })); e.hidden = false; return; }   // (a viewable copy: review 2026-12-09 #27)
-  e.replaceChildren(h('h2', { text: 'The timeline chart cannot connect' }), h('div', { text: 'Contact the app administrator to get it. Everything else works: the Table view (View ▸ Table View) shows who is where in each chapter, and the details panel holds every text.' }));
+  if (SERVER === null) { e.replaceChildren(h('h2', { text: 'This copy was made without the timeline chart' }), h('div', { text: 'The details panel and the Table view (Table in the left menu) show the story.' })); e.hidden = false; return; }   // (a viewable copy: review 2026-12-09 #27)
+  e.replaceChildren(h('h2', { text: 'The timeline chart cannot connect' }), h('div', { text: 'Contact the app administrator to get it. Everything else works: the Table view (Table in the left menu) shows who is where in each chapter, and the details panel holds every text.' }));
   e.hidden = false;
 }
 function applySticky() { if (ADDONS['timeline-chart']) applyStickyChart(); }

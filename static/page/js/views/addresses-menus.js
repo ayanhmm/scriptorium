@@ -1,9 +1,23 @@
-/* ---------- each view has its own address in a browser: ?view=chart | scenes | connections | table | writing, so Back and Forward move between views ---------- */
-var NAV = true, viewTimer = 0;   // NAV: the page is setting a view from the address (start, Back, Forward), which must not add a history entry
+/* ---------- what the page shows is in its address, so a copied link, a reload, and Back and Forward come to the same place:
+     ?view=chart | scenes | connections | table | writing (or an add-on's view)   &open=char.Mira  the details panel   &tab=…  its column
+     &scene=<chapter>.<scene>  the scene on the writing desk                      &popup=chapters  a window (shell/popup-addresses.js)
+   Another view is a step in the browser's history; the rest is written over the step it belongs to. ---------- */
+var NAV = true, viewTimer = 0;   // NAV: the page is being set from the address (start, Back, Forward), which must not write it
 var VIEW_KEYS = { chart: 'chart', scenes: 'scenes', connections: 'rel', table: 'table', writing: 'write' };   // address value -> goView() name
 function viewKey() { return WR ? 'writing' : S.xview ? S.xview : S.rel ? 'connections' : S.board ? 'scenes' : S.table ? 'table' : 'chart'; }
-function viewHref(k) { var u = new URL(location.href); u.searchParams.set('view', k); return u.pathname + u.search + u.hash; }
-function viewOfAddress() { var v = new URLSearchParams(location.search).get('view'); return v && (VIEW_KEYS.hasOwnProperty(v) || ADDON_VIEWS.some(function (x) { return x.key === v; })) ? v : 'chart'; }
+function inAddress(name) { return new URLSearchParams(location.search).get(name) || ''; }
+function viewHref(k) {
+  var u = new URL(location.href), put = function (n, v) { if (v) u.searchParams.set(n, v); else u.searchParams.delete(n); };
+  put('view', k);
+  put('open', DT.kind && !WR ? DT.kind + '.' + DT.id : ''); put('tab', DT.kind && !WR ? DT.tab : '');
+  put('scene', WR ? WR.mid + '.' + WR.sid : ''); put('popup', popupNow());
+  return u.pathname + u.search + u.hash;
+}
+function viewIs(v) { return VIEW_KEYS.hasOwnProperty(v) || ADDON_VIEWS.some(function (x) { return x.key === v; }); }
+function viewOfAddress() {   // the view the address names; one that names none opens on the view chosen in Site Settings
+  var v = inAddress('view') || (siteChoice('openview') === 'last' ? PREFS.view : siteChoice('openview'));
+  return typeof v === 'string' && viewIs(v) ? v : 'chart';
+}
 // one change of view runs several steps: only where it ends up is recorded
 function scheduleViewUrl() {
   if (!SERVER || NAV) return;
@@ -12,20 +26,33 @@ function scheduleViewUrl() {
 }
 function syncViewUrl() {
   if (!SERVER || NAV) return;
-  var k = viewKey();
-  if (k !== new URLSearchParams(location.search).get('view')) {
-    try { history.pushState({ tlView: k }, '', viewHref(k)); } catch (e) {}
-  }
+  var k = viewKey(), to = viewHref(k), step = k !== inAddress('view');
+  if (to === location.pathname + location.search + location.hash) return;
+  try { if (step) history.pushState({ tlView: k }, '', to); else history.replaceState({ tlView: k }, '', to); } catch (e) {}
+  if (step) persistPrefs();   // (the view it was left on)
 }
-function applyViewAddress() {   // show the view the address names (the page just opened, or Back / Forward was pressed)
+function applyViewAddress() {   // Back or Forward was pressed: the view of that step; what else is open stays, and the address says so
   var want = viewOfAddress(); NAV = true;
   try { goView(VIEW_KEYS[want] || want); } catch (e) {}
   NAV = false;
-  // it could not be shown (no scenes to write, say): the address says what is really on screen
-  var got = viewKey();
-  if (got !== want) {
-    try { history.replaceState({ tlView: got }, '', viewHref(got)); } catch (e) {}
-  }
+  try { history.replaceState({ tlView: viewKey() }, '', viewHref(viewKey())); } catch (e) {}
+}
+function twoParts(v) { var i = v.indexOf('.'); return i < 0 ? [v, ''] : [v.slice(0, i), v.slice(i + 1)]; }
+function openFromAddress() {   // the page just opened: everything its address says, in turn. What is no longer in the story is left out.
+  var want = viewOfAddress(), scene = twoParts(inAddress('scene')), open = twoParts(inAddress('open')), tab = inAddress('tab'), popup = inAddress('popup'), ready = Promise.resolve();
+  if (want === 'writing' && ADDONS['writing-desk'] && CIDX.hasOwnProperty(scene[0]) && scenesOfChapter(scene[0]).some(function (x) { return x.id === scene[1]; })) {
+    ready = loadPieces(['episode:' + scene[0]], true).then(function () { enterWriting(scene[0], scene[1]); });
+  } else if (want !== 'chart') goView(VIEW_KEYS[want] || want);
+  return ready.catch(function () {}).then(function () {
+    if (!WR && KIND_WORDS.hasOwnProperty(open[0]) && open[1]) {
+      openDetail(open[0], open[1]);
+      if (DT.kind && tab !== DT.tab && tabsFor(DT.kind).some(function (x) { return x.id === tab; })) selectTab(tab);
+    }
+    NAV = false;
+    try { history.replaceState({ tlView: viewKey() }, '', viewHref(viewKey())); } catch (e) {}
+    watchPopups(scheduleViewUrl);
+    openPopup(popup);
+  });
 }
 function goView(v) {   // one of the main views: chart, scenes board, relationships, table, writing
   if (v !== 'write' && WR) leaveWriting();
@@ -38,12 +65,8 @@ function goView(v) {   // one of the main views: chart, scenes board, relationsh
   else if (v === 'write') { if (!WR && needAddon('writing-desk')) enterWriting(); }
   updateViewBtn();
 }
-function openFileMenu(anchor) {   // in a browser there is no menu bar: the File menu lives here, grouped like the Mac app's (Export, Import, Compile and Autosave open to the side)
-  var autos = [[0, 'Off'], [2, 'Every 2 Minutes'], [5, 'Every 5 Minutes'], [10, 'Every 10 Minutes']].map(function (a) {
-    return [tick(AUTO.min === a[0]) + a[1], function () { setAutosave(a[0]); }];
-  });
+function openFileMenu(anchor) {   // in a browser there is no menu bar: the File menu lives here, grouped like the Mac app's (Export, Import and Compile open to the side; Autosave is in Site Settings)
   var items = [['Review Unsaved Changes…', openReview],
-    ['Autosave', autos],
     ['Rename Story…', renameStory]].concat(SERVER && !SERVER.web ? [['Restore a Previous Version…', openRestore]] : [], [
     null,
     ['Export', [['Export a Copy…', exportCopy], ['Export a Viewable Application Copy…', exportViewable], ['Export Story Bible or Script…', openBible]]],
@@ -105,22 +128,6 @@ function openToolsMenu(anchor) {   // the same tools as the editing bar, always 
         it[1]();
       }));
     });
-  }, false, true);
-}
-function openViewMenu(anchor) {
-  openPop(anchor, 'View', function (pop) {
-    [['chart', 'Timeline Chart', ''], ['scenes', 'Scene Board', keyHint('board')], ['rel', 'Connections', ''], ['table', 'Table View', keyHint('table')], ['write', 'Writing Desk', keyHint('writing')]].concat(ADDON_VIEWS.map(function (x) { return [x.key, x.name, x.keys || '']; })).forEach(function (v) {
-      var on = viewName() === v[1];
-      pop.appendChild(menuItem(tick(on) + v[1] + (v[2] ? '    ' + v[2] : ''), function () {
-        closePop();
-        goView(v[0]);
-      }, { cur: on }));
-    });
-    pop.appendChild(h('div', { 'class': 'msep', role: 'separator' }));   // light or dark: also in the Mac app's View menu; a browser has only this one
-    var cur = document.documentElement.getAttribute('data-theme') || 'system';
-    pop.appendChild(subMenuItem('Appearance', [['system', 'Match System'], ['light', 'Light'], ['dark', 'Dark']].map(function (t) {
-      return [tick(cur === t[0]) + t[1], function () { setTheme(t[0]); }];
-    })));
   }, false, true);
 }
 function pinchZoom(host, o) {   // pinch (Safari's gesture events) and ctrl + scroll zoom an area: o.get() the zoom now, o.set(z, ev) sets it, o.pow and o.k how fast, o.when() whether it is on now

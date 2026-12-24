@@ -41,7 +41,8 @@ function enterWriting(mid, sid, force) {
   applyWrZoom(); wrLabels(); $('#wrOrder').value = S.story ? 'chrono' : 'read'; $('#wrAll').checked = !!S.wrAll;
   buildSceneBar(); updateViewBtn(); clearInterval(wrTimer); wrTimer = setInterval(wrUpdate, 500); wrUpdate();
 }
-function wrLabels() {   // the chapter and scene named at the top of the writing bar
+function wrLabels() {   // the chapter and scene named at the top of the writing bar, and in the address
+  scheduleViewUrl();
   var l = scenesOfChapter(WR.mid), ci = CIDX[WR.mid], sc = l.filter(function (x) { return x.id === WR.sid; })[0];
   $('#wrChap').textContent = chapTitle(ci, CH[ci]); $('#wrScene').textContent = (sc && sc.title) || 'Scene ' + (l.indexOf(sc) + 1);
 }

@@ -12,7 +12,7 @@ body.writing #wrSide:not([hidden]) { display: flex; flex-direction: column; widt
 #wrSideBody { flex: 1; min-height: 0; overflow: auto; padding: 12px; }
 #writeBar select { background: var(--surface-1); border: 1px solid var(--ring); border-radius: 8px; padding: 3px 6px; font-size: 12px; }
 body.writing #app { padding-top: 44px; box-sizing: border-box; }
-body.writing #writeBar { position: fixed; top: 0; left: 0; right: 0; z-index: 60; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; background: var(--surface-1); border-bottom: 1px solid var(--ring); font-size: 13px; }
+body.writing #writeBar { position: fixed; top: 0; left: var(--rail); right: 0; z-index: 60; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; background: var(--surface-1); border-bottom: 1px solid var(--ring); font-size: 13px; }
 body.writing #writeBar .wrL { display: flex; align-items: baseline; gap: 10px; min-width: 0; overflow: hidden; white-space: nowrap; }
 body.writing #writeBar #wrChap { color: var(--text-secondary); font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
 body.writing #writeBar #wrScene { font-size: 15px; overflow: hidden; text-overflow: ellipsis; }
@@ -44,7 +44,7 @@ body.writing #dBody.scriptAll .ncard.wr:hover .wrEd, body.writing #dBody.scriptA
 body.writing #dBody.scriptAll .ncard.wr:not(.editing) .rich { cursor: text; }
 body.writing #dBody.scriptAll .ncard.wr.cur .scenehead input, body.writing #dBody.scriptAll .ncard.wr.cur .wrTitle { color: var(--text-primary); }
 body.writing #dBody.scriptAll .ncard.wr:not(.cur) .scenehead input, body.writing #dBody.scriptAll .ncard.wr:not(.cur) .wrTitle { color: var(--text-secondary); }
-body.writing #bar, body.writing #capBar, body.writing .panel:not(#pFormat):not(#pScene), body.writing #side, body.writing #sideResize, body.writing #chartArea, body.writing #boardView, body.writing #relView, body.writing #tableView, body.writing #detailResize, body.writing #dHead, body.writing #dTabs { display: none !important; }
+body.writing #bar, body.writing .panel:not(#pFormat):not(#pScene), body.writing #side, body.writing #sideResize, body.writing #chartArea, body.writing #boardView, body.writing #relView, body.writing #tableView, body.writing #detailResize, body.writing #dHead, body.writing #dTabs { display: none !important; }
 body.writing #pFormat:not([hidden]) { display: block !important; }
 body.writing #detail { width: 100%; flex: 1; border-left: none; align-items: center; }
 body.writing #dBody { width: 100%; max-width: 780px; padding: 18px 20px 60px; box-sizing: border-box; }

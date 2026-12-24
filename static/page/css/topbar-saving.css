@@ -1,10 +1,13 @@
 #app { height: 100vh; display: flex; flex-direction: column; }
 
 #bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 7px 12px; background: var(--surface-1); border-bottom: 1px solid var(--ring); }
-#homeBtn { display: inline-flex; align-items: center; gap: 9px; margin-right: 6px; padding: 4px 13px 4px 9px; font-size: 14.5px; font-weight: 600; letter-spacing: -0.005em; max-width: 34vw; }
-#homeBtn .chev { font-size: 19px; font-weight: 400; line-height: 1; margin-top: -2px; color: var(--text-secondary); }
-#homeBtn #projTitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#homeBtn.plain { border-color: transparent; background: none; cursor: default; pointer-events: none; padding-left: 4px; }
+#app { margin-left: var(--rail); }
+#bar .rail-pic { width: 26px; height: 26px; flex: none; }
+#barTitle { display: flex; align-items: baseline; gap: 8px; margin: 0; min-width: 0; max-width: 38vw; font-size: 16px; font-weight: 650; letter-spacing: -.01em; white-space: nowrap; }
+#projTitle { overflow: hidden; text-overflow: ellipsis; }
+#viewTitle { flex: none; color: var(--text-muted); font-size: 13px; font-weight: 500; }
+@media (max-width: 1100px) { #barTitle { max-width: 30vw; } #viewTitle { display: none; } }
+#capBtn { flex: none; width: 20px; height: 20px; padding: 0; margin-right: 6px; border: 1px solid var(--card-ring); border-radius: 50%; background: none; color: var(--text-secondary); font-size: 12px; line-height: 1; cursor: pointer; } #capBtn:hover { border-color: var(--s1); color: var(--link); }
 .spacer { flex: 1; }
 .btn { background: var(--surface-1); border: 1px solid var(--ring); border-radius: 8px; padding: 5px 11px; cursor: pointer; white-space: nowrap; }
 .btn:hover:not(:disabled) { background: var(--grid); }
@@ -23,7 +26,6 @@
 .who { font-size: 11.5px; color: var(--text-muted); display: flex; gap: 8px; align-items: center; margin: 2px 0 6px; }
 .who .linkish { background: none; border: 0; padding: 0; color: var(--text-secondary); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; font-size: 11.5px; }
 .status.warn { color: var(--text-primary); font-weight: 600; }
-#saveBtn { min-width: 64px; }
 .dlg-f { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--grid); }
 #dlgReview { width: min(820px, 94vw); }
 .revlead { margin: 8px 0 4px; }

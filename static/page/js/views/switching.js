@@ -13,8 +13,8 @@ function setRel(on) {
   if (on) buildRel(); else { derive(); renderAll(); }
 }
 $('#relBtn').addEventListener('click', function () { setRel(!S.rel); });
-/* Views an add-on brings (2026-12-09, the Maps add-on): the add-on describes its view once, with addOnView({ key, name, addon, el(), build(), zoom(f),
-   describe(a, b) }); the core then lists it in View, gives it an address (?view=<key>), switches to it and away like its own views, draws it again after
+/* Views an add-on brings (2026-12-09, the Maps add-on): the add-on describes its view once, with addOnView({ key, name, icon, tint, addon, el(), build(), zoom(f),
+   describe(a, b) }); the core then lists it in the left menu, gives it an address (?view=<key>), switches to it and away like its own views, draws it again after
    every change (undo, a merge, Import a Copy), and takes undo there when what it undoes is on it. Nothing in the core names the add-on. */
 function addOnView(v) { if (v && typeof v.key === 'string' && !ADDON_VIEWS.some(function (x) { return x.key === v.key; })) ADDON_VIEWS.push(v); }
 function addonView() { if (!S.xview) return null; for (var i = 0; i < ADDON_VIEWS.length; i++) if (ADDON_VIEWS[i].key === S.xview) return ADDON_VIEWS[i]; return null; }
@@ -69,13 +69,6 @@ function placesFirst() {   // on request only: the chapter's places move to the 
 }
 $('#rowsBtn').addEventListener('click', placesFirst);
 function updateRowsBtn() { var b = $('#rowsBtn'); if (!b) return; b.hidden = !APP; b.disabled = !rowsChapter(); }
-// a read-only copy has no stories screen: the name is just shown
-if (APP) $('#homeBtn').addEventListener('click', function () { toApp({ type: 'home' }); });
-else {
-  $('#homeBtn').classList.add('plain');
-  $('#homeBtn .chev').hidden = true;
-}
-$('#viewBtn').addEventListener('click', function () { openViewMenu($('#viewBtn')); });
 $('#toolsBtn').addEventListener('click', function () { openToolsMenu($('#toolsBtn')); });
 function setTable(on) {
   if (on && S.board) setBoard(false);

@@ -6,8 +6,7 @@ const realClick = HTMLAnchorElement.prototype.click;
 HTMLAnchorElement.prototype.click = function () { if (this.download) got.push({ name: this.download, href: this.href }); else realClick.call(this); };
 try {
 await wait(400);
-q('#viewBtn').click(); await wait(150);
-qa('#colPop .mi, #colPop button, #colPop [role=menuitem]').find(x => /Map/.test(x.textContent) && !/Timeline/.test(x.textContent)).click(); await wait(300);
+await goTo('map'); await wait(300);
 const ls = q('#mapView .mlaylist select[data-layer="borders"]'); ls.value = 'hide'; ls.dispatchEvent(new Event('change')); await wait(80);
 q('#mapView .mbar button[aria-label="Save this map as an SVG picture"]').click(); await until(() => got.length === 1, 3000);
 const svgText = got[0] ? await (await fetch(got[0].href)).text() : '';

@@ -1,7 +1,6 @@
 // Review 2026-12-24, smaller ones: a cancelled drag on the Connections page, a filter that is gone, a pin set after an undo, an age in a scene that is gone
 const T = window.__tlTest, D = () => T.data();
-const pop = t => qa('#colPop .mi, #colPop button, #colPop [role=menuitem]').find(x => x.textContent.indexOf(t) >= 0);
-const view = async t => { q('#viewBtn').click(); await wait(150); pop(t).click(); await wait(300); };
+const view = t => goTo({ 'Timeline Chart': 'chart', 'Scene Board': 'scenes', 'Table View': 'table', Connections: 'connections', Map: 'map' }[t]);
 try {
 await wait(500);
 // a filter switched on, then taken away by an undo: it hides nobody

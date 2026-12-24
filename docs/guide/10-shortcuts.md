@@ -2,7 +2,7 @@
 
 ## 20. All shortcuts
 
-⌥ is the Option key. **On Windows** use **Alt** for ⌥, **Ctrl** for ⌘ and **Shift** for ⇧: Edit is Alt+E, Undo is Ctrl+Z, Redo is Ctrl+Shift+Z. The menus and the buttons' hover texts show the keys of the computer you are on.
+⌥ is the Option key. **On Windows** use **Alt** for ⌥, **Ctrl** for ⌘ and **Shift** for ⇧: Edit is Alt+E, Undo is Ctrl+Z, Redo is Ctrl+Shift+Z. Site Settings ▸ Shortcuts and the buttons' hover texts show the keys of the computer you are on.
 
 | Keys | Does |
 |---|---|
@@ -14,6 +14,7 @@
 | **⌥J** | Scene Board / back to the chart |
 | **⌥W** | Writing Desk / leave it |
 | **⌥F** | Focus Chart: hide or show all panels |
+| **⌥,** | Site Settings, where all of these are listed too (Shortcuts) |
 | **⌥B** | Selected character: black out / restore colour |
 | **⌥H** | Selected character: hide / show |
 | **⌥+ / ⌥− / ⌥0** | Zoom the view you are in (chart, scenes board, connections, map or writing desk) in / out / fit; not while typing |

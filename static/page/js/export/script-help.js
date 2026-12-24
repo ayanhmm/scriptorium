@@ -111,7 +111,7 @@ function copyText(t, done) {   // the clipboard, with a fallback for pages the c
 }
 function openHelp(tab) {   // Legend and help, and a guide for AI agents (how a story is stored, and how to import one word for word)
   if (typeof tab === 'string') HELP_TAB = tab;
-  var d = $('#dlgHelp'), sh = dlgShell(d, 'Legend and help'), tabs = h('div', { 'class': 'helptabs', role: 'tablist' });
+  popupPart('dlgHelp', HELP_TAB === 'ai' ? 'ai' : ''); var d = $('#dlgHelp'), sh = dlgShell(d, 'Legend and help'), tabs = h('div', { 'class': 'helptabs', role: 'tablist' });
   [['legend', 'Legend and help'], ['ai', 'For AI agents']].forEach(function (t) {
     var b = h('button', { 'class': 'btn small' + (HELP_TAB === t[0] ? ' on' : ''), type: 'button', role: 'tab', 'aria-selected': String(HELP_TAB === t[0]), text: t[1] });
     b.addEventListener('click', function () { openHelp(t[0]); });

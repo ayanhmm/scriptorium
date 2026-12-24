@@ -25,11 +25,12 @@ public final class PagesService implements Pages {
     public PagesService(StaticFilesDao files, AddOnPage addOns) throws IOException {
         this.files = files;
         this.addOns = addOns;
-        storyPage = Computer.words(addOns.intoPage(new PageAssembler(files).assemble()));   // each installed add-on's parts in their places
+        PageAssembler assembler = new PageAssembler(files);
+        storyPage = Computer.words(addOns.intoPage(assembler.assemble()));   // each installed add-on's parts in their places
         Matcher name = Pattern.compile("var APP_NAME = '([^']+)'").matcher(storyPage);
         product = name.find() ? name.group(1) : "Scriptorium";
         aiGuide = files.page("ai-guide.md").strip() + "\n";
-        String h = Computer.words(files.read("home.html"));
+        String h = Computer.words(assembler.home());
         int sv = storyPage.indexOf("__SERVER__"), dt = storyPage.indexOf("__DATA__");
         if (sv < 0 || dt < 0 || storyPage.indexOf("__SERVER__", sv + 1) >= 0 || storyPage.indexOf("__DATA__", dt + 1) >= 0) throw new IOException("the story page needs one __SERVER__ and one __DATA__");
         if (h.split("<!--__AIGUIDE__-->", -1).length != 2 || aiGuide.toLowerCase(Locale.ROOT).contains("</script")) throw new IOException("home.html needs one <!--__AIGUIDE__--> slot, and the guide may not hold </script");

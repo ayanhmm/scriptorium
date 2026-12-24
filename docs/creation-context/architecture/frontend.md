@@ -49,9 +49,10 @@ Plain HTML, CSS and JavaScript, no framework, no bundler. **One page source is u
 | Details panel | `openDetail`, `buildDetailBody`, tabs (`tabsFor`, `selectTab`), scenes with `sceneMeta`, side notes, pictures, `richEditor` (contenteditable with ⟦b⟧… markup) |
 | Callbacks, statuses, snapshots | foreshadowing links, `STATUSES`, `saveSnap`, `openSnapshots` |
 | Writing desk | `enterWriting`, `leaveWriting`, `buildSceneBar`, `openWrJump` (chapter sections, folded), `bodyScriptAll` (entire script, `WRC` folds), `wrApplyFolds`, `scriptCard` |
-| View addresses | `viewKey`, `applyViewAddress`, `goView` (`?view=chart|scenes|connections|table|writing`) |
+| Left menu, Site Settings, pop-ups in the address (both pages) | `static/page/js/shell/`: `buildSideMenu`, `sideMenuAt`, `showSaveButton`, `openRailMenu`, `SITE_SETTINGS`, `openSettings`, `POPUPS`, `popupNow`, `openPopup`; the story's own part in `views/story-menu.js` (`STORY_VIEWS`, `SITE`) |
+| Addresses | `viewKey`, `viewHref`, `syncViewUrl`, `openFromAddress`, `applyViewAddress`, `goView` |
 | Appearances, copies, bible, search | `markNow`, export / import a copy, `openBible`, `compileManuscript`, `openSearch` |
-| Menus | `openFileMenu` (Autosave ▸, Export ▸, Import ▸, Compile ▸), `subMenuItem` (side flyouts), `openViewMenu` (Appearance ▸), `openToolsMenu` (Elements), `setTheme` |
+| Menus | `openFileMenu` (Export ▸, Import ▸, Compile ▸), `subMenuItem` (side flyouts), `openToolsMenu` (Elements), `setTheme` |
 | Board, relationships | `buildBoard`, `buildBoardFlow`, `buildRel` |
 | Help | `openHelp` (Legend and help; For AI agents tab with Copy / Save as SKILL.md) |
 | Hooks | `window.__tlMenu(cmd)` → the `MENU_CMDS` table (plus the prefixed `theme:`, `compile:`, `autosave:` commands), `viewZoom(f)`, `undoOrRedo(cmd)`; `window.__tlTest` (test helpers), `window.__tlSaved`, `__tlReply` |

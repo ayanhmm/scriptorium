@@ -4,9 +4,10 @@ function viewName() { var xv = addonView(); return WR ? 'Writing Desk' : xv ? xv
 // “Legend and help” explains the chart's lines and marks, so only the timeline chart shows it
 function updateViewBtn() {
   showEditHint();
-  var b = $('#viewBtn');
-  if (b) b.textContent = 'View: ' + viewName() + ' ▾';
-  var cb = $('#capBar');
-  if (cb) cb.hidden = !!(WR || S.rel || S.board || S.table || S.xview);
+  var v = storyViews().filter(function (x) { return x.key === viewKey(); })[0];
+  sideMenuAt(viewKey());
+  $('#viewTitle').textContent = v.title;
+  $('#viewPic').className = 'rail-pic tint' + v.tint; $('#viewPic').replaceChildren(lineIcon(v.icon, 16));
+  $('#capBtn').hidden = v.key !== 'chart';
   scheduleViewUrl();
 }

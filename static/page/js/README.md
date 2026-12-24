@@ -15,6 +15,7 @@ One script in one function: `../page.html` includes the parts in the order they 
 | `details/` | the details panel: its head and tabs, appearances, names and belongings, notes, your own tabs |
 | `text/` | written text: markup, the editor and its toolbar, a tab's text |
 | `scenes/` | foreshadowing, scene status and storylines, snapshots, small scene helpers |
-| `views/` | view addresses and menus, the plot tab, switching views, zoom, what is wired up at start |
+| `shell/` | what every page wears, the stories screen too: the left menu, Site Settings, pop-ups in the address, line pictures ([shell/README.md](shell/README.md)) |
+| `views/` | the story's left menu, view addresses and menus, the plot tab, switching views, zoom, what is wired up at start |
 | `export/` | copies, the story bible, script export and help, search |
 | `start.js` | the last part: starts the page and closes the function |

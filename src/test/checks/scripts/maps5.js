@@ -10,8 +10,7 @@ const shapes = () => T.data().maps[0].shapes;
 const cat = async label => { const cs = q('#mapView .msymcat'); const o = qa('option', cs).find(x => x.textContent.indexOf(label) === 0); cs.value = o.value; cs.dispatchEvent(new Event('change')); await wait(100); };
 try {
 await wait(400);
-q('#viewBtn').click(); await wait(150);
-qa('#colPop .mi, #colPop button, #colPop [role=menuitem]').find(x => /Map/.test(x.textContent) && !/Timeline/.test(x.textContent)).click(); await wait(250);
+await goTo('map'); await wait(250);
 window.prompt = () => 'Symbols test'; const pick = q('#mapView .mpick'); pick.value = '__new'; pick.dispatchEvent(new Event('change')); await until(() => board(), 3000);
 const sd = q('#mapView .msymdet'); sd.open = true; sd.dispatchEvent(new Event('toggle'));
 await until(() => qa('#mapView .msym').length > 0, 5000);

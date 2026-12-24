@@ -123,9 +123,9 @@ function openSearch() { if (anyUnloaded()) { withWhole(function () { SEARCH.docs
   SEARCH.docs = searchDocs(); showSearch();
 }
 function showSearch() {
-  SEARCH.open = true; $('#search').hidden = false; var inp = $('#searchIn'); runSearch(inp.value); setTimeout(function () { inp.focus(); inp.select(); }, 0);
+  SEARCH.open = true; $('#search').hidden = false; scheduleViewUrl(); var inp = $('#searchIn'); runSearch(inp.value); setTimeout(function () { inp.focus(); inp.select(); }, 0);
 }
-function closeSearch() { SEARCH.open = false; $('#search').hidden = true; }
+function closeSearch() { SEARCH.open = false; $('#search').hidden = true; scheduleViewUrl(); }
 function openResult(d) {   // go to the hit: its panel, its column, and flash the scene or note it is in
   closeSearch(); if (WR) leaveWriting(); openDetail(d.kind, d.id);
   if (d.scene) { DT.closed.delete(d.scene); DT.flashScene = d.scene; }

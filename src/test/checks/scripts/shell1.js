@@ -1,0 +1,49 @@
+// The left menu, Site Settings and the addresses in a story (after Pixel Studios), 2026-12-24
+const T = window.__tlTest, at = n => new URLSearchParams(location.search).get(n);
+const key = (el, k) => el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+try {
+await wait(500);
+// the menu
+const caps = qa('#railNav .rail-item').map(b => b.textContent);
+ck('the left menu: Home, then every view, each a picture above its name', caps.join() === 'Home,Chart,Scenes,Connections,Table,Writing,Map' && qa('#railNav .rail-pic svg, #railNav .rail-pic img').length === 7);
+ck('Home leads to the stories', q('#homeBtn').getAttribute('href') === '/');
+ck('each view is a real link, so it can open in another tab', qa('#rail [data-view]').every(a => a.tagName === 'A' && a.getAttribute('href').endsWith('?view=' + a.getAttribute('data-view'))));
+const names = { scenes: 'Scene Board', connections: 'Connections', table: 'Table View', writing: 'Writing Desk', map: 'Map', chart: 'Timeline Chart' };
+for (const v of Object.keys(names)) { await goTo(v); await wait(200); ck('the menu opens ' + v + ', marks it, names it and puts it in the address', at('view') === v && qa('#railNav .on').length === 1 && q('#railNav .on').getAttribute('data-view') === v && q('#railNav .on').getAttribute('aria-current') === 'page' && q('#viewTitle').textContent === names[v]); }
+const app = q('#app').getBoundingClientRect(), rail = q('#rail').getBoundingClientRect();
+ck('the page starts where the menu ends, and nothing is wider than the window', app.left >= rail.right && app.right <= innerWidth + 1);
+await goTo('writing'); await wait(200); ck('the writing desk keeps the menu, and its own bar starts beside it', q('#writeBar').getBoundingClientRect().left >= rail.right - 1 && q('#rail').getBoundingClientRect().width > 0);
+await goTo('chart'); window.__tlMenu('focus'); await wait(150); ck('Focus Chart hides the menu too', getComputedStyle(q('#rail')).display === 'none' && q('#app').getBoundingClientRect().left === 0); window.__tlMenu('focus'); await wait(150);
+// Save
+const save = () => q('#saveBtn'), wordsShow = () => q('#saveBtn .save-txt').getBoundingClientRect().width > 10;
+ck('with everything saved the button is a picture, said in words to screen readers', save().getAttribute('data-state') === 'saved' && save().textContent === 'Saved' && !wordsShow());
+T.data().meta.title = 'Changed'; T.edit(); T.flush(); await wait(150);
+ck('an unsaved change writes Save out', save().getAttribute('data-state') === 'unsaved' && save().textContent === 'Save' && wordsShow() && !save().disabled);
+save().click(); await saved(); await wait(100); ck('pressing it saves', save().getAttribute('data-state') === 'saved' && save().disabled);
+// the small menu of Settings
+const sb = q('#settingsBtn'); sb.focus(); sb.click(); await wait(100);
+ck('Settings opens a small menu: Site Settings, Shortcuts, Legend and help, the tour', qa('#railMenu .rm-item').map(b => b.textContent).join() === 'Site Settings…,Shortcuts…,Legend and help…,Take the tour' && q('#railMenu').contains(document.activeElement) && sb.getAttribute('aria-expanded') === 'true');
+ck('the tour is the intro page', q('#railMenu a').getAttribute('href') === '/homepage');
+const m = q('#railMenu').getBoundingClientRect(); ck('the small menu is whole in the window', m.top >= 0 && m.bottom <= innerHeight && m.left >= rail.right);
+const f0 = document.activeElement; key(f0, 'ArrowDown'); ck('the arrow keys move in it', document.activeElement !== f0 && q('#railMenu').contains(document.activeElement));
+key(document.activeElement, 'Escape'); ck('Escape closes it, back on its button', !q('#railMenu') && document.activeElement === sb && sb.getAttribute('aria-expanded') === 'false');
+// Site Settings
+await openSite('saving'); ck('Site Settings and its category are in the address', at('popup') === 'settings.saving');
+const qIn = q('#dlgSettings .ss-q'); qIn.value = 'undo'; qIn.dispatchEvent(new Event('input')); await wait(50);
+ck('its search looks through every category', /Undo/.test(q('.ss-pane').textContent) && !q('.ss-pane [data-setting="autosave"]'));
+qIn.value = 'zzz'; qIn.dispatchEvent(new Event('input')); ck('and says when nothing is found', /Nothing is called that/.test(q('.ss-pane').textContent));
+q('#dlgSettings [data-group="shortcuts"]').click(); await wait(50); ck('Shortcuts lists the keys', qa('.ss-pane kbd').length > 12 && qa('.ss-pane .ss-line').every(l => !/undefined/.test(l.textContent) && l.querySelector('kbd').textContent));
+q('#dlgSettings [data-group="stories"]').click(); await wait(50); const pick = q('[data-setting="openview"] select'); pick.value = 'table'; pick.dispatchEvent(new Event('change')); q('#dlgSettings').close(); await wait(100);
+ck('closed, it leaves the address', at('popup') === null);
+document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'Comma', key: '≤', altKey: true, bubbles: true, cancelable: true })); await wait(150); ck('⌥, opens Site Settings', !!q('#dlgSettings').open); q('#dlgSettings').close();
+// windows in the address: each is written when it opens, and gone when it closes
+q('#toolsBtn').click(); await wait(100); qa('#colPop .mi').find(b => /Chapters…/.test(b.textContent)).click(); await wait(150);
+ck('Elements ▸ Chapters… is in the address', at('popup') === 'chapters'); q('#dlgMoments').close(); await wait(100); ck('and gone when closed', at('popup') === null);
+q('#searchBtn').click(); await wait(100); ck('Search is in the address', at('popup') === 'search'); key(document.activeElement, 'Escape'); await wait(100); ck('and gone when closed ', at('popup') === null);
+const steps = history.length; T.openTab('char', 'Mira', 'notes'); await wait(200); ck('the open character and its column are in the address, without a step in the history', at('open') === 'char.Mira' && !!at('tab') && history.length === steps);
+qa('#detail button').find(b => /^Close/.test(b.getAttribute('aria-label') || b.title)).click(); await wait(100); ck('and gone when the panel closes', at('open') === null && at('tab') === null);
+await goTo('scenes'); history.back(); await wait(400); ck('Back goes to the view before', at('view') === 'chart' && q('#railNav .on').getAttribute('data-view') === 'chart');
+} catch (e) { ck('ERROR ' + e.message, false); }
+sessionStorage.setItem('visit', '0');   // shell3.js takes the addresses one by one
+note(); location.href = location.pathname + '?view=scenes&open=char.Mira&tab=notes'; await wait(2000);
+return 'navigated';

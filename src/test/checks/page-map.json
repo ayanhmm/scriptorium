@@ -119,6 +119,17 @@
       "maps6.js",
       "maps7.js",
       "noaddon_maps.js"
+    ],
+    "shell": [
+      "shell1.js",
+      "shell2.js",
+      "shell3.js",
+      "topbar.js",
+      "theme1.js",
+      "autosave1.js",
+      "legend.js",
+      "stories2.js",
+      "dec24_keys1.js"
     ]
   },
   "files": {
@@ -306,7 +317,8 @@
       "fold1.js",
       "pictures.js",
       "dec24_scenes1.js",
-      "dec24_unread1.js"
+      "dec24_unread1.js",
+      "shell"
     ],
     "static/page/js/details/head-tabs-columns.js": [
       "review2.js",
@@ -381,7 +393,8 @@
       "dec24_keys3.js",
       "dec24_look1.js",
       "dec24_scenes1.js",
-      "dec24_unread1.js"
+      "dec24_unread1.js",
+      "shell"
     ],
     "static/page/js/views/addresses-menus.js": [
       "writing",
@@ -392,7 +405,8 @@
       "dec24_look1.js",
       "restore",
       "dec24_keys2.js",
-      "dec24_keys3.js"
+      "dec24_keys3.js",
+      "shell"
     ],
     "static/page/js/views/plot-tab.js": [
       "writing",
@@ -508,7 +522,8 @@
     "static/page/README.md": [],
     "static/home.html": [
       "library",
-      "old_fix_lib1.js"
+      "old_fix_lib1.js",
+      "shell"
     ],
     "src/main/resources/configs/demo-story.json": [
       "newstory1.js"
@@ -807,6 +822,30 @@
     "static/img/": [],
     "static/video/": [],
     "static/icons/": [],
-    "static/page/js/README.md": []
+    "static/page/js/README.md": [],
+    "static/page/js/shell/icons.js": [
+      "shell"
+    ],
+    "static/page/js/shell/side-menu.js": [
+      "shell"
+    ],
+    "static/page/js/shell/popup-addresses.js": [
+      "shell"
+    ],
+    "static/page/js/shell/site-settings.js": [
+      "shell"
+    ],
+    "static/page/js/views/story-menu.js": [
+      "shell",
+      "writing.js",
+      "maps1.js"
+    ],
+    "static/page/css/shell.css": [
+      "shell",
+      "dec24_look1.js"
+    ],
+    "static/page/css/site-settings.css": [
+      "shell"
+    ]
   }
 }

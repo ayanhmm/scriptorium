@@ -2,10 +2,15 @@
 
 The owner's taste for this app (general version: preferences folder `design/ui-and-ux.md`, `design/look-and-feel.md`).
 
+## The shell (2026-12-24, after Pixel Studios)
+- **A left menu and a top bar on every page** (`static/page/js/shell/`, shared by the story page and the stories screen): Home, the views as a picture above a name, Saved and Settings at the bottom. The View menu, the ‹ Stories button and the *Legend and help* strip are gone.
+- **Site Settings** is one list, `SITE_SETTINGS`: a new site-wide choice is one entry there, never a line in a menu.
+- **Every place has an address**: `?view=`, `open=<kind>.<id>`, `tab=`, `scene=<chapter>.<scene>`, `popup=<name>[.<part>]`; on the stories screen `popup=` and `q=`. A new window adds itself to `POPUPS`. Only a change of view is a step in the browser's history.
+
 ## Menus
 - **Grouped, not long**: submenus that open to the side. The page's File menu (browser) and the Mac menu bar have the same structure:
-  - **File**: Save (Mac), Review Unsaved Changes…, **Autosave ▸** (Off / Every 2, 5, 10 Minutes, ticked), Rename Story…, Restore a Previous Version… (Mac only, so it can't be pressed by accident), then **Export ▸** (a Copy, a Viewable Application Copy, Story Bible or Script), **Import ▸** (a Copy, Agent Suggestions), **Compile ▸** (Reading / Chronological Order), then the folder commands (Mac). **No "All Stories"**: the ‹ Stories button does it.
-  - **View**: Timeline Chart, Scene Board, Connections, Table View, Writing Desk, **Appearance ▸** (Match System / Light / Dark).
+  - **File**: Save (Mac), Review Unsaved Changes…, Rename Story…, Restore a Previous Version… (Mac only, so it can't be pressed by accident), then **Export ▸** (a Copy, a Viewable Application Copy, Story Bible or Script), **Import ▸** (a Copy, Agent Suggestions), **Compile ▸** (Reading / Chronological Order), then the folder commands (Mac). **No "All Stories"**: Home in the left menu does it.
+  - **View**: no menu since 2026-12-24; the views are in the left menu, light or dark in Site Settings.
   - **Elements**: add chapters, manage chapters, locations, storylines, characters, belongings, groups.
 - Page flyouts: `subMenuItem(label, list)` (hover, click or → opens; ← goes back; touches its line with a 220 ms grace so the pointer can cross; flips left near the edge). One separator style (`.msep`).
 - Mac menu commands reach the page as `window.__tlMenu(cmd)` → `MENU_CMDS`; ticks come back through the `state` message.

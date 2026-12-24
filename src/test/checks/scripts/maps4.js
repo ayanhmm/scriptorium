@@ -6,7 +6,7 @@ const board = () => q('#mapView .msvg');
 const at = (x, y) => { const p = board().createSVGPoint(); p.x = x; p.y = y; const c = p.matrixTransform(board().getScreenCTM()); return { clientX: c.x, clientY: c.y }; };
 const fireOn = (el, type, x, y, extra) => el.dispatchEvent(new PointerEvent(type, Object.assign({ bubbles: true, cancelable: true, pointerId: 1, button: 0, isPrimary: true }, at(x, y), extra || {})));
 const fire = (type, x, y, extra) => fireOn(board(), type, x, y, extra);
-const view = async name => { q('#viewBtn').click(); await wait(150); qa('#colPop .mi, #colPop button, #colPop [role=menuitem]').find(x => x.textContent.indexOf(name) >= 0 && (name !== 'Map' || !/Timeline/.test(x.textContent))).click(); await wait(250); };
+const view = name => goTo({ Map: 'map', 'Timeline Chart': 'chart' }[name] || name.toLowerCase());
 const newMap = async name => { window.prompt = () => name; const pick = q('#mapView .mpick'); pick.value = '__new'; pick.dispatchEvent(new Event('change')); await until(() => board(), 3000); };
 const tab = async t => { q('#mapView .mtab[data-tab="' + t + '"]').click(); await wait(80); };
 const pins = () => (T.data().maps.find(m => m.name === q('#mapView .mpick').selectedOptions[0].textContent.replace(/\s+\(in .*\)$/, '')) || {}).pins || [];

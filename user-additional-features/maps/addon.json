@@ -1,7 +1,7 @@
 {
   "id": "maps",
   "name": "Maps",
-  "what": "View ▸ Map: draw the story's maps as shapes on layers, stamp symbols from packs (user-map-symbols/) or your own pieces, pin the story's locations (a pin can open another map), follow the characters chapter by chapter, and export a map as SVG or PNG. Kept in the story (index/maps.json).",
+  "what": "Map in the left menu: draw the story's maps as shapes on layers, stamp symbols from packs (user-map-symbols/) or your own pieces, pin the story's locations (a pin can open another map), follow the characters chapter by chapter, and export a map as SVG or PNG. Kept in the story (index/maps.json).",
   "page": {
     "js": [
       "page/shapes.js", "page/view.js", "page/side-panel.js", "page/symbols.js", "page/places-pins.js", "page/journeys.js", "page/export.js", "page/editing.js", "page/wiring.js"

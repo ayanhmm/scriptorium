@@ -19,7 +19,9 @@ function setStatus(text, cls) {
   s.className = 'status' + (cls ? ' ' + cls : '');
   s.setAttribute('aria-busy', /^Saving… \d/.test(text) ? 'true' : 'false');   // screen readers hear "Saving…" and how it ended, not every file in between
   reviewHint(s);
+  saveLook();
 }
+function saveLook() { showSaveButton(!dirty ? 'saved' : $('#saveState').classList.contains('err') ? 'failed' : 'unsaved'); }   // the Save button in the left menu
 // "Unsaved changes ▸": a click shows them
 function reviewHint(s) {
   var can = !!(APP && dirty && !saving);
@@ -103,6 +105,7 @@ function updateSaveBtn() {
   if (!b) return;
   b.disabled = !dirty;
   b.classList.toggle('dirty', !!dirty);
+  saveLook();
   var st = $('#saveState');
   if (st) reviewHint(st);
 }

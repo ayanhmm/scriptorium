@@ -5,8 +5,7 @@ const dots = () => qa('#mapView .mjourney .mdot');
 const dot = id => q('#mapView .mjourney .mdot[data-ent="' + id + '"]');
 try {
 await wait(400);
-q('#viewBtn').click(); await wait(150);
-qa('#colPop .mi, #colPop button, #colPop [role=menuitem]').find(x => /Map/.test(x.textContent) && !/Timeline/.test(x.textContent)).click(); await wait(300);
+await goTo('map'); await wait(300);
 q('#mapView .mtab[data-tab="journeys"]').click(); await wait(150);
 const sl = q('#mapView .mslider');
 ck('Journeys shows a chapter slider under the map', !!sl && Number(sl.max) === 7);

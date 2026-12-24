@@ -22,7 +22,7 @@ public final class Routes {
     public static Router router(Parts p, String token) {
         return new Router(token,
                 List.of(new IconRoute(p.pages()), new SecretLinkRoute(token), new WebsiteRoute(p.website()), new AssetRoute(p.website())),
-                List.of(new StoriesScreenRoute(p.pages(), p.stories(), p.root()), new StoryRoute(p.stories(), p.storyFiles(), p.pages(), p.writer(), p.restores())),
+                List.of(new StoriesScreenRoute(p.pages(), p.stories(), p.writer(), p.root()), new StoryRoute(p.stories(), p.storyFiles(), p.pages(), p.writer(), p.root(), p.restores())),
                 List.of(new ShelfRoute(p.shelf()), new ViewableRoute(p.stories(), p.pages()), new SaveRoute(p.stories(), p.saving()), new HistoryRoute(p.stories(), p.history())),
                 p.addOns(), p.website());
     }

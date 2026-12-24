@@ -2,6 +2,14 @@
 
 Every step of building it, dated, with what it gives you. The plan is [docs/creation-context/plan-2026-12-09-java-app.md](docs/creation-context/plan-2026-12-09-java-app.md). The changelog moved here from the Scriptorium folder's top on 2026-12-24 (as Pixel Studios keeps its notes in `docs/creation-context/`). Entries before 2026-12-16 say `web-java/` for the folder that is now the Scriptorium folder itself.
 
+## 2026-12-24 · A left menu, Site Settings, and an address for every place
+Laid out like Pixel Studios, on the Home page and in every story.
+- **Left menu:** Home (your stories), then the views as a picture above a name: Chart, Scenes, Connections, Table, Writing, Map. **Saved** and **Settings** are at the bottom; Saved is a small cloud that turns into the word *Save* while something is not saved. The View menu, the ‹ Stories button and the *Legend and help* strip are gone (**?** in the top bar and Settings open the help).
+- **Site Settings** (Settings, or ⌥,): light or dark (moved from View), Autosave (moved from File), and new: the view a story opens on, the threads behind the cards, where stories are kept, the add-ons installed, every shortcut, and a search box. Light or dark is now one choice for every page, no longer one per story.
+- **Addresses:** the view, the open character, chapter or location and its column, the scene on the writing desk and any open window are in the address, so a reload, a bookmark or a copied link comes back to them.
+- **Home page:** *Take the tour →* opens the intro page.
+- Small ones: the question about unsaved changes has its margins; the details panel gives way in a narrow window.
+
 ## 2026-12-24 · The failing GitHub runs, mended
 - **Java on Windows:** `run.sh` needed `shasum`, which Git's bash there does not have; it now uses `sha256sum` when there is none (some Linuxes too). New check in `run_script`.
 - **Starting on Windows:** GitHub's start check stopped when it looked before the app had said anything; it now waits. The app itself was not at fault.

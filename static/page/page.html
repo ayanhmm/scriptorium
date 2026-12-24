@@ -6,6 +6,8 @@
 <title>Scriptorium</title>
 <style>
 <!--#include css/theme.css-->
+<!--#include css/shell.css-->
+<!--#include css/site-settings.css-->
 <!--#include css/topbar-saving.css-->
 <!--#include css/history-merging.css-->
 <!--#include css/panels-filters.css-->
@@ -29,10 +31,12 @@
 </style>
 </head>
 <body class="viz-root">
+<nav id="rail" aria-label="Pages"><div id="railNav"></div><div id="railFoot"><button class="rail-btn" id="saveBtn" type="button" title="Save your changes (⌘S). Nothing is saved until you press this." disabled hidden><span class="rail-ic"></span><span class="rail-word save-txt">Saved</span></button><button class="rail-btn" id="settingsBtn" type="button" aria-haspopup="menu" aria-expanded="false" title="Settings"><span class="rail-ic"></span><span class="rail-word">Settings</span></button></div></nav>
 <div id="app">
   <header id="bar">
-    <button class="btn" id="homeBtn" type="button" title="Back to all stories" aria-label="Back to all stories"><span class="chev" aria-hidden="true">‹</span><span id="projTitle">Untitled story</span></button>
-    <button class="btn" id="saveBtn" type="button" title="Save your changes (⌘S). Nothing is saved until you press this." disabled hidden>Save</button>
+    <span id="viewPic" class="rail-pic" aria-hidden="true"></span>
+    <h1 id="barTitle"><span id="projTitle">Untitled story</span><span id="viewTitle">Timeline Chart</span></h1>
+    <button id="capBtn" type="button" title="Legend and help: what the lines and marks mean, and how to use the chart" aria-label="Legend and help">?</button>
     <span id="saveState" class="status" aria-live="polite"></span>
     <button id="presence" class="presence" type="button" hidden></button>
     <span class="spacer"></span>
@@ -40,7 +44,6 @@
     <button class="btn" id="searchBtn" title="Find anything in the story: names, premises, scenes, dialogue, side notes, comments (⌘F)">Search</button>
     <button class="btn" id="fileBtn" aria-haspopup="menu" title="Copies, the story bible and manuscript, rename" hidden>File ▾</button>
     <button class="btn" id="toolsBtn" aria-haspopup="menu" title="Add chapters, and manage chapters, locations, storylines, characters, belongings and groups">Elements ▾</button>
-    <button class="btn" id="viewBtn" aria-haspopup="menu" title="Timeline Chart, Scene Board, Connections, Table View or Writing Desk">View: Timeline Chart ▾</button>
     <button class="btn" id="storyBtn" aria-pressed="false" style="min-width:170px">Reading order</button>
     <button class="btn" id="scenesBtn" hidden aria-pressed="false">Scenes</button><button class="btn" id="relBtn" hidden aria-pressed="false">Relationships</button><button class="btn" id="tableBtn" hidden aria-pressed="false">Table</button>
   </header>
@@ -70,7 +73,6 @@
     <aside id="detail" hidden aria-label="Details"><div id="dHead"></div><div id="dTabs" role="tablist" aria-label="Columns"></div><div id="dBody"></div></aside>
     <aside id="wrSide" hidden aria-label="Notes and links for this scene"><div id="wrSideHead"><span class="wrSideNav"><button class="btn small" id="wrSideBack" type="button" title="Back to what you were looking at on this tab" aria-label="Back" disabled>◀</button><button class="btn small" id="wrSideFwd" type="button" title="Forward again, after going back" aria-label="Forward" disabled>▶</button></span><strong id="wrSideTitle">Notes and links</strong><button class="btn small" id="wrSideClose" type="button" aria-label="Close this panel" title="Close">✕</button></div><div id="wrSideTabs" role="tablist"></div><div id="wrSideBody"></div></aside>
   </div>
-  <div id="capBar"><button class="btn small" id="capBtn" type="button" title="What the lines and marks mean, and how to use the chart">ⓘ Legend and help</button></div>
   <section id="tableView" hidden aria-label="Table view"></section>
 </div>
 <dialog id="dlgHelp" aria-label="Legend and help"></dialog>
@@ -113,6 +115,10 @@
 <!--#include js/checks/limits.js-->
 <!--#include js/core/state.js-->
 <!--#include js/core/shortcuts.js-->
+<!--#include js/shell/icons.js-->
+<!--#include js/shell/side-menu.js-->
+<!--#include js/shell/popup-addresses.js-->
+<!--#include js/shell/site-settings.js-->
 <!--#include js/core/derived-data.js-->
 <!--#include js/core/story-order.js-->
 <!--#include js/chart/geometry.js-->
@@ -159,6 +165,7 @@
 <!--#include js/scenes/snapshots.js-->
 <!--#include js/scenes/writing-mode.js-->
 <!--#addon writing-desk js-->
+<!--#include js/views/story-menu.js-->
 <!--#include js/views/addresses-menus.js-->
 <!--#include js/views/plot-tab.js-->
 <!--#include js/details/appears.js-->

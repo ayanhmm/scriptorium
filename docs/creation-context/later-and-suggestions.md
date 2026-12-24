@@ -11,6 +11,7 @@ Scriptorium-only list. Ideas that apply to any app also go in the owner's prefer
 ## Suggested by Claude, not answered yet
 | Added | Suggestion | Why |
 |---|---|---|
+| 2026-12-24 | Take the intro page's pictures and clips, and the guide's screenshots, again. | They still show the old top bar (‹ story name, View ▾). |
 | 2026-11-29 | Left out of the first code review: removing the old one-request save path (only the tests use it; kept for them, as recommended in the second review), and Drive's rare duplicate file when two first writes of the same file overlap. (The shared doc-page stylesheet, the shared named-address script, accented folder names and the unused base colours were done in the second review, 2026-11-30.) | Safe to leave. |
 | 2026-11-27 | Side panels (Filters, Cast, Formatting, Scene settings) and Cast groups also start collapsed. | To match "all collapsible sections collapsed"; they currently keep the user's last choice. |
 | 2026-11-27 | After applying an agent's suggestion set, offer to mark it as used (move it aside). | So the same set isn't looked through again. |

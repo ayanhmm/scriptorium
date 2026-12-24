@@ -1,4 +1,4 @@
-/* ---------- the maps add-on: View ▸ Map, a desk to draw the story's maps (user-additional-features/maps/; the server puts this into the page's script) ----------
+/* ---------- the maps add-on: Map in the left menu, a desk to draw the story's maps (user-additional-features/maps/; the server puts this into the page's script) ----------
    Laid out like Pixel Studios' drawing desk, so anyone who has used it knows this one: the tools along the top (Select, Fill, Ellipse, Rectangle, Rounded box,
    Freehand, Line, and the map's own Coast or region, River or road, Label), the board in the middle, and at the side three tabs: Map (the layer you draw on,
    the layers shown, dimmed or hidden, symbols, tracing a picture), Places (the story's locations, pinned on the map by dragging them onto it) and Journeys

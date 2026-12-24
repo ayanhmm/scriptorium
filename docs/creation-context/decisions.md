@@ -61,3 +61,7 @@ Why Scriptorium is the way it is. Newest last. Quotes are his words.
 ## 2026-12-24: Windows
 - Everything also works on Windows, with full capability. He said "Go ahead" to the plan: `start.bat`/`run.bat`, what differs in a few small classes, a deleted story to the Recycle Bin or else to `deleted-stories/` (never deleted for good), Windows' words on the pages with the story's own text untouched, and a GitHub check on a real Windows.
 - **Scriptorium's port is 7466** ("can we change the port number it runs upon to prevent such future collision?"): Pixel Studios uses 8765 and 8766.
+
+## 2026-12-24: the look of Pixel Studios
+- "similar to pixel studios, i want the ui to be of form side menu bar + top menu bar": Home on top, the views in the middle as symbol and caption, Saved and Settings at the bottom, Site Settings, a link to the intro page from the Home page, and "all pages have their own url with popups/etc also reflecting there". One set of files (`static/page/js/shell/`) serves both pages.
+- Light or dark became one choice for the whole site, because it is a site setting now (it was remembered per story).

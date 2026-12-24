@@ -1,0 +1,36 @@
+/* ---------- the left menu in a story: Home, then a button for each view; and what Site Settings and the address need to know about this page ---------- */
+var STORY_VIEWS = [   // cmd: its shortcut
+  { key: 'chart', go: 'chart', title: 'Timeline Chart', name: 'Chart', icon: 'chart', tint: 1 },
+  { key: 'scenes', go: 'scenes', title: 'Scene Board', name: 'Scenes', icon: 'scenes', tint: 2, cmd: 'board' },
+  { key: 'connections', go: 'rel', title: 'Connections', name: 'Connections', icon: 'connections', tint: 4 },
+  { key: 'table', go: 'table', title: 'Table View', name: 'Table', icon: 'table', tint: 7, cmd: 'table' },
+  { key: 'writing', go: 'write', title: 'Writing Desk', name: 'Writing', icon: 'writing', tint: 3, cmd: 'writing' }
+];
+function storyViews() {   // with those of the add-ons (addOnView in switching.js: icon and tint are optional)
+  return STORY_VIEWS.concat(ADDON_VIEWS.map(function (x) { return { key: x.key, go: x.key, title: x.name, name: x.name, icon: x.icon || 'view', tint: x.tint || 5 }; }));
+}
+function buildStoryMenu() {
+  var home = APP ? [{ key: 'home', id: 'homeBtn', name: 'Home', title: 'Home: all your stories', img: SERVER ? '/icon-192.png' : '', icon: 'home', href: SERVER ? '/' : '', go: function () { toApp({ type: 'home' }); } }] : [];   // (a read-only copy has no stories screen)
+  buildSideMenu([home, storyViews().map(function (v) {
+    return { key: v.key, view: true, name: v.name, title: v.title + keyNote(v.cmd), icon: v.icon, tint: v.tint, href: SERVER ? location.pathname + '?view=' + v.key : '', go: function () { closePop(); goView(v.go); } };
+  })]);
+}
+SITE = { server: !!SERVER, root: SERVER && SERVER.root, writer: SERVER && SERVER.writer, addons: SERVER && ADDONS, setTheme: setTheme,
+  autosave: function () { return AUTO.min; }, setAutosave: APP ? setAutosave : null };
+$('#settingsBtn').addEventListener('click', function () {
+  var items = [['settings', 'Site Settings…', openSettings]];
+  if (SERVER) items.push(['keyboard', 'Shortcuts…', function () { openSettings('shortcuts'); }]);
+  items.push(['help', 'Legend and help…', function () { openHelp(); }]);
+  if (SERVER) items.push(null, ['tour', 'Take the tour', '/homepage']);
+  openRailMenu(this, 'Settings', items);
+});
+function ofDetails(fn) { return function () { if (DT.kind) fn(DT.kind, DT.id); }; }
+Object.assign(POPUPS, {
+  search: { el: 'search', open: openSearch }, help: { el: 'dlgHelp', open: function (part) { openHelp(part === 'ai' ? 'ai' : 'legend'); } },
+  chapters: { el: 'dlgMoments', open: openMoments }, locations: { el: 'dlgPlaces', open: openPlaces }, characters: { el: 'dlgChars', open: openChars },
+  belongings: { el: 'dlgWeap', open: openWeapons }, groups: { el: 'dlgGroups', open: openGroups }, columns: { el: 'dlgTabs', open: openAllColumns },
+  storylines: { el: 'dlgPlotlines', open: function () { if (needAddon('storylines')) openPlotlines(); } }, suggestions: { el: 'dlgSug', open: function () { if (needAddon('ai-agents')) openSuggestions(); } },
+  names: { el: 'dlgAlias', open: function (id) { if (D.entities.some(function (x) { return x.id === id; })) openAlias(id); } },
+  filter: { el: 'dlgFilter', open: function (id) { if ((D.filters || []).some(function (x) { return x.id === id; })) openFilter(id); } },
+  export: { el: 'dlgBible', open: openBible }, review: { el: 'dlgReview', open: openReview }, history: { el: 'dlgHistory', open: ofDetails(openHistory) }
+});

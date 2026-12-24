@@ -38,8 +38,7 @@
 .pdundo { flex: none; opacity: .75; }
 .pdrow:hover .pdundo { opacity: 1; }
 .pdtag { flex: none; font-size: 11px; opacity: .7; min-width: 52px; }
-#saveBtn:disabled { opacity: .55; cursor: default; }
-#saveBtn.dirty, #reviewSave.dirty, #confDone.dirty { background: var(--action); border-color: var(--action); color: #fff; font-weight: 650; }
+#reviewSave.dirty, #confDone.dirty { background: var(--action); border-color: var(--action); color: #fff; font-weight: 650; }
 #presence { display: inline-flex; align-items: center; border: 0; background: none; padding: 0 2px; cursor: pointer; flex: 0 0 auto; }
 .pface { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; color: #fff; font: 600 10px/1 system-ui, sans-serif; border: 2px solid var(--surface-1); margin-left: -5px; flex: 0 0 auto; }
 #presence .pface:first-child { margin-left: 0; } .pface.more { background: var(--text-muted); }

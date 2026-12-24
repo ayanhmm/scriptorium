@@ -1,0 +1,98 @@
+/* ---------- Site Settings: the categories on the left, a category's settings on the right, a search box on top. Everything in it comes from one list, SITE_SETTINGS:
+     { id, group, title, tip, key: a shortcut's command, options: [[value, words, tip], …], pick: true for a drop-down list, get(), set(value), when(): show it here? }
+     or { id, group, title, tip, text(): only told }, or { id, group, rows(): [[words, what it says], …] } for a list.
+   Each page says what is particular to it in SITE (home.html, views/story-menu.js). The choices are this browser's, for every story. ---------- */
+var SITE = {};   // autosave(), setAutosave(minutes), setTheme(mode), root, writer, addons
+var ADDON_NAMES = { 'timeline-chart': 'The timeline chart', 'writing-desk': 'The writing desk', 'scene-board': 'The scene board', storylines: 'Storylines', connections: 'The connections page', 'ai-agents': 'AI agents', pictures: 'Pictures', maps: 'Maps' };
+function siteChoice(key, value) {   // read or keep one choice in the browser ('' when there is none, or the browser keeps nothing)
+  try {
+    if (value === undefined) return localStorage.getItem('scriptorium:' + key) || '';
+    localStorage.setItem('scriptorium:' + key, value);
+  } catch (e) {}
+  return value || '';
+}
+var SETTINGS_GROUPS = [['appearance', '🎨', 'Appearance'], ['saving', '💾', 'Saving'], ['stories', '📖', 'Opening stories'], ['storage', '🗂', 'Storage'], ['addons', '🧩', 'Add-ons'], ['shortcuts', '🎹', 'Shortcuts']];
+var SITE_SETTINGS = [
+  { id: 'theme', group: 'appearance', title: 'Light or dark', tip: 'For every page: always light, always dark, or the same as your computer.',
+    options: [['system', '◐ Auto', 'The same as your computer, and changes with it'], ['light', '☀ Light', 'Always light'], ['dark', '☾ Dark', 'Always dark']],
+    get: function () { return document.documentElement.getAttribute('data-theme') || 'system'; }, set: function (v) { SITE.setTheme(v); } },
+  { id: 'threads', group: 'appearance', title: 'Threads behind your stories', tip: 'The coloured lines drawn behind the cards on the Home page.', when: function () { return !!SITE.server; },
+    options: [['', 'Show', 'Draw them'], ['off', 'Hide', 'A plain background']], get: function () { return siteChoice('threads'); }, set: function (v) { siteChoice('threads', v); if (SITE.threads) SITE.threads(); } },
+  { id: 'autosave', group: 'saving', title: 'Autosave', tip: 'Save by itself some minutes after a change, or only when you press Save.', when: function () { return !!SITE.setAutosave; },
+    options: [[0, 'Off', 'Only when you press Save'], [2, '2 min', '2 minutes after a change'], [5, '5 min', '5 minutes after a change'], [10, '10 min', '10 minutes after a change']],
+    get: function () { return SITE.autosave(); }, set: function (v) { SITE.setAutosave(v); } },
+  { id: 'writer', group: 'saving', title: 'Your name on saves', tip: 'Taken from this computer’s account. Others who share a story’s folder see it beside what you saved.', when: function () { return !!SITE.writer; }, text: function () { return SITE.writer; } },
+  { id: 'openview', group: 'stories', title: 'Open a story on', tip: 'The view you see first. A link that names a view still opens that one.', pick: true, when: function () { return !!SITE.server; },
+    options: [['', 'Timeline Chart'], ['scenes', 'Scene Board'], ['connections', 'Connections'], ['table', 'Table View'], ['writing', 'Writing Desk'], ['last', 'The view I left it on']],
+    get: function () { return siteChoice('openview'); }, set: function (v) { siteChoice('openview', v); } },
+  { id: 'root', group: 'storage', title: 'Your stories', tip: 'The folder they are kept in, each story in a folder of its own.', when: function () { return !!SITE.root; }, text: function () { return SITE.root; } },
+  { id: 'deleted', group: 'storage', title: 'Deleted stories', tip: 'Go to the Trash with their backups and pictures. You can put them back from there.', when: function () { return !!SITE.root; }, text: function () { return 'In the Trash'; } },
+  { id: 'addons', group: 'addons', when: function () { return !!SITE.addons; }, rows: function () {
+    return Object.keys(ADDON_NAMES).map(function (id) { return [ADDON_NAMES[id], SITE.addons[id] ? '✓ Installed' : 'Not installed']; });
+  } },
+  { id: 'shortcuts', group: 'shortcuts', when: function () { return !!SITE.server; }, rows: function () {
+    var cmd = ON_MAC ? '⌘' : 'Ctrl+', shift = ON_MAC ? '⇧' : 'Shift+';
+    return [['Save the story', cmd + 'S'], ['Search the story', cmd + 'F'], ['Undo', cmd + 'Z'], ['Redo', shift + cmd + 'Z']].concat(SHORTCUTS.map(function (s) { return [s.what, keyHint(s.cmd)]; }));
+  } }
+];
+var SETT = { group: 'appearance', q: '' };
+function settingShown(s) { return !s.when || s.when(); }
+function settingRow(s, redraw) {
+  if (s.rows) return h('div', { 'class': 'ss-list' }, s.rows().map(function (r) { return h('div', { 'class': 'ss-line' }, [h('span', { text: r[0] }), h(s.id === 'shortcuts' ? 'kbd' : 'span', { 'class': 'ss-said', text: r[1] })]); }));
+  var side;
+  if (s.text) side = h('span', { 'class': 'ss-said', text: s.text() });
+  else if (s.pick) {
+    side = h('select', { 'aria-label': s.title }, s.options.map(function (o) { return h('option', { value: o[0], text: o[1] }); }));
+    side.value = s.get(); side.addEventListener('change', function () { s.set(side.value); });
+  } else {
+    side = h('div', { 'class': 'seg', role: 'group', 'aria-label': s.title }, s.options.map(function (o, i) {
+      var on = String(s.get()) === String(o[0]), b = h('button', { type: 'button', 'class': on ? 'on' : '', 'aria-pressed': String(on), title: o[2] || o[1], text: o[1] });
+      b.addEventListener('click', function () { s.set(o[0]); redraw(s.id, i); });
+      return b;
+    }));
+  }
+  return h('div', { 'class': 'ss-row', 'data-setting': s.id }, [h('div', { 'class': 'ss-what' }, [h('b', { text: s.title }), h('div', { 'class': 'ss-tip', text: s.tip })]), side]);
+}
+function drawSettings(focusId, focusAt) {   // focusId, focusAt: the button just pressed, which keeps the keyboard's place when the row is drawn again
+  var d = $('#dlgSettings'), nav = d.querySelector('.ss-nav'), pane = d.querySelector('.ss-pane'), words = SETT.q.trim().toLowerCase();
+  var groups = SETTINGS_GROUPS.filter(function (g) { return SITE_SETTINGS.some(function (s) { return s.group === g[0] && settingShown(s); }); });
+  if (!groups.some(function (g) { return g[0] === SETT.group; })) SETT.group = groups[0][0];
+  popupPart('dlgSettings', SETT.group);
+  nav.replaceChildren.apply(nav, groups.map(function (g) {
+    var on = !words && g[0] === SETT.group, b = h('button', { type: 'button', 'class': 'ss-cat' + (on ? ' on' : ''), 'data-group': g[0] }, [h('span', { 'aria-hidden': 'true', text: g[1] }), h('span', { text: g[2] })]);
+    if (on) b.setAttribute('aria-current', 'true');
+    b.addEventListener('click', function () { SETT.group = g[0]; SETT.q = ''; d.querySelector('.ss-q').value = ''; drawSettings(); d.querySelector('.ss-cat.on').focus(); });
+    return b;
+  }));
+  var has = function (t) { return t.toLowerCase().indexOf(words) >= 0; }, list = SITE_SETTINGS.filter(settingShown), out;
+  if (words) {   // a search looks through every category, and through the lists line by line
+    out = [];
+    list.forEach(function (s) {
+      if (!s.rows) { if (has(s.title + ' ' + s.tip + ' ' + (s.options || []).map(function (o) { return o[1]; }).join(' '))) out.push(settingRow(s, drawSettings)); return; }
+      var rows = s.rows().filter(function (r) { return has(r[0]); });
+      if (rows.length) out.push(settingRow({ id: s.id, rows: function () { return rows; } }));
+    });
+    if (!out.length) out = [h('p', { 'class': 'ss-none', text: 'Nothing is called that.' })];
+  } else out = list.filter(function (s) { return s.group === SETT.group; }).map(function (s) { return settingRow(s, drawSettings); });
+  pane.replaceChildren.apply(pane, out);
+  if (focusId) { var b = pane.querySelectorAll('[data-setting="' + focusId + '"] .seg button')[focusAt]; if (b) b.focus(); }
+}
+function openSettings(group) {
+  if (group && SETTINGS_GROUPS.some(function (g) { return g[0] === group; })) SETT.group = group;
+  SETT.q = '';
+  var d = $('#dlgSettings');
+  if (!d) {
+    d = h('dialog', { id: 'dlgSettings', 'aria-labelledby': 'ssTitle' });
+    var x = h('button', { type: 'button', 'class': 'ss-x', 'aria-label': 'Close', title: 'Close', text: '✕' }), qIn = h('input', { type: 'search', 'class': 'ss-q', placeholder: 'Search settings…', 'aria-label': 'Search settings' });
+    x.addEventListener('click', function () { d.close(); });
+    qIn.addEventListener('input', function () { SETT.q = qIn.value; drawSettings(); });
+    d.appendChild(h('div', { 'class': 'ss-head' }, [h('h2', { id: 'ssTitle', text: 'Site Settings' }), x])); d.appendChild(qIn);
+    d.appendChild(h('div', { 'class': 'ss-wrap' }, [h('nav', { 'class': 'ss-nav', 'aria-label': 'Settings categories' }), h('div', { 'class': 'ss-pane' })]));
+    d.addEventListener('mousedown', function (ev) { if (ev.target === d) d.close(); });   // a press on the dimmed page behind it
+    document.body.appendChild(d);
+  }
+  d.querySelector('.ss-q').value = '';
+  drawSettings(); if (!d.open) d.showModal();
+  d.querySelector('.ss-cat.on').focus();
+}
+POPUPS.settings = { el: 'dlgSettings', open: openSettings };

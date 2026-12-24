@@ -174,11 +174,11 @@ function mapDescribe(a, b) {   // what changed in the maps, for undo and redo
   (a.mapPieces || []).forEach(function (p) { if (bp.indexOf(p.id) < 0) out.push('Forgot the piece “' + p.name + '”'); });
   return out;
 }
-(function () {   // the view: its place on the page, and the core's View menu, address (?view=map), undo and zoom
+(function () {   // the view: its place on the page, and the core's left menu, address (?view=map), undo and zoom
   var main = h('main', { id: 'mapView', hidden: 'hidden', 'aria-label': 'Maps' }), rv = $('#relView') || $('#boardView');
   if (rv) rv.after(main); else (document.getElementById('app') || document.body).appendChild(main);
   addOnView({
-    key: 'map', name: 'Map', addon: 'maps', el: mapEl, build: buildMap, describe: mapDescribe,
+    key: 'map', name: 'Map', tint: 5, icon: '<path d="M3.5 6.5l5.5-2 6 2 5.5-2v13l-5.5 2-6-2-5.5 2z"/><path d="M9 4.5v13M15 6.5v13"/>', addon: 'maps', el: mapEl, build: buildMap, describe: mapDescribe,
     left: function () { MAPV.draft = null; MAPV.drag = null; MAPV.pinArm = ''; MAPV.stamp = null; mapStopPlay(true); cancelAnimationFrame(MAPV.anim); MAP_PACKS = null; },
     zoom: function (f) {
       var p = mapPrefs(), m = mapCur(), host = mapEl();
