@@ -1,4 +1,4 @@
-// Put in front of every script in tests/scripts/ by page_test.py (each script then runs inside its own block, so one can still define its own variant of any of these).
+// Put in front of every script in src/test/checks/scripts/ by page_test.py (each script then runs inside its own block, so one can still define its own variant of any of these).
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const q = s => document.querySelector(s), qa = s => Array.from(document.querySelectorAll(s));
 const checks = {}, ck = (n, c) => { checks[n] = !!c; };   // a check: its sentence and whether it held

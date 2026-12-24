@@ -2,11 +2,11 @@
 """Black-box tests for Scriptorium in Java: they start the real server on a throwaway stories folder and port, talk to it
 the way the pages do, and check its answers and the files it leaves.
 
-    python3 tests/api_test.py                 every group
-    python3 tests/api_test.py basics library  only some groups
-    python3 tests/api_test.py --changed       only the groups of the files changed since the tests last passed
+    python3 src/test/checks/api_test.py                 every group
+    python3 src/test/checks/api_test.py basics library  only some groups
+    python3 src/test/checks/api_test.py --changed       only the groups of the files changed since the tests last passed
                                                        (everything once in a while: after 10 such runs, or 7 days)
-    python3 tests/api_test.py --list          the groups
+    python3 src/test/checks/api_test.py --list          the groups
 
 Needs Python 3.9+ (standard library) and Java 21. Never touches user-data/. Builds into its own classes folder.
 """
@@ -30,10 +30,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from testkit import map_entry   # noqa: E402
 from storyfixtures import AREAS, story, split3, split4, write_json, write_layout4, write_layout3, write_layout2, load_json, detail_file, disk_stamp, save4, pieces, pt   # noqa: E402
 
-HOME = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # ./
+HOME = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))   # ./
 CLASSES = os.path.join(tempfile.gettempdir(), "scriptorium-java-classes-api")   # this runner's own build (review 2026-12-09 #9, #10: not shared with page_test.py, not swept as scratch)
-LAST_PASS = f"{HOME}/tests/.last-pass.json"
-LAST_FULL = f"{HOME}/tests/.last-full.json"
+LAST_PASS = f"{HOME}/src/test/checks/.last-pass.json"
+LAST_FULL = f"{HOME}/src/test/checks/.last-full.json"
 FULL_EVERY_RUNS, FULL_EVERY_DAYS = 10, 7   # the owner: mostly only the tests of what changed, everything once in a while
 TMP_PREFIX = "scriptorium-java-test-"
 def find_java():
@@ -218,13 +218,13 @@ def group_sources():
     out = []
     for f in source_files():
         t = open(os.path.join(HOME, f), encoding="utf-8", errors="ignore").read()
-        if re.search(r"\.\./(web|mac-app)\b|['\"/](web|mac-app)/(src|site|tests|user-data)\b", t) and f != "tests/api_test.py":
+        if re.search(r"\.\./(web|mac-app)\b|['\"/](web|mac-app)/(src|site|tests|user-data)\b", t) and f != "src/test/checks/api_test.py":
             out.append(f)
     ck["the app needs nothing from web/ or mac-app/ (no path into them in its sources, pages or tests)"] = out == []
     guide = open(f"{HOME}/README.md", encoding="utf-8").read()
     ck["#14 the guide gives the app's own commands and paths, not the web version's"] = not any(x in guide for x in ("web/scriptorium.py", "web/tests/run-tests.py", "`user-data/images/`", "rebuilding the web version")) and "./run.sh --list" in guide and "page_test.py --changed" in guide
     rules = ignore_rules()
-    ck["nothing of the user's is in git (user-data/, settings.txt, build/ ignored; read from .gitignore, no git is run)"] = all(r in rules for r in ("user-data/", "settings.txt", "build/", "tests/.last-pass.json", "archive/*/tests/.last-pass.json", "tests/.page-last-pass.json"))
+    ck["nothing of the user's is in git (user-data/, settings.txt, build/ ignored; read from .gitignore, no git is run)"] = all(r in rules for r in ("user-data/", "settings.txt", "build/", "src/test/checks/.last-pass.json", "archive/*/tests/.last-pass.json", "src/test/checks/.page-last-pass.json"))
     return ck
 
 
@@ -841,11 +841,11 @@ def group_website():
 
 
 def group_addons():
-    """Add-ons: a folder in user-additional-features/ (here the tests' own, tests/fixtures/addons/) puts its page parts into the page and answers its own requests; without it, its places are empty."""
+    """Add-ons: a folder in user-additional-features/ (here the tests' own, src/test/checks/fixtures/addons/) puts its page parts into the page and answers its own requests; without it, its places are empty."""
     ck = {}
     lib = tempfile.mkdtemp(prefix=TMP_PREFIX)
     write_json(f"{lib}/tale/data.json", story())
-    s = Server(lib, env={"SCRIPTORIUM_ADDONS": f"{HOME}/tests/fixtures/addons"})
+    s = Server(lib, env={"SCRIPTORIUM_ADDONS": f"{HOME}/src/test/checks/fixtures/addons"})
     page = s.get("/story/tale")[2].decode("utf-8")
     m = re.search(r"var ADDONS = (\{[^;]*\});", page)
     ck["an add-on in its place is loaded, and the page is told which are here"] = bool(m) and json.loads(m.group(1)) == {"scene-board": True}
@@ -958,8 +958,8 @@ def group_runner():
     """The two test runners themselves (review 2026-12-09 #7-#13): which tests a change selects, what they record, where they build."""
     global LAST_PASS
     ck = {}
-    tm = load(f"{HOME}/tests/test-map.json", {}).get("files", {})
-    pm = load(f"{HOME}/tests/page-map.json", {}).get("files", {})
+    tm = load(f"{HOME}/src/test/checks/test-map.json", {}).get("files", {})
+    pm = load(f"{HOME}/src/test/checks/page-map.json", {}).get("files", {})
     ck["#7 a change to a website page selects the website checks (its own map entry wins over the static/ folder's)"] = all("website" in (map_entry(p, tm) or []) for p in ("static/privacy.html", "static/landing.html", "static/404.html", "static/site.js"))
     saved = LAST_PASS
     tmpd = tempfile.mkdtemp(prefix=TMP_PREFIX)
@@ -972,7 +972,7 @@ def group_runner():
     finally:
         LAST_PASS = saved
     import importlib.util
-    spec = importlib.util.spec_from_file_location("page_test_for_runner_checks", f"{HOME}/tests/page_test.py")
+    spec = importlib.util.spec_from_file_location("page_test_for_runner_checks", f"{HOME}/src/test/checks/page_test.py")
     pt_mod = importlib.util.module_from_spec(spec)
     old_argv = sys.argv; sys.argv = ["x"]
     try:
@@ -981,19 +981,19 @@ def group_runner():
         sys.argv = old_argv
     pnow = pt_mod.source_files()
     pt_mod.LAST_PASS = f"{tmpd}/page-last.json"
-    json.dump(dict(pnow, **{"tests/page-map.json": "older", "static/page/README.md": "older"}), open(pt_mod.LAST_PASS, "w"))
+    json.dump(dict(pnow, **{"src/test/checks/page-map.json": "older", "static/page/README.md": "older"}), open(pt_mod.LAST_PASS, "w"))
     try:
         sel = pt_mod.changed_selection(pnow)
-        ok8 = sel[0] == ["static/page/README.md", "tests/page-map.json"] and not sel[3]
+        ok8 = sel[0] == ["src/test/checks/page-map.json", "static/page/README.md"] and not sel[3]
     except Exception as e:   # (it raised StopIteration before the fix)
         ok8 = False
     ck["#8 editing the page map (an entry with nothing to run) selects nothing and doesn't crash"] = ok8
-    json.dump(dict(pnow, **{"tests/fixtures/salt-road.json": "older", "run.sh": "older"}), open(pt_mod.LAST_PASS, "w"))
+    json.dump(dict(pnow, **{"src/test/checks/fixtures/salt-road.json": "older", "run.sh": "older"}), open(pt_mod.LAST_PASS, "w"))
     sel = pt_mod.changed_selection(pnow)
-    ck["#13 a change to the test story or run.sh re-runs every page check"] = "tests/fixtures/salt-road.json" in pnow and "run.sh" in pnow and sel[3] is True
+    ck["#13 a change to the test story or run.sh re-runs every page check"] = "src/test/checks/fixtures/salt-road.json" in pnow and "run.sh" in pnow and sel[3] is True
     ck["#9 the build folder is not one the clean-up sweeps"] = not os.path.basename(CLASSES).startswith(TMP_PREFIX)
     ck["#10 each runner builds into its own folder"] = CLASSES != pt_mod.CLASSES
-    src = open(f"{HOME}/tests/api_test.py", encoding="utf-8").read() + open(f"{HOME}/tests/page_test.py", encoding="utf-8").read()
+    src = open(f"{HOME}/src/test/checks/api_test.py", encoding="utf-8").read() + open(f"{HOME}/src/test/checks/page_test.py", encoding="utf-8").read()
     ck["#11 a pass records the files as they were when the run began (fingerprinted before building)"] = "    tested = fingerprints()   # the files as they are tested" in src and "        now = tested\n" in src and "    tested = source_files()   # the files as they are tested" in src and "        now, last = tested, load_json" in src
     shutil.rmtree(tmpd, ignore_errors=True)
     return ck
@@ -1005,7 +1005,7 @@ def group_review2():
     lib = tempfile.mkdtemp(prefix=TMP_PREFIX)
     outside = tempfile.mkdtemp(prefix=TMP_PREFIX)
     write_layout4(f"{lib}/tale", story())
-    tests = open(f"{HOME}/tests/api_test.py", encoding="utf-8").read() + open(f"{HOME}/tests/page_test.py", encoding="utf-8").read()
+    tests = open(f"{HOME}/src/test/checks/api_test.py", encoding="utf-8").read() + open(f"{HOME}/src/test/checks/page_test.py", encoding="utf-8").read()
     git_call, git_ignore = '["' + 'git"', "check" + "-ignore"   # (built up, so this line doesn't find itself)
     ck["#15 the checks never run git"] = git_call not in tests and git_ignore not in tests
     # 32: a port that is taken: the server takes another, and the checks follow the link it prints
@@ -1063,7 +1063,7 @@ def group_review2():
     ck["#24 with Turkish as the language, “Istanbul Ideas” still gets the folder istanbul-ideas"] = s.post("/api/library", {"type": "new", "title": "Istanbul Ideas"})[1].get("open") == "istanbul-ideas"
     s.stop()
     # 18, 19, 20: broken add-ons are left out and the app starts; a part listed twice goes in once
-    s = Server(lib, env={"SCRIPTORIUM_ADDONS": f"{HOME}/tests/fixtures/addons"})
+    s = Server(lib, env={"SCRIPTORIUM_ADDONS": f"{HOME}/src/test/checks/fixtures/addons"})
     page = s.get("/story/tale")[2].decode("utf-8")
     m = re.search(r"var ADDONS = (\{[^;]*\});", page)
     on = json.loads(m.group(1)) if m else {}
@@ -1213,7 +1213,7 @@ GROUPS = {"basics": group_basics, "settings": group_settings, "sources": group_s
 def source_files():
     """The files whose changes the tests cover (not built output, user data or media), relative to the Scriptorium folder."""
     out = []
-    for top in ("src", "static", "tests", "user-additional-features"):
+    for top in ("src", "static", "user-additional-features"):
         for d, dirs, files in os.walk(f"{HOME}/{top}"):
             dirs[:] = [x for x in dirs if x not in ("__pycache__", "user-data", "img", "video", "icons")]
             for n in files:
@@ -1242,7 +1242,7 @@ def changed_groups(now):
     if not isinstance(last, dict):
         return sorted(now), set(GROUPS), True
     changed = sorted(p for p in set(now) | set(last) if now.get(p) != last.get(p))
-    tm = load(f"{HOME}/tests/test-map.json", {}).get("files", {})
+    tm = load(f"{HOME}/src/test/checks/test-map.json", {}).get("files", {})
     groups, full = set(), False
     for p in changed:
         hit = map_entry(p, tm)   # (review 2026-12-09 #7: its own entry first, then the longest folder: "static/" no longer hides "static/privacy.html")

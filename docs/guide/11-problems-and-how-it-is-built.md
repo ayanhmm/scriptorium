@@ -13,7 +13,7 @@
 
 Scriptorium in Java is a small Java 21 server with no libraries (`src/main/java/scriptorium/`: a package per feature) around the story page, which it puts together from its parts in `static/page/` when it starts, the stories screen (`static/home.html`) and the website's pages (`static/`). Seven features are add-ons (`user-additional-features/`). `./run.sh` compiles the Java (and each add-on's) whenever it changed, then starts the server; it never touches your stories.
 
-**Checks.** From the Scriptorium folder: `python3 tests/api_test.py --changed` runs the server's checks for what changed, and `python3 tests/page_test.py --changed` the page's checks in a headless Chrome (each runs everything once in a while; see `tests/README.md`).
+**Checks.** From the Scriptorium folder: `python3 src/test/checks/api_test.py --changed` runs the server's checks for what changed, and `python3 src/test/checks/page_test.py --changed` the page's checks in a headless Chrome (each runs everything once in a while; see `src/test/checks/README.md`).
 
 **Your stories are data, not code.** Nothing in the app is specific to one story. A story's name (rename it with **File ▸ Rename Story…** (⌥⌘R) or **Rename** on its card), its characters, locations, belongings, groups, storylines, chapters, scenes, relationships and every setting live in its own folder, `user-data/<story>/data.json`; the name appears in the heading, the window title and the exports (story bible, manuscript, copies). A new copy of the app starts with no stories, and shows only the **New story** card.
 

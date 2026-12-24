@@ -30,13 +30,17 @@ Notes for whoever builds on it (where things stand, rules, how it fits together,
 | **`user-data/`** | **Your stories: one folder per story** (not in git). The same story format as the old Mac app's and web version's. |
 | `settings.txt` | This computer's settings (the port, and the website's outside addresses). Made from `src/main/resources/configs/settings-template.txt` the first time; not in git. |
 | `src/main/java/scriptorium/` | The server, a folder per feature ([its map](src/main/java/scriptorium/README.md)). |
-| `src/test/` | The Java checks; `src/test/run.sh` runs them. |
-| `tests/` | The server and page checks: `python3 tests/api_test.py --changed` and `python3 tests/page_test.py --changed` (the page, in Chrome); see [tests/README.md](tests/README.md). |
+| `src/test/` | All the checks; `src/test/run.sh` runs the Java groups (`java`) and then the Python ones. |
+| `src/test/checks/` | The server and page checks: `python3 src/test/checks/api_test.py --changed` and `python3 src/test/checks/page_test.py --changed` (the page, in Chrome); see [src/test/checks/README.md](src/test/checks/README.md). |
 | `static/` | The pages: the story page in parts (`page/`), the stories screen, the website pages, icons, pictures and clips. |
 | `src/main/resources/configs/` | The settings template, the story format's rules, the example story. |
 | `user-additional-features/` | The add-ons (optional features, one folder each: timeline chart, writing desk, scene board, storylines, connections, AI agents, pictures, maps). |
 | `docs/` | The guide and the creation notes. |
-| `archive/` | The Mac app and the Python web version, frozen on 2026-12-09, and the old three-version README and CHANGELOG. Not maintained. |
+| `archive/` | The Mac app and the Python web version, frozen on 2026-12-09, and the old three-version README (its CHANGELOG is [docs/creation-context/archive-changelog.md](docs/creation-context/archive-changelog.md)). Not maintained. |
 | `build/` | The compiled Java (made by `run.sh`; not in git). |
 
 Everything the app has gained is listed in [docs/creation-context/changelog.md](docs/creation-context/changelog.md).
+
+## Licence
+
+Apache License 2.0: see [LICENSE](LICENSE) and [NOTICE](NOTICE).

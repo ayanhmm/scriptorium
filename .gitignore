@@ -21,9 +21,9 @@ settings.txt
 archive/web/settings.txt
 
 # the tests' own record of what passed last
-tests/.last-pass.json
-tests/.last-full.json
+src/test/checks/.last-pass.json
+src/test/checks/.last-full.json
 archive/*/tests/.last-pass.json
 archive/*/tests/.last-full.json
-tests/.page-last-pass.json
-tests/.page-last-full.json
+src/test/checks/.page-last-pass.json
+src/test/checks/.page-last-full.json

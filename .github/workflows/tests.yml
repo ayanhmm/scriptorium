@@ -1,5 +1,5 @@
-# The tests on GitHub: every pull request and every push to main runs the server checks (tests/api_test.py) and the page
-# checks (tests/page_test.py, in headless Chrome) on Linux. Tests of the Mac app's own window are left out by the runner.
+# The tests on GitHub: every pull request and every push to main runs the server checks (src/test/checks/api_test.py) and the page
+# checks (src/test/checks/page_test.py, in headless Chrome) on Linux. Tests of the Mac app's own window are left out by the runner.
 # Modelled on Pixel Studios' .github/workflows/tests.yml.
 name: Tests
 
@@ -57,14 +57,14 @@ jobs:
           TMPDIR: ${{ runner.temp }}
         run: |
           set -o pipefail
-          python3 tests/api_test.py 2>&1 | tee "$RUNNER_TEMP/api-output.txt"
+          python3 src/test/checks/api_test.py 2>&1 | tee "$RUNNER_TEMP/api-output.txt"
 
       - name: Page checks
         env:
           TMPDIR: ${{ runner.temp }}
         run: |
           set -o pipefail
-          python3 tests/page_test.py 2>&1 | tee "$RUNNER_TEMP/page-output.txt"
+          python3 src/test/checks/page_test.py 2>&1 | tee "$RUNNER_TEMP/page-output.txt"
 
       - name: Keep the log of a failed run
         if: failure()

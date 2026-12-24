@@ -8,4 +8,4 @@ The app's built-in settings and data, one small file each, read once when the se
 | `storage-rules.json` | The story format's rules: which files make up a story, how kept versions are named, the limits. The page's own limits must agree (a test checks). |
 | `demo-story.json` | The example story a new story can start from. |
 
-Moved here from `defaults/` on 2026-12-24, as Pixel Studios keeps its configs (`src/main/resources/configs/`). Tests: `tests/api_test.py` (groups `settings`, `basics`, `library`).
+Moved here from `defaults/` on 2026-12-24, as Pixel Studios keeps its configs (`src/main/resources/configs/`). Tests: `src/test/checks/api_test.py` (groups `settings`, `basics`, `library`).

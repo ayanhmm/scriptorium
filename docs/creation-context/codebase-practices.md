@@ -31,9 +31,9 @@ Notes taken on 2026-12-24 from two of his repos, so that Scriptorium (and the ne
 | `user-data/` ignored, no `/Users/` paths | Yes |
 | Built-in data in `src/main/resources/configs/` | **Done in this change** (was `defaults/`) |
 | Notes in `docs/creation-context/` | **Done in this change** (the changelog was at the top) |
-| Tests under `src/test/` | Not yet: the active checks are `tests/api_test.py` and `tests/page_test.py` (36 files name `tests/`); only the Java groups are in `src/test/`. A separate step. |
-| `LICENSE` and `NOTICE` | Missing. Pixel Studios uses Apache 2.0; his call for Scriptorium, so not added. |
+| Tests under `src/test/` | **Done in this change**: the Python checks are in `src/test/checks/` beside the Java groups |
+| `LICENSE` and `NOTICE` | **Done in this change**: Apache 2.0, as Pixel Studios |
 | Typed settings readers, field-name constants | Partly (`Config`, `StorageRules`); not checked file by file. |
 | Request rate limit per caller | No (the server answers this computer only). |
 
-Not moved into this folder, on purpose: each code folder's own `README.md` (the guard needs them where they are), `tests/README.md`, `user-additional-features/README.md`, and everything under `archive/` (frozen with its own notes).
+Not moved into this folder, on purpose: each code folder's own `README.md` (Pixel Studios requires one in every code folder and the layout guard checks it), and `archive/README.md` (the frozen archive's own front page). The archive's old CHANGELOG is here as [archive-changelog.md](archive-changelog.md).

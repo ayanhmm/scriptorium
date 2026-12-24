@@ -27,6 +27,6 @@ If you used an older version that kept one story directly in `user-data/`, it is
 | `static/` | The pages: the story page in parts (`page/`), the stories screen (`home.html`), the website pages, icons, pictures and clips. |
 | `src/main/resources/configs/` | The settings template, the story format's rules (`storage-rules.json`), the example story. |
 | `user-additional-features/` | The add-ons (optional features, one folder each). |
-| `tests/` | The checks: `python3 tests/api_test.py --changed` (the server) and `python3 tests/page_test.py --changed` (the page, in Chrome); see [tests/README.md](../../tests/README.md). |
+| `src/test/checks/` | The checks: `python3 src/test/checks/api_test.py --changed` (the server) and `python3 src/test/checks/page_test.py --changed` (the page, in Chrome); see [src/test/checks/README.md](../../tests/README.md). |
 | `docs/` | The guide (this) and the creation notes; the plan is in `docs/creation-context/`. |
 | `build/` | The compiled Java (made by `run.sh`; not in git). |

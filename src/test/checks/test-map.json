@@ -1,5 +1,5 @@
 {
-  "_about": "Which test groups cover which file, for `python3 tests/api_test.py --changed` (runs only the groups of the files changed since the tests last passed). Paths are inside the Scriptorium folder a path ending in / covers everything under it. Values are groups (see --list) or @all. A file the map does not know runs everything, so nothing is skipped by accident. Keep it up to date when a group or a source file is added.",
+  "_about": "Which test groups cover which file, for `python3 src/test/checks/api_test.py --changed` (runs only the groups of the files changed since the tests last passed). Paths are inside the Scriptorium folder a path ending in / covers everything under it. Values are groups (see --list) or @all. A file the map does not know runs everything, so nothing is skipped by accident. Keep it up to date when a group or a source file is added.",
   "files": {
     "src/main/java/scriptorium/util/": [
       "@all"
@@ -68,17 +68,17 @@
       "basics",
       "library"
     ],
-    "tests/test-map.json": [
+    "src/test/checks/test-map.json": [
       "sources",
       "runner"
     ],
-    "tests/api_test.py": [
+    "src/test/checks/api_test.py": [
       "@all"
     ],
     "run.sh": [
       "@all"
     ],
-    "tests/README.md": [],
+    "src/test/checks/README.md": [],
     "src/main/java/scriptorium/library/": [
       "library",
       "server",
@@ -168,7 +168,7 @@
       "review2",
       "mac_web"
     ],
-    "tests/storyfixtures.py": [
+    "src/test/checks/storyfixtures.py": [
       "library",
       "server",
       "edges",
@@ -177,7 +177,7 @@
       "review",
       "review2"
     ],
-    "tests/fixtures/salt-road.json": [
+    "src/test/checks/fixtures/salt-road.json": [
       "library",
       "server",
       "edges",
@@ -242,20 +242,20 @@
       "review2",
       "mac_web"
     ],
-    "tests/page_test.py": [
+    "src/test/checks/page_test.py": [
       "sources"
     ],
-    "tests/browser-run.js": [
+    "src/test/checks/browser-run.js": [
       "sources"
     ],
-    "tests/prelude.js": [
+    "src/test/checks/prelude.js": [
       "sources"
     ],
-    "tests/page-map.json": [
+    "src/test/checks/page-map.json": [
       "sources",
       "runner"
     ],
-    "tests/scripts/": [
+    "src/test/checks/scripts/": [
       "sources"
     ],
     "src/main/java/scriptorium/website/": [
@@ -301,7 +301,7 @@
       "review",
       "review2"
     ],
-    "tests/fixtures/addons/": [
+    "src/test/checks/fixtures/addons/": [
       "addons"
     ],
     "user-additional-features/": [
@@ -310,7 +310,7 @@
       "review",
       "review2"
     ],
-    "tests/testkit.py": [
+    "src/test/checks/testkit.py": [
       "@all"
     ],
     "user-additional-features/maps/": [

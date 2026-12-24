@@ -15,7 +15,7 @@ final class FileRules {
     private FileRules() {}
 
     private static final int MOST_LINES = 500;
-    private static final List<String> LOOKED_IN = List.of("src", "static", "user-additional-features", "tests", "tools");
+    private static final List<String> LOOKED_IN = List.of("src", "static", "user-additional-features", "tools");
 
     static List<String> check(List<Source> core, List<Source> addOns) throws IOException {
         List<String> out = new ArrayList<>();

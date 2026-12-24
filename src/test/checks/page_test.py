@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
 """The page checks of Scriptorium in Java: each test starts the Java server on a scratch stories folder (a copy of the small invented story in
-tests/fixtures/salt-road.json), opens the page in a headless Google Chrome (tests/browser-run.js), runs the scripts in tests/scripts/ inside it,
+src/test/checks/fixtures/salt-road.json), opens the page in a headless Google Chrome (src/test/checks/browser-run.js), runs the scripts in src/test/checks/scripts/ inside it,
 and reads back what they found and what ended up on disk. Your own stories are never touched.
 
-    python3 tests/page_test.py --changed   only the tests of the files changed since they last passed (everything once in a while)
-    python3 tests/page_test.py             everything
-    python3 tests/page_test.py -k stories  only the tests whose name contains "stories"
-    python3 tests/page_test.py --keep      keep the scratch folders (their paths are printed)
+    python3 src/test/checks/page_test.py --changed   only the tests of the files changed since they last passed (everything once in a while)
+    python3 src/test/checks/page_test.py             everything
+    python3 src/test/checks/page_test.py -k stories  only the tests whose name contains "stories"
+    python3 src/test/checks/page_test.py --keep      keep the scratch folders (their paths are printed)
 
-Needs Node 22 and Google Chrome. The server's own checks are tests/api_test.py.
+Needs Node 22 and Google Chrome. The server's own checks are src/test/checks/api_test.py.
 """
 import copy, glob, hashlib, json, os, re, shutil, socket, subprocess, sys, tempfile, time
 
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SCRIPTS = f"{ROOT}/tests/scripts"
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+SCRIPTS = f"{ROOT}/src/test/checks/scripts"
 CHROME = os.environ.get("SCRIPTORIUM_CHROME") or "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 CLASSES = os.path.join(tempfile.gettempdir(), "scriptorium-java-classes-page")   # this runner's own build (review 2026-12-09 #10: api_test.py builds its own, so the two never swap each other's)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -805,10 +805,10 @@ TESTS = [
 
 
 def with_prelude(tmp, name):
-    """A test script as the app runs it: the shared helpers (tests/prelude.js) first, then the script inside its own block (so it may define its own variant of a helper)."""
+    """A test script as the app runs it: the shared helpers (src/test/checks/prelude.js) first, then the script inside its own block (so it may define its own variant of a helper)."""
     path = os.path.join(tmp, "run-" + name)
     with open(path, "w", encoding="utf-8") as f:
-        f.write(open(f"{ROOT}/tests/prelude.js", encoding="utf-8").read() + "{\n" + open(f"{SCRIPTS}/{name}", encoding="utf-8").read() + "\n}\n")
+        f.write(open(f"{ROOT}/src/test/checks/prelude.js", encoding="utf-8").read() + "{\n" + open(f"{SCRIPTS}/{name}", encoding="utf-8").read() + "\n}\n")
     return path
 
 
@@ -847,7 +847,7 @@ def run_java(tmp, kind, scripts):
                "scripts": [with_prelude(tmp, s) for s in scripts], "downloads": f"{tmp}/_downloads", "timeout": 120}
         write_json(f"{tmp}/_job.json", job)
         try:
-            out = subprocess.run(["node", f"{ROOT}/tests/browser-run.js", f"{tmp}/_job.json"], capture_output=True, text=True, timeout=150).stdout
+            out = subprocess.run(["node", f"{ROOT}/src/test/checks/browser-run.js", f"{tmp}/_job.json"], capture_output=True, text=True, timeout=150).stdout
         except subprocess.TimeoutExpired:
             return {}, "timed out"
     finally:
@@ -880,17 +880,17 @@ def run_java(tmp, kind, scripts):
 
 
 FULL_EVERY_RUNS, FULL_EVERY_DAYS = 10, 7   # the owner: mostly only the tests of what changed, everything once in a while (after 10 such runs, or a week)
-LAST_PASS = f"{ROOT}/tests/.page-last-pass.json"   # each source file's fingerprint when the tests last passed with it (not in git)
-LAST_FULL = f"{ROOT}/tests/.page-last-full.json"   # when everything last ran, and how many --changed runs since (not in git)
+LAST_PASS = f"{ROOT}/src/test/checks/.page-last-pass.json"   # each source file's fingerprint when the tests last passed with it (not in git)
+LAST_FULL = f"{ROOT}/src/test/checks/.page-last-full.json"   # when everything last ran, and how many --changed runs since (not in git)
 
 
 def source_files():
     """The files whose changes the page checks cover: the page (static/), the server (src/) and these tests, as {relative path: sha256}."""
     import hashlib
     out = {}
-    for top in ("src", "static", "tests", "user-additional-features"):
+    for top in ("src", "static", "user-additional-features"):
         for d, dirs, files in os.walk(f"{ROOT}/{top}"):
-            dirs[:] = [x for x in dirs if x not in ("__pycache__", "img", "video", "icons", "user-data")]   # (review 2026-12-09 #13: tests/fixtures/ counts: every test starts from it)
+            dirs[:] = [x for x in dirs if x not in ("__pycache__", "img", "video", "icons", "user-data")]   # (review 2026-12-09 #13: src/test/checks/fixtures/ counts: every test starts from it)
             for n in files:
                 if n.startswith(".") or n.endswith((".pyc", ".png", ".jpg", ".mp4", ".webp")):
                     continue
@@ -907,7 +907,7 @@ def changed_selection(now):
     if not isinstance(last, dict):
         return sorted(now), set(), set(), True   # never passed here yet: everything
     changed = sorted(p for p in set(now) | set(last) if now.get(p) != last.get(p))
-    tm = load_json(f"{ROOT}/tests/page-map.json", {})
+    tm = load_json(f"{ROOT}/src/test/checks/page-map.json", {})
     groups, files = tm.get("groups", {}), tm.get("files", {})
     scripts, flags, full = set(), set(), False
     def add(v):
@@ -922,7 +922,7 @@ def changed_selection(now):
         else:
             scripts.add(v)
     for p in changed:
-        if p.startswith("tests/scripts/") and p.endswith(".js"):
+        if p.startswith("src/test/checks/scripts/") and p.endswith(".js"):
             scripts.add(os.path.basename(p))
         elif map_entry(p, files) is not None:   # (review 2026-12-09 #8: an empty entry means nothing to run, never a crash)
             for v in map_entry(p, files):
