@@ -58,13 +58,13 @@
     "static/": [
       "basics"
     ],
-    "defaults/settings-template.txt": [
+    "src/main/resources/configs/settings-template.txt": [
       "settings"
     ],
-    "defaults/storage-rules.json": [
+    "src/main/resources/configs/storage-rules.json": [
       "@all"
     ],
-    "defaults/demo-story.json": [
+    "src/main/resources/configs/demo-story.json": [
       "basics",
       "library"
     ],

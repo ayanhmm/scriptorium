@@ -443,10 +443,10 @@
       "library",
       "old_fix_lib1.js"
     ],
-    "defaults/demo-story.json": [
+    "src/main/resources/configs/demo-story.json": [
       "newstory1.js"
     ],
-    "defaults/storage-rules.json": [
+    "src/main/resources/configs/storage-rules.json": [
       "@all"
     ],
     "tests/prelude.js": [

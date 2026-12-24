@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
 /**
  * Where things are, and this computer's settings (settings.txt: "name = value" per line, # for notes). Every address
  * outside this Mac that the pages use is a setting, never written into the code. The file is made from
- * defaults/settings-template.txt the first time; it is not in git.
+ * src/main/resources/configs/settings-template.txt the first time; it is not in git.
  */
 public final class Config {
     /** The settings the pages get (window.SCRIPTORIUM_CONFIG), in this order. */
@@ -26,7 +26,7 @@ public final class Config {
 
     /** The app's folder (the Scriptorium folder), its parts, and where the stories live. */
     public final Path home, staticDir, defaults, addOnsDir, library;
-    /** The files in defaults/ the app reads. */
+    /** The files in src/main/resources/configs/ the app reads. */
     public final Path storageRules, demoStory;
     /** The page settings (always every key of PAGE_KEYS, "" when off), the port asked for (-1: none, so the default; 0: any free one), and notes about lines that were ignored. */
     public final Map<String, String> page = new LinkedHashMap<>();
@@ -43,7 +43,7 @@ public final class Config {
     public Config(Path home, Path library, Path settings) throws IOException {
         this.home = home;
         this.staticDir = home.resolve("static");
-        this.defaults = home.resolve("defaults");
+        this.defaults = home.resolve("src/main/resources/configs");
         this.storageRules = defaults.resolve("storage-rules.json");
         this.demoStory = defaults.resolve("demo-story.json");
         String ad = System.getenv("SCRIPTORIUM_ADDONS");   // (the checks use a folder of their own)

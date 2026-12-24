@@ -16,7 +16,7 @@ __pycache__/
 # a local process note (it describes how the history was built)
 COMMIT-PLAN.md
 
-# this computer's own settings (the template is defaults/settings-template.txt); the old web version's too
+# this computer's own settings (the template is src/main/resources/configs/settings-template.txt); the old web version's too
 settings.txt
 archive/web/settings.txt
 

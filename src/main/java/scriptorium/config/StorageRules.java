@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
- * The story format's rules (defaults/storage-rules.json), read once at start: which files make up a story, how kept
+ * The story format's rules (src/main/resources/configs/storage-rules.json), read once at start: which files make up a story, how kept
  * versions are named, the lock, the limits. The same rules as the Mac app's and the web version's own copies.
  */
 public final class StorageRules {

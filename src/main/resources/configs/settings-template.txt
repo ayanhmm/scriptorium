@@ -1,4 +1,4 @@
-# Settings for Scriptorium in Java (web-java/settings.txt is the one that counts; it is made from defaults/settings-template.txt the first time).
+# Settings for Scriptorium in Java (web-java/settings.txt is the one that counts; it is made from src/main/resources/configs/settings-template.txt the first time).
 #
 # One setting per line:   name = value      Lines starting with # are notes. An empty value switches that feature off.
 # After changing anything, restart (./run.sh): the server reads this file when it starts and gives the pages what they need (/config.js).

@@ -177,7 +177,7 @@ def group_settings():
     ck = {}
     # settings.txt (checked in a copy of the app's folder, so the real settings.txt is never touched): read with notes for lines that are ignored, made from the template when missing
     app = tempfile.mkdtemp(prefix=TMP_PREFIX)
-    for d in ("static", "defaults"):
+    for d in ("static", "src/main/resources/configs"):
         shutil.copytree(f"{HOME}/{d}", f"{app}/{d}")
     open(f"{app}/settings.txt", "w").write("# a note\n\nport = 0\ngoogleClientId = 12-ab.apps.googleusercontent.com\nfeedbackUrl = https://example.org/form?a=1&b=2\ncontactEmail = not an email\nunknownThing = 1\ngoogleDriveApi = http://insecure.example/\nthis line has no equals\n")
     lib = tempfile.mkdtemp(prefix=TMP_PREFIX)
@@ -198,7 +198,7 @@ def group_settings():
         if "?t=" in line or not line:
             break
     stop(p)
-    ck["a missing settings.txt is made from the template"] = os.path.exists(f"{app}/settings.txt") and open(f"{app}/settings.txt").read() == open(f"{HOME}/defaults/settings-template.txt").read()
+    ck["a missing settings.txt is made from the template"] = os.path.exists(f"{app}/settings.txt") and open(f"{app}/settings.txt").read() == open(f"{HOME}/src/main/resources/configs/settings-template.txt").read()
     ck["settings.txt is not in git (the ignore rules say so; no git is run: review 2026-12-09 #15)"] = "settings.txt" in ignore_rules()
     for d in (app, lib):
         shutil.rmtree(d, ignore_errors=True)
@@ -208,10 +208,10 @@ def group_settings():
 def group_sources():
     """What the sources must hold, read from the files themselves."""
     ck = {}
-    rules = json.load(open(f"{HOME}/defaults/storage-rules.json", encoding="utf-8"))
+    rules = json.load(open(f"{HOME}/src/main/resources/configs/storage-rules.json", encoding="utf-8"))
     arcs = open(f"{HOME}/static/page/js/core/arcs.js", encoding="utf-8").read()
     m = re.search(r"var MAX_SCENES = (\d+), MAX_TEXT = (\d+), MAX_NOTES = (\d+), MAX_NOTE = (\d+);", arcs)
-    ck["the page's text limits are the storage rules' (static/page/js/core/arcs.js and defaults/storage-rules.json agree)"] = bool(m) and [int(x) for x in m.groups()] == [rules["maxScenes"], rules["maxText"], rules["maxNotes"], rules["maxNoteText"]]
+    ck["the page's text limits are the storage rules' (static/page/js/core/arcs.js and src/main/resources/configs/storage-rules.json agree)"] = bool(m) and [int(x) for x in m.groups()] == [rules["maxScenes"], rules["maxText"], rules["maxNotes"], rules["maxNoteText"]]
     page = open(f"{HOME}/static/page/page.html", encoding="utf-8").read()
     listed = set(re.findall(r"<!--#include (js/[\w./-]+)-->", page))
     ck["every part in static/page/js/ is in the page, and every part the page names is there"] = listed == {os.path.relpath(f, f"{HOME}/static/page") for f in glob.glob(f"{HOME}/static/page/js/**/*.js", recursive=True)}
@@ -276,7 +276,7 @@ def group_library():
     ck["a second story of the same name gets a folder of its own (fresh-one-2)"] = a == {"open": "fresh-one-2"}
     st, a = api({"type": "new", "title": "With Examples", "demo": True})
     dd = load_json(f"{lib}/with-examples/data.json", {})
-    demo = json.load(open(f"{HOME}/defaults/demo-story.json", encoding="utf-8"))
+    demo = json.load(open(f"{HOME}/src/main/resources/configs/demo-story.json", encoding="utf-8"))
     ck["New story with the example box ticked starts with the example's names"] = dd["meta"]["title"] == "With Examples" and len(dd["entities"]) == len(demo["entities"]) > 0 and len(dd["moments"]) == len(demo["moments"]) > 0
     st, a = api({"type": "new", "title": "   "})
     ck["a story with no title is called Untitled story"] = load_json(f"{lib}/{a['open']}/data.json", {})["meta"]["title"] == "Untitled story" and a["open"] == "untitled-story"
@@ -816,12 +816,12 @@ def group_website():
     ck["the front page loads no outside script, picture or font"] = not re.search(r'(src|href)="https?://', landing) and not re.search(r"@import|fonts\.googleapis", landing)
     ck["the pages use addresses that work at any depth (no relative file paths)"] = not any(re.search(r'(?:src|href|poster)="(?!/|https?:|#|mailto:|data:)[^"]+', t) for t in (landing, privacy, nf))
     ck["the pages carry the tab icon"] = all('href="/favicon.png"' in t for t in (landing, privacy, imp))
-    ck["a story picture's address (/img/<story>/<file>) is still the story's, never a website file"] = s.get("/img/no-such-story/chart.webp")[0] == 404 and page("/img/../defaults/storage-rules.json")[0] in (401, 404)
+    ck["a story picture's address (/img/<story>/<file>) is still the story's, never a website file"] = s.get("/img/no-such-story/chart.webp")[0] == 404 and page("/img/../src/main/resources/configs/storage-rules.json")[0] in (401, 404)
     ck["outside the website's addresses the secret is still needed"] = page("/story/x")[0] == 401 and page("/")[0] == 401 and "/homepage" in text("/")
     s.stop()
     # settings flow into config.js, and a feedback link that is not https is never used
     app = tempfile.mkdtemp(prefix=TMP_PREFIX)
-    for d in ("static", "defaults"):
+    for d in ("static", "src/main/resources/configs"):
         shutil.copytree(f"{HOME}/{d}", f"{app}/{d}")
     open(f"{app}/settings.txt", "w").write("feedbackUrl = https://example.org/form?a=1&b=2\ncontactEmail = me@example.org\n")
     lib = tempfile.mkdtemp(prefix=TMP_PREFIX)
@@ -1080,7 +1080,7 @@ def group_review2():
     shutil.rmtree(lib, ignore_errors=True); shutil.rmtree(outside, ignore_errors=True)
     # 30: run.sh rebuilds when a source's content changes, whatever its date
     app = tempfile.mkdtemp(prefix=TMP_PREFIX)
-    for d in ("src", "static", "defaults"):
+    for d in ("src", "static"):
         shutil.copytree(f"{HOME}/{d}", f"{app}/{d}")
     shutil.copy(f"{HOME}/run.sh", f"{app}/run.sh"); os.makedirs(f"{app}/user-additional-features")
     cls = f"{app}/classes"
@@ -1213,7 +1213,7 @@ GROUPS = {"basics": group_basics, "settings": group_settings, "sources": group_s
 def source_files():
     """The files whose changes the tests cover (not built output, user data or media), relative to the Scriptorium folder."""
     out = []
-    for top in ("src", "static", "defaults", "tests", "user-additional-features"):
+    for top in ("src", "static", "tests", "user-additional-features"):
         for d, dirs, files in os.walk(f"{HOME}/{top}"):
             dirs[:] = [x for x in dirs if x not in ("__pycache__", "user-data", "img", "video", "icons")]
             for n in files:

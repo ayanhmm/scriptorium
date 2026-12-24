@@ -25,6 +25,8 @@ Everything about how Scriptorium was built, why, and how to keep working on it: 
 | If you need to… | Read |
 |---|---|
 | Pick the project up (first steps, rules, gotchas) | [start-here.md](start-here.md) — **always** |
+| Lay out folders and code the way the owner likes (taken from Pixel Studios and the School Management App), and see how Scriptorium compares | [codebase-practices.md](codebase-practices.md) |
+| See every feature with its date (the changelog; at the top of the folder until 2026-12-24) | [changelog.md](changelog.md) |
 | Understand the shape of it (one page, three hosts, where files live, why this tech) | [architecture/overview.md](architecture/overview.md) |
 | Change anything on screen (the page, the stories screen, website pages; map of functions; shared helpers) | [architecture/frontend.md](architecture/frontend.md) |
 | Change how stories are stored, read or saved (Mac app, local server, web store; every request) | [architecture/backend.md](architecture/backend.md) |
