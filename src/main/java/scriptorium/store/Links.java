@@ -17,6 +17,13 @@ public final class Links {
 
     public static boolean isShortcut(Path p) { return Files.isSymbolicLink(p) || (Computer.WINDOWS && isJunction(p)); }
 
+    /** Is p a shortcut, or does anything inside it, at any depth, lead elsewhere? (What Restore offers and copies in must hold none.) */
+    public static boolean anyIn(Path p) {
+        if (isShortcut(p)) return true;
+        if (isFolder(p)) for (String n : Disk.names(p)) if (anyIn(p.resolve(n))) return true;
+        return false;
+    }
+
     /** A real folder, not a shortcut to one. */
     public static boolean isFolder(Path p) { return Files.isDirectory(p, LinkOption.NOFOLLOW_LINKS) && !isShortcut(p); }
 

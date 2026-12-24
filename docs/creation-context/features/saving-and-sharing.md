@@ -38,6 +38,21 @@ Why it is built this way: the owner wanted several people to share one story in 
 - **Snapshots** of a scene (named copies): Compare in the same three-pane window, Restore (keeps the current one as a snapshot first).
 - **Review Unsaved Changes…** (or click *Unsaved changes ▸*): every change, texts line by line, Undo per line.
 
+## Restore a previous version (Java server, `restore/`, page `saving/restore.js`)
+`backups` lists the story's backups newest first (date from the name; chapters, characters, words; damaged ones, formats the page can't open and shortcuts left out). `restore` takes one name from that list and, holding the save turn the whole time:
+1. refuses if the story or its `backups/` holds a shortcut; takes the turn (busy: nothing changes, the answer says who);
+2. copies the backup into `.restoring` (a whole-story file becomes `data.json` without `meta.layout`) and checks it there: no shortcuts, `data.json` readable, every piece parses;
+3. keeps the story as it is now in `backups/` as `-before-restore` (a folder copy for layout 4, a whole file for older layouts); if that fails it stops, story unchanged;
+4. writes a manifest of what will move into `.restoring-old`, moves each story file there, then moves each staged file in. **Any failure here puts everything back from the manifest**, so the story is byte for byte as it was;
+5. renames `.restoring-old` to `.restoring-done`: the point of no return;
+6. records each changed file as a new version (its parent the version it replaced, a tombstone for a removed file), so no lost saves are reported; writes `card.json` and the restore mark `.restored`; removes the temporary folders. `images/` is never touched.
+
+**If the app stops part way**, the next start (holding the turn; waiting for the stopped restore's own turn to lapse; skipping a story someone else is saving, or one with shortcuts) puts the story back from `.restoring-old`, finishes from `.restoring-done`, or removes a lone `.restoring`.
+
+**A second window** that opened the story before the restore can't save over it or mix the old story in: the page sends the mark it opened with in `begin` (`restored`), and the server refuses the save when the story's mark differs, with the reason (export the changes, reload).
+
+The page: File ▸ Restore a Previous Version… (only with the local server); loading, empty and error states; the radio list works from the keyboard; it asks first (current version kept, pictures unchanged, who else has it open); **Save and go back** waits for a save that really went through (a failed save or one that needs merging restores nothing); nothing saves while it runs; on success the page reloads, on failure it stays with the reason.
+
 ## Who else has the story open (presence)
 Each window writes `.presence/<window id>.json` (name, the entry it has open, entries it changed and not saved, when it last saved) every 45 s and right after saving; others are shown for 150 s after their last word. Faces in the top bar, a dot on chapters someone else is changing, a warning in the details panel. The window id survives a reload (sessionStorage). The Mac app removes its file on closing the story and quitting; a browser tab on `pagehide`.
 

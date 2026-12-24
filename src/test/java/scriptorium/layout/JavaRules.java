@@ -26,7 +26,7 @@ final class JavaRules {
             Map.entry("StoryFolderDao", "library"), Map.entry("StoryDao", "library"), Map.entry("OldLayoutDao", "library"), Map.entry("CardDao", "library"), Map.entry("SeedDao", "library"),
             Map.entry("LockDao", "turns"), Map.entry("VersionDao", "history"), Map.entry("BackupDao", "history"), Map.entry("PieceDao", "saving"),
             Map.entry("PresenceDao", "sharing"), Map.entry("SyncCopyDao", "sharing"), Map.entry("StaticFilesDao", "pages"), Map.entry("ExportDao", "pages"),
-            Map.entry("SiteFilesDao", "website"), Map.entry("AddOnFolderDao", "addons"));
+            Map.entry("SiteFilesDao", "website"), Map.entry("AddOnFolderDao", "addons"), Map.entry("BackupReadDao", "restore"), Map.entry("RestoreDao", "restore"));
 
     static List<String> check(List<Source> core, List<Source> addOns) {
         List<String> out = new ArrayList<>();

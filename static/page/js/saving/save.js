@@ -1,9 +1,11 @@
 function saveFailed(msg) {
   afterSaved = [];   // (going back to the stories, waiting on this save, does not happen later on some other save)
+  restoreSaveEnded(msg);   // a restore waiting on this save doesn't happen
   setStatus('NOT SAVED: ' + msg, 'err');
   if (NATIVE) toApp({ type: 'saveEnded', ok: false, msg: msg });
 }
 function saveToApp() {
+  if (RESTORE.busy) { setStatus('Restoring…', 'warn'); return; }   // nothing is saved while a restore runs: the story reloads when it ends
   if (saving) { saveAgainAfter = true; return; }
   if (MERGE_PENDING) { saveFailed('the merge window is open: choose what to keep there first, and the save goes on'); return; }
   if (OPEN_CUTS.length) { saveFailed('when this story was opened, ' + OPEN_CUTS[0] + ', so it could not be shown whole; saving is off so the full version on disk is not written over'); return; }
@@ -38,6 +40,7 @@ function saveToApp() {
     saveFailed(msg);
     updateSaveBtn();
   }, merge = function (paths) {
+    restoreSaveEnded('changes saved in another window need merging first');
     if (fresh) { FRESH = false; baseFromOpening(); }   // review 2026-12-09 #1: this page's first save into pieces was refused because another window has split the story since; from now on it saves file by file, merging theirs against the story as this page opened it
     handOver();
     return letGo().then(function () { return readConflicts(paths); }).then(function (conf) {
@@ -57,7 +60,9 @@ function saveToApp() {
   var wrote = [], found = [];
   // lost saves this save heard of before it stopped part way (merge, sign-in, error, a lapsed turn) are handed on too, never dropped
   var handOver = function () { if (!found.length) return; var f = found.slice(); found.length = 0; setTimeout(function () { handleFound(f, []); }, 200); };
-  hostCall({ op: 'begin', paths: writes.concat(removed).filter(function (p) { return twins.indexOf(p) < 0; }), bases: bases, fresh: fresh, migrate: fresh && LEGACY_DETAILS, backup: !fresh && (!sessionBackedUp || forceBackup), writer: by }).then(function (r) {
+  var begin = { op: 'begin', paths: writes.concat(removed).filter(function (p) { return twins.indexOf(p) < 0; }), bases: bases, fresh: fresh, migrate: fresh && LEGACY_DETAILS, backup: !fresh && (!sessionBackedUp || forceBackup), writer: by };
+  if (SERVER && !SERVER.web) begin.restored = SERVER.restored || '';   // the story's last restore as this page opened it: after a newer one the server refuses the save
+  hostCall(begin).then(function (r) {
     if (r.busy) {   // someone else is saving this story right now: saves take turns, so this one waits and tries again
       saving = false; updateSaveBtn();
       if (++busyTries > 45) {

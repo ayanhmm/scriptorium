@@ -9,6 +9,7 @@ The server, a package per feature. A request goes: `web` → a feature's `api` �
 | `saving/` | What the page asks while it saves, file by file |
 | `turns/` | One save at a time for each story |
 | `history/` | Kept versions, lost saves, backups |
+| `restore/` | File ▸ Restore a Previous Version…: the backups list, the restore, the repair at start |
 | `sharing/` | Who else has a story open, syncing services' copies |
 | `pages/` | The story page and the stories screen |
 | `website/` | The front page, privacy and import pages |

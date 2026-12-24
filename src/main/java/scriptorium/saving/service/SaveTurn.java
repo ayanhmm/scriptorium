@@ -4,6 +4,7 @@ import scriptorium.config.StorageRules;
 import scriptorium.history.api.Backups;
 import scriptorium.library.api.Stories;
 import scriptorium.library.api.StoryFiles;
+import scriptorium.restore.api.Restores;
 import scriptorium.store.dao.PieceDao;
 import scriptorium.turns.api.Turn;
 import scriptorium.turns.api.Turns;
@@ -20,20 +21,23 @@ import java.util.Objects;
 
 /** The start and end of one save. */
 public final class SaveTurn {
+    static final String RESTORED_SINCE = "This story was restored to an earlier version after you opened it, so nothing was saved: saving now would overwrite the restored story. To keep your changes, use File \u25B8 Export a Copy, then reload the page.";
     private final StorageRules rules;
     private final Stories stories;
     private final StoryFiles files;
     private final Turns turns;
     private final Backups backups;
     private final PieceDao pieces;
+    private final Restores restores;
 
-    public SaveTurn(StorageRules rules, Stories stories, StoryFiles files, Turns turns, Backups backups, PieceDao pieces) {
+    public SaveTurn(StorageRules rules, Stories stories, StoryFiles files, Turns turns, Backups backups, PieceDao pieces, Restores restores) {
         this.rules = rules;
         this.stories = stories;
         this.files = files;
         this.turns = turns;
         this.backups = backups;
         this.pieces = pieces;
+        this.restores = restores;
     }
 
     Map<String, Object> begin(Path story, Map<String, Object> m) throws IOException {
@@ -45,6 +49,12 @@ public final class SaveTurn {
         Turn turn = turns.take(story, m.get("writer"));
         if (!turn.taken()) return Replies.no("busy", turn.busy());
         try {
+            if (!restores.mark(story).equals(m.get("restored") instanceof String ? m.get("restored") : "")) {   // the story was restored since this page opened it: its save would overwrite or mix in the old story
+                turns.drop(story, turn.token());
+                Map<String, Object> r = Replies.no("error", RESTORED_SINCE);
+                r.put("restored", true);
+                return r;
+            }
             return prepare(story, m, paths, bases, turn.token());
         } catch (IOException | RuntimeException e) {
             turns.drop(story, turn.token());   // the turn is let go whatever went wrong

@@ -1,6 +1,6 @@
 # The tests, one by one
 
-> **The Java app's checks (since 2026-12-16):** `src/test/run.sh`; page scripts in `src/test/checks/scripts/`, listed in `page_test.py`; server groups in `api_test.py`; what covers which file in `page-map.json` and `test-map.json`. Java 45 of 45, server 281 of 281, page 672 of 672 (2026-12-24). `.github/workflows/windows.yml` runs the Java groups and most server groups on a real Windows ([windows.md](../architecture/windows.md)). The two suites below are the frozen versions'; how a page test works is the same.
+> **The Java app's checks (since 2026-12-16):** `src/test/run.sh`; page scripts in `src/test/checks/scripts/`, listed in `page_test.py`; server groups in `api_test.py`; what covers which file in `page-map.json` and `test-map.json`. Java 45 of 45, server 281 of 281, page 672 of 672 (2026-12-24). With Restore a Previous Version (2026-12-24, on Linux in a cloud session): Java 45 of 45, server 332 of 332 (new groups `restore` and `restore_repair`); the page checks, `restore_web1–3` among them, run in GitHub's checks. `.github/workflows/windows.yml` runs the Java groups and most server groups on a real Windows ([windows.md](../architecture/windows.md)). The two suites below are the frozen versions'; how a page test works is the same.
 
 ## On GitHub (2026-12-24, the owner's ask: "similar to Pixel Studios")
 - `.github/workflows/tests.yml` runs on every pull request, every push to `main` and by hand (Actions tab): Ubuntu, Java 21, Node 22, the runner's own Google Chrome, `LC_ALL=C.UTF-8`. First `src/test/check-pages.sh` (the page's script put together as the server does and checked with `node --check`, then every other script alone), then `src/test/checks/map_check.py` (files the test maps don't know, shown as warnings: they run everything), then the Java groups, the server checks and the page checks. A failed group or test is shown on the run's page; the output is the run's `test-log` download for 14 days. A newer push to the same PR stops the older run. The result is the badge on the README.
@@ -47,7 +47,7 @@ Each entry of `TESTS` in `src/test/checks/run-tests.py` is `(name, kind, setup, 
 | saves take turns | turns1 | lock, busy, replaced save merged |
 | lost saves and conflicted copies | found1 | handleFound |
 | older pieces layout converted | layout2 | conversion |
-| restore a version (pieces / whole) | restore_split1–2, restore1–2 | Restore |
+| restore a version (pieces / whole) | restore_split1–2, restore1–2 (Mac app); restore_web1–3 (browser: list, Cancel, keyboard, refused while someone saves, failed save, Save and go back, success) | Restore |
 | copying and renaming (pieces) | splitlib1–3 | stories screen actions |
 | saving only on Save | savebtn | no save on its own |
 | locations reorder only when asked | rowsbtn | rows button |
