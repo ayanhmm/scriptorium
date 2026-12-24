@@ -2,6 +2,10 @@
 
 Every step of building it, dated, with what it gives you. The plan is [docs/creation-context/plan-2026-12-09-java-app.md](docs/creation-context/plan-2026-12-09-java-app.md). Entries before 2026-12-16 say `web-java/` for the folder that is now the Scriptorium folder itself.
 
+## 2026-12-23 · Platform-wide bug fixes, and a test for each
+- Fixed (PR #2): an add-on page part that mentions `__DATA__` or `__SERVER__` no longer stops the app starting (it is left out with a note); reads through a shortcut folder are refused; History sorts versions by their UTC name, not the page's zoneless local time; a too-big byte range answers 416; Rename/Duplicate refused by the server now says so; the guide's table converter no longer crashes on a lone `|`; the page-check runner no longer hides a script's real error when the page also moved; CI also runs the Java groups.
+- Following Pixel Studios' rule that every fix has a test that fails on the old code: new checks for the placeholder add-on (a `bad-marker` fixture; on the old code the server did not start) and for the oversized range. Not yet covered by a test: the History ordering and the guide's table converter.
+
 ## 2026-12-16 · The Java app is the main app
 - The app moved out of `web-java/` into the Scriptorium folder itself, as in Pixel Studios: `./run.sh` is run from there. The Mac app and the Python website are in `archive/` (frozen).
 - `docs/` holds the guide (`docs/guide/`, split out of the README, which is now a short front page) and the creation notes (`docs/creation-context/`, was `handover/`).

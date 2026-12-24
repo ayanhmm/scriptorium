@@ -1055,6 +1055,8 @@ def group_review2():
     # 26: clips answer byte ranges
     st, hd, body = s.req("GET", "/video/board.mp4", headers={"Range": "bytes=0-1"}, cookie=False)
     ck["#26 the front page's clips answer part requests (Safari asks for them)"] = st == 206 and len(body) == 2 and hd.get("content-range", "").startswith("bytes 0-1/") and hd.get("accept-ranges") == "bytes"
+    st, hd, body = s.req("GET", "/video/board.mp4", headers={"Range": "bytes=0-99999999999999999999"}, cookie=False)
+    ck["a byte range too big for a number is answered 416, not a server error"] = st == 416 and hd.get("content-range", "").startswith("bytes */")
     s.stop()
     # 24: folder names the same whatever the Mac's language
     s = Server(lib, env={"JAVA_TOOL_OPTIONS": "-Duser.language=tr -Duser.country=TR"})
@@ -1067,6 +1069,7 @@ def group_review2():
     on = json.loads(m.group(1)) if m else {}
     out = "".join(s.lines)
     ck["#18 the app starts with broken add-ons around, and leaves each out with a note (a closing script tag, a closing style tag, Java that fails to start, Java that doesn't build)"] = on == {"scene-board": True} and all(x in out for x in ("bad-script: the page part", "bad-style: the page part", "bad-start: left out (its server part failed to start", "bad-build: left out until it is complete"))
+    ck["a page part that mentions __DATA__ or __SERVER__ is left out with a note, and the app still starts (it used to stop)"] = "bad-marker: the page part" in out and '"maps"' not in m.group(1) and s.get("/story/tale")[0] == 200
     ck["#19 a page part listed twice goes into the page once"] = page.count("window.__testAddon = ADDONS['scene-board'] === true;") == 1
     ck["#20 a style part holding </style is refused (it would end the page's styles)"] = ".x { color: red; }" not in page
     s.stop()
