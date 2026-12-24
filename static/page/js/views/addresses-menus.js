@@ -109,7 +109,7 @@ function openToolsMenu(anchor) {   // the same tools as the editing bar, always 
 }
 function openViewMenu(anchor) {
   openPop(anchor, 'View', function (pop) {
-    [['chart', 'Timeline Chart', ''], ['scenes', 'Scene Board', '⌘J'], ['rel', 'Connections', ''], ['table', 'Table View', '⌘T'], ['write', 'Writing Desk', '⌥⌘W']].concat(ADDON_VIEWS.map(function (x) { return [x.key, x.name, x.keys || '']; })).forEach(function (v) {
+    [['chart', 'Timeline Chart', ''], ['scenes', 'Scene Board', keyHint('board')], ['rel', 'Connections', ''], ['table', 'Table View', keyHint('table')], ['write', 'Writing Desk', keyHint('writing')]].concat(ADDON_VIEWS.map(function (x) { return [x.key, x.name, x.keys || '']; })).forEach(function (v) {
       var on = viewName() === v[1];
       pop.appendChild(menuItem(tick(on) + v[1] + (v[2] ? '    ' + v[2] : ''), function () {
         closePop();

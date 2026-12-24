@@ -31,7 +31,7 @@ function buildBoard() {
     buildBoard();
   });
   bbar.appendChild(h('span', { 'class': 'bfilt' }, [fsS, fsP]));
-  bbar.appendChild(h('span', { 'class': 'bzoom' }, [zoomBtn('−', 'Zoom the board out (⌘−)', function () { boardZoomBy(1 / 1.15); }), zl, zoomBtn('+', 'Zoom the board in (⌘+)', function () { boardZoomBy(1.15); }), zoomBtn('Fit', 'Fit every chapter in the window (⌘0)', boardFit)]));
+  bbar.appendChild(h('span', { 'class': 'bzoom' }, [zoomBtn('−', 'Zoom the board out' + keyNote('zoomout'), function () { boardZoomBy(1 / 1.15); }), zl, zoomBtn('+', 'Zoom the board in' + keyNote('zoomin'), function () { boardZoomBy(1.15); }), zoomBtn('Fit', 'Fit every chapter in the window' + keyNote('zoomfit'), boardFit)]));
   host.appendChild(bbar);
   if (S.story) { buildBoardFlow(host); host.scrollLeft = keepL; host.scrollTop = keepT; return; }
   var cols = h('div', { 'class': 'bcols' });

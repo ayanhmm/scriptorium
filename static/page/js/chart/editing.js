@@ -218,6 +218,19 @@ function moveChapter(mid, to) {   // put chapter mid before the chapter now at i
   });
   touch({ now: true }); toast('Moved “' + (m.title || 'Chapter') + '” to position ' + (dest + 1) + '. ⌘Z undoes it.'); return true;
 }
+function shrinkStretches(id, before, after) {   // chapter `id` goes: a name or belonging used over a stretch of chapters keeps the others, and one used only in it goes
+  D.entities.concat(D.weapons, D.places).forEach(function (rec) {
+    ['aliases', 'arms'].forEach(function (k) {
+      if (!rec[k]) return;
+      rec[k] = rec[k].filter(function (a) { return a.m !== id || (a.to !== id && after); });
+      rec[k].forEach(function (a) {
+        if (a.m === id) a.m = after.id;
+        if (a.to === id) a.to = before.id;
+      });
+      if (!rec[k].length) delete rec[k];
+    });
+  });
+}
 function removeMoment(id) {
   var m = D.moments.filter(function (x) { return x.id === id; })[0];
   var used = D.keys.filter(function (k) { return k.m === id; }).length + D.wkeys.filter(function (k) { return k.m === id; }).length;
@@ -231,17 +244,9 @@ function removeMoment(id) {
   });
   (D.links || []).filter(function (l) { return l.a.m === id || l.b.m === id; }).forEach(function (l) { unwrapAnchors(l.id); });
   D.links = (D.links || []).filter(function (l) { return l.a.m !== id && l.b.m !== id; });
+  shrinkStretches(id, D.moments[ix - 1], D.moments[ix + 1]);
   D.moments = D.moments.filter(function (x) { return x.id !== id; }); dropDetails('episode', id);
   D.keys = D.keys.filter(function (k) { return k.m !== id; }); D.wkeys = D.wkeys.filter(function (k) { return k.m !== id; });
-  D.entities.forEach(function (e) {
-    if (e.aliases) {
-      e.aliases = e.aliases.filter(function (a) { return a.m !== id; }).map(function (a) {
-        if (a.to === id) delete a.to;
-        return a;
-      });
-      if (!e.aliases.length) delete e.aliases;
-    }
-  });
   touch({ now: true }); return true;
 }
 function renameWeapon(oldId, nm, after) { return renameThing('weapon', oldId, nm, after); }

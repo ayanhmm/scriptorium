@@ -2,6 +2,16 @@
 
 Every step of building it, dated, with what it gives you. The plan is [docs/creation-context/plan-2026-12-09-java-app.md](docs/creation-context/plan-2026-12-09-java-app.md). The changelog moved here from the Scriptorium folder's top on 2026-12-24 (as Pixel Studios keeps its notes in `docs/creation-context/`). Entries before 2026-12-16 say `web-java/` for the folder that is now the Scriptorium folder itself.
 
+## 2026-12-24 · The whole app reviewed, and what was found fixed
+- **Shortcuts that work:** the buttons, menus and the guide showed the old Mac app's keys. They now show the ones that work in a browser: ⌥E Edit, ⌥J Scene Board, ⌥T Table, ⌥W Writing Desk, ⌥F Focus, ⌥B black out, ⌥H hide, and new, ⌥+ ⌥− ⌥0 to zoom (Alt on other keyboards). In a text box ⌥E types é again.
+- **Nothing lost:** undoing a second deletion of an item brings back its text too; removing a chapter keeps names and carried belongings right; a scene moved to another chapter keeps the ages given in it.
+- **Maps:** a double-click ends a coast or a river; a long freehand line keeps its whole way; a picture to trace stays with its map, and its see-through parts are white; a new map shows whole, with its side panel; pointing at a river no longer fills it with grey.
+- **Filters:** a filter for a storyline or a group that is gone no longer empties the chart.
+- **Look:** the top bar goes on to a second line in a narrow window, so View is always there; the chart's Editing strip shows only on the chart; the lines in the menus are lines again.
+- **Saving:** a change made after a failed save waits for Save.
+- **Server:** a request too large gets an answer; a wrong `--port` is explained in a line; a rename is no longer shown as someone's save.
+- The full list, with what was left: [log/code-review-2026-12-24.md](log/code-review-2026-12-24.md). Java 16 of 16, server 268 of 268, page 672 of 672.
+
 ## 2026-12-23 · Platform-wide bug fixes, and a test for each
 - Fixed (PR #2): an add-on page part that mentions `__DATA__` or `__SERVER__` no longer stops the app starting (it is left out with a note); reads through a shortcut folder are refused; History sorts versions by their UTC name, not the page's zoneless local time; a too-big byte range answers 416; Rename/Duplicate refused by the server now says so; the guide's table converter no longer crashes on a lone `|`; the page-check runner no longer hides a script's real error when the page also moved; CI also runs the Java groups.
 - Following Pixel Studios' rule that every fix has a test that fails on the old code: new checks for the placeholder add-on (a `bad-marker` fixture; on the old code the server did not start) and for the oversized range. Not yet covered by a test: the History ordering and the guide's table converter.

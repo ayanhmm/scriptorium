@@ -1,5 +1,7 @@
 # Architecture at a glance
 
+> **Since 2026-12-16 the Java app is the only version kept up** (see [../start-here.md](../start-here.md) for its layout and [../web-java.md](../web-java.md) for how it is made). What follows describes the frozen Mac app and website in `archive/`; what it says about the page and the story files still holds, with the page's parts now in `static/page/js/<folder>/`.
+
 > **Since 2026-12-09: two separate folders, no shared code.** `mac-app/` (the Mac app: `src/main.swift`, its own `src/page/`, `src/home.html`, `src/storage-rules.json`, `src/build.py`, `tests/`, and the stories in `user-data/`) and `web/` (the website and the local tool: `src/webstore.js`, `src/webdrive.js`, `src/scriptorium.src.py`, `src/web-*.html`, its own `src/page/`, `src/home.html`, `src/storage-rules.json`, `src/build.py`, `tests/`; built into `site/` and `scriptorium.py`). Each copy of a shared file kept its git history (moved on two branches and merged). The picture below is how it was before: the two copies of the page started identical, and the story format is still the same in both, so a story folder opens in either. A change meant for both is made in both folders.
 
 
@@ -49,4 +51,4 @@ Edit in the page → `touch()` → redraw → *Unsaved changes* → **Save** (or
 - **Swift + WKWebView** for the Mac app: system frameworks only, no dependencies, a real Mac menu bar and file access.
 - **Python standard library** for the local server and data tool: runs on any Mac without installing anything.
 - **A static website** on a free host, storing nothing itself: free and private (the user's files stay with the user).
-- (For new apps the owner wants a **Java** backend; Scriptorium predates that rule and has no server-side code beyond these hosts.)
+- The owner wants a **Java** backend for every app: since 2026-12-09 Scriptorium has one.

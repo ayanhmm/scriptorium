@@ -102,21 +102,6 @@ document.addEventListener('click', function () {
     }
   }, 0);
 });
-function setSceneSpeaker(sc, idx, name) {   // change the speaker of the idx-th line of dialogue in a scene's saved text
-  name = cleanSpeaker(name); if (!name) return;
-  var lines = sc.text.split('\n'), k = -1;
-  for (var i = 0; i < lines.length; i++) {
-    var m = DLRE.exec(lines[i]);
-    if (m) {
-      k++;
-      if (k === idx) {
-        lines[i] = '\u27e6dn\u27e7' + name + '\u27e6/dn\u27e7' + lines[i].slice(m[0].length);
-        break;
-      }
-    }
-  }
-  sc.text = lines.join('\n');
-}
 function caretEnd(ed) {
   ed.focus();
   var r = document.createRange();

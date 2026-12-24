@@ -51,7 +51,7 @@ function fillMoments() {
   D.moments.forEach(function (m, i) {
     var tr = h('tr'), inp = h('input', { type: 'text', value: m.title, maxlength: 120, 'aria-label': 'Name of chapter ' + (i + 1) });
     inp.addEventListener('input', function () { m.title = inp.value; touch(); });
-    var after = h('button', { 'class': 'btn small', type: 'button', text: '＋ after', title: 'Add an chapter right after this one' });
+    var after = h('button', { 'class': 'btn small', type: 'button', text: '＋ after', title: 'Add a chapter right after this one' });
     after.addEventListener('click', function () {
       addMoment(i);
       fillMoments();
@@ -65,7 +65,7 @@ function fillMoments() {
     tbody.appendChild(tr);
   });
   tb.appendChild(tbody); body.appendChild(tb);
-  var add = h('button', { 'class': 'btn', type: 'button', text: '＋ Add an chapter at the end' });
+  var add = h('button', { 'class': 'btn', type: 'button', text: '＋ Add a chapter at the end' });
   add.addEventListener('click', function () {
     addMoment();
     fillMoments();

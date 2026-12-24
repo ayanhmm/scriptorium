@@ -1,5 +1,5 @@
 {
-  "_about": "The storage rules Scriptorium in Java follows: the server (Rules.java) reads this file when it starts, and the page carries the text limits between its '// rules: begin' and '// rules: end' lines (static/page/js/core/arcs.js; the tests check they agree). It is the same story format as the Mac app's and the web version's (their own copies), so a story folder opens in any of them: a change to the format belongs in all three.",
+  "_about": "The storage rules Scriptorium in Java follows: the server (StorageRules.java) reads this file when it starts, and the page carries the text limits between its '// rules: begin' and '// rules: end' lines (static/page/js/core/arcs.js; the tests check they agree). The frozen Mac app and Python web version in archive/ keep their own copies, as they were.",
   "pieceDirs": ["index", "chart", "entries", "bodies", "snaps"],
   "oldPieceDirs": ["details", "bodies", "snaps", "entries", "index", "chart"],
   "piecePath": "^(data\\.json|index/(chapters|cast|places|belongings|storylines|links|maps)\\.json|chart/[A-Za-z0-9_-]{1,20}\\.json|(entries|bodies|snaps)/[A-Za-z0-9][A-Za-z0-9%._-]{0,200}\\.json)$",

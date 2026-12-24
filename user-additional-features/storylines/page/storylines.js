@@ -21,7 +21,7 @@ function removePlotline(id) {
 }
 function fillPlotlines() {
   var dlg = $('#dlgPlotlines'), sh = dlgShell(dlg, 'Storylines'), body = sh.body;
-  body.appendChild(h('p', { 'class': 'muted', text: 'A storyline is a thread that runs through the story (“The main plot”, “A rivalry”…). Put a scene on one or several from the scene’s “＋ Storyline” button; the scenes board shows them as coloured edges and can show just one storyline.' }));
+  body.appendChild(h('p', { 'class': 'muted', text: 'A storyline is a thread that runs through the story (“The main plot”, “A rivalry”…). Put a scene on one or several from the scene’s “＋ Storyline” button; the scenes board names them on each card and can show just one storyline.' }));
   var tb = h('table', { 'class': 'ed' }); tableHead(tb, ['Colour', 'Name', 'Description (shown when you hover the storyline)', '', 'Scenes', '']);
   var tbody = h('tbody');
   D.plotlines.forEach(function (pl, i) {
@@ -77,7 +77,8 @@ function openPlotPicker(anchor, sc, after) {   // which plotlines this scene is 
         var pl = addPlotline(nn.value);
         nn.value = '';
         if (pl) {
-          (sc.plotlines || (sc.plotlines = [])).push(pl.id);
+          var on = sc.plotlines || (sc.plotlines = []);
+          if (on.indexOf(pl.id) < 0) on.push(pl.id);   // (the name of a storyline it is on already)
           touch({ noRender: true });
           paint();
           if (after) after();

@@ -1,6 +1,6 @@
 # Connections page (add-on)
 
-**View ▸ Connections** (the Relationships button): your characters and belongings as cards you can drag, with labelled links between them (*Parent of*, *Rival*, *Owns*, or your own words). Drag from a card's dot to another card to link them, click a link to change or remove it, **Tidy** lays the cards out (linked ones pull together), and zoom with − + / Fit, ⌘−/⌘+ or a pinch.
+**View ▸ Connections** (the Relationships button): your characters and belongings as cards you can drag, with labelled links between them (*Parent of*, *Rival*, *Owns*, or your own words). Drag from a card's dot to another card to link them, click a link to change or remove it, **Tidy** lays the cards out (linked ones pull together), and zoom with − + / Fit, ⌥−/⌥+ or a pinch.
 
 - `page/connections.js`: the page (put into the page's script where `<!--#addon connections js-->` marks its place).
 - `page/connections.css`: its look.

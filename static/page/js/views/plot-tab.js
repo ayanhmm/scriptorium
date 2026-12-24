@@ -68,6 +68,7 @@ function bodyPlot(body, tb, info) {
         (D.links || []).forEach(function (l) {
           ['a', 'b'].forEach(function (k) { if (l[k].m === id && l[k].s === sc.id) delete l[k].s; });
         });
+        moveSceneAges(id, sc.id, null);
         scenes.splice(i, 1);
         saveS();
         buildDetailBody();

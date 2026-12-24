@@ -6,7 +6,7 @@ function enterWriting(mid, sid, force) {
   }
   var wk = 'episode:' + (mid || (DT.kind === 'episode' ? DT.id : ''));
   if (mid && unread(wk)) {
-    if (readFailed(wk)) return;
+    if (readFailed(wk)) { toast('That chapter’s text could not be read just now. Try again in a moment.'); return; }
     loadPieces([wk], true).then(function () { enterWriting(mid, sid, force); });
     return;
   }
@@ -56,7 +56,7 @@ function wrFocus(mid, sid, scroll) {   // whole-script mode: the scene being wri
 }
 function wrZ() { return S.wrZoom || 1; }
 function applyWrZoom() { $('#dBody').style.setProperty('--wrz', String(wrZ())); var l = $('#wrZoomLbl'); if (l) l.textContent = Math.round(wrZ() * 100) + '%'; }
-function wrZoomTo(z, cy) {   // text size of the writing desk (pinch, ⌘+ ⌘−, or the buttons), keeping the line under the fingers in place
+function wrZoomTo(z, cy) {   // text size of the writing desk (pinch, or the buttons), keeping the line under the fingers in place
   var body = $('#dBody'), z0 = wrZ(), r = body.getBoundingClientRect(), py = cy === undefined ? r.height / 2 : cy - r.top, uy = (body.scrollTop + py) / z0;
   S.wrZoom = clamp(z, 0.6, 2.6); applyWrZoom(); body.scrollTop = uy * wrZ() - py;
 }

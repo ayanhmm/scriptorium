@@ -134,7 +134,7 @@ function buildRel() {
   rb2.disabled = !future.length;
   ub.addEventListener('click', undo); rb2.addEventListener('click', redo);
   bar.appendChild(addS); bar.appendChild(bS); bar.appendChild(grpS); bar.appendChild(belS); bar.appendChild(tb); bar.appendChild(ub); bar.appendChild(rb2);
-  bar.appendChild(h('span', { 'class': 'bzoom' }, [zoomBtn('−', 'Zoom out (⌘−, or pinch)', function () { relZoomBy(1 / 1.15); }), h('span', { 'class': 'bzl rzl', text: Math.round(relZ() * 100) + '%' }), zoomBtn('+', 'Zoom in (⌘+, or pinch)', function () { relZoomBy(1.15); }), zoomBtn('Fit', 'Fit every card in the window (⌘0)', relFit)]));
+  bar.appendChild(h('span', { 'class': 'bzoom' }, [zoomBtn('−', 'Zoom out, or pinch' + keyNote('zoomout'), function () { relZoomBy(1 / 1.15); }), h('span', { 'class': 'bzl rzl', text: Math.round(relZ() * 100) + '%' }), zoomBtn('+', 'Zoom in, or pinch' + keyNote('zoomin'), function () { relZoomBy(1.15); }), zoomBtn('Fit', 'Fit every card in the window' + keyNote('zoomfit'), relFit)]));
   host.appendChild(bar);
   var W = 1200, H = 700;
   ids.forEach(function (id) {
@@ -196,7 +196,7 @@ function buildRel() {
   svg2.addEventListener('pointerdown', function (ev) {
     if (ev.button !== 0) return; var g = ev.target.closest && ev.target.closest('.rnode'); if (!g) return; var id = g.getAttribute('data-id'), p = pt(ev);
     if (ev.target.classList && ev.target.classList.contains('rport')) { curDrag = { mode: 'link', id: id, line: sv('line', { x1: D.relpos[id].x, y1: D.relpos[id].y, x2: p.x, y2: p.y, style: 'stroke:var(--s1);stroke-width:2;stroke-dasharray:5 4;pointer-events:none' }, gP) }; }
-    else curDrag = { mode: 'move', id: id, dx: p.x - D.relpos[id].x, dy: p.y - D.relpos[id].y, x0: ev.clientX, y0: ev.clientY, moved: false, g: g };
+    else curDrag = { mode: 'move', id: id, dx: p.x - D.relpos[id].x, dy: p.y - D.relpos[id].y, x0: ev.clientX, y0: ev.clientY, was: D.relpos[id], moved: false, g: g };
     try { svg2.setPointerCapture(ev.pointerId); } catch (x) {} ev.preventDefault();
   });
   svg2.addEventListener('pointermove', function (ev) {
@@ -216,6 +216,7 @@ function buildRel() {
       if (!tgt) return;
       relLink(d.id, tgt, svg2.querySelector('.rnode[data-id="' + CSS.escape(tgt) + '"] rect') || svg2);
       return; }
+    if (d.moved && cancel) { D.relpos[d.id] = d.was; buildRel(); return; }   // the system took the pointer away: nothing changes
     if (d.moved) { touch({ noRender: true }); buildRel(); return; }
     if (!cancel) relNodeMenu(d.g.querySelector('rect'), d.id);
   };

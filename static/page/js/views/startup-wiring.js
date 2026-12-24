@@ -30,12 +30,13 @@ $('#saveState').addEventListener('click', function () { if (this.classList.conta
 $('#saveState').addEventListener('keydown', function (ev) { if ((ev.key === 'Enter' || ev.key === ' ') && this.classList.contains('canReview')) { ev.preventDefault(); openReview(); } });
 if (SERVER) {   // the browser version: the File menu button, shortcuts that do not clash with the browser's own, and a warning before leaving unsaved work
   $('#fileBtn').hidden = false; $('#fileBtn').addEventListener('click', function () { openFileMenu($('#fileBtn')); });
-  var ALT = { KeyE: 'edit', KeyJ: 'board', KeyT: 'table', KeyW: 'writing', KeyB: 'blackout', KeyH: 'hide', KeyF: 'focus' };   // Alt (Option) + letter
   document.addEventListener('keydown', function (ev) {
-    if (!ev.altKey || ev.metaKey || ev.ctrlKey || ev.shiftKey || !ALT[ev.code]) return;
+    var cmd = shortcutOf(ev);
+    if (!cmd) return;
     ev.preventDefault();
-    window.__tlMenu(ALT[ev.code]);
+    window.__tlMenu(cmd);
   });
+  document.querySelectorAll('[data-key]').forEach(function (b) { b.title += keyNote(b.getAttribute('data-key')); });   // a button's hover text ends with its shortcut
   // the browser asks before leaving with unsaved changes; nothing is written on its own
   window.addEventListener('beforeunload', function (ev) {
     if (dirty && !leaveAllowed) {

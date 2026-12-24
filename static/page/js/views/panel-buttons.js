@@ -22,6 +22,7 @@ function setFocus(on) {
 }
 function setEdit(on) {
   if (!APP) return;
-  S.edit = on; $('#editBtn2').setAttribute('aria-pressed', String(on)); $('#pEdit').hidden = !on; document.body.classList.toggle('editing', on);
-  buildEditBar(); renderArmed(); render(); buildCast(); persistPrefs();
+  S.edit = on; $('#editBtn2').setAttribute('aria-pressed', String(on)); document.body.classList.toggle('editing', on);
+  showEditHint(); buildEditBar(); renderArmed(); render(); buildCast(); persistPrefs();
 }
+function showEditHint() { $('#pEdit').hidden = !S.edit || !!(S.board || S.rel || S.table || S.xview); }   // the Editing strip is about the chart: it shows only there

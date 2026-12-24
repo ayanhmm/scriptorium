@@ -17,24 +17,32 @@ function sendImage(ext, b64, cb) {
     toast('The app could not be reached.');
   }
 }
-function processImage(file, cb) {
+function shrinkPicture(file, most, cb) {   // a picture file made smaller when its longer side is past most.side; a png stays one unless it is past most.chars. cb gets { ext, data (base64), w, h }
   var rd = new FileReader();
   rd.onload = function () {
     var im = new Image();
     im.onload = function () {
-      var sc = Math.min(1, 1400 / Math.max(im.width, im.height)), cv = document.createElement('canvas');
+      var sc = Math.min(1, most.side / Math.max(im.width, im.height)), cv = document.createElement('canvas'), cx;
       cv.width = Math.max(1, Math.round(im.width * sc));
       cv.height = Math.max(1, Math.round(im.height * sc));
-      cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
-      var png = file.type === 'image/png', url = cv.toDataURL(png ? 'image/png' : 'image/jpeg', 0.88);
-      if (png && url.length > 6000000) { png = false; url = cv.toDataURL('image/jpeg', 0.85); }
-      sendImage(png ? 'png' : 'jpg', url.split(',')[1], cb);
+      cx = cv.getContext('2d');
+      cx.drawImage(im, 0, 0, cv.width, cv.height);
+      var ext = 'png', url = file.type === 'image/png' ? cv.toDataURL('image/png') : '';
+      if (!url || url.length > most.chars) {
+        cx.globalCompositeOperation = 'destination-over';   // a jpg has no see-through parts: they become white (not black)
+        cx.fillStyle = '#ffffff';
+        cx.fillRect(0, 0, cv.width, cv.height);
+        ext = 'jpg';
+        url = cv.toDataURL('image/jpeg', most.quality);
+      }
+      cb({ ext: ext, data: url.split(',')[1], w: cv.width, h: cv.height });
     };
     im.onerror = function () { toast('That file is not a picture the app can read.'); };
     im.src = rd.result;
   };
   rd.readAsDataURL(file);
 }
+function processImage(file, cb) { shrinkPicture(file, { side: 1400, chars: 6000000, quality: 0.88 }, function (pic) { sendImage(pic.ext, pic.data, cb); }); }
 function addImageFiles(files) {
   var list = Array.from(files).filter(function (f) { return /^image\//.test(f.type); }), kind = DT.kind, id = DT.id;
   if (!list.length) { toast('Choose picture files (png, jpg, gif or webp).'); return; }
@@ -48,14 +56,15 @@ function addImageFiles(files) {
 var PICS_GOT = {}, PICS_FOR = '';   // which pictures of the open item the person has fetched (nothing is read from the folder until Fetch image is pressed)
 function lightbox(src) {
   var back = document.activeElement, lb = h('div', { id: 'lightbox', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Picture (Escape or a click closes it)', tabindex: '-1' }, [h('img', { src: src, alt: 'The picture, full size' })]);
-  lb.addEventListener('click', function () { lb.remove(); if (back && back.focus) back.focus(); });
+  lb.shut = function () { lb.remove(); if (back && back.focus) back.focus(); };
+  lb.addEventListener('click', lb.shut);
   document.body.appendChild(lb); lb.focus();   // (focus goes into it, and back to where it was: review 2026-12-09 mac/web #37)
 }
 document.addEventListener('keydown', function (ev) {
   if (ev.key === 'Escape') {
     var lb = $('#lightbox');
     if (lb) {
-      lb.remove();
+      lb.shut();
       ev.stopPropagation();
     }
   }

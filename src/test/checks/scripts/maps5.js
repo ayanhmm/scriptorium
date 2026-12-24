@@ -33,12 +33,12 @@ ck('a pack that cannot be read is named as left out', /broken\.json/.test(q('#ma
 // Fill recolours a symbol's main colour
 q('#mapView .mtool[data-tool="fill"]').click(); await wait(60);
 const fi = q('#mapView .mfill'); fi.value = '#123456'; fi.dispatchEvent(new Event('input'));
-fireOn(q('#mapView .mshape[data-id="' + s.id + '"] .mhit'), 'pointerdown', 400, 300); await wait(100);
+fireOn(q('#mapView .mshape[data-id="' + s.id + '"] .mapHit'), 'pointerdown', 400, 300); await wait(100);
 ck('Fill on a symbol changes its main colour', shapes()[0].els.some(e => e.a.fill === '#123456'));
 // your own pieces: pick two shapes, keep them, stamp them again
 q('#mapView .mtool[data-tool="select"]').click(); await wait(60);
-fireOn(q('#mapView .mshape[data-id="' + s.id + '"] .mhit'), 'pointerdown', 400, 300); fire('pointerup', 400, 300); await wait(60);
-fireOn(q('#mapView .mshape[data-id="' + trap.id + '"] .mhit'), 'pointerdown', 900, 300, { shiftKey: true }); fire('pointerup', 900, 300); await wait(60);
+fireOn(q('#mapView .mshape[data-id="' + s.id + '"] .mapHit'), 'pointerdown', 400, 300); fire('pointerup', 400, 300); await wait(60);
+fireOn(q('#mapView .mshape[data-id="' + trap.id + '"] .mapHit'), 'pointerdown', 900, 300, { shiftKey: true }); fire('pointerup', 900, 300); await wait(60);
 ck('⇧-click picks a second shape', qa('#mapView .mover .mframe').length === 2);
 window.prompt = () => 'Pass and trap';
 q('#mapView .msel button[data-act="piece"]').click(); await wait(150);

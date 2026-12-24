@@ -278,12 +278,12 @@ function updateEmpty() {
   var e = $('#empty'); e.replaceChildren();
   if (M && PLACES.length) { e.hidden = true; return; }
   e.hidden = false;
-  if (PLACES.length && NCH && SCENEV && !M && !S.plotOn.size) {
+  if (PLACES.length && NCH && SCENEV && !M && !plotsOn()) {
     e.appendChild(h('h2', { text: 'No scenes yet' }));
     e.appendChild(h('div', { text: (SPLITV ? 'Split scene wise shows only scenes. Add scenes to your chapters (a chapter’s Plot tab), or untick it.' : 'Chronological order shows only scenes. Add scenes to your chapters (a chapter’s Plot tab), or switch back to Reading order.') }));
     return;
   }
-  if (PLACES.length && NCH && S.plotOn.size && !M) {
+  if (PLACES.length && NCH && plotsOn() && !M) {
     e.appendChild(h('h2', { text: 'Nothing is on those storylines' }));
     e.appendChild(h('div', { text: 'No scene is on the storylines switched on in Filters. Switch them off, or put scenes on them.' }));
     return;
@@ -294,7 +294,7 @@ function updateEmpty() {
     return;
   }
   e.appendChild(h('h2', { text: 'The chart is empty' }));
-  e.appendChild(h('div', { text: S.edit ? 'Add an chapter: it becomes a column. Then pick someone in the Cast list on the left and click where they were.' : 'Turn on Edit to add chapters and say where everyone was.' }));
+  e.appendChild(h('div', { text: S.edit ? 'Add a chapter: it becomes a column. Then pick someone in the Cast list on the left and click where they were.' : 'Turn on Edit to add chapters and say where everyone was.' }));
   if (S.edit) {
     var b = h('button', { 'class': 'btn', type: 'button', text: '＋ Add the first chapter' });
     b.addEventListener('click', function () { addMoment(); });

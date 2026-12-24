@@ -20,7 +20,7 @@ If you used an older version that kept one story directly in `user-data/`, it is
 | Item | What it is |
 |---|---|
 | `start.command`, `run.sh` | Start it (double-click), or build if needed and start (`./run.sh [--open] [--port N]`). |
-| **`user-data/`** | **Your stories: one folder per story** (not in git). The same format as the Mac app's and the web version's, so a story folder opens in any of them. |
+| **`user-data/`** | **Your stories: one folder per story** (not in git). The same format as the old Mac app's and web version's, so a story folder opens in any of them. |
 | `settings.txt` | This computer's settings (the port, and the website's outside addresses). Made from `src/main/resources/configs/settings-template.txt` the first time; not in git. |
 | `src/main/java/scriptorium/` | The server, in Java, a folder per feature ([its map](../../src/main/java/scriptorium/README.md)). |
 | `src/test/` | The checks; `src/test/run.sh` runs them all. |

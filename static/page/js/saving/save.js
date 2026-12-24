@@ -23,7 +23,7 @@ function saveToApp() {
   var lowW = {}; writes.forEach(function (p) { lowW[p.toLowerCase()] = p; });
   var first = removed.filter(function (p) { var w = lowW[p.toLowerCase()]; return w && w !== p; }), twins = first.map(function (p) { return lowW[p.toLowerCase()]; });
   var ops = first.map(function (p) { return ['remove', p]; }).concat(writes.filter(function (p) { return p !== 'data.json'; }).map(function (p) { return ['write', p]; })).concat(removed.filter(function (p) { return first.indexOf(p) < 0; }).map(function (p) { return ['remove', p]; })).concat(writes.indexOf('data.json') >= 0 ? [['write', 'data.json']] : []);   // data.json last
-  saving = true; sentSeq = editSeq; setStatus('Saving…'); var btn = $('#saveBtn'); if (btn) btn.disabled = true;
+  saving = true; saveAgainAfter = false; sentSeq = editSeq; setStatus('Saving…'); var btn = $('#saveBtn'); if (btn) btn.disabled = true;
   // this save's turn ends early (someone else's change to merge first, or an error)
   var letGo = function () {
     var lk = LOCK;
@@ -105,9 +105,10 @@ function saveToApp() {
             WHO[p] = { by: by, at: at };
             delete MERGED[p];
             delete FORCE[p];
+            delete GONE_KEPT[p];   // (on disk again: deleted unread once more, its text is read into the undo steps once more)
             if (p.indexOf('bodies/') === 0) recordParas(pcs[p]);
             (w.lost || []).forEach(function (x) { found.push(x); });   // a save of this file that no later save was built on: brought back after this save
-          } else { delete SAVED[p]; delete STAMPS[p]; delete WHO[p]; delete FP[p]; delete MERGED[p]; delete FORCE[p]; }
+          } else { delete SAVED[p]; delete STAMPS[p]; delete WHO[p]; delete FP[p]; delete MERGED[p]; delete FORCE[p]; delete GONE_KEPT[p]; }
           return step(i + 1);
         });
       }

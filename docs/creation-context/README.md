@@ -2,7 +2,7 @@
 
 Everything about how Scriptorium was built, why, and how to keep working on it: a handover for future chats. **Don't read the whole folder.** Read this page, then [start-here.md](start-here.md), then only the files your task needs (table below).
 
-**Scriptorium** is a story-planning and writing app: a timeline chart of who is where in every chapter, scenes, a writing desk, connections, a story bible, sharing one story safely among several writers, and AI help that only suggests. It runs as a **Mac app** (folder `mac-app/`), as a **website** and a **local server** in the browser (folder `web/`), and since 2026-12-09 as **Scriptorium in Java** (folder the Scriptorium folder: a Java 21 server with no libraries, serving the app and the website's pages, with seven features as add-ons). Since 2026-12-09 the two folders are separate, each with its own copy of the page, and neither needs the other. Built with Claude from 2026-11-16, for the owner's own story, but it knows nothing about any particular story.
+**Scriptorium** is a story-planning and writing app: a timeline chart of who is where in every chapter, scenes, a writing desk, connections, a story bible, sharing one story safely among several writers, and AI help that only suggests. It is a **Java 21 server with no libraries** (`run.sh`) that serves the app to the browser on this computer; its larger features are add-ons that can be taken out. Built with Claude from 2026-11-16, for the owner's own story, but it knows nothing about any particular story.
 
 **Paths:** files here written before 2026-12-09 say `app-src/…`, `src/test/checks/…`, `web/` (built site) and `user-data/`. Read them as `mac-app/src/…` or `web/src/…` (the file exists in each folder that uses it), `mac-app/tests/…` or `web/tests/…`, `web/site/`, and `mac-app/user-data/`.
 
@@ -10,11 +10,13 @@ Everything about how Scriptorium was built, why, and how to keep working on it: 
 - **The Java app is the Scriptorium folder itself** (`Scriptorium/`: `run.sh`, `src/`, `static/`, `user-additional-features/`, `src/test/checks/`). Before 2026-12-16 it was in `web-java/`. The Mac app and the Python website are in `archive/mac-app/` and `archive/web/` (frozen); the old three-version README and CHANGELOG are `archive/README.md` and `archive/CHANGELOG.md`. This handover is `docs/creation-context/` (it was `handover/`); the user's guide is `docs/guide/`.
 - Older notes below and in the other files name `web-java/`, `handover/`, `docs/PLAN.md` (now [plan-2026-12-09-java-app.md](plan-2026-12-09-java-app.md)), `mac-app/` and `web/`: read them as the places above.
 
-## Status (2026-12-09)
-- **Only the Scriptorium folder is maintained from 2026-12-09 on.** `mac-app/` and `web/` (the Python website and local server) are frozen as they were that day; every later change goes to the Scriptorium folder only (see [web-java.md](web-java.md)). Both frozen READMEs say so at the top.
-- Code: `<workspace>/Scriptorium/` (the Java app; the frozen `archive/mac-app/` and `archive/web/` build with their own `src/build.py`). This folder lives in `Scriptorium/docs/creation-context/` and is in git (moved out of the gitignored `mac-app/user-data/` on 2026-12-09, at the owner's word: "Move them into git").
-- Last commit: `4005243` (2026-12-09: the web-java review's fixes ported to the website; `0c371ab` the same for the Mac app). Git is local only: **no git commands unless the owner asks; never push.**
-- Tests (2026-12-09): `mac-app/tests/run-tests.py` → 575 of 575; `web/tests/run-tests.py` → 854/854 (the web page checks in headless Chrome plus the store, tool, server and site checks; see [process/tests.md](process/tests.md)); the Scriptorium folder → 238 server + 484 page checks. Each folder has its own `src/test/checks/prelude.js`.
+## Status (2026-12-24)
+- **Only the Java app (the Scriptorium folder) is maintained.** `archive/mac-app/` and `archive/web/` are frozen since 2026-12-09.
+- **Git:** `main` is on GitHub, in a **public** repository, so nothing personal goes into a file here (no names, no local paths, nothing of the owner's story). **No git command, and never a push, unless the owner asks for it in that message.** Commits go straight to `main`, without pull requests.
+- **Checks:** `src/test/run.sh` runs all of them (Java 16 of 16, server 268 of 268, page 672 of 672); after a change `src/test/run.sh --changed` runs what it touches. See [process/tests.md](process/tests.md).
+- **Review of 2026-12-24** ([log/code-review-2026-12-24.md](log/code-review-2026-12-24.md)): the whole of the Java app; 36 findings (4 High), all fixed, each checked where a check was possible. Open from it: Scriptorium does not run on Windows yet; there is no Restore command; the page still holds code for the Mac app and the website.
+
+### Earlier reviews
 - **Third review (2026-12-01):** 37 numbered findings in [log/code-review-2026-12-01.md](log/code-review-2026-12-01.md). 1–9 fixed 2026-12-02 (`6f1a584`); 10–37 fixed and committed (`c9db66a`).
 - **Fourth review (2026-12-08), every review tool on the Mac:** 35 more findings (12 high: case-only rename deletes files, merge window wipes comments, symlinks in a shared folder, web tab locked after sign-in runs out…) in [log/code-review-2026-12-08.md](log/code-review-2026-12-08.md). **1–12 fixed and committed (`55cdfae`); 13–25 (medium) fixed and committed (`b1e2390`)**; 26–35 (low) fixed and committed (`dda64bc`), with a test for every recent fix.
 - **web-java review (2026-12-09)** ([log/code-review-2026-12-09-web-java.md](log/code-review-2026-12-09-web-java.md)): all 35 handled in web-java (`beb05c3`, `8761abf`); the fixes that apply to the other two ported the same day: Mac app 1, 3, 4, 5, 21 (+ runner 11, 31) in `0c371ab`; website and local server 1, 3, 5 (server and folder/Drive store), 4, 17, 21 (server) (+ runner 11, 12, 31, 32) in `4005243`. The rest are Java- or add-on-only. 23 (local-time backup names) left as is in all three.
@@ -51,7 +53,7 @@ Everything about how Scriptorium was built, why, and how to keep working on it: 
 | Restructure the Scriptorium folder into layers and small files (approved 2026-12-11, in progress: see the plan and its [progress.md](restructure/progress.md)) | [restructure/plan-2026-12-11.md](restructure/plan-2026-12-11.md) |
 
 ## Elsewhere
-- `mac-app/README.md` and `web/README.md`: the **user guides** (every feature as the user sees it). `Scriptorium/README.md`: a short map of the two folders. `Scriptorium/CHANGELOG.md`: every feature with its date.
+- `docs/guide/`: the **user guide** (every feature as the user sees it). `Scriptorium/README.md`: a short front page. [changelog.md](changelog.md): every feature with its date.
 - The owner's **preferences for any app** (rules, design, testing, pending ideas): `<workspace>/app creation via claude/README.md`. It also has a short summary of this project in `projects/scriptorium/`; this folder is the full version.
 
 ## Keep this folder alive

@@ -15,7 +15,7 @@ The chart starts empty except for the lists of locations, characters and belongi
 
 ## 4. Getting started: your first few positions
 
-1. Turn **Edit** on: the **✎ Edit** button on the chart itself (bottom right) or **⌘E**. Edit only applies to the timeline chart, so it has no button in the top bar, and ⌘E in the other views just tells you to switch to the chart. The chart gets a blue border while editing is on. Edit also shows an **✎ Editing** strip under the top bar with a hint about how to place people (the old row of tool buttons is gone: everything it did is in the **Elements** menu of the top bar). **Positions can only be placed or changed while Edit is on**; with Edit off the chart is view-only, so nothing moves by accident.
+1. Turn **Edit** on: the **✎ Edit** button on the chart itself (bottom right) or **⌥E**. Edit only applies to the timeline chart, so it has no button in the top bar, and ⌥E in the other views just tells you to switch to the chart. The chart gets a blue border while editing is on. Edit also shows an **✎ Editing** strip under the top bar with a hint about how to place people (the old row of tool buttons is gone: everything it did is in the **Elements** menu of the top bar). **Positions can only be placed or changed while Edit is on**; with Edit off the chart is view-only, so nothing moves by accident.
 2. Click **＋ Chapter** a few times to make columns. Rename them later (section 7).
 3. In the **Cast** list on the left, click a character (or click their line on the chart). A chip at the top shows who you are placing.
 4. Click the chart: the **column** is the chapter, the **row** is where they were. A mark appears.
@@ -28,7 +28,7 @@ Click the bottom row to mark someone as **gone** from that chapter on. **Clickin
 
 | To do this | Do this |
 |---|---|
-| Select someone | Click their name in the Cast list, or click their line or mark. Works with Edit on or off (use it for ⌘B / ⌘V, section 11). |
+| Select someone | Click their name in the Cast list, or click their line or mark. Works with Edit on or off (use it for ⌥B / ⌥H, section 11). |
 | Place someone (Edit on) | Select them, then click a cell. If they already have a position at that chapter, nothing changes and you are told to drag instead. |
 | Place by dragging (Edit on) | Drag a name from the Cast list onto a cell of the chart. |
 | Move a position (Edit on) | Drag one of its marks to another location and/or chapter. Solid marks are positions you set; **hollow marks** are the same position carried forward into later chapters. Drag a hollow mark to change where they are *from that chapter on*. |

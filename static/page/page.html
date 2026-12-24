@@ -55,13 +55,13 @@
       <div id="plot"><svg id="chart" role="group" aria-label="Who was where, when: one line per character across the chapters. Use the Table view for the same information as text."></svg></div>
       <div id="empty" hidden></div>
       <div id="chartTools">
-        <button class="btn small" id="zOut" title="Zoom the chart out (⌘−)" aria-label="Zoom out">−</button>
-        <button class="btn small" id="zIn" title="Zoom the chart in (⌘+)" aria-label="Zoom in">+</button>
-        <button class="btn small" id="zFit" title="Fit the whole chart in the window (⌘0)">Fit</button>
+        <button class="btn small" id="zOut" data-key="zoomout" title="Zoom the chart out" aria-label="Zoom out">−</button>
+        <button class="btn small" id="zIn" data-key="zoomin" title="Zoom the chart in" aria-label="Zoom in">+</button>
+        <button class="btn small" id="zFit" data-key="zoomfit" title="Fit the whole chart in the window">Fit</button>
         <label class="btn small chk" id="splitLbl" title="Reading order, but every scene gets its own column. The scenes of a chapter stay together, in the chapter’s place."><input type="checkbox" id="splitChk"> Split scene wise</label>
         <button class="btn small" id="rowsBtn" type="button" title="Move the locations of the chapter in focus (or the chapter open in the details panel) to the top of the chart, keeping their order. ⌘Z undoes it.">↕ Sort places</button>
-        <button class="btn small" id="editBtn2" aria-pressed="false" title="Turn editing on or off (⌘E)">✎ Edit</button>
-        <button class="btn small" id="focusBtn2" title="Show or hide the panels (⌘\)" aria-label="Show or hide the panels">⤢</button>
+        <button class="btn small" id="editBtn2" data-key="edit" aria-pressed="false" title="Turn editing on or off">✎ Edit</button>
+        <button class="btn small" id="focusBtn2" data-key="focus" title="Show or hide the panels" aria-label="Show or hide the panels">⤢</button>
       </div>
     </main>
     <main id="boardView" hidden aria-label="All scenes, chapter by chapter"></main>
@@ -90,7 +90,7 @@
 <div id="toast" role="status" hidden></div>
 <div id="undoNote" role="status" aria-live="polite" hidden></div>
 <div id="autoWarn" role="alert" hidden></div>
-<div id="writeBar"><div class="wrL"><span id="wrChap"></span><strong id="wrScene"></strong></div><div class="wrR"><button class="btn small" id="wrJump" type="button" aria-haspopup="menu" title="Jump to any chapter or scene">Jump to… ▾</button><span class="wrNav"><button class="btn small" id="wrPrev" type="button" title="The scene before this one" aria-label="The scene before this one">◀</button><button class="btn small" id="wrNext" type="button" title="The scene after this one" aria-label="The scene after this one">▶</button></span><label class="wrAll" title="Show every scene of the story in one continuous page, in the order chosen on the right, instead of one scene at a time. You can write in any of them."><input type="checkbox" id="wrAll"> Show entire script</label><select id="wrOrder" aria-label="Order of the arrows" title="Which scene the arrows move to: the next one in reading order, or the next one in the order things happen"><option value="read">Reading order</option><option value="chrono">Chronological order</option></select><span class="wrZoom" role="group" aria-label="Text size of the writing desk"><button class="btn small" id="wrZoomOut" type="button" title="Smaller text (⌘−, or pinch)" aria-label="Smaller text">−</button><button class="btn small" id="wrZoomLbl" type="button" title="Back to 100%">100%</button><button class="btn small" id="wrZoomIn" type="button" title="Bigger text (⌘+, or pinch)" aria-label="Bigger text">+</button></span><button class="btn small" id="wrExit" type="button" title="Leave writing mode (Esc)">Done writing</button></div></div>
+<div id="writeBar"><div class="wrL"><span id="wrChap"></span><strong id="wrScene"></strong></div><div class="wrR"><button class="btn small" id="wrJump" type="button" aria-haspopup="menu" title="Jump to any chapter or scene">Jump to… ▾</button><span class="wrNav"><button class="btn small" id="wrPrev" type="button" title="The scene before this one" aria-label="The scene before this one">◀</button><button class="btn small" id="wrNext" type="button" title="The scene after this one" aria-label="The scene after this one">▶</button></span><label class="wrAll" title="Show every scene of the story in one continuous page, in the order chosen on the right, instead of one scene at a time. You can write in any of them."><input type="checkbox" id="wrAll"> Show entire script</label><select id="wrOrder" aria-label="Order of the arrows" title="Which scene the arrows move to: the next one in reading order, or the next one in the order things happen"><option value="read">Reading order</option><option value="chrono">Chronological order</option></select><span class="wrZoom" role="group" aria-label="Text size of the writing desk"><button class="btn small" id="wrZoomOut" type="button" title="Smaller text (or pinch)" aria-label="Smaller text">−</button><button class="btn small" id="wrZoomLbl" type="button" title="Back to 100%">100%</button><button class="btn small" id="wrZoomIn" type="button" title="Bigger text (or pinch)" aria-label="Bigger text">+</button></span><button class="btn small" id="wrExit" type="button" title="Leave writing mode (Esc)">Done writing</button></div></div>
 <!--#addon timeline-chart html-->
 <!--#addon writing-desk html-->
 <!--#addon scene-board html-->
@@ -112,6 +112,7 @@
 <!--#include js/checks/map-checks.js-->
 <!--#include js/checks/limits.js-->
 <!--#include js/core/state.js-->
+<!--#include js/core/shortcuts.js-->
 <!--#include js/core/derived-data.js-->
 <!--#include js/core/story-order.js-->
 <!--#include js/chart/geometry.js-->
@@ -133,7 +134,7 @@
 <!--#include js/merging/merge.js-->
 <!--#include js/merging/conflict-window.js-->
 <!--#include js/merging/review-changes.js-->
-<!--#include js/merging/agent-suggestions.js-->
+<!--#include js/merging/review-and-undo.js-->
 <!--#addon ai-agents js-->
 <!--#include js/chart/editing.js-->
 <!--#include js/cast/tools.js-->

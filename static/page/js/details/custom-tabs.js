@@ -1,5 +1,4 @@
 var TAB_TYPE_WORDS = { text: 'Text', plot: 'Scenes (plot)', notes: 'Side notes', images: 'Pictures', appearances: 'Appearances (who and what is in it)', weapons: 'Belongings carried (by chapter)', owners: 'Owners (who carried it, by chapter)', foreshadow: 'Callbacks (setups and payoffs)', aliases: 'Aliases (other names, by chapter)' };
-function openTabsDialog(kind) { fillTabs(kind); showDlg('#dlgTabs'); }
 function afterTabsChange(kind) {
   touch({ noRender: true });
   if (DT.kind === kind) {
@@ -41,8 +40,13 @@ function tabsSection(kind, body, refresh) {   // the columns of one kind (tabs o
       }
     });
     var del = removeBtn();
-    del.addEventListener('click', function () {
+    del.addEventListener('click', function remove() {
       if (tabs.length < 2) { alert('Keep at least one column.'); return; }
+      if (anyUnloaded()) {   // what is written in it is counted, and taken away, in every text
+        if (failedUnread().length) { toast('The column was not removed: some texts could not be read just now: ' + unreadWhy() + '. Try again in a moment.'); return; }
+        loadAll().then(remove);
+        return;
+      }
       var used = Object.keys(D.details || {}).filter(function (k) { return k.indexOf(kind + ':') === 0 && (D.details[k].text[tab.id] || (D.details[k].scenes && D.details[k].scenes[tab.id])); }).length;
       if (!confirm('Remove the column “' + tab.label + '”' + (used ? ' and what you wrote in it for ' + used + ' item' + (used > 1 ? 's' : '') : '') + '? (Undo brings it back.)')) return;
       Object.keys(D.details || {}).forEach(function (k) {

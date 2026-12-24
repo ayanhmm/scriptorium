@@ -1,6 +1,6 @@
 function fillChars() {
   var dlg = $('#dlgChars'), sh = dlgShell(dlg, 'Characters'), body = sh.body;
-  body.appendChild(h('p', { 'class': 'muted', text: 'The main name is what the Cast list shows. “Names…” lets a character be called something else on the chart from an chapter onwards. Groups (colour and icon) are edited under Groups…' }));
+  body.appendChild(h('p', { 'class': 'muted', text: 'The main name is what the Cast list shows. “Names…” lets a character be called something else on the chart from a chapter onwards. Groups (colour and icon) are edited under Groups…' }));
   body.appendChild(h('h4', { text: 'Add a character' }));
   var nn = h('input', { type: 'text', placeholder: 'Name', maxlength: 60 }), ng = groupSelect('char', FIRSTC, function () {}), nr = h('input', { type: 'text', placeholder: 'Role (optional)', maxlength: 120 }), nb = h('button', { 'class': 'btn', type: 'button', text: 'Add' });
   nb.addEventListener('click', function () {

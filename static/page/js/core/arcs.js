@@ -1,5 +1,5 @@
 /* ---------- arcs: runs of consecutive chapters grouped into sub-arcs, and sub-arcs grouped into arcs ---------- */
-// rules: begin (build.py writes this block from storage-rules.json: change the rules there, not here)
+// rules: begin (the same numbers as src/main/resources/configs/storage-rules.json: change both, the checks compare them)
 var MAX_SCENES = 60, MAX_TEXT = 400000, MAX_NOTES = 200, MAX_NOTE = 100000;   // how much a story may hold: never cut, a save past one is refused
 // rules: end
 var ARC_H = 22, ARCH = 0, ARCI = [], SUBI = [], adrag = null;

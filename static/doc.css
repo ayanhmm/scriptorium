@@ -1,4 +1,4 @@
-/* The look shared by the website's text pages (/privacy, /import): put into each page's <style> by build.py. */
+/* The look shared by the website's text pages (/privacy, /import): put into each page's <style> by the server. */
 :root { color-scheme: dark light; --bg: #0c0c14; --bg2: #12121d; --card: #181826; --text: #f3f2ef; --muted: #aeadbf; --line: rgba(255,255,255,.12); --link: #8db4ff; --c1: #3987e5; --c2: #e0642e; --c3: #1fae7e; --c4: #d99a00; --c5: #dd5b8c; --c6: #9a8ff2; --gradient: linear-gradient(90deg, var(--c1), var(--c6), var(--c5), var(--c2), var(--c4), var(--c3)); }
 @media (prefers-color-scheme: light) { :root { --bg: #faf9f6; --bg2: #f1efe9; --card: #ffffff; --text: #14141b; --muted: #5b5a6a; --line: rgba(0,0,0,.12); --link: #1f55b8; } }
 * { box-sizing: border-box; }

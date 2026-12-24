@@ -7,6 +7,11 @@ T.openTab('char', 'Mira', 'images'); await wait(400);
 ck('an item\'s Pictures tab says pictures cannot connect, and to contact the app administrator', /Pictures cannot connect\. Contact the app administrator to get it\./.test(q('#dBody').textContent) && !q('#dBody .thumbs'));
 ck('the test hooks offer no picture sending without it', T.sendImage === null && T.addFiles === null);
 ck('none of the pictures add-on\'s code is in the page', !Array.from(document.scripts).some(s => /function bodyImages\(|function sendImage\(/.test(s.textContent)));
+// tracing a picture under a map needs it too (review 2026-12-24)
+window.prompt = () => 'Realm'; q('#viewBtn').click(); await wait(150); qa('#colPop .mi, #colPop button').find(x => /Map/.test(x.textContent)).click(); await until(() => q('#mapView .mpick'), 3000);
+const pk = q('#mapView .mpick'); pk.value = '__new'; pk.dispatchEvent(new Event('change')); await until(() => q('#mapView .mtracedet input[type=file]'), 3000); q('#toast').textContent = '';
+const dt = new DataTransfer(); dt.items.add(new File(['x'], 'a.png', { type: 'image/png' })); const fi = q('#mapView .mtracedet input[type=file]'); fi.files = dt.files; fi.dispatchEvent(new Event('change')); await wait(300);
+ck('Trace a picture on the map desk says so too', /Contact the app administrator/.test(q('#toast').textContent));
 const r = await fetch('/api/image/story', { method: 'POST', headers: { 'X-TL': '1' }, body: JSON.stringify({ ext: 'png', data: 'iVBORw0KGgo=' }) }).catch(() => null);
 ck('the server takes no pictures without it', !!r && r.status === 404);
 T.data().meta.title = 'Saved without the pictures add-on'; T.edit(); T.save(); await saved();

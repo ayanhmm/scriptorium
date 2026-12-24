@@ -1,8 +1,7 @@
 /* ---------- derived data (rebuilt after every edit) ---------- */
-var FOCUS = null;   // chapter focus: only what appears in that chapter (and the places that go with it, which the toolbar's button can bring to the top)
+var FOCUS = null;   // chapter focus: only what appears in that chapter (↕ Sort places finds the places that go with it by itself: placesOfChapter)
 var GROUPS, CGROUPS, WGROUPS, PGROUPS, FIRSTC, FILTERSET, GBY, ENT, WEP, ORDER, PLACES, PIDX, MOM, MIDX, M, CH, CIDX, NCH, COLS, CFIRST, COLMAP, MARKS_C, MARKS_W, HOLD_W, KEYS_C, KEYS_W, POS_C, POS_W, VISITORS, SLOT;
 function gcolor(g) { return safeColor(g.color || (g.slot ? 'var(--s' + g.slot + ')' : 'var(--text-secondary)')); }
-function gcol(id) { return gcolor(GBY[id]); }
 function groupBase(g) { return g.color || (g.slot ? BASE[g.slot] : '#8a8985'); }
 var BASE = {};
 function refreshBase() { var cs = getComputedStyle(document.body); for (var i = 1; i <= 8; i++) BASE[i] = (cs.getPropertyValue('--s' + i) || '').trim(); }
@@ -58,7 +57,7 @@ function derive() {
   PGROUPS = GROUPS.filter(function (g) { return g.kind === 'place'; });
   FIRSTC = CGROUPS[0] ? CGROUPS[0].id : '';
   FILTERSET = null;
-  if (S.filterOn.size) {
+  if ((D.filters || []).some(function (f) { return S.filterOn.has(f.id); })) {   // (one that is gone, after an Undo say, hides nobody)
     FILTERSET = new Set();
     (D.filters || []).forEach(function (f) {
       if (S.filterOn.has(f.id)) f.members.forEach(function (m) { FILTERSET.add(m); });
@@ -80,24 +79,9 @@ function derive() {
   });
   FOCUS = null; var fmid = focusChapter();
   if (fmid) {
-    var fen = D.details && D.details['episode:' + fmid], fset = new Set(), fpl = {}, ft = -1, mi = {};
-    D.moments.forEach(function (m, i) { mi[m.id] = i; if (m.id === fmid) ft = i; });
-    ((fen && fen.appears) || []).forEach(function (a) { if (a.k === 'place') fpl[a.id] = 1; else fset.add(a.id); });
-    var bestC = {}, bestW = {};   // where each person / weapon is at that chapter (their latest position up to it)
-    D.keys.forEach(function (k) {
-      var i = mi[k.m];
-      if (i === undefined || i > ft || !fset.has(k.e)) return;
-      var b = bestC[k.e];
-      if (!b || i >= b.i) bestC[k.e] = { i: i, p: k.p };
-    });
-    D.wkeys.forEach(function (k) {
-      var i = mi[k.m];
-      if (i === undefined || i > ft || !fset.has(k.w) || k.p === undefined) return;
-      var b = bestW[k.w];
-      if (!b || i >= b.i) bestW[k.w] = { i: i, p: k.p };
-    });
-    [bestC, bestW].forEach(function (bm) { Object.keys(bm).forEach(function (e) { if (bm[e].p) fpl[bm[e].p] = 1; }); });
-    FOCUS = { mid: fmid, set: fset, places: fpl };
+    var fen = D.details && D.details['episode:' + fmid], fset = new Set();
+    ((fen && fen.appears) || []).forEach(function (a) { if (a.k !== 'place') fset.add(a.id); });
+    FOCUS = { mid: fmid, set: fset };
   }
   PLACES = D.places;   // the rows stay in the story's own order; “Sort places” on the chart's toolbar reorders them when you ask
   PIDX = {}; PLACES.forEach(function (p, i) { PIDX[p.id] = i; });

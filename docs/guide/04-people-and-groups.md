@@ -18,7 +18,7 @@
 
 What groups do:
 - **Characters** in a group get a **different shade of the group's colour** each, with the group's icon as their mark. Click the colour dot next to a name in the Cast list to give one character their own colour; *Use the group's shade* undoes it.
-- **Mini icons:** every item of a group gets a small **dot** drawn *inside* the group's icon, and each member of a group gets its **own colour** for it (white, black, yellow, pink, cyan, green, orange, violet, red, blue, then round again), so people of the same group are easy to tell apart on the chart. All mini icons are circles (dot, small dot, large dot, ring, dot in a ring), plus *no mini icon* and *the first letter of the name*. **Click the icon beside a name in the Cast list** to choose another circle or a colour of your own (a swatch or any `#rrggbb`). *Automatic* goes back to the assigned one. Belongings have mini icons too. They are small: zoom the chart in (⌘+) to see them best; they are always clear in the Cast list and when a shared mark fans out.
+- **Mini icons:** every item of a group gets a small **dot** drawn *inside* the group's icon, and each member of a group gets its **own colour** for it (white, black, yellow, pink, cyan, green, orange, violet, red, blue, then round again), so people of the same group are easy to tell apart on the chart. All mini icons are circles (dot, small dot, large dot, ring, dot in a ring), plus *no mini icon* and *the first letter of the name*. **Click the icon beside a name in the Cast list** to choose another circle or a colour of your own (a swatch or any `#rrggbb`). *Automatic* goes back to the assigned one. Belongings have mini icons too. They are small: zoom the chart in (⌥+) to see them best; they are always clear in the Cast list and when a shared mark fans out.
 - **Belongings** in a group take its colour and icon (they stay dashed lines). Belongings with no group are plain black and white with a diamond.
 - **Locations** in a group show the group's icon and a colour stripe beside their name.
 - A removed group's characters move to the first remaining character group; belongings and locations simply become ungrouped.
@@ -37,8 +37,8 @@ The box beside each name in the Cast list shows what you actually **see** on the
 
 **Keyboard shortcuts.** Click a character's line (or their name in the Cast list) to select them, then:
 
-- **⌘B** blacks them out, or brings their colour back.
-- **⌘V** hides them, or shows them again (a blacked-out character comes back blacked out).
+- **⌥B** blacks them out, or brings their colour back.
+- **⌥H** hides them, or shows them again (a blacked-out character comes back blacked out).
 
-A small message at the bottom confirms what happened. A hidden character stays selected, so ⌘V brings them back. When you are typing in a text field, ⌘V is an ordinary paste. The same two actions are in the View menu.
+A small message at the bottom confirms what happened. A hidden character stays selected, so ⌥H brings them back.
 Show/hide choices are remembered between sessions, separately for each story, but are not part of `data.json`.

@@ -228,7 +228,7 @@ function openSuggestionSet(set) {
     var paint = function () {
       list.replaceChildren(); var areas = [];
       units.forEach(function (u) { var a = sugArea(u); if (areas.indexOf(a) < 0) areas.push(a); });
-      var ORDER = ['Characters and groups', 'Locations', 'Belongings', 'Chapters and arcs', 'Storylines', 'Positions on the chart', 'Callbacks and relationships', 'Details of chapters, characters, belongings and locations', 'Texts', 'Story settings', 'Other'];
+      var ORDER = ['Characters and groups', 'Locations', 'Belongings', 'Maps', 'Chapters and arcs', 'Storylines', 'Positions on the chart', 'Callbacks and relationships', 'Details of chapters, characters, belongings and locations', 'Texts', 'Story settings', 'Other'];
       areas.sort(function (x, y) { return ORDER.indexOf(x) - ORDER.indexOf(y); });
       areas.forEach(function (a) {
         var us = units.filter(function (u) { return sugArea(u) === a; }), all = h('input', { type: 'checkbox', 'aria-label': 'Keep every change in ' + a, 'data-area': a });

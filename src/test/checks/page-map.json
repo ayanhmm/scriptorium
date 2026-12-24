@@ -8,7 +8,12 @@
       "split.js",
       "legend.js",
       "rowsbtn.js",
-      "fix_page1.js"
+      "fix_page1.js",
+      "dec24_removed1.js",
+      "dec24_keys1.js",
+      "dec24_small1.js",
+      "dec24_scenes1.js",
+      "dec24_look1.js"
     ],
     "save": [
       "pieces1.js",
@@ -27,7 +32,9 @@
       "fix_merge1.js",
       "review6.js",
       "fix_links1.js",
-      "old_fix1.js"
+      "old_fix1.js",
+      "dec24_undo1.js",
+      "dec24_unread1.js"
     ],
     "lazy": [
       "lazy1.js",
@@ -41,7 +48,9 @@
       "fix_damaged1.js",
       "fix_page1.js",
       "old_fix2.js",
-      "fix_sugg1.js"
+      "fix_sugg1.js",
+      "dec24_undo1.js",
+      "dec24_unread1.js"
     ],
     "merge": [
       "merge4.js",
@@ -139,7 +148,9 @@
     "static/page/js/core/story-order.js": [
       "order.js",
       "writing.js",
-      "split.js"
+      "split.js",
+      "dec24_scenes1.js",
+      "dec24_removed1.js"
     ],
     "static/page/js/chart/geometry.js": [
       "chart"
@@ -224,14 +235,15 @@
       "review2.js",
       "review5.js"
     ],
-    "static/page/js/merging/agent-suggestions.js": [
+    "static/page/js/merging/review-and-undo.js": [
       "suggest1.js",
       "fix_sugg1.js",
       "undo",
       "review6.js",
       "old_fix3.js",
       "review_mac_web",
-      "maps"
+      "maps",
+      "dec24_undo1.js"
     ],
     "static/page/js/chart/editing.js": [
       "review2.js",
@@ -239,7 +251,9 @@
       "filters_cast.js",
       "topbar.js",
       "old_fix1.js",
-      "review_mac_web"
+      "review_mac_web",
+      "dec24_scenes1.js",
+      "dec24_removed1.js"
     ],
     "static/page/js/cast/tools.js": [
       "filters_cast.js",
@@ -285,13 +299,17 @@
       "review2.js",
       "review5.js",
       "fold1.js",
-      "pictures.js"
+      "pictures.js",
+      "dec24_scenes1.js",
+      "dec24_unread1.js"
     ],
     "static/page/js/details/head-tabs-columns.js": [
       "review2.js",
       "review5.js",
       "fold1.js",
-      "pictures.js"
+      "pictures.js",
+      "dec24_scenes1.js",
+      "dec24_unread1.js"
     ],
     "static/page/js/text/markup.js": [
       "writing.js",
@@ -332,93 +350,123 @@
       "writing.js",
       "fold1.js",
       "fix_damaged1.js",
-      "review_mac_web"
+      "review_mac_web",
+      "dec24_scenes1.js",
+      "dec24_unread1.js"
     ],
     "static/page/js/scenes/status-plotlines.js": [
       "writing.js",
       "split.js",
-      "fix_page1.js"
+      "fix_page1.js",
+      "dec24_scenes1.js",
+      "dec24_unread1.js"
     ],
     "static/page/js/scenes/snapshots.js": [
       "snaps1.js",
-      "compare1.js"
+      "compare1.js",
+      "dec24_scenes1.js",
+      "dec24_unread1.js"
     ],
     "static/page/js/scenes/writing-mode.js": [
       "writing",
       "review_mac_web",
-      "maps"
+      "maps",
+      "dec24_keys1.js",
+      "dec24_look1.js",
+      "dec24_scenes1.js",
+      "dec24_unread1.js"
     ],
     "static/page/js/views/addresses-menus.js": [
       "writing",
       "topbar.js",
       "fix_damaged1.js",
-      "maps"
+      "maps",
+      "dec24_keys1.js",
+      "dec24_look1.js"
     ],
     "static/page/js/views/plot-tab.js": [
       "writing",
       "topbar.js",
       "fix_damaged1.js",
-      "maps"
+      "maps",
+      "dec24_keys1.js",
+      "dec24_look1.js"
     ],
     "static/page/js/details/appears.js": [
       "pictures.js",
       "fold1.js",
       "review2.js",
       "fix_page1.js",
-      "review_mac_web"
+      "review_mac_web",
+      "dec24_scenes1.js",
+      "dec24_unread1.js"
     ],
     "static/page/js/details/appears-tab.js": [
       "pictures.js",
       "fold1.js",
       "review2.js",
       "fix_page1.js",
-      "review_mac_web"
+      "review_mac_web",
+      "dec24_scenes1.js",
+      "dec24_unread1.js"
     ],
     "static/page/js/details/names-belongings.js": [
       "pictures.js",
       "fold1.js",
       "review2.js",
       "fix_page1.js",
-      "review_mac_web"
+      "review_mac_web",
+      "dec24_scenes1.js",
+      "dec24_unread1.js"
     ],
     "static/page/js/details/notes-tab.js": [
       "pictures.js",
       "fold1.js",
       "review2.js",
       "fix_page1.js",
-      "review_mac_web"
+      "review_mac_web",
+      "dec24_scenes1.js",
+      "dec24_unread1.js"
     ],
     "static/page/js/details/custom-tabs.js": [
       "pictures.js",
       "fold1.js",
       "review2.js",
       "fix_page1.js",
-      "review_mac_web"
+      "review_mac_web",
+      "dec24_scenes1.js",
+      "dec24_unread1.js"
     ],
     "static/page/js/export/copies.js": [
       "viewcopy.js",
       "review3.js",
-      "review6.js"
+      "review6.js",
+      "dec24_small1.js"
     ],
     "static/page/js/export/bible.js": [
       "review1.js",
-      "old_fix2.js"
+      "old_fix2.js",
+      "dec24_small1.js"
     ],
     "static/page/js/export/script-help.js": [
       "review1.js",
-      "old_fix2.js"
+      "old_fix2.js",
+      "dec24_small1.js"
     ],
     "static/page/js/export/search.js": [
       "review3.js",
       "review6.js",
       "fix_page1.js",
       "old_fix2.js",
-      "review_mac_web"
+      "review_mac_web",
+      "dec24_small1.js"
     ],
     "static/page/js/views/panel-buttons.js": [
       "topbar.js",
       "theme1.js",
-      "legend.js"
+      "legend.js",
+      "dec24_keys1.js",
+      "dec24_look1.js"
     ],
     "static/page/js/start.js": [
       "@all"
@@ -433,7 +481,9 @@
       "chart",
       "theme1.js",
       "review_mac_web",
-      "maps"
+      "maps",
+      "dec24_keys1.js",
+      "dec24_look1.js"
     ],
     "static/page/ai-guide.md": [
       "guide1.js"
@@ -475,7 +525,9 @@
       "order.js",
       "topbar.js",
       "review5.js",
-      "old_fix1.js"
+      "old_fix1.js",
+      "dec24_scenes1.js",
+      "dec24_unread1.js"
     ],
     "user-additional-features/scene-board/": [
       "order.js",
@@ -483,7 +535,8 @@
       "review5.js",
       "old_fix1.js",
       "noaddon_board.js",
-      "review_mac_web"
+      "review_mac_web",
+      "dec24_scenes1.js"
     ],
     "static/page/js/views/switching.js": [
       "@all"
@@ -501,7 +554,8 @@
       "noaddon_connections.js",
       "topbar.js",
       "filters_cast.js",
-      "review_mac_web"
+      "review_mac_web",
+      "dec24_small1.js"
     ],
     "user-additional-features/writing-desk/": [
       "writing",
@@ -516,14 +570,17 @@
       "writing.js",
       "filters_cast.js",
       "split.js",
-      "fix_page1.js"
+      "fix_page1.js",
+      "dec24_scenes1.js"
     ],
     "user-additional-features/pictures/": [
       "pictures.js",
       "noaddon_pictures.js",
       "fix_page1.js",
       "fold1.js",
-      "review_mac_web"
+      "review_mac_web",
+      "dec24_pictures1.js",
+      "dec24_maps1.js"
     ],
     "user-additional-features/ai-agents/": [
       "suggest1.js",
@@ -654,7 +711,15 @@
       "presence1.js"
     ],
     "user-additional-features/maps/": [
-      "maps"
+      "maps",
+      "dec24_maps1.js",
+      "dec24_small1.js",
+      "dec24_look1.js"
+    ],
+    "static/page/js/core/shortcuts.js": [
+      "dec24_keys1.js",
+      "topbar.js",
+      "review1.js"
     ]
   }
 }

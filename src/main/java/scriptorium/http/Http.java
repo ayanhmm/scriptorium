@@ -77,7 +77,10 @@ public final class Http {
         return false;
     }
 
-    /** The request's body, or null when it is larger than max bytes. */
+    /**
+     * The request's body, or null when it is larger than max bytes. A larger one is still read to its end (and thrown away), so the
+     * browser gets the answer that says so instead of a broken connection.
+     */
     public byte[] body(long max) throws IOException {
         String n = header("Content-Length");
         long len;
@@ -86,7 +89,10 @@ public final class Http {
         } catch (NumberFormatException e) {
             len = 0;
         }
-        if (len > max) return null;
+        if (len > max) {
+            throwAway(Math.min(len, 10 * max));   // (one that claims to be larger still is cut off)
+            return null;
+        }
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         try (InputStream in = ex.getRequestBody()) {
             byte[] buf = new byte[65536];
@@ -98,6 +104,13 @@ public final class Http {
             }
         }
         return out.toByteArray();
+    }
+
+    private void throwAway(long left) throws IOException {
+        InputStream in = ex.getRequestBody();
+        byte[] buf = new byte[65536];
+        int r;
+        while (left > 0 && (r = in.read(buf, 0, (int) Math.min(buf.length, left))) > 0) left -= r;
     }
 
     public void send(int code, byte[] body, String type, Map<String, String> extra) throws IOException {

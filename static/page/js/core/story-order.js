@@ -51,10 +51,13 @@ function setSceneTimeAt(mid, sid, bref, aref) {   // story order drag: the scene
   }
   sc.t = t; touch({ now: true }); return true;
 }
+function plotsOn() {   // the storylines switched on in Filters that the story still has (one removed since filters nothing, and Undo switches it on again), or null
+  var on = !ADDONS.storylines ? [] : (D.plotlines || []).filter(function (p) { return S.plotOn.has(p.id); });   // (without the storylines add-on nothing could switch it off)
+  return on.length ? new Set(on.map(function (p) { return p.id; })) : null;
+}
 function buildCols() {   // the chart's columns: chapters, or (chronological order) scenes sorted by their time; with storylines switched on in Filters, only those that are on them
   var list = [], pt = planTab(); SCENEV = !!(S.story || S.split) && !!pt && NCH > 0; SPLITV = SCENEV && !S.story;
-  var pf = ADDONS.storylines && pt && S.plotOn && S.plotOn.size ? S.plotOn : null,   // (without the storylines add-on a storyline filter set earlier is not used: nothing could switch it off)
-     okSc = function (sc) {
+  var pf = pt ? plotsOn() : null, okSc = function (sc) {
     return !pf || (sc.plotlines || []).some(function (id) { return pf.has(id); });
   };
   var byC = {}; if (SCENEV || pf) flatScenes().forEach(function (f) { (byC[f.ci] = byC[f.ci] || []).push(f); });

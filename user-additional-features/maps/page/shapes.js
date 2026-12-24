@@ -5,7 +5,7 @@
    (a chapter slider: every character shown on the chart is a dot at their location, moving along a road or river drawn between two pins, or straight).
    A map is shapes, not paint: each shape is kept in the story (index/maps.json, checked by validMaps in checks/map-checks.js) as its kind, its points and its colours,
    so it stays sharp at any zoom, merges with someone else's drawing shape by shape, and undo (the story's own) takes back one change at a time. */
-var MAPV = { tool: 'select', layer: 'land', fill: '#a8c98a', stroke: '#3f5d33', sw: 0, st: 'river', smooth: true, sel: '', more: [], draft: null, drag: null, tab: 'map', pinArm: '', stamp: null, t: 0, play: 0, back: [], anim: 0 };
+var MAPV = { tool: 'select', layer: 'land', fill: '#a8c98a', stroke: '#3f5d33', sw: 0, st: 'river', smooth: true, sel: '', more: [], draft: null, drag: null, tab: 'map', pinArm: '', stamp: null, t: 0, play: 0, back: [], anim: 0, fit: 1 };
 var MAP_TOOLS = [['select', '↖', 'Select: click a shape to pick it (⇧-click picks more), drag to move it; drag a picked line’s points to reshape it (⌥-click a point removes it); click a pin to open its place, or the map it leads to'],
   ['fill', '🪣', 'Fill: click a shape to give it the fill colour (⇧-click: the line colour)'], ['ellipse', '◯', 'Ellipse: drag'], ['rect', '▭', 'Rectangle: drag'],
   ['round', '▢', 'Rounded box: drag'], ['pen', '✎', 'Freehand: drag'], ['line', '╱', 'Line: drag'],
@@ -22,7 +22,8 @@ var MAP_HELP = 'Draw your story’s maps here. Pick a tool along the top and dra
   'Trace a picture puts a map you drew elsewhere faintly under the board, to draw over; very large pictures are made smaller (4000 pixels at most). ⬇ SVG and ⬇ PNG save the map as a picture. Everything is saved with the story; ⌘Z undoes one change at a time.';
 var MAP_PACKS = null, MAP_PACKS_NOTE = '';   // the symbol packs, read once each time the desk is opened again
 function mapPrefs() { S.xprefs = S.xprefs || {}; var p = S.xprefs.maps; if (!p || typeof p !== 'object') p = S.xprefs.maps = {}; if (!p.vis || typeof p.vis !== 'object') p.vis = {}; return p; }
-function mapZ() { var z = mapPrefs().z; return typeof z === 'number' && isFinite(z) ? clamp(z, 0.2, 4) : 1; }
+function mapZ() { var z = mapPrefs().z; return typeof z === 'number' && isFinite(z) ? clamp(z, 0.2, 4) : MAPV.fit; }   // (no zoom chosen yet: the whole map, see mapFit)
+function mapFit(m, host) { return host.clientWidth ? clamp(Math.min((host.clientWidth - 280) / m.w, (host.clientHeight - 110) / m.h), 0.2, 2) : 1; }   // the zoom that shows the whole map with its side panel
 function mapCur() {   // the map being drawn: the one chosen last, or the first
   var p = mapPrefs(), ms = D.maps || [];
   return ms.filter(function (m) { return m.id === p.cur; })[0] || ms[0] || null;
@@ -56,7 +57,7 @@ function mapShapeEl(s) {
   if (s.k === 'sym') {   // a symbol: its checked parts in its own box
     var box = sv('svg', { x: s.x, y: s.y, width: s.w, height: s.h, viewBox: '0 0 ' + s.vb[0] + ' ' + s.vb[1], preserveAspectRatio: 'xMidYMid meet', overflow: 'visible' }, g);
     s.els.forEach(function (e) { var n = sv(e.t, {}, box); Object.keys(e.a).forEach(function (k) { n.setAttribute(k, e.a[k]); }); });
-    sv('rect', { x: s.x, y: s.y, width: s.w, height: s.h, fill: 'transparent', 'class': 'mhit' }, g);
+    sv('rect', { x: s.x, y: s.y, width: s.w, height: s.h, fill: 'transparent', 'class': 'mapHit' }, g);
     return g;
   }
   if (s.k === 'rect') el = sv('rect', { x: s.x, y: s.y, width: s.w, height: s.h, rx: s.r || 0 }, g);
@@ -72,7 +73,7 @@ function mapShapeEl(s) {
   var sw = open ? (s.sw || 3) : s.sw;
   if (sw > 0) { el.setAttribute('stroke', s.stroke); el.setAttribute('stroke-width', sw); el.setAttribute('stroke-linejoin', 'round'); el.setAttribute('stroke-linecap', s.st === 'wall' ? 'square' : 'round'); }
   if (MAP_DASH[s.st]) el.setAttribute('stroke-dasharray', MAP_DASH[s.st]);
-  if (open) sv('path', { d: el.getAttribute('d'), 'class': 'mhit', fill: 'none', stroke: 'transparent', 'stroke-width': Math.max(14, sw + 10) }, g);   // a thin line is easy to click
+  if (open) sv('path', { d: el.getAttribute('d'), 'class': 'mapHit', fill: 'none', stroke: 'transparent', 'stroke-width': Math.max(14, sw + 10) }, g);   // a thin line is easy to click
   return g;
 }
 function mapPinEl(m, p) {   // a pin: a dot and its location's name (from the story: renaming the location renames the pin)

@@ -2,7 +2,7 @@
 
 ## 15. Search everything
 
-Press **⌘F** (or **Search** in the top bar, or Edit ▸ Find in Story…).
+Press **⌘F** (or **Search** in the top bar).
 
 ![The search box with results for "compass"](docs/screenshots/12-search.png)
 
@@ -14,7 +14,7 @@ Press **⌘F** (or **Search** in the top bar, or Edit ▸ Find in Story…).
 
 ## 16. Export a story bible or a script
 
-**⌥⌘E**, or File ▸ **Export Story Bible or Script…**. It makes one file on your computer; nothing is sent anywhere.
+**File ▸ Export ▸ Export Story Bible or Script…**. It makes one file on your computer; nothing is sent anywhere.
 
 ![The export dialog](docs/screenshots/13-export.png)
 

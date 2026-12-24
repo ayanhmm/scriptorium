@@ -8,6 +8,7 @@ import scriptorium.store.dao.StoryFolderDao;
 import scriptorium.util.Fingerprints;
 import scriptorium.util.Json;
 import scriptorium.util.Texts;
+import scriptorium.util.Times;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -49,6 +50,8 @@ public final class Renaming {
         Map<String, Object> meta = NewStories.metaOf(o);
         meta.put("title", t);
         o.put("meta", meta);
+        o.remove("_by");   // this version is the rename's, not the last save's: nobody is named for it, and its time is now
+        o.put("_at", Times.isoNow());
         if (oldFp != null) o.put("_parent", oldFp);
         stories.write(story, Json.file(o));
         byte[] now = stories.bytes(story);

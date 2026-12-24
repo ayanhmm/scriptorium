@@ -33,11 +33,6 @@ function openPop(anchor, title, fill, wide, bare) {   // bare: a light dropdown 
   var first = pop.querySelector('.mi:not([disabled]), input, select, textarea, button:not(.x)'); if (first && first.focus) first.focus({ preventScroll: true });   // the keyboard lands in it
   return pop;
 }
-function setColor(id, hex) {
-  var rec = D.entities.filter(function (x) { return x.id === id; })[0]; if (!rec) return;
-  if (hex) rec.color = hex.toLowerCase(); else delete rec.color;
-  touch({ now: true });
-}
 function hexRow(pop, cur, apply) {
   var hexIn = h('input', { type: 'text', placeholder: '#rrggbb', maxlength: 7, 'aria-label': 'Colour as #rrggbb', value: cur || '' }), pick = h('input', { type: 'color', 'aria-label': 'Pick a colour', value: cur || '#888888' }), go = h('button', { 'class': 'btn small', type: 'button', text: 'Set' });
   var run = function (v) {

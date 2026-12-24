@@ -43,7 +43,7 @@ function textBlocks(text, notes, fmt) {   // a scene or column of text as paragr
 }
 function ageText(a, sceneTitle) {   // 'Pre-teen (Adult in “Scene”)' for one Appearances record
   if (!a) return ''; var parts = []; if (ageOf(a.age)) parts.push(ageOf(a.age).label);
-  var sg = Object.keys(a.sages || {}).filter(function (sid) { return ageOf(a.sages[sid]); }).map(function (sid) { return ageOf(a.sages[sid]).label + ' in “' + (sceneTitle ? sceneTitle(sid) : sid) + '”'; });
+  var sg = Object.keys(a.sages || {}).filter(function (sid) { return ageOf(a.sages[sid]) && (!sceneTitle || sceneTitle(sid)); }).map(function (sid) { return ageOf(a.sages[sid]).label + ' in “' + (sceneTitle ? sceneTitle(sid) : sid) + '”'; });
   if (sg.length) parts.push((parts.length ? '(' : '') + sg.join(', ') + (parts.length ? ')' : '')); return parts.join(' ');
 }
 function relLines(id) {   // what the Relationships page says about one character or belonging: [{label, other, out}]
@@ -91,7 +91,7 @@ function buildBible(o) {   // the document as blocks: {t: h1|h2|h3|p|dlg|li|meta
       if (al.length) {
         APP_KINDS.forEach(function (g) {
           var nm = al.filter(function (a) { return a.k === g[0]; }).map(function (a) {
-            var ag = g[0] === 'char' ? ageText(a, function (sid) { return sceneTitleOf(m.id, sid) || sid; }) : '';
+            var ag = g[0] === 'char' ? ageText(a, function (sid) { return sceneTitleOf(m.id, sid); }) : '';
             return esc(appearInfo(a.k, a.id).name + (a.via && a.via.length ? ' (as ' + a.via.join(', ') + ')' : '') + (ag ? ', age: ' + ag : ''));
           });
           if (nm.length) B.push({ t: 'p', x: '<b>' + g[1] + ':</b> ' + nm.join(', ') });

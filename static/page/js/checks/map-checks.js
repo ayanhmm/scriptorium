@@ -5,7 +5,7 @@
    is left out. The Maps add-on draws and edits them; without it they stay in the story, untouched. */
 var MAP_LAYERS = [['water', 'Water'], ['land', 'Land'], ['terrain', 'Terrain'], ['routes', 'Rivers and roads'], ['borders', 'Borders'], ['symbols', 'Symbols'], ['labels', 'Labels'], ['pins', 'Pins']];
 var MAP_LINE_STYLES = ['', 'river', 'road', 'path', 'border', 'wall'];
-var MAP_MAX = { maps: 50, shapes: 4000, points: 2000, label: 120, name: 80, pins: 300, pieces: 200, symEls: 300 };
+var MAP_MAX = { maps: 50, shapes: 4000, points: 2000, label: 120, name: 80, pins: 300, pieces: 200, pieceShapes: 400, symEls: 300 };
 // a symbol's parts: plain shapes only, each attribute checked (no scripts, no links, no url(…), no text)
 var MAP_SYM_TAGS = { path: 1, circle: 1, ellipse: 1, rect: 1, line: 1, polyline: 1, polygon: 1 };
 var MAP_SYM_NUM = { cx: 1, cy: 1, r: 1, rx: 1, ry: 1, x: 1, y: 1, width: 1, height: 1, x1: 1, y1: 1, x2: 1, y2: 1, 'stroke-width': 1, opacity: 1, 'fill-opacity': 1, 'stroke-opacity': 1 };
@@ -98,7 +98,7 @@ function validMapPieces(list, capL, capS) {   // your own pieces: shapes kept (r
   capL(Array.isArray(list) ? list : [], MAP_MAX.pieces, function () { return 'pieces of your own for maps'; }).forEach(function (pc) {
     if (!pc || typeof pc !== 'object' || typeof pc.id !== 'string' || !ID_RE.test(pc.id) || ids[pc.id]) return;
     var sids = Object.create(null), shapes = [];
-    (Array.isArray(pc.shapes) ? pc.shapes : []).slice(0, 400).forEach(function (s) {
+    capL(Array.isArray(pc.shapes) ? pc.shapes : [], MAP_MAX.pieceShapes, function () { return 'shapes in a piece of your own'; }).forEach(function (s) {
       var x = validMapShape(s, lk, -20000, 20000, capL, capS, 'in a piece of your own');
       if (x && !sids[x.id]) { sids[x.id] = 1; shapes.push(x); }
     });

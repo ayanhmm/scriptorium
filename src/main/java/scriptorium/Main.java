@@ -36,16 +36,15 @@ public final class Main {
         String viewable = null, only = null;
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
-                case "--port": port = Integer.parseInt(args[++i]); break;
-                case "--data-dir": dataDir = args[++i]; break;
+                case "--port": port = portNumber(value(args, i++)); break;
+                case "--data-dir": dataDir = value(args, i++); break;
                 case "--open": open = true; break;
                 case "--no-open": open = false; break;
                 case "--list": list = true; break;
-                case "--viewable": viewable = args[++i]; break;
-                case "--story": only = args[++i]; break;
+                case "--viewable": viewable = value(args, i++); break;
+                case "--story": only = value(args, i++); break;
                 default:
-                    System.err.println("Unknown option: " + args[i]);
-                    System.exit(2);
+                    stop("Unknown option: " + args[i]);
             }
         }
         Config cfg = Config.load(dataDir);
@@ -88,5 +87,22 @@ public final class Main {
                 System.out.println("(Open the link above in your browser.)");
             }
         }
+    }
+
+    /** What follows the option at args[i]. */
+    private static String value(String[] args, int i) {
+        if (i + 1 >= args.length || args[i + 1].startsWith("--")) stop(args[i] + " needs something after it (see the notes at the top of run.sh)");
+        return args[i + 1];
+    }
+
+    private static int portNumber(String v) {
+        if (!v.matches("\\d{1,5}") || Integer.parseInt(v) > 65535) stop("--port needs a number from 0 to 65535, not " + v);
+        return Integer.parseInt(v);
+    }
+
+    /** The command was not understood: said in one line, and the app does not start. */
+    private static void stop(String why) {
+        System.err.println(why);
+        System.exit(2);
     }
 }

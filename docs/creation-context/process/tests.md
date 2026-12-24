@@ -1,5 +1,7 @@
 # The tests, one by one
 
+> **The Java app's checks (since 2026-12-16):** `src/test/run.sh`; page scripts in `src/test/checks/scripts/`, listed in `page_test.py`; server groups in `api_test.py`; what covers which file in `page-map.json` and `test-map.json`. Java 16 of 16, server 268 of 268, page 672 of 672 (2026-12-24). The two suites below are the frozen versions'; how a page test works is the same.
+
 Two suites, one per folder (rewritten for the two folders by review 2026-12-09 mac/web #43):
 - **Mac app:** `python3 mac-app/tests/run-tests.py`: the page tests in the built Mac app (as below) plus source checks. Helper `mac-app/tests/storyfiles.py` writes the version log as the app does. Problem messages on the stories screen are written to a file the runner names (`SCRIPTORIUM_PROBLEMS`); a test that expects one reads and removes it, and any left over fails the test.
 - **Website and local tool:** `python3 web/tests/run-tests.py`: the same page tests in headless Chrome against the built website (`src/test/checks/browser-run.js`, the test story in the browser's own storage), `node src/test/checks/webstore-test.js` (the folder and Drive store, run by the suite), the local tool and its server over HTTP (saves made the way the page makes them, file by file at `/api/call`), and the website's files. Tests of the Mac app's own window, menus, folders and Restore are skipped by name (`(Mac app)` or `WEB_SKIP`), and `--changed` says when it skips one it chose.

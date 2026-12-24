@@ -16,7 +16,7 @@ const doc = new DOMParser().parseFromString(svgText, 'image/svg+xml'), root = do
 ck('it is a whole SVG picture of the map\'s size', root && root.nodeName === 'svg' && root.getAttribute('viewBox') === '0 0 1600 1000' && !doc.getElementsByTagName('parsererror').length);
 ck('with the layers shown, the pins and their names', !!doc.getElementById('layer-land') && !!doc.getElementById('layer-pins') && /Wren harbour/.test(svgText) && /The salt road/.test(svgText));
 ck('a hidden layer stays out', !doc.getElementById('layer-borders') && !/#8e3b46/.test(svgText));
-ck('the traced picture stays out, and nothing of the desk is in it', !doc.getElementsByTagName('image').length && !/class=|data-id|data-pin|mhit/.test(svgText));
+ck('the traced picture stays out, and nothing of the desk is in it', !doc.getElementsByTagName('image').length && !/class=|data-id|data-pin|mapHit/.test(svgText));
 q('#mapView .mbar button[aria-label="Save this map as a PNG picture"]').click(); await until(() => got.length === 2, 6000);
 const blob = got[1] ? await (await fetch(got[1].href)).blob() : null;
 const bmp = blob ? await createImageBitmap(blob) : null;

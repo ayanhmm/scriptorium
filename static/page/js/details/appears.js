@@ -59,6 +59,19 @@ function setAppear(mid, k, id, on) {
   if (on && i < 0) en.appears.push({ k: k, id: id }); else if (!on && i >= 0) en.appears.splice(i, 1);
   touch({ noRender: true });
 }
+function moveSceneAges(mid, sid, to) {   // the ages people were given in one scene go with it to its new chapter (to: {m, s}), or away with it (null)
+  var en = dEntry('episode', mid, false);
+  ((en && en.appears) || []).forEach(function (a) {
+    var age = a.sages && a.sages[sid];
+    if (!age) return;
+    delete a.sages[sid];
+    if (!Object.keys(a.sages).length) delete a.sages;
+    if (!to) return;
+    var there = dEntry('episode', to.m, true).appears, b = there.filter(function (x) { return x.k === a.k && x.id === a.id; })[0];
+    if (!b) there.push(b = { k: a.k, id: a.id });
+    (b.sages || (b.sages = {}))[to.s] = age;
+  });
+}
 function appearsList(mid) {
   var en = D.details && D.details['episode:' + mid];
   return en && en.appears ? en.appears.filter(function (a) { return appearInfo(a.k, a.id); }) : [];

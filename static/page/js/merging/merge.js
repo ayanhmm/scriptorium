@@ -111,7 +111,7 @@ function pieceLabel(p) {
     return 'Chart, chapter ' + (ci === undefined ? m[1] : (ci + 1) + ' ' + (CH[ci].title || ''));
   }
   m = /^(entries|bodies|snaps)\/([a-z]+)--(.+)\.json$/.exec(p); if (!m) return p;
-  var id = decodeURIComponent(m[3]), nm = m[2] === 'episode' ? (CIDX[id] !== undefined ? 'Chapter ' + (CIDX[id] + 1) + ' ' + (CH[CIDX[id]].title || '') : id) : ((ENT.get(id) || WEP.get(id) || {}).name || id);
+  var id = PATHKEY[p] ? PATHKEY[p].slice(m[2].length + 1) : decodeURIComponent(m[3]), nm = m[2] === 'episode' ? (CIDX[id] !== undefined ? 'Chapter ' + (CIDX[id] + 1) + ' ' + (CH[CIDX[id]].title || '') : id) : ((ENT.get(id) || WEP.get(id) || {}).name || id);
   return nm + (m[1] === 'bodies' ? ' (text)' : m[1] === 'snaps' ? ' (snapshots)' : '');
 }
 function issueText(v) {

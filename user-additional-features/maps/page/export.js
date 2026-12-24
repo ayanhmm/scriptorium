@@ -9,7 +9,7 @@ function mapExportSvg(m) {
     if (k === 'pins') m.pins.forEach(function (p) { if (placeOf(p.place)) g.appendChild(mapPinEl(m, p)); });
     else m.shapes.forEach(function (x) { if (x.l === k) g.appendChild(mapShapeEl(x)); });
   });
-  qa('.mhit', s).forEach(function (x) { x.remove(); });
+  qa('.mapHit', s).forEach(function (x) { x.remove(); });
   qa('[class]', s).forEach(function (x) { x.removeAttribute('class'); });
   qa('[data-id], [data-pin], [data-place]', s).forEach(function (x) { x.removeAttribute('data-id'); x.removeAttribute('data-pin'); x.removeAttribute('data-place'); });
   return '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(s);

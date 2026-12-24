@@ -3,5 +3,4 @@ function svgPoint(ev) { var r = svg.getBoundingClientRect(); return { x: ev.clie
 function occupants(t, ri) {
   var out = []; ORDER.forEach(function (e) { if (!isVisible(e)) return; var p = posOf(e)[t]; if (p && PIDX[p] === ri) out.push(e); }); return out;
 }
-function placeName(ri) { return ri >= 0 ? PLACES[ri].name : 'gone'; }
 

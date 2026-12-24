@@ -53,7 +53,7 @@ function searchDocs() {   // every piece of text in the story, with where it liv
   var apT = (tabsFor('episode').filter(function (x) { return x.type === 'appearances'; })[0] || {}).id;
   D.moments.forEach(function (m) {   // ages: of a character in a chapter, or in one of its scenes
     var en2 = D.details && D.details['episode:' + m.id]; ((en2 && en2.appears) || []).forEach(function (a) {
-      if (a.k !== 'char' || !ENT.has(a.id)) return; var t = ageText(a, function (sid) { return sceneTitleOf(m.id, sid) || sid; }); if (!t) return;
+      if (a.k !== 'char' || !ENT.has(a.id)) return; var t = ageText(a, function (sid) { return sceneTitleOf(m.id, sid); }); if (!t) return;
       add('episode', m.id, chapLabel(m.id), 'Age', a.id + ' age: ' + t, { tab: apT }, 22);
       add('char', a.id, a.id, 'Age', 'age ' + t + ' · ' + chapLabel(m.id), null, 22);
     });

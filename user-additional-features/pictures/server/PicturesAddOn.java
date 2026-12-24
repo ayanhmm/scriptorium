@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Base64;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -52,13 +53,13 @@ public final class PicturesAddOn implements AddOnServer {
             h.text(404, "");
             return;
         }
-        String ext = name.contains(".") ? name.substring(name.lastIndexOf('.') + 1).toLowerCase() : "";
+        String ext = name.contains(".") ? name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT) : "";
         h.send(200, picture, MIMES.getOrDefault(ext, "application/octet-stream"), Map.of("Cache-Control", "private, max-age=3600"));
     }
 
     /** A picture added to the story (png, jpg, gif, webp), saved in its images/ folder under a new name; answers the name, or null. */
     private String add(String folder, Object extObj, Object b64Obj) throws IOException {
-        String ext = String.valueOf(extObj).toLowerCase();
+        String ext = String.valueOf(extObj).toLowerCase(Locale.ROOT);
         if (ext.equals("jpeg")) ext = "jpg";
         String b64 = b64Obj instanceof String ? (String) b64Obj : "";
         if (!List.of("png", "jpg", "gif", "webp").contains(ext) || b64.length() > 14_000_000) return null;

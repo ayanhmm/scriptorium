@@ -12,7 +12,7 @@ function openConflicts(issues, merged, finish, trio, opts) {   // what both of y
     if (!bm || pi < 0 || !trio[iss.piece] || !paras) { others.push(iss); return; }
     var gk = iss.piece + '|' + pth.slice(0, pi).join('|');
     if (!byKey[gk]) {
-      byKey[gk] = { piece: iss.piece, key: bm[1] + ':' + decodeURIComponent(bm[2]), loc: pth.slice(0, pi), n: 0, by: iss.by || '' };
+      byKey[gk] = { piece: iss.piece, key: PATHKEY[iss.piece] || bm[1] + ':' + decodeURIComponent(bm[2]), loc: pth.slice(0, pi), n: 0, by: iss.by || '' };
       groups.push(byKey[gk]);
     } byKey[gk].n++;
   });

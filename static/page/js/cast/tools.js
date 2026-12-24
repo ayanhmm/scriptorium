@@ -26,14 +26,14 @@ function selected(key) {
   return e;
 }
 function afterVisChange(e) { persistPrefs(); derive(); renderAll(); }
-function toggleBlackSelected() {   // ⌘B: blacked out <-> in colour
-  var e = selected('⌘B'); if (!e) return;
+function toggleBlackSelected() {   // ⌥B: blacked out <-> in colour
+  var e = selected(keyHint('blackout')); if (!e) return;
   if (S.hiddenEnt.has(e.id)) { S.hiddenEnt.delete(e.id); S.blackEnt.add(e.id); }
   else if (S.blackEnt.has(e.id)) S.blackEnt.delete(e.id); else S.blackEnt.add(e.id);
   afterVisChange(e); toast(e.name + (S.blackEnt.has(e.id) ? ': blacked out' : ': back in colour'));
 }
-function toggleHideSelected() {   // ⌘V: hidden <-> shown (a blacked-out character comes back blacked out)
-  var e = selected('⌘V'); if (!e) return;
+function toggleHideSelected() {   // ⌥H: hidden <-> shown (a blacked-out character comes back blacked out)
+  var e = selected(keyHint('hide')); if (!e) return;
   if (S.hiddenEnt.has(e.id)) S.hiddenEnt.delete(e.id); else S.hiddenEnt.add(e.id);
   afterVisChange(e); toast(e.name + (S.hiddenEnt.has(e.id) ? ': hidden' : (S.blackEnt.has(e.id) ? ': shown, blacked out' : ': shown')));
 }

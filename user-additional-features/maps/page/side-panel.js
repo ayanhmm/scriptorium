@@ -49,7 +49,7 @@ function mapToolbar(m) {
     b.addEventListener('click', function () { mapAct(a[0]); });
     selB.appendChild(b);
   });
-  [stS, smo, colIn('mfill', 'Fill', 'fill', 'Fill colour (of new shapes, and of the picked ones); a label’s words and a symbol’s main colour take it too'), colIn('mstroke', 'Line', 'stroke', 'Line colour'), h('label', { 'class': 'mcol', title: 'Line width (0 = no line)' }, ['Width', sw]), ter, h('span', { 'class': 'msep' }), un, re, h('span', { 'class': 'msep' }), selB].forEach(function (x) { tb.appendChild(x); });
+  [stS, smo, colIn('mfill', 'Fill', 'fill', 'Fill colour (of new shapes, and of the picked ones); a label’s words and a symbol’s main colour take it too'), colIn('mstroke', 'Line', 'stroke', 'Line colour'), h('label', { 'class': 'mcol', title: 'Line width (0 = no line)' }, ['Width', sw]), ter, h('span', { 'class': 'mtsep' }), un, re, h('span', { 'class': 'mtsep' }), selB].forEach(function (x) { tb.appendChild(x); });
   return tb;
 }
 function mapSide(m) {

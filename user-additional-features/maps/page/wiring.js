@@ -27,7 +27,7 @@ function mapWire(svg, m) {
       if (ptEl && cur && cur.k === 'path' && !MAPV.more.length) {   // a point of the picked line: drag it (⌥-click removes it)
         var pi = Number(ptEl.getAttribute('data-i'));
         if (e.altKey) { if (cur.p.length > (cur.c ? 3 : 2)) { cur.p.splice(pi, 1); mapChanged(); } else toast('That would leave too few points.'); e.preventDefault(); return; }
-        MAPV.drag = { mode: 'point', s: cur, i: pi, x: p[0], y: p[1] };
+        MAPV.drag = { mode: 'point', s: cur, i: pi, was: cur.p[pi], x: p[0], y: p[1] };
       } else if (pickable(s)) {
         if (e.shiftKey) {   // ⇧-click: add to (or take out of) the pick
           var ids = mapSelIds(), k = ids.indexOf(s.id);
@@ -44,7 +44,6 @@ function mapWire(svg, m) {
       if (!dr) dr = MAPV.draft = { pts: [] };
       var z = mapZ(), first = dr.pts[0];
       if (t === 'coast' && first && dr.pts.length >= 3 && Math.hypot(first[0] - p[0], first[1] - p[1]) < 10 / z) { mapFinishDraft(true); e.preventDefault(); return; }
-      if (e.detail >= 2) { mapFinishDraft(t === 'coast'); e.preventDefault(); return; }   // a double-click ends it
       if (t === 'route' && !dr.pts.length && pg) {   // a road started on a pin starts exactly at it
         var pp = m.pins.filter(function (x) { return x.id === pg.getAttribute('data-pin'); })[0]; if (pp) p = [r1(pp.x * m.w), r1(pp.y * m.h)];
       }
@@ -73,7 +72,12 @@ function mapWire(svg, m) {
     else el = sv('path', { d: d.mode === 'line' ? 'M' + d.x + ' ' + d.y + ' L' + p[0] + ' ' + p[1] : mapPathD(d.pts, false, true) });
     el.setAttribute('class', 'mdraft'); el.setAttribute('stroke-width', 2 / mapZ()); ov.appendChild(el);
   });
-  var up = function () {
+  svg.addEventListener('pointercancel', function () {   // the system took the pointer away (a gesture, a touch): nothing changes
+    var d = MAPV.drag; MAPV.drag = null; if (!d) return;
+    if (d.mode === 'point') d.s.p[d.i] = d.was;
+    mapDraw();
+  });
+  svg.addEventListener('pointerup', function () {
     var d = MAPV.drag; MAPV.drag = null; if (!d) return;
     if (d.mode === 'move') {
       if (Math.abs(d.dx) + Math.abs(d.dy) > 0.1) { d.list.forEach(function (x) { mapMove(x.s, d.dx, d.dy); }); mapChanged(); }
@@ -96,11 +100,9 @@ function mapWire(svg, m) {
       var pts = [d.pts[0]];
       d.pts.forEach(function (q) { var l = pts[pts.length - 1]; if (Math.hypot(q[0] - l[0], q[1] - l[1]) >= 4) pts.push(q); });
       if (pts.length < 2) pts.push(p);
-      mapAdd({ k: 'path', p: pts.slice(0, MAP_MAX.points), c: false, s: true, st: '', fill: 'none', sw: MAPV.sw || 3 });
+      mapAdd({ k: 'path', p: mapFewer(pts), c: false, s: true, st: '', fill: 'none', sw: MAPV.sw || 3 });
     }
-  };
-  svg.addEventListener('pointerup', up);
-  svg.addEventListener('pointercancel', up);
+  });
   svg.addEventListener('keydown', function (e) {
     if ((MAPV.pinArm || MAPV.stamp) && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); MAPV.pinArm = ''; MAPV.stamp = null; buildMap(); return; }
     if (MAPV.draft && (e.key === 'Enter' || e.key === 'Escape')) {
@@ -114,7 +116,13 @@ function mapWire(svg, m) {
     var n = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
     if (n) { e.preventDefault(); var k = e.shiftKey ? 10 : 1; sel.forEach(function (s) { mapMove(s, n[0] * k, n[1] * k); }); mapChanged(); }
   });
-  svg.addEventListener('dblclick', function (e) {   // a label's words change by double-clicking it
+  svg.addEventListener('dblclick', function (e) {   // ends a coast or a river (its two presses put the same point there twice); a label's words change by double-clicking it
+    if (MAPV.draft && (MAPV.tool === 'coast' || MAPV.tool === 'route')) {
+      var dp = MAPV.draft.pts, a = dp[dp.length - 1], b = dp[dp.length - 2];
+      if (!b) { MAPV.draft = null; mapOverlay(); e.preventDefault(); return; }   // double-clicked on the first point: the first press closed the coast already
+      if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 10 / mapZ()) dp.pop();
+      mapFinishDraft(MAPV.tool === 'coast'); e.preventDefault(); return;
+    }
     var g = e.target.closest && e.target.closest('.mshape'), s = g && mapShape(g.getAttribute('data-id'));
     if (MAPV.tool !== 'select' || !s || s.k !== 'label' || !pickable(s)) return;
     var v = prompt('The label’s words:', s.t); if (v === null || !v.trim()) return;
@@ -122,28 +130,17 @@ function mapWire(svg, m) {
   });
 }
 function mapTraceFile(file) {   // a picture to trace over: made smaller when it is very large (4000 pixels at most, the owner 2026-12-09), kept in the story's images/
-  var m = mapCur(); if (!m || !/^image\//.test(file.type)) { toast('Choose a picture file (png, jpg, gif or webp).'); return; }
-  var rd = new FileReader();
-  rd.onload = function () {
-    var im = new Image();
-    im.onload = function () {
-      var sc = Math.min(1, 4000 / Math.max(im.width, im.height)), cv = document.createElement('canvas');
-      cv.width = Math.max(1, Math.round(im.width * sc)); cv.height = Math.max(1, Math.round(im.height * sc));
-      cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
-      var png = file.type === 'image/png', url = cv.toDataURL(png ? 'image/png' : 'image/jpeg', 0.9);
-      if (png && url.length > 20000000) { png = false; url = cv.toDataURL('image/jpeg', 0.88); }
-      sendImage(png ? 'png' : 'jpg', url.split(',')[1], function (name) {
-        var mm = mapCur(); if (!mm) return;
-        if (!mm.shapes.length) mm.h = Math.round(clamp(mm.w * cv.height / cv.width, 100, 10000));   // a new map takes the picture's shape
-        mm.trace = { f: name, on: true, op: 0.35 };
-        touch({ noRender: true, now: true }); buildMap();
-        toast('The picture is under the map, faint: draw over it. Hide it in Trace a picture when you are done.');
-      });
-    };
-    im.onerror = function () { toast('That file is not a picture the app can read.'); };
-    im.src = rd.result;
-  };
-  rd.readAsDataURL(file);
+  var m = mapCur(); if (!m || !needAddon('pictures')) return;   // (the pictures add-on makes it smaller and keeps it)
+  if (!/^image\//.test(file.type)) { toast('Choose a picture file (png, jpg, gif or webp).'); return; }
+  shrinkPicture(file, { side: 4000, chars: 13900000, quality: 0.9 }, function (pic) {
+    sendImage(pic.ext, pic.data, function (name) {
+      var mm = mapById(m.id); if (!mm) return;   // the map it was chosen for, whichever is open by now
+      if (!mm.shapes.length) mm.h = Math.round(clamp(mm.w * pic.h / pic.w, 100, 10000));   // a new map takes the picture's shape
+      mm.trace = { f: name, on: true, op: 0.35 };
+      touch({ noRender: true, now: true }); buildMap();
+      toast('The picture is under the map, faint: draw over it. Hide it in Trace a picture when you are done.');
+    });
+  });
 }
 function mapDescribe(a, b) {   // what changed in the maps, for undo and redo
   var out = [], am = {}, bm = {}, J = JSON.stringify;
@@ -186,7 +183,7 @@ function mapDescribe(a, b) {   // what changed in the maps, for undo and redo
     zoom: function (f) {
       var p = mapPrefs(), m = mapCur(), host = mapEl();
       if (f) p.z = clamp(mapZ() * f, 0.2, 4);
-      else if (m && host) p.z = clamp(Math.min((host.clientWidth - 280) / m.w, (host.clientHeight - 110) / m.h), 0.2, 2);
+      else if (m && host) { delete p.z; MAPV.fit = mapFit(m, host); }
       persistPrefs(); buildMap();
     }
   });

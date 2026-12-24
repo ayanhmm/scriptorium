@@ -38,7 +38,8 @@
       "addons",
       "review",
       "website",
-      "review2"
+      "review2",
+      "dec24"
     ],
     "src/main/java/scriptorium/store/dao/app/StaticFilesDao.java": [
       "basics",
@@ -85,7 +86,8 @@
       "edges",
       "review",
       "review2",
-      "mac_web"
+      "mac_web",
+      "dec24"
     ],
     "src/main/java/scriptorium/store/dao/StoryDao.java": [
       "library",
@@ -294,7 +296,8 @@
     "src/main/java/scriptorium/addons/": [
       "addons",
       "review",
-      "review2"
+      "review2",
+      "dec24"
     ],
     "src/main/java/scriptorium/store/dao/app/AddOnFolderDao.java": [
       "addons",
@@ -302,7 +305,8 @@
       "review2"
     ],
     "src/test/checks/fixtures/addons/": [
-      "addons"
+      "addons",
+      "dec24"
     ],
     "user-additional-features/": [
       "addons",

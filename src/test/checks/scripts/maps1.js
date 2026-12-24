@@ -78,7 +78,7 @@ fireOn(q('#mapView .mshape[data-id="' + s[5].id + '"]').firstChild, 'pointerdown
 ck('Fill: clicking a shape gives it the fill colour', shapes().find(x => x.id === s[5].id).fill === '#225577');
 // reshape the river by its points
 await tool('select');
-fireOn(q('#mapView .mshape[data-id="' + river.id + '"] .mhit'), 'pointerdown', 600, 500); fire('pointerup', 600, 500); await wait(60);
+fireOn(q('#mapView .mshape[data-id="' + river.id + '"] .mapHit'), 'pointerdown', 600, 500); fire('pointerup', 600, 500); await wait(60);
 const pt1 = qa('#mapView .mover .mpt')[1];
 ck('a picked river shows its points', qa('#mapView .mover .mpt').length === 3);
 fireOn(pt1, 'pointerdown', 600, 500); fire('pointermove', 650, 520); fire('pointerup', 650, 520); await wait(80);
@@ -104,7 +104,7 @@ ck('undo said what it undid on the map', /map “Kingdom of Salt”/.test(q('#un
 // delete with the key (its layer shown again: a dimmed layer's shapes can't be picked)
 qa('#mapView .mlaydet')[0].open = true; const sym = q('#mapView .mlaylist select[data-layer="symbols"]'); sym.value = 'show'; sym.dispatchEvent(new Event('change')); await wait(50);
 await tool('select');
-fireOn(q('#mapView .mshape[data-id="' + s[7].id + '"] .mhit'), 'pointerdown', 250, 925); fire('pointerup', 250, 925); await wait(50);
+fireOn(q('#mapView .mshape[data-id="' + s[7].id + '"] .mapHit'), 'pointerdown', 250, 925); fire('pointerup', 250, 925); await wait(50);
 key('Delete'); await wait(80);
 ck('Delete removes the picked shape', !shapes().some(x => x.id === s[7].id));
 // leaving and coming back

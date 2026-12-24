@@ -37,6 +37,7 @@ function mapAct(a) {
 }
 function mapKeepPiece(sel) {   // the picked shapes, kept round their middle, to stamp again (★ Your pieces, under Symbols)
   if ((D.mapPieces || []).length >= MAP_MAX.pieces) { toast('A story keeps at most ' + MAP_MAX.pieces + ' pieces.'); return; }
+  if (sel.length > MAP_MAX.pieceShapes) { toast('One piece holds at most ' + MAP_MAX.pieceShapes + ' shapes. Pick fewer.'); return; }
   var v = prompt('A name for this piece (a gate, a harbour, a palace…):', sel.length === 1 && sel[0].k === 'label' ? sel[0].t : 'My piece');
   if (v === null) return;
   var b = sel.map(mapBox), x0 = Math.min.apply(null, b.map(function (q) { return q.x; })), y0 = Math.min.apply(null, b.map(function (q) { return q.y; }));
@@ -71,10 +72,15 @@ function mapAdd(s) {   // a new shape on the layer you draw on (or its own), wit
   mapChanged();
   return s;
 }
+function mapFewer(pts) {   // a line longer than one shape may hold keeps its whole way with fewer points, never loses its end
+  var n = pts.length, most = MAP_MAX.points;
+  if (n <= most) return pts;
+  return pts.slice(0, most).map(function (q, i) { return pts[Math.round(i * (n - 1) / (most - 1))]; });
+}
 function mapFinishDraft(closed) {
   var dr = MAPV.draft; MAPV.draft = null;
   if (!dr) return;
-  var pts = dr.pts.slice(0, MAP_MAX.points);
+  var pts = mapFewer(dr.pts);
   if (pts.length < (closed ? 3 : 2)) { mapOverlay(); if (pts.length) toast(closed ? 'A region needs three points at least.' : 'A river or road needs two points at least.'); return; }
   if (closed) mapAdd({ k: 'path', p: pts, c: true, s: MAPV.smooth, st: '' });
   else mapAdd({ k: 'path', p: pts, c: false, s: MAPV.smooth, st: MAPV.st, fill: 'none', sw: MAPV.sw || MAP_STYLE_LOOK[MAPV.st][2] });

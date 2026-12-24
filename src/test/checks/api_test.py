@@ -1205,7 +1205,37 @@ def group_maps():
     return ck
 
 
-GROUPS = {"basics": group_basics, "settings": group_settings, "sources": group_sources, "library": group_library, "server": group_server, "edges": group_edges, "cli": group_cli, "website": group_website, "addons": group_addons, "review": group_review, "runner": group_runner, "review2": group_review2, "mac_web": group_mac_web, "maps": group_maps}
+def group_dec24():
+    """Fixes from the review of 2026-12-24: a request too large is answered, options with nothing after them are explained, a rename is nobody's save, names in any language."""
+    ck = {}
+    lib = tempfile.mkdtemp(prefix=TMP_PREFIX)
+    write_layout4(f"{lib}/tale", story())
+    d = load_json(f"{lib}/tale/data.json", {})
+    d.update({"_by": "Priya", "_at": "2026-01-02T03:04:05"})
+    write_json(f"{lib}/tale/data.json", d)
+    s = Server(lib)
+    try:
+        st, ans = s.post("/api/call/tale", "x" * 31_000_000)
+    except OSError as e:   # the connection broke before the answer
+        st, ans = 0, {"error": str(e)}
+    ck["a request larger than 30 MB is answered (Too large), not cut off"] = st == 413 and isinstance(ans, dict) and ans.get("error") == "Too large."
+    s.post("/api/library", {"type": "rename", "folder": "tale", "title": "Renamed here"})
+    d = load_json(f"{lib}/tale/data.json", {})
+    ck["a story renamed on the stories screen is not put down as a save by whoever saved it last"] = (d.get("meta") or {}).get("title") == "Renamed here" and not d.get("_by") and str(d.get("_at", "")) > "2026-01-02T03:04:05"
+    s.stop()
+    for args, says in ((["--port"], "--port needs"), (["--port", "abc"], "--port needs a number"), (["--port", "70000"], "--port needs a number"), (["--data-dir"], "--data-dir needs"), (["--viewable", "--story"], "--viewable needs")):
+        r = subprocess.run([f"{HOME}/run.sh", *args], capture_output=True, text=True, env=dict(os.environ, SCRIPTORIUM_DATA_DIR=lib, SCRIPTORIUM_CLASSES=CLASSES), timeout=60)
+        ck[f"{' '.join(args)}: one line that says what is missing, not a Java error"] = r.returncode == 2 and says in r.stderr and "Exception" not in r.stderr
+    s = Server(lib, env={"JAVA_TOOL_OPTIONS": "-Duser.language=tr -Duser.country=TR"})
+    gif = "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+    got = s.post("/api/image/tale", {"ext": "GIF", "data": gif})
+    ck["a picture named .GIF is taken on a computer set to Turkish too"] = got[0] == 200 and isinstance(got[1], dict) and bool(got[1].get("name") or got[1].get("ok"))
+    s.stop()
+    shutil.rmtree(lib, ignore_errors=True)
+    return ck
+
+
+GROUPS = {"basics": group_basics, "settings": group_settings, "sources": group_sources, "library": group_library, "server": group_server, "edges": group_edges, "cli": group_cli, "website": group_website, "addons": group_addons, "review": group_review, "runner": group_runner, "review2": group_review2, "mac_web": group_mac_web, "maps": group_maps, "dec24": group_dec24}
 
 
 # ----- which groups to run: --changed

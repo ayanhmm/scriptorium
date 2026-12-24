@@ -113,7 +113,7 @@ function linkChips(box, text, en) {   // the linked words of a piece of text, ea
     }(m[2]));
     b.removeAttribute('title');
     b.addEventListener('mouseenter', function (id3) {
-      return function () { showNoteTip(b, id3, en.notes); };
+      return function () { showNoteTip(this, id3, en.notes); };   // (this: the chip under the pointer)
     }(m[2]));
     b.addEventListener('mouseleave', hideNoteTip);
     box.appendChild(b);

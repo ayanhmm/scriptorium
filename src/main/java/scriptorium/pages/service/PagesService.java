@@ -7,6 +7,7 @@ import scriptorium.util.Json;
 
 import java.io.IOException;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -30,7 +31,7 @@ public final class PagesService implements Pages {
         String h = files.read("home.html");
         int sv = storyPage.indexOf("__SERVER__"), dt = storyPage.indexOf("__DATA__");
         if (sv < 0 || dt < 0 || storyPage.indexOf("__SERVER__", sv + 1) >= 0 || storyPage.indexOf("__DATA__", dt + 1) >= 0) throw new IOException("the story page needs one __SERVER__ and one __DATA__");
-        if (h.split("<!--__AIGUIDE__-->", -1).length != 2 || aiGuide.toLowerCase().contains("</script")) throw new IOException("home.html needs one <!--__AIGUIDE__--> slot, and the guide may not hold </script");
+        if (h.split("<!--__AIGUIDE__-->", -1).length != 2 || aiGuide.toLowerCase(Locale.ROOT).contains("</script")) throw new IOException("home.html needs one <!--__AIGUIDE__--> slot, and the guide may not hold </script");
         home = h.replace("<!--__AIGUIDE__-->", aiGuide);
     }
 

@@ -3,6 +3,7 @@ var WR = null, wrTimer = 0, WR_TOTAL = { key: '', n: 0 };
 function viewName() { var xv = addonView(); return WR ? 'Writing Desk' : xv ? xv.name : S.rel ? 'Connections' : S.board ? 'Scene Board' : S.table ? 'Table View' : 'Timeline Chart'; }
 // “Legend and help” explains the chart's lines and marks, so only the timeline chart shows it
 function updateViewBtn() {
+  showEditHint();
   var b = $('#viewBtn');
   if (b) b.textContent = 'View: ' + viewName() + ' ▾';
   var cb = $('#capBar');

@@ -1,6 +1,6 @@
 # Scene board (add-on)
 
-**View ▸ Scene Board** (⌥J): every scene as a card, one column per chapter, or **in the order things happen** (the same order as the chart and the writing desk). Click a card to read its first lines, open it in the details panel, filter the board by a status or a storyline, zoom (− +, Fit, ⌘−/⌘+ or pinch), drag a card to another place or chapter, and drag a chapter's heading to move the whole chapter.
+**View ▸ Scene Board** (⌥J): every scene as a card, one column per chapter, or **in the order things happen** (the same order as the chart and the writing desk). Click a card to read its first lines, open it in the details panel, filter the board by a status or a storyline, zoom (− +, Fit, ⌥−/⌥+ or pinch), drag a card to another place or chapter, and drag a chapter's heading to move the whole chapter.
 
 - `page/`: the board: `cards.js` (one card, the reading flow), `board.js`, `drag.js` (put into the page's script where `<!--#addon scene-board js-->` marks its place).
 - `page/scene-board.css`: its look.

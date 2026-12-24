@@ -48,6 +48,7 @@ function buildMap() {
     return;
   }
   if (!MAP_LAYERS.some(function (l) { return l[0] === MAPV.layer; })) MAPV.layer = 'land';
+  MAPV.fit = mapFit(m, host);
   if (APP) host.appendChild(mapToolbar(m));
   var wrap = h('div', { 'class': 'mwrap' }), col = h('div', { 'class': 'mboard' });
   var svg = sv('svg', { 'class': 'msvg tool-' + MAPV.tool + (MAPV.pinArm || MAPV.stamp ? ' armed' : ''), viewBox: '0 0 ' + m.w + ' ' + m.h, width: Math.round(m.w * mapZ()), height: Math.round(m.h * mapZ()), tabindex: '0', role: 'img', 'aria-label': 'The map “' + m.name + '”' });

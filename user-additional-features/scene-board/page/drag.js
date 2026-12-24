@@ -73,6 +73,7 @@ function moveSceneTo(sid, fromMid, toMid, idx) {   // reorder within a chapter, 
         }
       });
     });
+    if (fromMid !== toMid) moveSceneAges(fromMid, oldSid, { m: toMid, s: sc.id });
     D.keys.concat(D.wkeys).forEach(function (k) { if (k.s === oldSid && k.m === fromMid) { k.m = toMid; k.s = sc.id; } });   // and so do its own positions
     var map = {}, copied = 0; sc.text = String(sc.text || '').replace(linkRe(), function (all, phrase, nid) {
       var n = src.notes.filter(function (x) { return x.id === nid; })[0]; if (!n) return phrase;
