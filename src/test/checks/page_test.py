@@ -7,6 +7,7 @@ and reads back what they found and what ended up on disk. Your own stories are n
     python3 src/test/checks/page_test.py             everything
     python3 src/test/checks/page_test.py -k stories  only the tests whose name contains "stories"
     python3 src/test/checks/page_test.py --keep      keep the scratch folders (their paths are printed)
+    python3 src/test/checks/page_test.py --files a b …   the tests page-map.json gives these files (GitHub's runs on a PR; --list only says which)
 
 Needs Node 22 and Google Chrome. The server's own checks are src/test/checks/api_test.py.
 """
@@ -916,6 +917,11 @@ def changed_selection(now):
     if not isinstance(last, dict):
         return sorted(now), set(), set(), True   # never passed here yet: everything
     changed = sorted(p for p in set(now) | set(last) if now.get(p) != last.get(p))
+    return (changed,) + selection_for(changed)
+
+
+def selection_for(changed):
+    """(scripts, groups, everything?) for these changed files, from page-map.json. A file the map does not know runs everything."""
     tm = load_json(f"{ROOT}/src/test/checks/page-map.json", {})
     groups, files = tm.get("groups", {}), tm.get("files", {})
     scripts, flags, full = set(), set(), False
@@ -938,18 +944,39 @@ def changed_selection(now):
                 add(v)
         else:
             full = True   # a file the map does not know: everything, so nothing is skipped by accident
-    return changed, scripts, flags, full
+    return scripts, flags, full
+
+
+def write_record(failed_scripts):
+    """GitHub's runs keep the scripts of the tests that failed, so the next push to the same PR reruns them (SCRIPTORIUM_TEST_RECORD: the folder)."""
+    d = os.environ.get("SCRIPTORIUM_TEST_RECORD")
+    if d:
+        os.makedirs(d, exist_ok=True)
+        open(os.path.join(d, "page-failed.txt"), "w", encoding="utf-8").write("".join(f"src/test/checks/scripts/{x}\n" for x in sorted(set(failed_scripts))))
 
 
 def main():
     keep = "--keep" in sys.argv
     pick = sys.argv[sys.argv.index("-k") + 1].lower() if "-k" in sys.argv else ""
     tested = source_files()   # the files as they are tested: what a pass records (review 2026-12-09 #11)
+    given = [a for a in sys.argv[sys.argv.index("--files") + 1:] if not a.startswith("--")] if "--files" in sys.argv else None
+    if given is not None:   # GitHub's runs on a pull request: the tests page-map.json gives its changed files (--list: only say which)
+        scripts, flags, full = selection_for(given)
+        names = [t[0] for t in TESTS if not mac_only(t[0], t[3]) and ("app" in flags or set(t[3]) & scripts)]
+        print(f"Files ({len(given)}): " + ", ".join(given[:12]) + (" …" if len(given) > 12 else ""))
+        print("Page checks: " + ("everything (a shared file, or one page-map.json does not know)" if full else (f"{len(names)}: " + ", ".join(names) if names else "none for these files")))
+        if "--list" in sys.argv:
+            return 0
+        if not full and not names:
+            write_record([])
+            return 0
     r = subprocess.run([f"{ROOT}/run.sh", "--build-only"], capture_output=True, text=True, env=dict(os.environ, SCRIPTORIUM_CLASSES=CLASSES))
     if r.returncode != 0:
         sys.exit("The Java did not build:\n" + r.stdout + r.stderr)
-    only = None   # --changed: (scripts, groups) to run; None runs what -k picks (or everything)
-    if "--changed" in sys.argv:
+    only = None   # --changed or --files: (scripts, groups) to run; None runs what -k picks (or everything)
+    if given is not None:
+        only = None if full else (scripts, flags)
+    elif "--changed" in sys.argv:
         changed, scripts, flags, full = changed_selection(tested)
         lf = load_json(LAST_FULL, {}) or {}
         due = lf.get("runs", 0) >= FULL_EVERY_RUNS or time.time() - lf.get("at", 0) > FULL_EVERY_DAYS * 86400
@@ -971,7 +998,7 @@ def main():
         if time.time() - os.path.getmtime(d) > 600:   # what earlier runs left behind (stopped part way): review 2026-12-09 #31
             subprocess.run(["chmod", "-R", "u+rwx", d], capture_output=True)
             shutil.rmtree(d, ignore_errors=True)
-    skipped = []
+    skipped, failed_scripts = [], []
     for name, kind, setup, scripts, verify in TESTS:
         if only is None and pick and pick not in name.lower():
             continue
@@ -998,6 +1025,8 @@ def main():
         if problem or not found:
             bad.append(problem or "no results came back")
         total += len(found); failed += len(bad)
+        if bad:
+            failed_scripts += scripts
         print(("PASS " if not bad else "FAIL ") + f"{name}  ({len(found)} checks)")
         for b in bad:
             print("     ✗ " + b)
@@ -1006,7 +1035,7 @@ def main():
         else:
             subprocess.run(["chmod", "-R", "u+rwx", tmp], capture_output=True)
             shutil.rmtree(tmp, ignore_errors=True)
-    if only is None and (not pick or "runner" in pick):   # the runner itself (review 2026-12-09 #12): a script error is reported, whatever its words
+    if only is None and given is None and (not pick or "runner" in pick):   # the runner itself (review 2026-12-09 #12): a script error is reported, whatever its words
         tmp = tempfile.mkdtemp(prefix="scriptorium-test-")
         try:
             setup_story(tmp)
@@ -1023,6 +1052,9 @@ def main():
     if skipped:
         print(f"(left to the Mac app's checks: {len(skipped)} tests of its own window, menus and folders)")
     print(f"\n{total - failed} of {total} checks passed" + ("" if not failed else f", {failed} failed"))
+    write_record(failed_scripts)
+    if given is not None:   # a pick from given files proves too little to count as "passed" here
+        return 1 if failed else 0
     # all passed: remembered, so --changed next time runs only what changed after this (a run picked with -k proves too little to count)
     if not failed and total and not pick:
         now, last = tested, load_json(LAST_PASS, None)

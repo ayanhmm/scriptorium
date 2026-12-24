@@ -1,6 +1,17 @@
-# The tests on GitHub: every pull request and every push to main runs the server checks (src/test/checks/api_test.py) and the page
-# checks (src/test/checks/page_test.py, in headless Chrome) on Linux. Tests of the Mac app's own window are left out by the runner.
-# Modelled on Pixel Studios' .github/workflows/tests.yml.
+# The tests on GitHub, on Linux: the Java groups, the server checks (src/test/checks/api_test.py) and the page checks
+# (src/test/checks/page_test.py, in headless Chrome). Tests of the Mac app's own window are left out by the runner.
+# Modelled on Pixel Studios' .github/workflows/tests.yml. See docs/creation-context/process/tests.md, "On GitHub".
+# How much runs (2026-12-24, the owner's ask, as in Pixel Studios): a PR whose number is a multiple of 5 (#5, #10, #15, …)
+# gets the whole suite; every other PR gets the Java groups (they take seconds) and only the server groups and page checks
+# the test maps (src/test/checks/test-map.json, page-map.json) give its changed files: --files with the PR's diff against
+# its base. A file a map doesn't know, or a shared one, still runs everything. A push to main and a run by hand (Actions
+# tab, no "pr") run the whole suite; "full" forces it for a PR's run.
+# Later pushes: a PR's run that finds the record an earlier run on its branch left (the "test-record" download: the files it
+# tested and what failed) reruns only what failed there plus what the files changed since then need, not the whole diff
+# again. A file counts as changed since then only if it also differs from the base branch, so files a rebase merely
+# brought in from main (already tested by main's own run) don't rerun. There is no full run before merging.
+# Left out from Pixel Studios: its map job. Its map is traced by running the tests; Scriptorium's maps are written by hand,
+# so this run only warns about files they don't know (src/test/checks/map_check.py).
 name: Tests
 
 on:
@@ -8,6 +19,20 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      pr:
+        description: "The PR this run is for (empty: the whole suite)"
+        required: false
+        default: ""
+      base:
+        description: "That PR's base branch, to find its changed files"
+        required: false
+        default: "main"
+      full:
+        description: "Run the whole suite anyway"
+        type: boolean
+        required: false
+        default: false
 
 # a newer push to the same PR stops the older run, so minutes aren't spent twice
 concurrency:
@@ -21,6 +46,9 @@ jobs:
   tests:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read     # read the record an earlier run on this branch left
     env:
       LC_ALL: C.UTF-8
       LANG: C.UTF-8
@@ -28,6 +56,50 @@ jobs:
       SCRIPTORIUM_CHROME: /usr/bin/google-chrome
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the PR's base, to list its changed files
+
+      - name: Whole suite or only what changed?
+        id: mode
+        env:
+          PR: ${{ github.event.pull_request.number || inputs.pr }}
+          FULL: ${{ inputs.full }}
+        run: |
+          if [ -z "$PR" ]; then why="not a PR's run (a push to main or a run by hand)"
+          elif [ "$FULL" = "true" ]; then why="asked for by hand"
+          elif [ $((PR % 5)) -eq 0 ]; then why="PR #$PR is a multiple of 5"
+          else
+            echo "PR #$PR: only the checks its changed files need"
+            echo "full=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "The whole suite: $why"
+          echo "full=true" >> "$GITHUB_OUTPUT"
+
+      - name: What the last run on this branch found
+        id: last
+        if: steps.mode.outputs.full == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          # the newest earlier run of this workflow on this branch (of this repository) that left a whole record
+          dir="$RUNNER_TEMP/last-record"
+          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/tests.yml/runs?branch=$BRANCH&per_page=20" \
+            --jq ".workflow_runs[] | select(.id != $RUN_ID and .head_repository.full_name == \"$GITHUB_REPOSITORY\") | .id" || true)
+          for id in $runs; do
+            has=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/artifacts" \
+              --jq '[.artifacts[] | select(.name == "test-record" and (.expired | not))] | length' || echo 0)
+            [ "${has:-0}" -gt 0 ] || continue
+            rm -rf "$dir"
+            gh run download "$id" --repo "$GITHUB_REPOSITORY" -n test-record -D "$dir" || continue
+            [ -s "$dir/tree.txt" ] && [ -f "$dir/api-failed.txt" ] && [ -f "$dir/page-failed.txt" ] || continue
+            echo "Run $id left a record. Failed there: $(cat "$dir/api-failed.txt" "$dir/page-failed.txt" | tr '\n' ' ')"
+            echo "dir=$dir" >> "$GITHUB_OUTPUT"
+            exit 0
+          done
+          echo "No earlier run on $BRANCH left a record: the PR's whole diff against its base decides."
 
       - uses: actions/setup-java@v5
         with:
@@ -47,24 +119,99 @@ jobs:
           python3 --version
           google-chrome --version
 
-      - name: Java checks (layout guard, read counts)
+      - name: Page syntax
+        run: src/test/check-pages.sh
+
+      - name: Are the test maps up to date?
+        run: |
+          python3 src/test/checks/map_check.py | tee "$RUNNER_TEMP/maps.txt"
+          # each file the maps don't know runs everything: shown on the run's page, never a failure
+          grep -v '^test maps: ' "$RUNNER_TEMP/maps.txt" | head -20 | sed 's/^/::warning title=Test map::/' || true
+
+      - name: Which files decide
+        id: files
+        if: steps.mode.outputs.full == 'false'
+        env:
+          BASE: ${{ github.base_ref || inputs.base || 'main' }}
+          LAST: ${{ steps.last.outputs.dir }}
+        run: |
+          list="$RUNNER_TEMP/files.txt"
+          git fetch -q origin "$BASE"
+          if [ -n "$LAST" ]; then
+            # since the last run's record: the files whose content differs from what it tested, and only those that also
+            # differ from the base (content, not commits, so a rebase or a merge of main is covered too)
+            git -c core.quotePath=false ls-tree -r --full-tree HEAD | sort > "$RUNNER_TEMP/tree-now.txt"
+            git -c core.quotePath=false ls-tree -r --full-tree FETCH_HEAD | sort > "$RUNNER_TEMP/tree-base.txt"
+            comm -12 <(sort "$LAST/tree.txt" | diff - "$RUNNER_TEMP/tree-now.txt" | sed -n 's/^[<>] [^\t]*\t//p' | sort -u) \
+              <(diff "$RUNNER_TEMP/tree-base.txt" "$RUNNER_TEMP/tree-now.txt" | sed -n 's/^[<>] [^\t]*\t//p' | sort -u) > "$list" || true
+            # what failed there runs again: its server groups by name, its page scripts as changed files
+            cat "$LAST/page-failed.txt" >> "$list"
+            echo "groups=$(tr '\n' ' ' < "$LAST/api-failed.txt")" >> "$GITHUB_OUTPUT"
+            echo "Since the last run's record (with the page scripts that failed there):"
+          else
+            # no record: the PR's own changes, from where it left its base to here
+            from=$(git merge-base FETCH_HEAD HEAD)
+            git -c core.quotePath=false diff --name-only --no-renames "$from" HEAD > "$list"
+            echo "Changed since $(git rev-parse --short "$from"):"
+          fi
+          sort -u -o "$list" "$list"
+          cat "$list"
+
+      - name: Java checks (layout guard, read counts, Windows' file rules)
         env:
           TMPDIR: ${{ runner.temp }}
         run: src/test/run.sh java
 
       - name: Server checks
+        if: ${{ !cancelled() }}
         env:
           TMPDIR: ${{ runner.temp }}
+          SCRIPTORIUM_TEST_RECORD: ${{ runner.temp }}/test-record
+          FULL: ${{ steps.mode.outputs.full }}
+          GROUPS: ${{ steps.files.outputs.groups }}
         run: |
           set -o pipefail
-          python3 src/test/checks/api_test.py 2>&1 | tee "$RUNNER_TEMP/api-output.txt"
+          if [ "$FULL" = "true" ]; then pick=(); else mapfile -t files < "$RUNNER_TEMP/files.txt"; pick=($GROUPS --files "${files[@]}"); fi
+          python3 src/test/checks/api_test.py "${pick[@]}" 2>&1 | tee "$RUNNER_TEMP/api-output.txt"
 
       - name: Page checks
+        if: ${{ !cancelled() }}
         env:
           TMPDIR: ${{ runner.temp }}
+          SCRIPTORIUM_TEST_RECORD: ${{ runner.temp }}/test-record
+          FULL: ${{ steps.mode.outputs.full }}
         run: |
           set -o pipefail
-          python3 src/test/checks/page_test.py 2>&1 | tee "$RUNNER_TEMP/page-output.txt"
+          if [ "$FULL" = "true" ]; then pick=(); else mapfile -t files < "$RUNNER_TEMP/files.txt"; pick=(--files "${files[@]}"); fi
+          python3 src/test/checks/page_test.py "${pick[@]}" 2>&1 | tee "$RUNNER_TEMP/page-output.txt"
+
+      - name: Each failed group or test, on the run's page
+        if: failure()
+        run: |
+          for f in api page; do
+            [ -f "$RUNNER_TEMP/$f-output.txt" ] || continue
+            awk -v kind="$f" 'function flush() { if (on) print "::error title=" kind ": " t "::" substr(m, 1, 1500); on = 0; c = 0 } /^FAIL / { flush(); if (n++ < 9) { t = substr($0, 6, 120); gsub(/%/, "%25", t); gsub(/:/, "%3A", t); gsub(/,/, "%2C", t); m = ""; on = 1 }; next } on && /^     / { if (c++ < 6) { l = $0; gsub(/%/, "%25", l); m = m l "%0A" }; next } { flush() } END { flush() }' "$RUNNER_TEMP/$f-output.txt"
+          done
+
+      - name: Keep what this run found, for the next push's run
+        if: ${{ !cancelled() }}
+        run: |
+          # whole only when both runners got to their end (each writes its file of what failed then)
+          d="$RUNNER_TEMP/test-record"
+          if [ -f "$d/api-failed.txt" ] && [ -f "$d/page-failed.txt" ]; then
+            git -c core.quotePath=false ls-tree -r --full-tree HEAD > "$d/tree.txt"
+          else
+            rm -rf "$d"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: test-record
+          path: ${{ runner.temp }}/test-record/
+          retention-days: 30
+          if-no-files-found: ignore
+          overwrite: true
 
       - name: Keep the log of a failed run
         if: failure()

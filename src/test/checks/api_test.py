@@ -7,6 +7,8 @@ the way the pages do, and check its answers and the files it leaves.
     python3 src/test/checks/api_test.py --changed       only the groups of the files changed since the tests last passed
                                                        (everything once in a while: after 10 such runs, or 7 days)
     python3 src/test/checks/api_test.py --list          the groups
+    python3 src/test/checks/api_test.py --files a b …   the groups test-map.json gives these files (GitHub's runs on a PR;
+                                                       groups named before --files run too; --list only says which)
 
 Needs Python 3.9+ (standard library) and Java 21. Never touches user-data/. Builds into its own classes folder.
 """
@@ -1263,6 +1265,12 @@ def changed_groups(now):
     if not isinstance(last, dict):
         return sorted(now), set(GROUPS), True
     changed = sorted(p for p in set(now) | set(last) if now.get(p) != last.get(p))
+    groups, full = groups_for(changed)
+    return changed, groups, full
+
+
+def groups_for(changed):
+    """(groups to run, everything?) for these changed files, from test-map.json. A file the map does not know runs everything."""
     tm = load(f"{HOME}/src/test/checks/test-map.json", {}).get("files", {})
     groups, full = set(), False
     for p in changed:
@@ -1273,7 +1281,22 @@ def changed_groups(now):
             full = True
         else:
             groups.update(hit)
-    return changed, (set(GROUPS) if full else groups), full
+    return (set(GROUPS) if full else groups & set(GROUPS)), full
+
+
+def files_arg():
+    """The files after --files (GitHub's runs on a pull request give its changed files), or None without --files."""
+    if "--files" not in sys.argv:
+        return None
+    return [a for a in sys.argv[sys.argv.index("--files") + 1:] if not a.startswith("--")]
+
+
+def write_record(failed):
+    """GitHub's runs keep what failed, so the next push to the same PR reruns it (SCRIPTORIUM_TEST_RECORD: the folder)."""
+    d = os.environ.get("SCRIPTORIUM_TEST_RECORD")
+    if d:
+        os.makedirs(d, exist_ok=True)
+        open(os.path.join(d, "api-failed.txt"), "w", encoding="utf-8").write("".join(g + "\n" for g in failed))
 
 
 def sweep():
@@ -1289,8 +1312,21 @@ def sweep():
 
 
 def main():
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    if "--list" in sys.argv:
+    given = files_arg()
+    cut = sys.argv.index("--files") if given is not None else len(sys.argv)
+    args = [a for a in sys.argv[1:cut] if not a.startswith("--")]
+    if given is not None:   # groups named by hand, plus the groups the map gives these files (--list: only say which)
+        wanted, everything = groups_for(given)
+        wanted |= {a for a in args if a in GROUPS}
+        print(f"Files ({len(given)}): " + ", ".join(given[:12]) + (" …" if len(given) > 12 else ""))
+        print("Server checks: " + ("everything (a shared file, or one test-map.json does not know)" if everything else (", ".join(g for g in GROUPS if g in wanted) or "none for these files")))
+        if "--list" in sys.argv:
+            return 0
+        if not wanted:
+            write_record([])
+            return 0
+        args = [g for g in GROUPS if g in wanted]
+    elif "--list" in sys.argv:
         print("\n".join(GROUPS))
         return 0
     sweep()
@@ -1316,6 +1352,7 @@ def main():
         sys.exit("No such group: " + ", ".join(unknown) + " (see --list)")
     build()
     total = failed = 0
+    failed_groups = []
     for g in args:
         try:
             found = GROUPS[g]()
@@ -1323,10 +1360,13 @@ def main():
             found = {f"the group ran to the end ({type(e).__name__}: {str(e)[:160]})": False}
         bad = [k for k, v in found.items() if not v]
         total += len(found); failed += len(bad)
+        if bad:
+            failed_groups.append(g)
         print(("PASS " if not bad else "FAIL ") + f"{g}  ({len(found)} checks)")
         for b in bad:
             print("     ✗ " + b)
     print(f"\n{total - failed} of {total} checks passed" + ("" if not failed else f", {failed} failed"))
+    write_record(failed_groups)
     picked = not full and "--changed" not in sys.argv   # groups named by hand prove too little to count as "passed"
     if not failed and total and not picked:
         now = tested

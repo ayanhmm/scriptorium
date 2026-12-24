@@ -341,6 +341,27 @@
     ],
     "src/main/java/scriptorium/store/": [
       "@all"
-    ]
+    ],
+    "README.md": [
+      "sources"
+    ],
+    "docs/": [],
+    "archive/": [],
+    ".github/": [],
+    "LICENSE": [],
+    "NOTICE": [],
+    ".gitignore": [],
+    ".gitattributes": [],
+    "tools/": [],
+    "src/test/java/": [],
+    "src/test/resources/": [],
+    "src/test/check-pages.sh": [],
+    "src/test/checks/map_check.py": [],
+    "src/test/README.md": [],
+    "src/main/java/scriptorium/README.md": [],
+    "src/main/java/scriptorium/config/README.md": [],
+    "src/main/resources/configs/README.md": [],
+    "src/test/run.sh": [],
+    "start.command": []
   }
 }
