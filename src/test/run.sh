@@ -11,15 +11,16 @@ if [ -z "$JAVA_HOME" ]; then JAVA_HOME="$(/usr/libexec/java_home -v 21+ 2>/dev/n
 PY=/usr/local/bin/python3; [ -x "$PY" ] || PY=python3   # (the Mac's Python with Pillow, else the one on the PATH)
 [ -x "$PY" ] || PY=python3
 SEP=":"
+APP="$PWD"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/scriptorium-java-run-XXXXXX")"
-case "$(uname -s)" in MINGW*|MSYS*) WORK="$(cygpath -m "$WORK")"; SEP=";"; PY=python ;; esac   # (Git's bash on Windows: Java wants Windows' own paths)
+case "$(uname -s)" in MINGW*|MSYS*) WORK="$(cygpath -m "$WORK")"; APP="$(cygpath -m "$APP")"; SEP=";"; PY=python ;; esac   # (Git's bash on Windows: Java wants Windows' own paths)
 trap 'rm -rf "$WORK"' EXIT
 
 java_checks() {
   SCRIPTORIUM_CLASSES="$WORK/app" ./run.sh --build-only
   mkdir -p "$WORK/test"
   find src/test/java -name '*.java' -print0 | xargs -0 "$JAVA_HOME/bin/javac" --release 21 -Xlint:all -Werror -encoding UTF-8 -cp "$WORK/app" -d "$WORK/test"
-  "$JAVA_HOME/bin/java" $JAVA_TEST_OPTS -Dscriptorium.home="$PWD" -Dscriptorium.classes="$WORK/app" -cp "$WORK/app$SEP$WORK/test" scriptorium.AllTests "$@"
+  "$JAVA_HOME/bin/java" $JAVA_TEST_OPTS -Dscriptorium.home="$APP" -Dscriptorium.classes="$WORK/app" -cp "$WORK/app$SEP$WORK/test" scriptorium.AllTests "$@"
 }
 
 case "$1" in

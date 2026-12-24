@@ -14,7 +14,8 @@ try {
     $link = $null
     for ($i = 0; $i -lt 90 -and -not $link; $i++) {
         Start-Sleep 1
-        $link = [regex]::Match([string](Get-Content $log -Raw -ErrorAction SilentlyContinue), ':(\d+)/\?t=([\w-]+)')
+        $said = "$(Get-Content $log -Raw -ErrorAction SilentlyContinue)"   # (in quotes: nothing said yet is then "", where [string](…) stays null and Match refuses it)
+        $link = [regex]::Match($said, ':(\d+)/\?t=([\w-]+)')
         if (-not $link.Success) { $link = $null; if ($server.HasExited) { break } }
     }
     if (-not $link) { throw "Scriptorium didn't start" }

@@ -2,6 +2,11 @@
 
 Every step of building it, dated, with what it gives you. The plan is [docs/creation-context/plan-2026-12-09-java-app.md](docs/creation-context/plan-2026-12-09-java-app.md). The changelog moved here from the Scriptorium folder's top on 2026-12-24 (as Pixel Studios keeps its notes in `docs/creation-context/`). Entries before 2026-12-16 say `web-java/` for the folder that is now the Scriptorium folder itself.
 
+## 2026-12-24 · The failing GitHub runs, mended
+- **Java on Windows:** `run.sh` needed `shasum`, which Git's bash there does not have; it now uses `sha256sum` when there is none (some Linuxes too). New check in `run_script`.
+- **Starting on Windows:** GitHub's start check stopped when it looked before the app had said anything; it now waits. The app itself was not at fault.
+- **Page checks on Linux:** the shortcuts check expected a Mac's ⌥ on every computer, while the page rightly says Alt elsewhere. It now runs as a Mac, and two new ones run as Linux and as Windows (`PLATFORM` in `page_test.py`).
+
 ## 2026-12-24 · Restore a previous version, in the browser
 - **File ▸ Restore a Previous Version…** in the page on the local server (before, only the Mac app had it). The list shows each backup's date, chapters, characters and words, newest first, for both kinds (folder copies and whole-story files).
 - **Safe:** the restore takes the story's save turn, copies the backup into `.restoring` and checks it, keeps the current story as `-before-restore`, then swaps the files with a list of what moved (`.restoring-old`). Any failure puts the story back byte for byte. Renaming to `.restoring-done` is the point of no return; the next start finishes it or puts it back, whichever applies.

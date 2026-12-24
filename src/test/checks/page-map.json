@@ -11,6 +11,8 @@
       "fix_page1.js",
       "dec24_removed1.js",
       "dec24_keys1.js",
+      "dec24_keys2.js",
+      "dec24_keys3.js",
       "dec24_small1.js",
       "dec24_scenes1.js",
       "dec24_look1.js"
@@ -375,6 +377,8 @@
       "review_mac_web",
       "maps",
       "dec24_keys1.js",
+      "dec24_keys2.js",
+      "dec24_keys3.js",
       "dec24_look1.js",
       "dec24_scenes1.js",
       "dec24_unread1.js"
@@ -386,7 +390,9 @@
       "maps",
       "dec24_keys1.js",
       "dec24_look1.js",
-      "restore"
+      "restore",
+      "dec24_keys2.js",
+      "dec24_keys3.js"
     ],
     "static/page/js/views/plot-tab.js": [
       "writing",
@@ -394,6 +400,8 @@
       "fix_damaged1.js",
       "maps",
       "dec24_keys1.js",
+      "dec24_keys2.js",
+      "dec24_keys3.js",
       "dec24_look1.js"
     ],
     "static/page/js/details/appears.js": [
@@ -470,6 +478,8 @@
       "theme1.js",
       "legend.js",
       "dec24_keys1.js",
+      "dec24_keys2.js",
+      "dec24_keys3.js",
       "dec24_look1.js"
     ],
     "static/page/js/start.js": [
@@ -488,6 +498,8 @@
       "review_mac_web",
       "maps",
       "dec24_keys1.js",
+      "dec24_keys2.js",
+      "dec24_keys3.js",
       "dec24_look1.js"
     ],
     "static/page/ai-guide.md": [
@@ -724,6 +736,8 @@
     ],
     "static/page/js/core/shortcuts.js": [
       "dec24_keys1.js",
+      "dec24_keys2.js",
+      "dec24_keys3.js",
       "topbar.js",
       "review1.js"
     ],

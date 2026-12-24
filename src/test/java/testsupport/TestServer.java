@@ -56,5 +56,6 @@ public final class TestServer implements AutoCloseable {
     @Override
     public void close() {
         process.destroy();
+        process.onExit().join();   // (Windows keeps a program's files until it has really ended, and the caller removes them next)
     }
 }

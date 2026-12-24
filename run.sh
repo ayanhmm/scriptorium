@@ -31,7 +31,9 @@ sources() {
 }
 # What was built is known by the content of every source (review 2026-12-09 #30: file times missed a file saved during a build, or an
 # add-on replaced by an older-dated copy): any source added, removed or changed means a new build.
-STATE="$(sources | sort | tr '\n' '\0' | xargs -0 shasum -a 256)"   # (one shasum for all of them: one per file took a second at every start)
+SHA="shasum -a 256"
+command -v shasum >/dev/null 2>&1 || SHA="sha256sum"   # (shasum is a Perl program: some Linuxes, and Git's bash on Windows, have only sha256sum)
+STATE="$(sources | sort | tr '\n' '\0' | xargs -0 $SHA)"   # (one shasum for all of them: one per file took a second at every start)
 if [ "$STATE" != "$(cat "$CLASSES/.sources" 2>/dev/null)" ]; then
   echo "Building Scriptorium…"
   NEW="$CLASSES.new-$$"

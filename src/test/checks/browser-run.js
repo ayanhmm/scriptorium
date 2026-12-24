@@ -1,8 +1,9 @@
 // Runs page checks in Scriptorium in Java, in a headless Chrome, as the Mac app's test mode runs them in its window.
 // Used by src/test/checks/page_test.py:  node src/test/checks/browser-run.js <job.json>
-// The job: { chrome, origin, token, start, scripts: [path, ...], downloads, timeout }
+// The job: { chrome, origin, token, start, scripts: [path, ...], downloads, platform, timeout }
 //   origin, token  the Java server (started by page_test.py on a scratch stories folder) and the secret from its link
 //   start          the address to open once the browser holds the secret (/story/<folder>, or / for the stories screen)
+//   platform       the kind of computer the page takes this one for (MacIntel, Win32); this computer's own when it is left out
 //   downloads      where what the page downloads (exports, copies) is kept, for the checks on disk
 // The stories are real folders behind the server, so the checks read them on disk afterwards; nothing is read back from the browser.
 // Prints what the Mac app prints in its test mode: NOTE lines (from note()), alert:/confirm: lines, each script's result, and TEST SCRIPT FAILED / TIMEOUT.
@@ -74,6 +75,7 @@ function connect(url) {
   });
   if (job.downloads) await cdp.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: job.downloads });   // exports download as files: kept, for the checks on disk
   await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1300, height: 800, deviceScaleFactor: 1, mobile: false });
+  if (job.platform) await cdp.send('Emulation.setUserAgentOverride', { userAgent: (await cdp.send('Browser.getVersion')).userAgent, platform: job.platform });   // the kind of computer the page takes this one for
   await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.__TL_TEST = true;' });   // (the page's test hooks exist only then)
 
   const evaluate = async (expr, args) => {

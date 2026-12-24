@@ -796,6 +796,8 @@ TESTS = [
     ("tests for the 2026-12-24 review: deleted twice, Undo still brings the text back", "story", setup_pieces4, ["dec24_undo1.js"], None),
     ("tests for the 2026-12-24 review: the map desk (double-click, cancelled drags, a traced picture's map, long lines)", "story", setup_story, ["dec24_maps1.js"], None),
     ("tests for the 2026-12-24 review: the shortcuts shown are the ones that work", "story", setup_story, ["dec24_keys1.js"], None),
+    ("tests for the 2026-12-24 review: away from a Mac the shortcuts are written with Alt (Linux)", "story", setup_story, ["dec24_keys2.js"], None),
+    ("tests for the 2026-12-24 review: away from a Mac the shortcuts are written with Alt (Windows)", "story", setup_story, ["dec24_keys3.js"], None),
     ("tests for the 2026-12-24 review: what is removed leaves nothing pointing at it", "story", setup_story, ["dec24_removed1.js"], None),
     ("tests for the 2026-12-24 review: storylines, scenes moved between chapters, ＋ Scene on an unread chapter", "story", setup_pieces4, ["dec24_scenes1.js"], None),
     ("tests for the 2026-12-24 review: removing a column counts unread texts, Save pressed twice", "story", setup_pieces4, ["dec24_unread1.js"], None),
@@ -828,6 +830,11 @@ def with_prelude(tmp, name):
 WEB_SKIP = {}
 
 
+# Checks of the keys the page shows, which differ with the kind of computer: each says which one the page takes this one for (navigator.platform),
+# so it finds the same on a Mac, on Linux (GitHub) and on Windows.
+PLATFORM = {"dec24_keys1.js": "MacIntel", "dec24_keys2.js": "Linux x86_64", "dec24_keys3.js": "Win32"}
+
+
 def mac_only(name, scripts):
     return "(Mac app)" in name or name in WEB_SKIP or any("webkit.messageHandlers" in open(f"{SCRIPTS}/{x}", encoding="utf-8").read() for x in scripts)
 
@@ -855,7 +862,7 @@ def run_java(tmp, kind, scripts):
     try:
         os.makedirs(f"{tmp}/_downloads", exist_ok=True)
         job = {"chrome": CHROME, "origin": f"http://127.0.0.1:{port}", "token": token, "start": "/story/story" if kind == "story" else "/",
-               "scripts": [with_prelude(tmp, s) for s in scripts], "downloads": f"{tmp}/_downloads", "timeout": 120}
+               "scripts": [with_prelude(tmp, s) for s in scripts], "downloads": f"{tmp}/_downloads", "platform": PLATFORM.get(scripts[0]), "timeout": 120}
         write_json(f"{tmp}/_job.json", job)
         try:
             out = subprocess.run(["node", f"{ROOT}/src/test/checks/browser-run.js", f"{tmp}/_job.json"], capture_output=True, text=True, timeout=150).stdout
