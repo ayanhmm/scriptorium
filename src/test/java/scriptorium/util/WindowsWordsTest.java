@@ -14,7 +14,7 @@ public final class WindowsWordsTest {
         c.check("the Trash is the Recycle Bin, Finder is File Explorer", Computer.forWindows("to the Trash? Show in Finder").equals("to the Recycle Bin? Show in File Explorer"));
         c.check("text with none of that is left alone", Computer.forWindows("A $1 \\ story + 2").equals("A $1 \\ story + 2"));
         c.check("the kind of computer is known by its name", Computer.kind(null, "Windows 11").equals("windows") && Computer.kind("", "Mac OS X").equals("mac") && Computer.kind(null, "Linux").equals("linux") && Computer.kind("windows", "Mac OS X").equals("windows"));
-        String url = "http://scriptorium.localhost:8766/?t=a-b_c";
+        String url = "http://scriptorium.localhost:7466/?t=a-b_c";
         c.check("each kind opens the browser in its own way, with the whole link", Computer.pageCommand("windows", url).equals(List.of("rundll32", "url.dll,FileProtocolHandler", url))
                 && Computer.pageCommand("mac", url).equals(List.of("open", url)) && Computer.pageCommand("linux", url).equals(List.of("xdg-open", url)));
         c.check("the question for the user's name has no double quotes (they get lost on the way to PowerShell)", ComputerUser.nameCommand(true).stream().noneMatch(p -> p.contains("\"")));

@@ -8,7 +8,7 @@ Asked: "create a new folder /web-java and start creating a java based app for th
 The code is being reorganised: **[restructure/progress.md](restructure/progress.md) says where it stands**, and lists file names that changed. Done so far: the frontend (page parts in `static/page/js/<folder>/` and `css/`, add-on scripts split), the Java in packages (core and add-ons), and `src/test/` with a layout guard; `src/test/run.sh` is the one command. Page part names written elsewhere in this folder as `NN-name.js` are the old ones.
 
 ## The owner's choices
-- Serves the app **and** the website's pages. The local browser tool's role, in Java: stories in `user-data/`, the secret link, this Mac only (port 8766, `http://scriptorium.localhost:8766/`).
+- Serves the app **and** the website's pages. The local browser tool's role, in Java: stories in `user-data/`, the secret link, this Mac only (port 7466, `http://scriptorium.localhost:7466/`).
 - Add-ons (as Pixel Studios): **timeline chart, writing desk, scene board, storylines, connections page, AI agents, pictures**. Exports stay core (not picked).
 - Java 21, no libraries, no Maven: `run.sh` compiles with javac into `build/classes` when sources change, add-ons' `server/*.java` with it.
 

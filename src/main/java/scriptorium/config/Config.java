@@ -22,7 +22,7 @@ public final class Config {
     private static final Pattern HTTPS = Pattern.compile("https://[^\\s\"'<>]+");
     private static final Pattern EMAIL = Pattern.compile("[^@\\s]+@[^@\\s]+\\.[^@\\s]+");
     private static final Pattern CLIENT_ID = Pattern.compile("[\\w.-]+");
-    public static final int DEFAULT_PORT = 8766;
+    public static final int DEFAULT_PORT = 7466;
 
     /** The app's folder (the Scriptorium folder), its parts, and where the stories live. */
     public final Path home, staticDir, defaults, addOnsDir, library;

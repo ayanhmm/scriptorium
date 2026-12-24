@@ -60,3 +60,4 @@ Why Scriptorium is the way it is. Newest last. Quotes are his words.
 
 ## 2026-12-24: Windows
 - Everything also works on Windows, with full capability. He said "Go ahead" to the plan: `start.bat`/`run.bat`, what differs in a few small classes, a deleted story to the Recycle Bin or else to `deleted-stories/` (never deleted for good), Windows' words on the pages with the story's own text untouched, and a GitHub check on a real Windows.
+- **Scriptorium's port is 7466** ("can we change the port number it runs upon to prevent such future collision?"): Pixel Studios uses 8765 and 8766.

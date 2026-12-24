@@ -2,9 +2,9 @@
 
 ## 1. Opening it
 
-**On a Mac** double-click **`start.command`** in this folder (or run `./run.sh --open`). **On Windows** double-click **`start.bat`** (or run `run.bat --open`). The first time it builds the Java (a few seconds), then a window says Scriptorium is running and your browser opens on the stories screen, at **`http://scriptorium.localhost:8766/`** (any address ending in `.localhost` is your own computer). The link it prints carries a **secret**: only a browser that opened that link can use it. Close that window (or press Ctrl+C) to stop it.
+**On a Mac** double-click **`start.command`** in this folder (or run `./run.sh --open`). **On Windows** double-click **`start.bat`** (or run `run.bat --open`). The first time it builds the Java (a few seconds), then a window says Scriptorium is running and your browser opens on the stories screen, at **`http://scriptorium.localhost:7466/`** (any address ending in `.localhost` is your own computer). The link it prints carries a **secret**: only a browser that opened that link can use it. Close that window (or press Ctrl+C) to stop it.
 
-- The port is set in `settings.txt` (`port = 8766`; if it is busy, any free one is used and printed).
+- The port is set in `settings.txt` (`port = 7466`; if it is busy, any free one is used and printed).
 - Needs **Java 21** or later (a JDK). On Windows, if it is missing, the window says how to get it: `winget install EclipseAdoptium.Temurin.21.JDK`, then start again in a new window. Nothing else to install: no libraries, no Maven.
 
 *Everything is in (steps 1–14, [the plan](../creation-context/plan-2026-12-09-java-app.md)): the stories screen, the story page with saving file by file (several windows and writers take turns, a change made elsewhere is merged with yours, every earlier version is kept, lost saves and conflicted copies are offered back), presence, folder backups, the viewable copy, the website's pages (`/homepage`, `/privacy`, `/import`), and the **add-ons**.*

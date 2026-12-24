@@ -21,6 +21,9 @@ Every step of building it, dated, with what it gives you. The plan is [docs/crea
 - **New checks on GitHub:** the page's script must parse (`src/test/check-pages.sh`), and files the test maps don't know are listed as warnings (`src/test/checks/map_check.py`). Failed groups and tests show on the run's page, on Linux and on Windows. The README has the tests badge.
 - **On your computer:** `src/test/run.sh --list --files a b …` says what those files would run, and `--files` runs it.
 
+## 2026-12-24 · A port of its own
+- Scriptorium listens on **7466** (was 8766, which Pixel Studios also uses; whichever started second got a random port). It is still `port` in `settings.txt`, and any free port is used if it is busy. A browser keeps the light or dark choice, autosave and each story's view settings per address, so they are chosen again once.
+
 ## 2026-12-24 · Scriptorium on Windows
 - **Start it** with `start.bat` (a double-click) or `run.bat` with run.sh's options. They find a Java 21 or newer, or say how to install it, and build only when the code changed.
 - **The same app:** the browser opens by itself, saves carry your Windows name, and the pages say Ctrl, Alt, Recycle Bin and File Explorer. What you wrote is never changed.

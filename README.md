@@ -16,7 +16,7 @@ An app for planning and writing a story, in one place, in your web browser: the 
 
 **On Windows** double-click **`start.bat`**, or in a Command Prompt in this folder run `run.bat --open`. If Java is missing it says how to install it.
 
-The first start builds the Java (a few seconds), then your browser opens on the stories screen at `http://scriptorium.localhost:8766/`. The link it prints carries a secret: only a browser that opened that link can use the app. The port is set in `settings.txt` (if it is busy, any free one is used and printed). To stop it, close the window or press `Ctrl+C`.
+The first start builds the Java (a few seconds), then your browser opens on the stories screen at `http://scriptorium.localhost:7466/`. The link it prints carries a secret: only a browser that opened that link can use the app. The port is set in `settings.txt` (if it is busy, any free one is used and printed). To stop it, close the window or press `Ctrl+C`.
 
 On the command line: `./run.sh --list` lists the stories; `./run.sh --viewable DIR` writes a viewable copy of each story into `DIR` (`--story NAME` for one). On Windows write `run.bat` for `./run.sh`; the options are the same.
 
