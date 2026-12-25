@@ -40,6 +40,12 @@ public final class JsonSettingsTest {
             Files.writeString(lib.resolve(".settings/configs/server.json"), "{\"port\": 8200, \"heavyRequestsPerMinute\": 0}");
             Files.writeString(lib.resolve(".settings/configs/addresses.json"), "{\"feedbackUrl\": \"https://example.org/new\", \"contactEmail\": \"not an email\", \"somethingElse\": 1}");
             Config own = new Config(app, lib, app.resolve("settings.txt"));
+            Files.writeString(lib.resolve(".settings/configs/server.json"), "{\"logLevel\": \"error\"}");
+            Config quiet = new Config(app, lib, app.resolve("settings.txt"));
+            Files.writeString(lib.resolve(".settings/configs/server.json"), "{\"logLevel\": \"loud\"}");
+            Config loud = new Config(app, lib, app.resolve("settings.txt"));
+            c.check("#14 how much is logged is a setting; a word nobody knows is named and info used", quiet.logLevel.equals("error") && quiet.notes.stream().noneMatch(n -> n.contains("logLevel"))
+                    && loud.logLevel.equals("info") && loud.notes.stream().anyMatch(n -> n.contains("logLevel ignored")), loud.notes);
             Files.writeString(lib.resolve(".settings/configs/server.json"), "\uFEFF{\"port\": 8300}");
             c.check("#14 a file a Windows editor saved with a mark in front is read", new Config(app, lib, app.resolve("settings.txt")).port == 8300);
             c.check("#14 the owner's JSON comes before settings.txt", own.port == 8200 && own.page.get("feedbackUrl").equals("https://example.org/new"), own.page);

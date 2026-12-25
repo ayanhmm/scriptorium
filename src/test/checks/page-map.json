@@ -956,6 +956,14 @@
     ],
     "src/main/java/scriptorium/util/Log.java": [],
     "src/test/checks/log_checks.py": [],
-    "src/test/checks/etag_checks.py": []
+    "src/test/checks/etag_checks.py": [],
+    "src/main/resources/configs/server.json": [],
+    "src/main/resources/configs/addresses.json": [
+      "shell"
+    ],
+    "src/test/checks/limit_checks.py": [],
+    "static/page/js/shell/ask-again.js": [
+      "@all"
+    ]
   }
 }

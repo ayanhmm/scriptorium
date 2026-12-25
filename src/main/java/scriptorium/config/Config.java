@@ -40,6 +40,8 @@ public final class Config {
     public final int port;
     /** How many requests one caller may make in a minute, all and heavy (-1: not set, so the built-in number; 0: no limit). */
     public final long requestsPerMinute, heavyRequestsPerMinute;
+    /** How much is logged: debug, info, warn or error (util/Log). */
+    public final String logLevel;
     public final List<String> notes = new ArrayList<>();
 
     /** The app's folder is the one run.sh names; the stories are in its user-data/ unless another folder is given. */
@@ -85,6 +87,7 @@ public final class Config {
         }
         int p = -1;
         long all = -1, heavy = -1;
+        String level = "info";
         for (Map.Entry<String, List<String[]>> e : raw.entrySet()) {   // for each setting, the first source whose value is good (a bad one is named, and the next source used)
             String k = e.getKey();
             List<String[]> from = e.getValue();
@@ -102,6 +105,9 @@ public final class Config {
                     if (v.isEmpty()) continue;
                     if (k.equals("requestsPerMinute")) all = wholeNumber(v);
                     else heavy = wholeNumber(v);
+                } else if (k.equals(JsonSettings.LOG_LEVEL)) {
+                    if (v.isEmpty()) continue;
+                    level = v;
                 } else {
                     page.put(k, v);
                 }
@@ -111,6 +117,7 @@ public final class Config {
         this.port = p;
         this.requestsPerMinute = all;
         this.heavyRequestsPerMinute = heavy;
+        this.logLevel = level;
     }
 
     /** Why a value can't be used, or null when it can. */
@@ -118,6 +125,7 @@ public final class Config {
         if (v.isEmpty()) return null;
         if (k.equals("port")) return wholeNumber(v) < 0 || wholeNumber(v) > 65535 ? "not a port number" : null;
         if (LIMIT_KEYS.contains(k)) return wholeNumber(v) < 0 ? "not a whole number; 0 means no limit" : null;
+        if (k.equals(JsonSettings.LOG_LEVEL)) return List.of("debug", "info", "warn", "error").contains(v) ? null : "it must be debug, info, warn or error";
         if (URL_KEYS.contains(k) && !HTTPS.matcher(v).matches()) return "it must be an https:// address";
         if (k.equals("contactEmail") && !EMAIL.matcher(v).matches()) return "not an email address";
         if (k.equals("googleClientId") && !CLIENT_ID.matcher(v).matches()) return "it should look like 123-abc.apps.googleusercontent.com";

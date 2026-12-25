@@ -41,10 +41,10 @@ final class AssetRoute implements Route {
                 h.send(416, new byte[0], type, Map.of("Content-Range", "bytes */" + all.length, "Accept-Ranges", "bytes"));
                 return true;
             }
-            h.sendTagged(206, Arrays.copyOfRange(all, (int) first, (int) last + 1), Http.tagOf(all), type, "public, max-age=3600", Map.of("Accept-Ranges", "bytes", "Content-Range", "bytes " + first + "-" + last + "/" + all.length));
+            h.sendTagged(206, Arrays.copyOfRange(all, (int) first, (int) last + 1), Http.tagOf(all), type, "no-cache", Map.of("Accept-Ranges", "bytes", "Content-Range", "bytes " + first + "-" + last + "/" + all.length));
             return true;
         }
-        h.sendTagged(200, all, null, type, "public, max-age=3600", Map.of("Accept-Ranges", "bytes"));
+        h.sendTagged(200, all, null, type, "no-cache", Map.of("Accept-Ranges", "bytes"));
         return true;
     }
 }

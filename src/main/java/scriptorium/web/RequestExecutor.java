@@ -34,10 +34,10 @@ public final class RequestExecutor {
         }
     }
 
-    /** Who is asking: the address the request came from (always this computer, so in practice one count per browser connection's address). */
-    private static String caller(Http h) {
+    /** Who is asking: the address it came from (always this computer), and whether it holds the secret. What comes without it (another website's page, a stray program) never uses up the owner's own number. */
+    private String caller(Http h) {
         var a = h.ex.getRemoteAddress();
-        return a == null || a.getAddress() == null ? "?" : a.getAddress().getHostAddress();
+        return (a == null || a.getAddress() == null ? "?" : a.getAddress().getHostAddress()) + (router.knows(h) ? "" : " without the secret");
     }
 
     /** 429, with Retry-After and a plain sentence (JSON for /api/, text for the rest). The request body is dropped first. */

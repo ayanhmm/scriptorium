@@ -25,7 +25,7 @@ function mapSymFromSvg(text, vbText) {   // a pack's SVG, read as plain shapes o
 function mapLoadPacks(done) {
   if (MAP_PACKS) { done(); return; }
   if (!SERVER) { MAP_PACKS = []; MAP_PACKS_NOTE = 'Symbol packs come with the app.'; done(); return; }
-  fetch('/api/maps/symbols', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
+  fetchKept('/api/maps/symbols', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
     var packs = [], bad = (j.skipped || []).slice();
     (j.packs || []).forEach(function (f) {
       var p; try { p = JSON.parse(f.text); } catch (e) { bad.push(f.file); return; }

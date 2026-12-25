@@ -53,6 +53,7 @@
 <!--#include js/shell/help-button.js-->
 <!--#include js/shell/hover-names.js-->
 <!--#include js/shell/icons.js-->
+<!--#include js/shell/ask-again.js-->
 <!--#include js/shell/side-menu.js-->
 <!--#include js/shell/popup-addresses.js-->
 <!--#include js/shell/site-settings.js-->
@@ -62,7 +63,7 @@
   var SRV = true, SERVER = SRV;   // (the shell's scripts ask whether a server is behind the page)
   // a request about one story (or a new one), then the page shows what came of it
   function change(method, path, body) {
-    fetch('/api/stories' + path, { method: method, credentials: 'same-origin', headers: { 'X-TL': '1', 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body || {}) })
+    fetchKept('/api/stories' + path, { method: method, credentials: 'same-origin', headers: { 'X-TL': '1', 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body || {}) })
       .then(function (r) { return r.json(); })
       .then(function (j) {
         if (j.error) alert(j.error);

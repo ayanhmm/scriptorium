@@ -3,6 +3,7 @@
 What every page wears, after Pixel Studios. The story page and the stories screen (`static/home.html`) both include these files, so they use only `$`, `h()` and what the page says about itself in `SITE`.
 
 - `icons.js`: the line pictures (`LINE`, `lineIcon`).
+- `ask-again.js`: `fetchKept(url, options)`: a request that waits and asks again when the server says too many came in one minute.
 - `side-menu.js`: the left menu, its Saved and Settings buttons, and the small menu Settings opens.
 - `popup-addresses.js`: `?popup=…`: each page lists its windows in `POPUPS`.
 - `help-button.js`: **the "?" button**, the only one on the site (`helpButton(words)`, `withHelp(element, words)`). Instructions never stand on a page: they go behind one.

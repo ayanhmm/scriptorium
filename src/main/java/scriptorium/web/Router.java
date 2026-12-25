@@ -37,6 +37,9 @@ public final class Router {
         this.website = website;
     }
 
+    /** The request comes with the secret: it is the owner's own browser. */
+    boolean knows(Http h) { return h.authed(token); }
+
     void route(Http h) throws IOException {
         if (h.method.equals("GET") || h.method.equals("HEAD")) get(h);
         else if (h.method.equals("POST") || (EDITS.contains(h.method) && h.path.startsWith("/api/stories/"))) change(h);

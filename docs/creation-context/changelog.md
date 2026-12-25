@@ -2,6 +2,15 @@
 
 Every step of building it, dated, with what it gives you. The plan is [docs/creation-context/plan-2026-12-09-java-app.md](docs/creation-context/plan-2026-12-09-java-app.md). The changelog moved here from the Scriptorium folder's top on 2026-12-24 (as Pixel Studios keeps its notes in `docs/creation-context/`). Entries before 2026-12-16 say `web-java/` for the folder that is now the Scriptorium folder itself.
 
+## 2026-12-25 · Fixes after testing items 11 to 15 on a Mac
+- **The request limit never costs unsaved edits.** Over the limit, a reloaded story opened without them; a page is now always given its draft back.
+- Requests without the secret link have a number of their own, so they can't use up the owner's.
+- Home, the feature flags and the map's symbols wait and ask again too when the limit is reached (`js/shell/ask-again.js`).
+- `logLevel` in `server.json` works (debug, info, warn, error).
+- Pictures, clips and icons are asked for each time (304 when unchanged), so an update shows at once, not after up to an hour. Part of a clip is only sent when the browser holds the current one (`If-Range`).
+- Settings JSON that a Windows editor saved with a mark in front is read.
+- Checks: server group `limit`; more in `etag`, `ratelimit` and `configs`.
+
 ## 2026-12-25 · Fixes for the checks on GitHub
 - **Windows:** `find-java.bat` never learned javac's version (its question to javac was written wrongly), so a Java that is too old would have been taken. The start check reads the chart's page (the bare story address now only leads on to it), looks for keys the server writes, and fails if javac could not be asked. Not seen on a real Windows until GitHub's next run.
 - `shell1`: Search gets the time it needs on a slow computer.

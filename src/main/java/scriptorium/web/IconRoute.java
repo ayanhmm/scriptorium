@@ -24,7 +24,7 @@ final class IconRoute implements Route {
         };
         byte[] icon = name == null ? null : pages.icon(name);
         if (icon == null) return false;
-        h.sendTagged(200, icon, null, "image/png", "public, max-age=3600", null);
+        h.sendTagged(200, icon, null, "image/png", "no-cache", null);
         return true;
     }
 }

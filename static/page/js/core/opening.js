@@ -57,14 +57,6 @@ function download(name, text, type) {
   setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
 }
 function saveText(name, ext, text) { download(name, text, ext === 'html' ? 'text/html' : 'text/markdown'); }
-// a request that waits and asks again when the server says too many requests in a minute (429, Retry-After): what was typed stays on the page meanwhile, so nothing is lost
-function fetchKept(url, opts, tries) {
-  return fetch(url, opts).then(function (r) {
-    if (r.status !== 429 || (tries || 0) >= 20) return r;
-    var wait = Math.min(60, Math.max(1, parseInt(r.headers.get('Retry-After'), 10) || 5));
-    return new Promise(function (ok) { setTimeout(ok, wait * 1000); }).then(function () { return fetchKept(url, opts, (tries || 0) + 1); });
-  });
-}
 function serverPost(url, body, headers) { return fetchKept(url, { method: 'POST', credentials: 'same-origin', headers: Object.assign({ 'X-TL': '1', 'Content-Type': 'text/plain;charset=utf-8' }, headers || {}), body: body }); }   // a request to the local server (its answer as it came)
 // a request about this story: GET, or POST when there is a body. Always answered: { ok: false, error } when the server can't be reached
 var STORY_AT = SERVER ? '/api/stories/' + encodeURIComponent(SERVER.story) : '';

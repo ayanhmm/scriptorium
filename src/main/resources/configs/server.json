@@ -1,6 +1,7 @@
 {
-  "about": "How the server runs on this computer. Change it in user-data/.settings/configs/server.json (only the values that differ). port: 0 = any free one. The limits are requests per caller per minute; 0 = no limit.",
+  "about": "How the server runs on this computer. Change it in user-data/.settings/configs/server.json (only the values that differ). port: 0 = any free one. The limits are requests per caller per minute; 0 = no limit. logLevel: how much the log says (debug, info, warn, error).",
   "port": 7466,
   "requestsPerMinute": 100000,
-  "heavyRequestsPerMinute": 10000
+  "heavyRequestsPerMinute": 10000,
+  "logLevel": "info"
 }

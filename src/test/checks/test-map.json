@@ -593,6 +593,15 @@
     ],
     "src/main/java/scriptorium/config/JsonSettings.java": [
       "settings"
+    ],
+    "src/test/checks/limit_checks.py": [
+      "limit"
+    ],
+    "src/main/java/scriptorium/web/RateLimit.java": [
+      "limit"
+    ],
+    "src/main/java/scriptorium/web/RequestExecutor.java": [
+      "@all"
     ]
   }
 }

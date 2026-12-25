@@ -1,6 +1,6 @@
 """Group "etag" of api_test.py: files the server sends carry an ETag made from their content, and a browser that already has that
-version gets 304 with no body (If-None-Match). Website pages, /config.js and /site.js are no-cache (asked each time, so an update shows
-on the next load); pictures, clips and icons keep their max-age; part requests still work. Pages made fresh for each request (the
+version gets 304 with no body (If-None-Match). Website pages, /config.js, /site.js, pictures, clips and icons are no-cache (asked each time, so an update shows
+on the next load); part requests still work. Pages made fresh for each request (the
 stories screen, a story, Site Settings) and every answer under /api/ stay no-store, with no tag."""
 import base64
 import os
@@ -20,7 +20,7 @@ def etag_group(Server, prefix):
     lib = tempfile.mkdtemp(prefix=prefix)
     write_layout4(f"{lib}/tale", story())
     s = Server(lib)
-    for path, cache in (("/homepage", "no-cache"), ("/privacy", "no-cache"), ("/config.js", "no-cache"), ("/site.js", "no-cache"), ("/favicon.png", "public, max-age=3600"), ("/img/chart.webp", "public, max-age=3600")):
+    for path, cache in (("/homepage", "no-cache"), ("/privacy", "no-cache"), ("/config.js", "no-cache"), ("/site.js", "no-cache"), ("/favicon.png", "no-cache"), ("/img/chart.webp", "no-cache")):
         st, hd, body = s.get(path, cookie=False)
         tag = hd.get("etag", "")
         st2, hd2, body2 = again(s, path, tag, cookie=False)
@@ -34,6 +34,9 @@ def etag_group(Server, prefix):
         whole = s.get("/video/" + vids[0], cookie=False)
         st, hd, part = s.get("/video/" + vids[0], cookie=False, headers={"Range": "bytes=0-99"})
         ck["a part of a clip is still sent (206) and carries the whole clip's tag"] = st == 206 and len(part) == 100 and hd.get("etag") == whole[1].get("etag") and part == whole[2][:100]
+        old = s.get("/video/" + vids[0], cookie=False, headers={"Range": "bytes=0-99", "If-Range": '"0000000000000000"'})
+        now = s.get("/video/" + vids[0], cookie=False, headers={"Range": "bytes=0-99", "If-Range": whole[1]["etag"]})
+        ck["a part is only sent of the clip the browser already has (If-Range): of an older one it gets the whole new clip"] = old[0] == 200 and old[2] == whole[2] and now[0] == 206
     for path in ("/", "/story/tale/chart", "/settings", "/api/stories"):
         st, hd, _ = s.get(path)
         ck[f"{path} is made fresh for each request: no-store and no tag"] = st == 200 and hd.get("cache-control") == "no-store" and "etag" not in hd

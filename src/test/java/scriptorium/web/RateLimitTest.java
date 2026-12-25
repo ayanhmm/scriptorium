@@ -40,6 +40,8 @@ public final class RateLimitTest {
         c.check("#13 the limits are settings", cfg.requestsPerMinute == 500 && cfg.heavyRequestsPerMinute == -1);
         c.check("#13 a limit that is not a whole number is ignored with a note", cfg.notes.stream().anyMatch(n -> n.contains("heavyRequestsPerMinute ignored")), cfg.notes);
         String page = Files.readString(Path.of("static/page/js/core/opening.js"));
-        c.check("#13 the page waits and asks again on 429, keeping what was typed", page.contains("r.status !== 429") && page.contains("fetchKept(STORY_AT"));
+        c.check("#13 Home, the feature flags and the map's symbols wait and ask again too", Files.readString(Path.of("static/home.html")).contains("fetchKept('/api/stories'")
+                && Files.readString(Path.of("static/page/settings/feature-flags.js")).contains("fetchKept('/api/feature-flags'") && Files.readString(Path.of("user-additional-features/maps/page/symbols.js")).contains("fetchKept('/api/maps/symbols'"));
+        c.check("#13 the page waits and asks again on 429, keeping what was typed", Files.readString(Path.of("static/page/js/shell/ask-again.js")).contains("r.status !== 429") && page.contains("fetchKept(STORY_AT"));
     }
 }

@@ -2,7 +2,7 @@
    The server follows a switch at once (/api/feature-flags): the next page opened is made with it. ---------- */
 var FLAGS = { rows: null, failed: '', loading: false };
 function flagsCall(change) {   // change: { id, on }, or nothing to read them
-  return fetch('/api/feature-flags', { method: change ? 'POST' : 'GET', credentials: 'same-origin', headers: { 'X-TL': '1', 'Content-Type': 'text/plain;charset=utf-8' }, body: change ? JSON.stringify(change) : undefined })
+  return fetchKept('/api/feature-flags', { method: change ? 'POST' : 'GET', credentials: 'same-origin', headers: { 'X-TL': '1', 'Content-Type': 'text/plain;charset=utf-8' }, body: change ? JSON.stringify(change) : undefined })
     .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'That could not be done.'); FLAGS.rows = j.addons; FLAGS.failed = ''; }); });
 }
 function flagsLoad(redraw) {
