@@ -20,7 +20,7 @@ function restoreSaveEnded(msg) {
   w.fail(msg);
 }
 function openRestore() {
-  if (!SERVER || SERVER.web || RESTORE.busy) return;
+  if (!SERVER || RESTORE.busy) return;
   var d = tempDialog('dlgRestore', 'Restore a Previous Version'), sh = footShell(d, 'Restore a previous version of “' + (projectTitle() || 'this story') + '”'), body = sh.body;
   var state = h('p', { id: 'restoreState', 'class': 'muted', role: 'status', 'aria-live': 'polite', text: 'Looking for earlier versions…' }), list = h('div', { id: 'restoreList', role: 'radiogroup', 'aria-label': 'Earlier versions' });
   var cancel = h('button', { 'class': 'btn', type: 'button', id: 'restoreCancel', text: 'Cancel' }), go = h('button', { 'class': 'btn primary', type: 'button', id: 'restoreGo', text: 'Restore…', disabled: 'disabled' });
@@ -57,14 +57,14 @@ function openRestore() {
   };
   var restoreNow = function (b) {
     RESTORE.busy = true; go.disabled = true; cancel.disabled = true; state.className = 'muted'; state.textContent = 'Restoring…';
-    hostCall({ op: 'restore', name: b.name, writer: writerName() }).then(function (r) {
+    askStory('/backups/' + encodeURIComponent(b.name) + '/restore', { writer: writerName() }).then(function (r) {
       if (r && r.ok) { state.textContent = 'Restored. Opening it…'; leaveAllowed = true; location.reload(); return; }
       failed(r && r.busy ? (r.busy.by || 'Someone') + ' is saving this story right now, so nothing was restored. Try again in a moment.' : (r && r.error) || 'The story couldn’t be restored.');
     });
   };
   sh.box.appendChild(foot); document.body.appendChild(d); d.showModal(); cancel.focus(); showList();
-  hostCall({ op: 'backups' }).then(function (r) {
-    if (!r || !r.ok) { said = ['err', 'The earlier versions couldn’t be read: ' + ((r && r.error) || 'the server didn’t answer') + '.']; showList(); return; }
+  askStory('/backups').then(function (r) {
+    if (!r || r.error) { said = ['err', 'The earlier versions couldn’t be read: ' + ((r && r.error) || 'the server didn’t answer') + '.']; showList(); return; }
     backups = r.backups || [];
     if (!backups.length) { said = ['muted', 'There are no earlier versions yet. Scriptorium keeps a copy of the story when the first save of each visit begins (the newest 60), and before a restore.']; showList(); return; }
     said = ['muted', backups.length === 1 ? '1 earlier version.' : backups.length + ' earlier versions, newest first.'];

@@ -31,7 +31,7 @@ def chapters(title, n):
 
 
 def op(s, folder, m):
-    return s.post("/api/call/" + folder, m)[1]
+    return s.post("/api/test/call/" + folder, m)[1]
 
 
 def page_mark(s, folder):
@@ -53,8 +53,8 @@ def save(s, folder, path, files):
 
 
 def listed(s, folder):
-    r = op(s, folder, {"op": "backups"})
-    return {b["name"]: b for b in r.get("backups", [])} if r.get("ok") else None
+    r = json.loads(s.get(f"/api/stories/{folder}/backups")[2] or b"{}")
+    return {b["name"]: b for b in r["backups"]} if "backups" in r else None
 
 
 def restore_group(Server, prefix):

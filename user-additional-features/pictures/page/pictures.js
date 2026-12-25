@@ -1,21 +1,7 @@
 /* ---------- the pictures add-on: pictures in an item's Pictures tab (captions first, each fetched on Fetch image), adding them, the lightbox (user-additional-features/pictures/; the server puts this into the page's script) ---------- */
-var pendingImg = {};
-window.__tlImage = function (token, ok, v) {
-  var cb = pendingImg[token];
-  delete pendingImg[token];
-  if (!cb) return;
-  if (!ok) {
-    toast('Could not add the picture: ' + v);
-    return;
-  } cb(v);
-};
-function sendImage(ext, b64, cb) {
-  var token = rand(10);
-  pendingImg[token] = cb;
-  if (!toApp({ type: 'image', token: token, ext: ext, data: b64 })) {
-    delete pendingImg[token];
-    toast('The app could not be reached.');
-  }
+function sendImage(ext, b64, cb) {   // the picture goes to the server at once (its file is shared by every version of the story); cb gets its file name
+  serverPost('/api/image/' + encodeURIComponent(SERVER.story), JSON.stringify({ ext: ext, data: b64 })).then(function (r) { return r.json(); })
+    .then(function (j) { if (j.ok) cb(j.name); else toast('Could not add the picture: ' + (j.error || 'failed')); }, function () { toast('Could not add the picture: the local server cannot be reached'); });
 }
 function shrinkPicture(file, most, cb) {   // a picture file made smaller when its longer side is past most.side; a png stays one unless it is past most.chars. cb gets { ext, data (base64), w, h }
   var rd = new FileReader();
@@ -75,7 +61,6 @@ function bodyImages(body, tb, info) {
   if (PICS_FOR !== kind + ':' + id) {
     PICS_FOR = kind + ':' + id;
     PICS_GOT = {};
-    if (SERVER && SERVER.web && window.WS && window.WS.releasePictures) window.WS.releasePictures(SERVER.story);
   }
   if (!APP) body.appendChild(h('div', { 'class': 'muted', text: imgs.length ? 'Pictures are shown in the ' + APP_NAME + ' app.' : 'No pictures yet.' }));
   if (APP) {

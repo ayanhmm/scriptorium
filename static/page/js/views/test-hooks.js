@@ -1,4 +1,4 @@
-if (window.__TL_TEST) window.__tlTest = {   // helpers for the checks only: made only in the checks' mode (the Mac app says so), never in the real page
+if (window.__TL_TEST) window.__tlTest = {   // helpers for the checks only: made only in the checks' mode, never in the real page
   rename: function (kind, id, name) {   // as the Characters and Belongings dialogs do; resolves when done (after reading the text, if it had to)
     return new Promise(function (res) { var r = kind === 'weapon' ? renameWeapon(id, name, res) : renameEntity(id, name, res); if (r !== 'reading') res(r); });
   },
@@ -25,12 +25,7 @@ if (window.__TL_TEST) window.__tlTest = {   // helpers for the checks only: made
       })
     };
   },
-  ask: function (m, l) { askFlash(m, l, function () {}); }, toast: toast, snap: function (name) {
-    return new Promise(function (res) {
-      window.__snapDone = res;
-      toApp({ type: 'snapshot', name: name });
-    });
-  }, detail: function () { return { kind: DT.kind, id: DT.id, tab: DT.tab }; }, save: function () {
+  ask: function (m, l) { askFlash(m, l, function () {}); }, toast: toast, detail: function () { return { kind: DT.kind, id: DT.id, tab: DT.tab }; }, save: function () {
     touch({ noRender: true });
     saveToApp();
   }, savedText: function (p) { return SAVED[p]; }, stampOf: function (p) { return STAMPS[p]; }, whoOf: function (p) { return WHO[p]; }, newId: function (x) { return newId(x); }, histDiff: function () {
@@ -41,7 +36,7 @@ if (window.__TL_TEST) window.__tlTest = {   // helpers for the checks only: made
     };
   }, goPage: goPage, dropDraft: draftDrop, draftKept: draftKept, histN: function () { return hist.length; }, keepTexts: function (n) { KEEP_TEXTS = n; }, trim: trimTexts, histBudget: function (n) { HIST_BUDGET = n; }, histSize: histSize, whole: function () {
     return withWhole(function () { return JSON.stringify(D); });
-  }, search: openSearch, fp: function (p) { return FP[p]; }, fingerprint: fingerprint, host: hostCall, checks: runChecks, merged: function (p) { return (MERGED[p] || []).slice(); }, review: openReview, changes: function () { return unsavedChanges(); }, paras: function (key, loc) {
+  }, search: openSearch, fp: function (p) { return FP[p]; }, fingerprint: fingerprint, checks: runChecks, merged: function (p) { return (MERGED[p] || []).slice(); }, review: openReview, changes: function () { return unsavedChanges(); }, paras: function (key, loc) {
     var p = toPieces({
       version: 4, meta: {}, details: (function () {
         var o = {};

@@ -9,6 +9,6 @@ ck('the conflicted copy’s change is back too', /From the copy/.test(m.text.bac
 ck('the page says what it found and who saved it', /Priya/.test((q('#toast') || {}).textContent || '') && /press Save/.test((q('#toast') || {}).textContent || ''));
 T.save();
 ck('it saves', await until(() => /^Saved /.test((q('#saveState') || {}).textContent || '') && !T.dirty(), 8000));
-const r = await T.host({ op: 'checks' });
+const r = await host({ op: 'checks' });
 ck('after saving, nothing is lost any more and the copy is gone', r.ok && !(r.lost || []).length && !(r.copies || []).length);
 note();

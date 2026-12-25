@@ -1,6 +1,7 @@
 package scriptorium.draft.service;
 
 import scriptorium.library.api.StoryFiles;
+import scriptorium.restore.api.Restores;
 import scriptorium.saving.api.Saving;
 import scriptorium.story.check.StoryCheck;
 import scriptorium.util.Fingerprints;
@@ -17,6 +18,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
 
 /**
@@ -29,8 +31,10 @@ final class DraftSave {
     private final StoryFiles files;
     private final Saving saving;
     private final StoryCheck check;
+    private final Restores restores;
 
-    DraftSave(StoryFiles files, Saving saving, StoryCheck check) {
+    DraftSave(StoryFiles files, Saving saving, StoryCheck check, Restores restores) {
+        this.restores = restores;
         this.files = files;
         this.saving = saving;
         this.check = check;
@@ -39,13 +43,28 @@ final class DraftSave {
     /** What the page is told; saved is the line for the draft's log, null when nothing was saved. */
     record Outcome(Map<String, Object> reply, Map<String, Object> saved) {}
 
+    /**
+     * request: by, merged, backup; force {file: its stamp as the page knows it}: written whether or not they changed. merge false: what someone else
+     * changed is only told (conflicts), for a page that merges it itself; fresh: that page opened the story while it was still one file.
+     */
     Outcome save(String folder, Path story, Draft draft, Map<String, Object> request) {
+        List<Object> lost = new ArrayList<>();   // (those a try found before it had to start again are told too)
+        Outcome o = tried(folder, story, draft, request, lost);
+        o.reply().put("lost", lost);
+        return o;
+    }
+
+    private Outcome tried(String folder, Path story, Draft draft, Map<String, Object> request, List<Object> lost) {
         try {
             for (int i = 0; i < TRIES; i++) {
                 DiskStory disk = new DiskStory(folder, story, files, saving, check);
                 Combined all = new Combined(disk, draft, check);
-                if (!all.undecided.isEmpty()) return new Outcome(Replies.no("conflicts", conflicts(disk, all)), null);
-                Outcome done = new Writing(folder, disk, all, draft, request).run();
+                Set<String> tell = Boolean.FALSE.equals(request.get("merge")) ? unseen(disk, all, request) : all.undecided.isEmpty() ? Set.of() : all.different;
+                if (!tell.isEmpty()) {
+                    Map<String, Object> since = restores.refusal(story, draft.about.get("restored"));   // (nothing to merge: the page's story isn't this one any more)
+                    return new Outcome(since != null ? since : Replies.no("conflicts", conflicts(disk, tell)), null);
+                }
+                Outcome done = new Writing(folder, disk, all, draft, request, lost).run();
                 if (done != null) return done;   // (null: someone else saved in between, so it starts again from what is there now)
             }
             return new Outcome(Replies.no("error", "someone else keeps saving this story; press Save again in a moment"), null);
@@ -54,10 +73,25 @@ final class DraftSave {
         }
     }
 
+    /** What someone else changed that a page merging by itself has to take in first. */
+    private static Set<String> unseen(DiskStory disk, Combined all, Map<String, Object> request) {
+        if (disk.split && Json.truthy(request.get("fresh"))) return new TreeSet<>(disk.raw.keySet());   // (it knows nothing of the files yet)
+        Set<String> out = new TreeSet<>(all.different);
+        // a text's entry says which scenes there are: without it, words of a scene the page has never heard of would be dropped
+        all.different.stream().filter(p -> p.startsWith("bodies/") || p.startsWith("snaps/")).map(p -> "entries/" + p.substring(p.indexOf('/') + 1)).filter(disk.raw::containsKey).forEach(out::add);
+        force(request).forEach((p, stamp) -> {
+            if (disk.raw.containsKey(p) && !Objects.equals(stamp, disk.stamps.get(p))) out.add(p);
+        });
+        return out;
+    }
+
+    private static Map<String, Object> force(Map<String, Object> request) { return Json.map(request.get("force")) == null ? Map.of() : Json.map(request.get("force")); }
+
     /** Someone else's files as they are, for the merge window. */
-    private static Map<String, Object> conflicts(DiskStory disk, Combined all) {
+    private static Map<String, Object> conflicts(DiskStory disk, Set<String> tell) {
         Map<String, Object> out = new LinkedHashMap<>();
-        all.theirs.forEach((p, plain) -> {
+        tell.forEach(p -> {
+            String plain = disk.pieces.containsKey(p) ? Js.file(disk.pieces.get(p)) : null;
             Map<String, Object> c = new LinkedHashMap<>();
             String text = plain == null ? null : disk.raw.getOrDefault(p, plain);
             c.put("text", text);
@@ -78,10 +112,11 @@ final class DraftSave {
         private final String by;
         private final List<String> writes, removes;
         private final Map<String, Object> written = new LinkedHashMap<>();
-        private final List<Object> lost = new ArrayList<>();
+        private final List<Object> lost;
         private Object lock;
 
-        Writing(String folder, DiskStory disk, Combined all, Draft draft, Map<String, Object> request) {
+        Writing(String folder, DiskStory disk, Combined all, Draft draft, Map<String, Object> request, List<Object> lost) {
+            this.lost = lost;
             this.folder = folder;
             this.disk = disk;
             this.all = all;
@@ -89,7 +124,7 @@ final class DraftSave {
             this.request = request;
             this.merged = Json.map(request.get("merged")) == null ? Map.of() : Json.map(request.get("merged"));
             this.by = request.get("by") instanceof String s && !s.isBlank() ? Js.cut(s, 60) : "Someone";
-            List<Object> force = Json.listOrEmpty(request.get("force"));
+            Set<String> force = force(request).keySet();
             this.writes = new ArrayList<>(all.texts.keySet().stream().filter(p -> !disk.split || force.contains(p) || !all.texts.get(p).equals(disk.pieces.containsKey(p) ? Js.file(disk.pieces.get(p)) : null)).toList());
             this.writes.sort((a, b) -> Boolean.compare(a.equals("data.json"), b.equals("data.json")));   // data.json last
             this.removes = disk.gone(all.texts.keySet());
@@ -196,7 +231,6 @@ final class DraftSave {
             reply.put("files", written);
             reply.put("changed", changed);
             reply.put("from", new ArrayList<>(all.by));
-            reply.put("lost", lost);
             reply.put("backedUp", begun.get("backedUp"));
             return new Outcome(reply, line);
         }

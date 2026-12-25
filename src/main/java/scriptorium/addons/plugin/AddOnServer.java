@@ -17,6 +17,6 @@ public interface AddOnServer {
     /** Answers one of its own addresses (GET or POST), or false when the request isn't one of them. */
     default boolean route(Http h, String body) throws IOException { return false; }
 
-    /** Answers one of its own save-time requests (/api/call ops), or null when the op isn't one of them. */
+    /** Answers one of its own requests about a story (POST /api/stories/<story>/addons/<op>), or null when the op isn't one of them. */
     default Map<String, Object> call(Path story, String op, Map<String, Object> m) throws IOException { return null; }
 }

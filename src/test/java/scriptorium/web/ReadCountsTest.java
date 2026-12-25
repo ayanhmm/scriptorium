@@ -23,13 +23,13 @@ public final class ReadCountsTest {
         r.put("stories screen", new String[] {"/", null});
         r.put("open a story", new String[] {"/story/tale/chart", null});
         r.put("front page", new String[] {"/homepage", null});
-        r.put("read one file", new String[] {"/api/call/tale", "{\"op\":\"read\",\"path\":\"data.json\"}"});
-        r.put("file stamps", new String[] {"/api/call/tale", "{\"op\":\"stamps\",\"paths\":[\"data.json\",\"index/cast.json\"]}"});
-        r.put("lost-save checks", new String[] {"/api/call/tale", "{\"op\":\"checks\"}"});
-        r.put("presence", new String[] {"/api/call/tale", "{\"op\":\"presence\",\"me\":{\"id\":\"counting1\",\"name\":\"Tester\"}}"});
-        r.put("history list", new String[] {"/api/versions/tale", "{\"paths\":[\"index/places.json\"]}"});
+        r.put("read one file", new String[] {"/api/stories/tale/files/data.json", null});
+        r.put("file stamps", new String[] {"/api/stories/tale/stamps", "{\"paths\":[\"data.json\",\"index/cast.json\"]}"});
+        r.put("lost-save checks", new String[] {"/api/stories/tale/lost", null});
+        r.put("presence", new String[] {"/api/stories/tale/people", "{\"me\":{\"id\":\"counting1\",\"name\":\"Tester\"}}"});
+        r.put("history list", new String[] {"/api/stories/tale/history/index/places.json", null});
         r.put("map symbols", new String[] {"/api/maps/symbols", null});
-        r.put("AI suggestions", new String[] {"/api/call/tale", "{\"op\":\"suggestions\"}"});
+        r.put("AI suggestions", new String[] {"/api/stories/tale/addons/suggestions", "{}"});
         return r;
     }
 

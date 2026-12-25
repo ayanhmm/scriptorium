@@ -72,7 +72,7 @@ final class App {
         RestoreService restores = new RestoreService(stories, files, turns, backups, history, new BackupReadDao(rules), new RestoreDao(rules, cfg.library), rules.lockMs);
         PieceDao pieces = new PieceDao();
         SavingService saving = new SavingService(stories, turns, new SaveTurn(rules, stories, files, turns, backups, pieces, restores),
-                new PieceWrites(rules, history, pieces), new PieceReads(rules, pieces), new SharedRequests(files, history, sharing), addOns, restores);
+                new PieceWrites(rules, history, pieces), new PieceReads(rules, pieces), new SharedRequests(files, history, sharing), restores);
 
         StoryCheck.Limits limits = new StoryCheck.Limits(rules.maxScenes, rules.maxText, rules.maxNotes, rules.maxNoteText);
         DraftService drafts = new DraftService(stories, files, rules, restores, saving, new DraftDao(cfg.library), new StoryCheck(limits));

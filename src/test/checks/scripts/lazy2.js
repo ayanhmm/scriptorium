@@ -29,7 +29,7 @@ await T.load(['episode:m4']); await T.load(['episode:m5']); await T.load(['episo
 ck('(the edited chapter was let go after saving)', !T.loaded('episode:m2'));
 window.__tlMenu('undo'); await wait(200); if (!T.dirty()) { window.__tlMenu('undo'); await wait(200); }
 ck('undo brings back the earlier text of a chapter that was let go, as a change to save', T.loaded('episode:m2') && en('episode:m2').text.premise === old2 && T.dirty());
-T.save(); ck('and saving it writes it', await saved() && JSON.stringify(JSON.parse((await T.host({ op: 'read', path: M2 })).text).text.premise).indexOf(old2.slice(0, 20)) >= 0);
+T.save(); ck('and saving it writes it', await saved() && JSON.stringify(JSON.parse((await host({ op: 'read', path: M2 })).text).text.premise).indexOf(old2.slice(0, 20)) >= 0);
 // 4. the undo history has a size limit as well as a number of steps
 T.histBudget(4000); await T.load(['char:Mira']);
 for (let i = 0; i < 8; i++) { en('char:Mira').text.premise = 'Long text ' + i + ' ' + 'x'.repeat(1500); T.edit(); T.flush(); await wait(30); }

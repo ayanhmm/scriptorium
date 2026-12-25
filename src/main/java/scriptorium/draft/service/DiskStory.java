@@ -59,6 +59,9 @@ final class DiskStory {
         return out;
     }
 
+    /** A file as it is kept, which may still be in an older form. */
+    String asKept(String path) { return raw.get(path) == null ? null : Plain.text(path, Json.object(raw.get(path))); }
+
     /** Who saved this file last. */
     String by(String path) {
         Map<String, Object> o = Json.object(raw.get(path));

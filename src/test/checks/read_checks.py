@@ -115,7 +115,7 @@ def read_group(Server, prefix):
         ck["… and the rest of the story still answers"] = ask(s, "/four/chapters")[0] == 200 and ask(s, "/four/chapters/m2")[0] == 200
         open(f"{lib}/four/{rel}", "w", encoding="utf-8").write(kept)
 
-        save = s.post("/api/call/four", {"op": "begin", "paths": ["index/places.json"], "bases": {}, "writer": "Tester", "restored": ""})[1]
+        save = s.post("/api/test/call/four", {"op": "begin", "paths": ["index/places.json"], "bases": {}, "writer": "Tester", "restored": ""})[1]
         ck["(a save's turn doesn't stop reading)"] = save.get("ok") is not True or ask(s, "/four")[0] == 200
         write_json(f"{lib}/four/versions/{rel[:-5]}/20261201-101010-0123456789abcdef-0.json", {"key": "episode:m1", "_by": "Asha", "_at": "2026-12-01T10:10:10"})
         st, r = ask(s, "/four/history/" + quote("bodies") + "/" + quote(detail_file("episode:m1")))

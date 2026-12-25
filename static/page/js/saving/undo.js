@@ -76,10 +76,9 @@ function touch(o) {
 }
 function projectTitle() { return (D.meta && D.meta.title) || ''; }
 function fileBase() { var t = projectTitle().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40); return t || 'story'; }
-var lastTitleSent = null;
 function updateTitle() {   // the name of the story (a piece of your data) is the heading, the window title and the page title
   var t = projectTitle(), h1 = $('#projTitle'); if (h1) { h1.textContent = t || 'Untitled story'; h1.classList.toggle('untitled', !t); }
-  document.title = (t ? t + ' · ' : '') + APP_NAME; if (APP && t !== lastTitleSent) { lastTitleSent = t; toApp({ type: 'state', title: t }); }
+  document.title = (t ? t + ' · ' : '') + APP_NAME;
 }
 function renameStory() {
   if (!APP) return;

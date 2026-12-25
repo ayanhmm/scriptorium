@@ -2,6 +2,13 @@
 
 Every step of building it, dated, with what it gives you. The plan is [docs/creation-context/plan-2026-12-09-java-app.md](docs/creation-context/plan-2026-12-09-java-app.md). The changelog moved here from the Scriptorium folder's top on 2026-12-24 (as Pixel Studios keeps its notes in `docs/creation-context/`). Entries before 2026-12-16 say `web-java/` for the folder that is now the Scriptorium folder itself.
 
+## 2026-12-25 · A save is one request, an address for everything, and the old code gone (pages and APIs, step 5)
+- **Save sends one small request**: the server has your edits already, so it writes the files that changed and nothing else (it was one request for each file). Merging with someone else's save is as it was.
+- **`/api/call`, `/api/library`, `/api/versions/` and `/api/version/` are gone.** Files, lost saves, who else is here, backups, new, rename, copy and delete have addresses of their own under `/api/stories/…`: the [plan](plan-2026-12-25-pages-and-apis.md) has them all.
+- **Safer:** a window opened before a restore can't save over the restored story, even with edits it made afterwards. The words of a scene someone else added to a chapter you were editing can't be dropped by your save.
+- **Taken out:** what was left of the Mac app and the website in the pages (their folders and Google Drive window on Home, sign-ins, messages to the Mac app), and the 24 page scripts that only the Mac app could run.
+- Checks: server group `window`; the page checks for merging now have a real second writer.
+
 ## 2026-12-25 · Each view of a story is a page of its own (pages and APIs, step 4)
 - `/story/<name>/chart`, `scenes`, `connections`, `table`, `writing`, `map`: each page loads only its own view's code. `/story/<name>` goes on to the view chosen in Site Settings, and old `?view=` links to that view's page.
 - The open details panel, filters, zoom and order go along, as unsaved edits and Undo do. Undoing something another page shows goes there first and says so; the next press undoes it.

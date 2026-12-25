@@ -13,8 +13,8 @@ public interface Drafts {
     /** Drafts of this story with something unsaved in them: [{id, by, at, files}]. */
     List<Map<String, Object>> unsaved(String folder);
 
-    /** A new draft: {id, …state}. by: who is writing. */
-    Reply open(String folder, Object by);
+    /** A new draft: {id, …state}. by: who is writing; restored: the story's last restore as this window opened it (null: as it is now). After a newer one the draft can't be saved. */
+    Reply open(String folder, Object by, Object restored);
 
     /** Where a draft stands: {id, unsaved, undo, redo, files: what differs from the disk's, as {path: text or null}, bases, steps and built (the whole history, for a page that opens), stale}. */
     Reply state(String folder, String id);

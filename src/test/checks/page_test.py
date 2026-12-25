@@ -411,16 +411,6 @@ def verify_review6(tmp):
     }
 
 
-def setup_review7(tmp):   # a story kept in pieces whose bodies/ folder cannot be written to (a save fails part way)
-    write_layout4(f"{tmp}/story", story())
-    os.chmod(f"{tmp}/story/bodies", 0o555)
-
-
-def verify_review7(tmp):
-    os.chmod(f"{tmp}/story/bodies", 0o755)   # (so the scratch folder can be removed)
-    return {}
-
-
 def verify_fix_merge(tmp):
     ch = {m["id"]: m.get("title") for m in (load_json(f"{tmp}/story/index/chapters.json", {}).get("moments") or [])}
     return {"both renames of the automatic merge are on disk (Priya's chapter 3, mine chapter 4)": ch.get("m3") == "Priya renamed three" and ch.get("m4") == "I renamed four"}
@@ -439,26 +429,6 @@ def verify_fix_open(tmp):
 def verify_fix_sugg(tmp):
     rewritten = [n for n in os.listdir(f"{tmp}/story/bodies") if (load_json(f"{tmp}/story/bodies/{n}", {}) or {}).get("_by") != "Someone"]
     return {"applying one suggestion and saving rewrote at most a couple of text files, not every one": len(rewritten) <= 2}
-
-
-def setup_fix_links(tmp):   # a story kept in pieces with a shortcut among its texts, and its presence folder a shortcut to another folder
-    write_layout4(f"{tmp}/story", story())
-    os.makedirs(f"{tmp}/outside/other-app")
-    open(f"{tmp}/outside/private.txt", "w").write("PRIVATE")
-    old = f"{tmp}/outside/other-app/settings.json"; open(old, "w").write("{}"); os.utime(old, (1, 1))
-    os.symlink(f"{tmp}/outside/private.txt", f"{tmp}/story/bodies/char--Zed.json")
-    os.symlink(f"{tmp}/outside/other-app", f"{tmp}/story/.presence")
-
-
-def verify_fix_links(tmp):
-    copied = any("PRIVATE" in open(os.path.join(d, n), errors="ignore").read() for d, _, fs in os.walk(f"{tmp}/story/backups") for n in fs if not os.path.islink(os.path.join(d, n))) if os.path.isdir(f"{tmp}/story/backups") else False
-    return {"nothing was copied through the shortcut into backups": not copied,
-            "presence wrote and cleared nothing through the shortcut in place of its folder": os.listdir(f"{tmp}/outside/other-app") == ["settings.json"]}
-
-
-def setup_fix_restore_whole(tmp):   # a story kept in pieces, and a whole-story backup of it as it is now
-    write_layout4(f"{tmp}/story", story())
-    write_json(f"{tmp}/story/backups/data-20260101-120000.json", story())
 
 
 def setup_old_fix1(tmp):   # a story kept in pieces with "<!--<script>" in a scene
@@ -484,27 +454,6 @@ def setup_lost_scene(tmp):   # a lost save of chapter 1's description that renam
     lost = json.loads(cur); lost["scenes"]["plot"][0]["title"] = "A title from a lost save"; lost["_by"], lost["_at"], lost["_parent"] = "Priya", "2026-11-23T10:00:00", fp0
     lt = json.dumps(lost, indent=1).encode(); fpx = hashlib.sha256(lt).hexdigest()[:16]
     open(f"{st}/versions/entries/{en}/20261123-100000-{fpx}-{fp0}.json", "wb").write(lt)
-
-
-def verify_old_fix4(tmp):
-    return {"nothing half restored is left beside the story": not os.path.exists(f"{tmp}/story/.restoring"),
-            "the refused restore changed nothing on disk (no restore began: no before-restore copy, the title as it was)": not [n for n in os.listdir(f"{tmp}/story/backups") if "before-restore" in n] and load_json(f"{tmp}/story/data.json", {}).get("meta", {}).get("title") != "Old Version"}
-
-
-def setup_old_fix_lib(tmp):   # stories in folders with a Devanagari name and one starting with a dot; one story kept in pieces, saved twice (its data.json has versions)
-    write_layout4(f"{tmp}/lib/split", story("Split Story"))
-    write_json(f"{tmp}/lib/रामायण (old) — the owner's/data.json", story("Rāmāyaṇa notes"))
-    write_json(f"{tmp}/lib/.hidden/data.json", story("Hidden one"))
-    for v in ("Split Story", "Split Story"):   # two saves of data.json, each logged as built on the one before
-        storyfiles.save(f"{tmp}/lib/split", "data.json", lambda o: o["meta"].__setitem__("note", v + str(time.time())))
-    storyfiles.write_card(f"{tmp}/lib/split", "split", "Split Story", 8)
-
-
-def verify_old_fix_lib(tmp):
-    copies = [d for d in os.listdir(f"{tmp}/lib") if d.startswith("split-story-copy") or d.endswith("copy")]
-    card = load_json(f"{tmp}/lib/{copies[0]}/card.json", {}) if copies else {}
-    return {"a copy (Mac app) of a story kept in pieces keeps its number of chapters on its card": card.get("chapters") == 8,
-            "renaming a story (Mac app) leaves no lost save behind": load_json(f"{tmp}/lib/split/data.json", {}).get("meta", {}).get("title") == "Split Story renamed" and storyfiles.lost_saves(f"{tmp}/lib/split", "data.json") == []}
 
 
 def setup_two_windows(tmp):   # review 2026-12-09 #1: the story is one file when the page opens it; a few seconds later another window has saved it into pieces, with Zed
@@ -567,26 +516,6 @@ def verify_layout2(tmp):
     }
 
 
-def setup_split_restore(tmp):   # a story kept in pieces, and an older whole-story backup of it
-    write_layout4(f"{tmp}/story", story())
-    write_json(f"{tmp}/story/backups/data-20260101-120000.json", story("Old Version", lambda d: d["entities"].pop()))
-
-
-def verify_split_restore(tmp):
-    ix = json.load(open(f"{tmp}/story/data.json", encoding="utf-8"))
-    kept = [n for n in os.listdir(f"{tmp}/story/backups") if "before-restore" in n]
-    before = f"{tmp}/story/backups/{kept[0]}" if len(kept) == 1 else ""
-    return {
-        "restoring a whole-story backup puts it back as data.json (the old layout, no layout mark) and clears the pieces": ix["meta"]["title"] == "Old Version" and "layout" not in ix["meta"] and "details" in ix and not any(os.path.exists(f"{tmp}/story/{d}") for d in ("details", "bodies", "snaps", "entries", "index", "chart")),
-        "what was there is kept first, as a folder copy of its files": bool(before) and os.path.isdir(before) and json.load(open(f"{before}/data.json", encoding="utf-8"))["meta"]["title"] == "The Salt Road" and os.path.isdir(f"{before}/bodies"),
-    }
-
-
-def setup_restore_folder(tmp):   # a story kept in pieces, and a folder copy of it as it is now (the page then saves twice before restoring it)
-    write_layout4(f"{tmp}/story", story())
-    write_layout4(f"{tmp}/story/backups/data-20260101-120000", story())
-
-
 def setup_split_library(tmp):   # a library with one story kept in pieces
     write_layout4(f"{tmp}/lib/split", story("Split Story"))
 
@@ -622,21 +551,10 @@ def setup_old_column(tmp):
     write_json(f"{tmp}/story/data.json", story(mutate=old))
 
 
-def setup_restore(tmp):
-    write_json(f"{tmp}/story/data.json", story())
-    write_json(f"{tmp}/story/backups/data-20260101-120000.json", story("Old Version", lambda d: d["entities"].pop()))
-    write_json(f"{tmp}/story/backups/data-before-reset-20250101-000000.json", {"version": 2, "entities": []})   # an old format: must not be offered
-
-
 def setup_library(tmp):   # the layout of earlier versions (one story directly in user-data/) plus a story folder of its own
     write_json(f"{tmp}/lib/data.json", story())
     write_json(f"{tmp}/lib/backups/data-20260101-000000.json", story())
     write_json(f"{tmp}/lib/harbour-notes/data.json", story("Harbour Notes"))
-
-
-def setup_two_libraries(tmp):   # two folders of stories, the way the Mac app can keep them
-    write_json(f"{tmp}/lib/harbour-notes/data.json", story("Harbour Notes"))
-    write_json(f"{tmp}/lib2/far-island/data.json", story("Far Island"))
 
 
 def setup_empty_library(tmp):
@@ -691,29 +609,6 @@ def verify_savebtn(tmp):
     }
 
 
-def verify_restore(tmp):
-    kept = [n for n in os.listdir(f"{tmp}/story/backups") if "before-restore" in n]
-    now = json.load(open(f"{tmp}/story/data.json", encoding="utf-8"))
-    return {
-        "the version you had is kept before restoring": len(kept) == 1 and json.load(open(f"{tmp}/story/backups/{kept[0]}", encoding="utf-8"))["meta"]["title"] == "The Salt Road",
-        "data.json is the restored version": now["meta"]["title"] == "Old Version",
-    }
-
-
-def verify_multi(tmp):
-    def title(p):
-        try:
-            return json.load(open(p, encoding="utf-8"))["meta"]["title"]
-        except OSError:
-            return None
-    return {
-        "the story made in the third folder is on disk there": title(f"{tmp}/lib3/third-tale/data.json") == "Third Tale",
-        "the rename reached the other folder's file": title(f"{tmp}/lib2/far-island/data.json") == "Far Isle",
-        "the copy is in the first folder, beside the original": title(f"{tmp}/lib/harbour-notes-copy/data.json") == "Harbour Notes copy",
-        "removing a folder deleted nothing inside it": os.path.isfile(f"{tmp}/lib2/far-island/data.json") and os.path.isfile(f"{tmp}/lib3/third-tale/data.json"),
-    }
-
-
 def verify_new(tmp):
     f = folders(tmp)
     return {"two stories were created": sorted(f) == ["blank-tale", "example-tale"]}
@@ -740,28 +635,19 @@ TESTS = [
     ("fixes from the code review: a damaged text file is never written over, own <words> kept in exports, ⌘J leaves the writing desk", "story", setup_review, ["review1.js"], verify_review),
     ("fixes from the third review: renaming an unread entry keeps its text, a damaged text stays unread, long texts are never cut", "story", setup_review2, ["review2.js"], verify_review2),
     ("fixes from the third review: Import a Copy, then undo, then save keeps texts never opened", "story", setup_pieces4, ["review3.js"], verify_review3),
-    ("fixes from the third review: a save that does not go through while leaving the story keeps you on it (Mac app)", "story", setup_pieces4, ["review4.js"], None),
     ("fixes from the fourth review: delete then undo keeps the text, renaming onto a deleted name, renaming by capitals only, limits refuse instead of cutting", "story", setup_review5, ["review5.js"], verify_review5),
     ("fixes from the fourth review (medium): undo across Import a Copy, a damaged chart file, a key that is not an entry’s", "story", setup_review6, ["review6.js"], verify_review6),
-    ("fixes from the fourth review (low): a save that fails part way while leaving keeps you on the story (Mac app)", "story", setup_review7, ["review7.js"], verify_review7),
     ("tests for the fourth review's merge fixes: no save while the merge window is open, comments survive, a text changed since opening, an automatic merge does not stop leaving", "story", setup_pieces4, ["fix_merge1.js", "fix_merge2.js"], verify_fix_merge),
     ("tests for the fourth review's fixes with a damaged text: no endless reads, the refusal says what and why, a premise not read yet", "story", setup_review2, ["fix_damaged1.js"], None),
     ("tests for the fourth review's page fixes: limits refuse, colours, a queued leave, one report, four reads at a time, the note limit, no reading again, keyboard and screen readers", "story", setup_pieces4, ["fix_page1.js"], None),
     ("tests for the fourth review: a story past a limit opens with saving off", "story", setup_fix_open, ["fix_open1.js"], verify_fix_open),
     ("tests for the fourth review: applying agent suggestions writes only what changed", "story", setup_suggest, ["fix_sugg1.js"], verify_fix_sugg),
-    ("tests for the fourth review: a second leave request keeps the first (Mac app)", "story", setup_split_restore, ["fix_leave1.js", "fix_leave2.js"], None),
-    ("tests for the fourth review: shortcuts in a story's folder (Mac app)", "story", setup_fix_links, ["fix_links1.js"], verify_fix_links),
-    ("tests for the fourth review: restoring a whole-story backup brings no lost saves back (Mac app)", "story", setup_fix_restore_whole, ["fix_restore_whole1.js", "fix_restore_whole2.js"], None),
     ("tests for the 2026-12-01 review's fixes: <!--<script> in a text, a long name, the other writer's order, menus and the board by keyboard", "story", setup_old_fix1, ["old_fix1.js"], verify_old_fix1),   # (it runs here too: review 2026-12-09 #28)
     ("tests for the 2026-12-01 review: a whole copy with a damaged text refuses", "story", setup_review2, ["old_fix2.js"], None),
     ("tests for the 2026-12-01 review: a lost save that renamed a scene counts as a change", "story", setup_lost_scene, ["old_fix3.js"], None),
-    ("tests for the 2026-12-01 review: a restore while someone saves is refused (Mac app)", "story", setup_split_restore, ["old_fix4.js"], verify_old_fix4),
-    ("tests for the 2026-12-01 review on the stories screen: folder names, the card's button, a copy's chapters, renaming (Mac app)", "lib", setup_old_fix_lib, ["old_fix_lib1.js", "old_fix_lib2.js"], verify_old_fix_lib),
     ("saves take turns, and a save replaced at the same moment is merged back", "story", setup_turns, ["turns1.js"], None),
     ("lost saves and conflicted copies are found on opening and merged back", "story", setup_found, ["found1.js"], verify_found),
     ("a story in the older pieces layout is converted by its first save", "story", setup_layout2, ["layout2.js"], verify_layout2),
-    ("restoring a version of a story kept in pieces", "story", setup_split_restore, ["restore_split1.js", "restore_split2.js"], verify_split_restore),
-    ("restoring a folder copy: the saves it replaced are not brought back as lost saves", "story", setup_restore_folder, ["restore_folder1.js", "restore_folder2.js"], None),
     ("copying and renaming a story kept in pieces", "lib", setup_split_library, ["splitlib1.js", "splitlib2.js", "splitlib3.js"], verify_split_library),
     ("saving only when the Save button is pressed", "story", setup_story, ["savebtn.js"], verify_savebtn),
     ("review 2026-12-09 #1: a new story saved from two windows keeps both windows' work", "story", setup_two_windows, ["review_fresh1.js"], verify_two_windows),
@@ -780,7 +666,6 @@ TESTS = [
     ("pictures: captions first, fetched on Fetch image", "story", setup_story, ["pictures.js"], None),
     ("split scene wise (chart)", "story", setup_split, ["split.js"], None),
     ("old column name is upgraded", "story", setup_old_column, ["migration.js"], None),
-    ("restore a previous version", "story", setup_restore, ["restore1.js", "restore2.js"], verify_restore),
     ("maps: the map desk: a new map, every tool, fill, move, reshape, layers, undo and redo, saved as index/maps.json", "story", setup_story, ["maps1.js"], verify_maps1),
     ("maps: a hand-written index/maps.json is checked: colours, unknown shapes, a label's markup, a picture's name", "story", setup_maps_hand, ["maps2.js"], None),
     ("maps: Trace a picture: a large picture is made smaller, kept in images/, and laid under the map", "story", setup_story, ["maps3.js"], verify_maps3),
@@ -793,7 +678,6 @@ TESTS = [
     ("without the maps add-on: the left menu has no Map, and the story keeps its maps when it saves", "story", setup_maps_without, ["noaddon_maps.js"], verify_maps_without),
     ("stories screen cards come from card.json", "lib", setup_cards, ["cards.js"], verify_cards),
     ("stories screen", "lib", setup_library, [f"stories{i}.js" for i in range(1, 7)], verify_library),
-    ("several folders (Mac app)", "multi", setup_two_libraries, [f"multi{i}.js" for i in range(1, 9)], verify_multi),
     ("new story and examples", "lib", setup_empty_library, [f"newstory{i}.js" for i in range(1, 5)], verify_new),
     ("tests for the 2026-12-24 review: deleted twice, Undo still brings the text back", "story", setup_pieces4, ["dec24_undo1.js"], None),
     ("tests for the 2026-12-24 review: the map desk (double-click, cancelled drags, a traced picture's map, long lines)", "story", setup_story, ["dec24_maps1.js"], None),
@@ -839,28 +723,19 @@ def with_prelude(tmp, name):
     return made
 
 
-# Page checks that test the Mac app itself (its window, menus, file chooser and folders), not the page: the Mac app's own checks.
-# A check is the Mac app's when its name says so, or when its scripts talk to the Mac app directly (window.webkit). WEB_SKIP: others, with the reason.
-WEB_SKIP = {}
-
-
 # Checks of the keys the page shows, which differ with the kind of computer: each says which one the page takes this one for (navigator.platform),
 # so it finds the same on a Mac, on Linux (GitHub) and on Windows.
 PLATFORM = {"dec24_keys1.js": "MacIntel", "dec24_keys2.js": "Linux x86_64", "dec24_keys3.js": "Win32"}
 
 
-def mac_only(name, scripts):
-    return "(Mac app)" in name or name in WEB_SKIP or any("webkit.messageHandlers" in open(f"{SCRIPTS}/{x}", encoding="utf-8").read() for x in scripts)
-
-
 def run_java(tmp, kind, scripts):
-    """Runs the scripts in the page in a headless Chrome, as the Mac app runs them in its test mode, against the Java server on the test's own folder:
+    """Runs the scripts in the page in a headless Chrome, against the Java server on the test's own folder:
     a story test serves tmp (the story folder "story", and agent-suggestions/ beside it); a library test serves tmp/lib. Downloads go into the story's folder."""
     import re as _re
     data = tmp if kind == "story" else f"{tmp}/lib"
     os.makedirs(f"{tmp}/_home/.Trash", exist_ok=True)
     sk = socket.socket(); sk.bind(("127.0.0.1", 0)); port = sk.getsockname()[1]; sk.close()
-    env = dict(os.environ, SCRIPTORIUM_DATA_DIR=data, SCRIPTORIUM_CLASSES=CLASSES, SCRIPTORIUM_WRITER="Tester", HOME=f"{tmp}/_home")
+    env = dict(os.environ, SCRIPTORIUM_DATA_DIR=data, SCRIPTORIUM_CLASSES=CLASSES, SCRIPTORIUM_WRITER="Tester", SCRIPTORIUM_CHECKS="1", HOME=f"{tmp}/_home")
     if os.path.isdir(f"{tmp}/_addons"):   # a test that lays out its own add-ons folder (one taken out, say) runs with it
         env["SCRIPTORIUM_ADDONS"] = f"{tmp}/_addons"
     proc = subprocess.Popen([f"{ROOT}/run.sh", "--port", str(port), "--no-open"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env)
@@ -888,7 +763,7 @@ def run_java(tmp, kind, scripts):
             proc.wait(5)
         except subprocess.TimeoutExpired:
             proc.kill()
-    for n in os.listdir(f"{tmp}/_downloads"):   # what the page downloaded (exports, copies) goes where the Mac app saves it: the story's folder
+    for n in os.listdir(f"{tmp}/_downloads"):   # what the page downloaded (exports, copies) goes into the story's folder
         if not n.endswith(".crdownload") and kind == "story" and os.path.isdir(f"{tmp}/story"):
             shutil.move(f"{tmp}/_downloads/{n}", f"{tmp}/story/{n}")
     found, problem = {}, None
@@ -984,7 +859,7 @@ def main():
     given = [a for a in sys.argv[sys.argv.index("--files") + 1:] if not a.startswith("--")] if "--files" in sys.argv else None
     if given is not None:   # GitHub's runs on a pull request: the tests page-map.json gives its changed files (--list: only say which)
         scripts, flags, full = selection_for(given)
-        names = [t[0] for t in TESTS if not mac_only(t[0], t[3]) and ("app" in flags or set(t[3]) & scripts)]
+        names = [t[0] for t in TESTS if ("app" in flags or set(t[3]) & scripts)]
         print(f"Files ({len(given)}): " + ", ".join(given[:12]) + (" …" if len(given) > 12 else ""))
         print("Page checks: " + ("everything (a shared file, or one page-map.json does not know)" if full else (f"{len(names)}: " + ", ".join(names) if names else "none for these files")))
         if "--list" in sys.argv:
@@ -1020,12 +895,9 @@ def main():
         if time.time() - os.path.getmtime(d) > 600:   # what earlier runs left behind (stopped part way): review 2026-12-09 #31
             subprocess.run(["chmod", "-R", "u+rwx", d], capture_output=True)
             shutil.rmtree(d, ignore_errors=True)
-    skipped, failed_scripts = [], []
+    failed_scripts = []
     for name, kind, setup, scripts, verify in TESTS:
         if only is None and pick and pick not in name.lower():
-            continue
-        if mac_only(name, scripts):
-            skipped.append(name)
             continue
         if only is not None and "app" not in only[1] and not (set(scripts) & only[0]):
             continue
@@ -1071,8 +943,6 @@ def main():
         print(("PASS " if not bad else "FAIL ") + "the runner reports every script error  (1 check)")
         for b in bad:
             print("     ✗ " + b)
-    if skipped:
-        print(f"(left to the Mac app's checks: {len(skipped)} tests of its own window, menus and folders)")
     print(f"\n{total - failed} of {total} checks passed" + ("" if not failed else f", {failed} failed"))
     write_record(failed_scripts)
     if given is not None:   # a pick from given files proves too little to count as "passed" here

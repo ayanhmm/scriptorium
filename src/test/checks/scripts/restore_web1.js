@@ -24,12 +24,12 @@ try {
   q('#restoreCancel').click(); await wait(200);
   ck('Cancel closes the window', !q('#dlgRestore'));
 
-  const held = await T.host({ op: 'begin', paths: [], bases: {}, fresh: false, backup: false, writer: 'Priya', restored: '' });   // someone else takes the save turn
+  const held = await host({ op: 'begin', paths: [], bases: {}, fresh: false, backup: false, writer: 'Priya', restored: '' });   // someone else takes the save turn
   ck('(the check holds the story\'s save turn as Priya)', held && held.ok && !!held.lock);
   await openIt(); q('#restoreGo').click(); await wait(200); q('#restoreGo').click();
   await until(() => /Priya/.test(state()), 6000);
   ck('a restore while Priya saves is refused: the window says who is saving, and the page stays', /Priya is saving this story right now, so nothing was restored/.test(state()) && !!q('#dlgRestore') && window.__restoreStay === true && !q('#restoreGo').disabled);
-  if (held && held.lock) await T.host({ op: 'unlock', lock: held.lock });
+  if (held && held.lock) await host({ op: 'unlock', lock: held.lock });
   q('#restoreCancel').click(); await wait(200);   // Back, to the list
   ck('after the refusal, Back goes to the list with nothing said to be wrong any more', !q('#restoreAsk') && qa('#restoreList input').length === 2 && !/Priya/.test(state()));
   q('#restoreCancel').click(); await wait(200);   // Cancel
@@ -38,7 +38,7 @@ try {
   T.data().meta.title = 'Edited In Window'; T.edit(); await wait(200);
   await openIt();
   ck('with unsaved changes the button says Save and go back', q('#restoreGo').textContent === 'Save and go back');
-  const other = await T.host({ op: 'restore', name: 'data-20260102-090000', writer: 'Other Window' });   // meanwhile another window restores the folder copy
+  const other = await host({ op: 'restore', name: 'data-20260102-090000', writer: 'Other Window' });   // meanwhile another window restores the folder copy
   ck('(another window restored the folder copy)', other && other.ok);
   q('#restoreGo').click(); await wait(200); q('#restoreGo').click();
   await until(() => /couldn’t be saved/.test(state()), 8000);

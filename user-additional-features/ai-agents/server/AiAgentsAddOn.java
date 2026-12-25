@@ -18,7 +18,7 @@ import java.util.Map;
 /**
  * The AI agents add-on's server part (built with the app by run.sh): what AI agents suggest for a story is kept beside
  * the stories, in agent-suggestions/&lt;story folder&gt;/&lt;set&gt;/ (never in the story), and the page lists and reads it with
- * two save-time requests: suggestions (this story's sets) and suggestion (one set's files). Nothing here writes.
+ * two requests about a story: suggestions (this story's sets) and suggestion (one set's files). Nothing here writes.
  */
 public final class AiAgentsAddOn implements AddOnServer {
     private static final Map<String, Object> TOO_LARGE = new LinkedHashMap<>();   // (a set over the limit: refused whole, never handed back cut short, review 2026-12-09 mac/web #40)

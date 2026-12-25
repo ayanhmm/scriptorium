@@ -62,4 +62,10 @@ final class Plain {
         from.forEach((p, t) -> { if (t != null && !to.containsKey(p)) out.put(p, null); });
         return out;
     }
+
+    /** The same words, whatever order the fields are written in (after a merge a page may write them in another). */
+    static boolean same(String a, String b) {
+        if (a == null || b == null || a.equals(b)) return Objects.equals(a, b);
+        return a.length() == b.length() && Objects.equals(Json.object(a), Json.object(b));
+    }
 }

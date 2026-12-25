@@ -158,7 +158,7 @@ function mergeConflicts(conf, why) {   // the host refused some files because so
     rebaseHistory(p, base, theirs);
   });
   var finish = function () {
-    MERGE_PENDING = false;
+    MERGE_PENDING = false; draftAfresh();
     useStory(overlayPieces(piecesNow(now), merged)); dirty = true; editSeq++;
     toast((why === 'overwritten' ? (names.length ? names.join(', ') : 'Someone else') + ' saved at the same moment as you and replaced part of your save; both are merged now' : (names.length ? 'Merged changes saved by ' + names.join(', ') : 'Merged changes saved elsewhere')) + (issues.length ? '; ' + issues.length + ' settled by you.' : '.') + ' Saving again.');
     saveToApp();
@@ -167,7 +167,6 @@ function mergeConflicts(conf, why) {   // the host refused some files because so
   setStatus('Merging…', 'warn'); $('#saveState').title = 'Merging: choose what to keep in the window';
   // until the person has chosen, no save may go on (theirs is already recorded as what is on disk: a save now would write over it)
   MERGE_PENDING = true;
-  if (NATIVE) toApp({ type: 'saveEnded', ok: false, merging: true, msg: 'someone else changed the same part of the story a moment ago. Choose what to keep in the merge window, then save' });
   openConflicts(issues, merged, finish, trio);
 }
 // the story as it is at this moment, in pieces (review 2026-12-09 mac/web #2: a window ends by laying its choices over the story as it is when the button is pressed,

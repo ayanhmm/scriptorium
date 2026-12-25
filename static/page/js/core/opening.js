@@ -37,15 +37,14 @@ if (EMBEDDED && EMBEDDED.__pieces === 4) {   // a story kept in layout 4 arrives
   EMBEDDED = fromPieces(pcs0); EMBEDDED.meta.layout = 4;
 }
 var APP_NAME = 'Scriptorium';   // the name of the product (the build takes the app's name from here); the name of the STORY is data (meta.title in data.json)
-var SERVER = __SERVER__;   // in a browser: { story, img } from `scriptorium.py --serve`, or { web: true, story } from the static web version (folder on the author's device); otherwise null
+var SERVER = __SERVER__;   // the server's page: { story, img, view, … }; null in a read-only copy opened from a file
 var PAGE = (SERVER && SERVER.view) || '', VIEWS_OF = (SERVER && SERVER.views) || {};   // PAGE: the view this page is ('' in a read-only copy, one page with every view); VIEWS_OF: the views the add-ons bring, each on a page of its own: { key: { addon, name, icon, tint, data } }
-var NATIVE = !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.tl);   // inside the Mac app
-var APP = NATIVE || !!SERVER;   // can this page edit and save? (a read-only copy opened from a file cannot)
+var APP = !!SERVER;   // can this page edit and save? (a read-only copy opened from a file cannot)
 var PREFS = {};
 if (SERVER) {
   try { PREFS = JSON.parse(localStorage.getItem('scriptorium:prefs:' + SERVER.story) || '{}') || {}; } catch (e) { PREFS = {}; }
-} else if (NATIVE) PREFS = window.__TL_PREFS || {};
-function imgUrl(f) { return SERVER ? (SERVER.web ? window.WS.imgUrl(SERVER.story, f) : SERVER.img + encodeURIComponent(f)) : 'tlimg://x/' + f; }
+}
+function imgUrl(f) { return SERVER ? SERVER.img + encodeURIComponent(f) : ''; }
 function download(name, text, type) {
   var a = document.createElement('a'), u = URL.createObjectURL(new Blob([text], { type: type || 'text/plain' }));
   a.href = u;
@@ -55,75 +54,15 @@ function download(name, text, type) {
   a.remove();
   setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
 }
+function saveText(name, ext, text) { download(name, text, ext === 'html' ? 'text/html' : 'text/markdown'); }
 function serverPost(url, body, headers) { return fetch(url, { method: 'POST', credentials: 'same-origin', headers: Object.assign({ 'X-TL': '1', 'Content-Type': 'text/plain;charset=utf-8' }, headers || {}), body: body }); }   // a request to the local server (its answer as it came)
-function serverApi(url, body, headers) {
-  return serverPost(url, body, headers)
-    .then(function (r) { return r.json().catch(function () { return { error: 'The server answered with something unexpected.' }; }); });
+// a request about this story: GET, or POST when there is a body. Always answered: { ok: false, error } when the server can't be reached
+var STORY_AT = SERVER ? '/api/stories/' + encodeURIComponent(SERVER.story) : '';
+function askStory(path, body, method) {
+  return fetch(STORY_AT + path, { method: method || (body === undefined ? 'GET' : 'POST'), credentials: 'same-origin', headers: { 'X-TL': '1', 'Content-Type': 'text/plain;charset=utf-8' }, body: body === undefined ? undefined : JSON.stringify(body) })
+    .then(function (r) { return r.json().catch(function () { return { ok: false, error: 'the server answered with something unexpected' }; }); }, function () { return { ok: false, error: 'the local server cannot be reached (is it still running?)' }; });
 }
-function hideReauth() { var b = document.getElementById('reauthBar'); if (b) b.remove(); }
-function askReauth(msg) {   // Google Drive: the sign-in ran out (about an hour); nothing is lost, the page asks once and saves again
-  if (document.getElementById('reauthBar')) return;
-  if (window.WS && window.WS.prepareDrive) window.WS.prepareDrive();   // ready before the click, so the sign-in window is not blocked
-  var bar = document.createElement('div'); bar.id = 'reauthBar'; bar.setAttribute('role', 'alert');
-  bar.style.cssText = 'position:fixed;left:50%;bottom:58px;transform:translateX(-50%);z-index:200;display:flex;gap:12px;align-items:center;max-width:92vw;padding:10px 14px;border-radius:12px;background:var(--surface-1);color:var(--text-primary);border:1px solid var(--critical);box-shadow:0 8px 30px rgba(0,0,0,.35);font:13.5px/1.4 system-ui,sans-serif';
-  var t = document.createElement('span'); t.textContent = 'Your Google sign-in has run out, so your last change is not saved yet.'; bar.appendChild(t);
-  var b = document.createElement('button');
-  b.type = 'button';
-  b.textContent = 'Sign in again';
-  b.className = 'btn';
-  b.style.cssText = 'font-weight:600;white-space:nowrap';
-  b.addEventListener('click', function () {
-    window.WS.reauth(SERVER.story.split('/')[0]).then(function () {
-      hideReauth();
-      toApp(msg);
-    }, function (e) { t.textContent = e && e.name === 'AbortError' ? 'The sign-in was closed before it finished. Press Sign in again.' : ((e && e.message) || 'Signing in did not work. Try again.'); });
-  });
-  bar.appendChild(b); document.body.appendChild(bar);
-}
-function toApp(msg) {   // everything the page asks of its host: save, pictures, files to keep, settings, going back to the stories
-  if (SERVER) {   // both browser versions: files are downloaded, settings kept by the browser
-    if (msg.type === 'export') { download(msg.name, msg.json, 'application/json'); return true; }
-    if (msg.type === 'exportText') { download(msg.name, msg.text, msg.ext === 'html' ? 'text/html' : 'text/markdown'); return true; }
-    if (msg.type === 'prefs') { try { localStorage.setItem('scriptorium:prefs:' + SERVER.story, msg.json); } catch (e) {} return true; }
-  }
-  if (SERVER && SERVER.web) {   // the static web version: the story lives in a folder on the author's computer, read and written by webstore.js
-    switch (msg.type) {
-      case 'image': window.WS.ready().then(function () { return window.WS.addImage(SERVER.story, msg.ext, msg.data); }).then(function (j) { window.__tlImage(msg.token, !!j.ok, j.ok ? j.name : (j.error || 'failed')); }, function () { window.__tlImage(msg.token, false, 'the folder could not be used'); });
-      return true;
-      case 'versions': window.WS.versions(SERVER.story, msg.paths).then(function (l) { window.__tlVersions(msg.token, l); }, function () { window.__tlVersions(msg.token, []); });
-      return true;
-      case 'version': window.WS.readVersion(SERVER.story, msg.path, msg.name).then(function (t) { window.__tlVersion(msg.token, t); }, function () { window.__tlVersion(msg.token, null); });
-      return true;
-      case 'exportView': window.WS.viewableCopy(msg.json).then(function (html) {
-        if (html) download(msg.name, html, 'text/html');
-        else toast('The viewable copy could not be made.');
-      });
-      return true;
-      case 'home': confirmLeave(function () { location.href = location.pathname; }); return true;
-      case 'resave': saveToApp(); return true;
-      default: return true;
-    }
-  }
-  if (SERVER) {
-    var enc = encodeURIComponent(SERVER.story);
-    switch (msg.type) {
-      case 'image': serverApi('/api/image/' + enc, JSON.stringify({ ext: msg.ext, data: msg.data })).then(function (j) { window.__tlImage(msg.token, !!j.ok, j.ok ? j.name : (j.error || 'failed')); }, function () { window.__tlImage(msg.token, false, 'the local server cannot be reached'); });
-      return true;
-      case 'versions': serverApi('/api/versions/' + enc, JSON.stringify({ paths: msg.paths })).then(function (j) { window.__tlVersions(msg.token, j.versions || []); }, function () { window.__tlVersions(msg.token, []); });
-      return true;
-      case 'version': serverApi('/api/version/' + enc, JSON.stringify({ path: msg.path, name: msg.name })).then(function (j) { window.__tlVersion(msg.token, typeof j.text === 'string' ? j.text : null); }, function () { window.__tlVersion(msg.token, null); });
-      return true;
-      case 'exportView': serverPost('/api/viewable/' + enc, msg.json).then(function (r) {
-        if (!r.ok) throw new Error('no');
-        return r.text();
-      }).then(function (html) { download(msg.name, html, 'text/html'); }, function () { toast('The viewable copy could not be made.'); });
-      return true;
-      case 'home': confirmLeave(function () { location.href = '/'; }); return true;
-      default: return true;
-    }
-  }
-  try { window.webkit.messageHandlers.tl.postMessage(msg); return true; } catch (e) { return false; }
-}
+function readFileOf(path) { return askStory('/files/' + path.split('/').map(encodeURIComponent).join('/')); }   // one of the story's files as it is on disk: { ok, text (null: no such file), stamp, fp }
 var NS = 'http://www.w3.org/2000/svg';
 function $(s, r) { return (r || document).querySelector(s); }
 function qa(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }

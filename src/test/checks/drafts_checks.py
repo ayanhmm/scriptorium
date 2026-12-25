@@ -244,16 +244,16 @@ def refusals(ck, s, lib):
     bad = [t.do("step", files={"../../x.json": "{}"})[0], t.do("step", files={"data.json": "not JSON"})[0], t.do("step")[0], t.thing("PUT", "scenes/m1/none", text="x")[0]]
     ck["a file outside the story, or that isn't one, is refused"] = bad == [400, 400, 400, 404]
     ck["nothing is changed without the page's header or the secret"] = [s.req("PUT", at + "/chapters/m1", {"title": "x"})[0], s.req("DELETE", at + "/chapters/m1", {}, headers={"X-TL": "1"}, cookie=False)[0], s.post(at + "/save", {}, cookie=False)[0]] == [403] * 3
-    ck["PUT and DELETE reach nothing but the drafts"] = [s.req(m, "/api/library", {"type": "new", "title": "x"}, headers={"X-TL": "1"})[0] for m in ("PUT", "DELETE")] == [405, 405]
+    ck["PUT and DELETE without a story change nothing"] = [s.req(m, "/api/stories", {"title": "x"}, headers={"X-TL": "1"})[0] for m in ("PUT", "DELETE")] == [405, 405]
     ck["a draft is found only by its own id, in its own story"] = s.get("/api/stories/four/drafts/" + t.id)[0] == 404 and s.get("/api/stories/five/drafts/..%2Fx")[0] == 404
     t.thing("PUT", "chapters/m1", title="Late")
-    held = s.post("/api/call/five", {"op": "begin", "paths": [], "bases": {}, "writer": "Other"})[1]
+    held = s.post("/api/test/call/five", {"op": "begin", "paths": [], "bases": {}, "writer": "Other"})[1]
     r = t.save()
     ck["while someone else is saving, it is asked to wait"] = bool(held.get("lock")) and r["ok"] is False and bool(r.get("busy")) and changed(before, five) == set()
-    s.post("/api/call/five", {"op": "unlock", "lock": held["lock"]})
+    s.post("/api/test/call/five", {"op": "unlock", "lock": held["lock"]})
     ck["and then saves"] = t.save().get("ok") is True
-    names = s.post("/api/call/five", {"op": "backups"})[1]["backups"]
+    names = json.loads(s.get("/api/stories/five/backups")[2])["backups"]
     t.thing("PUT", "chapters/m1", title="Before the restore")
-    done = s.post("/api/call/five", {"op": "restore", "name": names[0]["name"], "writer": "Other"})[1]
+    done = s.post("/api/test/call/five", {"op": "restore", "name": names[0]["name"], "writer": "Other"})[1]
     before = files_of(five)
     ck["a draft from before a restore can't save over it"] = done.get("ok") is True and t.save()["ok"] is False and changed(before, five) == set() and t.state()[0] == 404

@@ -15,7 +15,7 @@ The owner: "earlier when I had created this website, I had wanted it to be a sin
 | 2 | The saving rules in Java (`validateData`, `toPieces`, paragraph ids, merging), compared with the page's results on the same stories | **Done 2026-12-25** (`story/check`, `story/pieces`) |
 | 3 | Drafts, Undo, and the addresses that change things | **Done 2026-12-25** (`draft/`, `web/stories/DraftsApi`) |
 | 4 | Split the pages, one at a time: Table, Connections, Scenes, Map, Writing, Chart | **Done 2026-12-25** (`goesTo` in `views/addresses-menus.js`, `pages/`, `web/StoryRoute`); `/settings` is still a window |
-| 5 | Take out the old single page, `/api/call`, `/api/library`, `/api/versions/`, `/api/version/`, and what is left of the Mac app and website (`NATIVE`, `SERVER.web`) | |
+| 5 | Take out the old single page, `/api/call`, `/api/library`, `/api/versions/`, `/api/version/`, and what is left of the Mac app and website (`NATIVE`, `SERVER.web`) | **Done 2026-12-25** (`web/stories/WindowApi`, `ShelfApi`) |
 
 ## The reading addresses (step 1)
 All `GET`, all under `/api/stories`, all need the secret (401 in JSON without it). Not there: 404 `{error}`. Damaged or too old: 500 `{error}` saying which file. Ids are percent-encoded, a character's or belonging's id is its name.
@@ -36,7 +36,7 @@ Since step 2 what is read is checked and brought up to date as the page does whe
 ## The rules in Java (step 2)
 - `story/check` (`validateData`), `story/pieces` (`toPieces`, `fromPieces`, `paraList`, `mergePiece`, `setAt`), `util/Js` (text, numbers and JSON as JavaScript writes them, so files come out the same to the byte).
 - **How they were compared:** `src/test/checks/rules/` runs the page's own functions in Node on invented stories (good, old, spoiled, past every limit) and Java must answer the same to the letter. About 85,000 cases were the same on 2026-12-25; 106 are kept in `src/test/resources/rules/cases.jsonl` for every run.
-- **Until step 5 a rule is in two places.** Change both and make the cases again (`src/test/checks/rules/README.md`); server group `rules` fails when the page's changed alone.
+- **A rule is in two places, and stays so:** the page draws, splits its Undo steps and merges by them while you type, the server checks and saves by them. Change both and make the cases again (`src/test/checks/rules/README.md`); server group `rules` fails when the page's changed alone.
 - **Different on purpose, only for nonsense no story has:** a symbol part called `__proto__` is dropped (the page keeps it), and an empty text where a character or chapter should be is refused with another reason.
 - Done in step 3: which files a save writes and in what order, whose change it was (`_by`, `_at`, `_parent`, `_merged`), and merging into the Undo history. `Split` always has every text at hand: a caller must read a thing's texts before splitting it, or leave its `bodies/` and `snaps/` files alone.
 
@@ -51,7 +51,7 @@ All under `/api/stories/<story>/drafts`, with the secret and the page's `X-TL: 1
 | `POST /<id>/step` `{files, bases}` | One Undo step of changed files, as the page splits them |
 | `POST /<id>/all` `{steps, now, bases}` | The whole draft as the page has it, after a save or a merge (its log begins again) |
 | `POST /<id>/undo`, `redo` | `files` that are different now |
-| `POST /<id>/save` `{by, merged?, force?, backup?}` | `files` written, `changed` (files the page must take over: merged or tidied), `from` (whose changes), `lost`; or `conflicts`, `busy`, `error` |
+| `POST /<id>/save` `{by, merge?, merged?, force?, backup?, fresh?}` | `files` written, `changed` (files the page must take over: merged or tidied), `from` (whose changes), `lost`; or `conflicts`, `busy`, `error` |
 | `POST /<id>/discard` | Throws it away |
 | `POST /<id>/chapters`, `PUT` or `DELETE /<id>/chapters/<id>` | Adds, changes (only the fields given; `null` takes one away; `after`: where in the order) or takes away. The same for `scenes/<chapter>[/<scene>]`, `characters`, `belongings`, `locations`, `storylines`, `relationships`, `callbacks`, `arcs`, `subarcs` |
 | `PUT /<id>/chapters/<id>/texts/<column>` `{text}` | One text of a chapter, character, belonging or location |
@@ -60,6 +60,22 @@ All under `/api/stories/<story>/drafts`, with the secret and the page's `X-TL: 1
 
 - A draft is a log in `.drafts/<story>/<id>.log` beside the stories, one line per change. One with nothing unsaved is tidied away after a day; one from before a restore, or of another story that had the folder's name, is not offered.
 - To settle a conflict: a `step` with the merged file and `bases` = the other writer's file as `conflicts` gave it, then `save` again.
+
+## Saving and the rest (step 5)
+**A save of the page is one request**, `POST …/drafts/<id>/save`: the server has the edits already, writes the files that changed and answers their stamps. With `merge: false` (the page) it never merges by itself: it answers `conflicts` with what is on disk (a chapter's text always with its list of scenes), the page merges as it always did, asks about what both changed, and saves again. `force` `{file: stamp}` are files to write even if they didn't change; `fresh`: the page opened the story while it was still one file. A draft remembers which restore its window was opened after (`restored`), so one opened before a restore can't save over it.
+
+| Request, under `/api/stories` | Answer |
+|---|---|
+| `POST` (itself) `{title, demo}` | A new story: `open` (its folder) |
+| `PUT /<story>` `{title}`, `POST /<story>/copy`, `DELETE /<story>` | Renames, copies, moves to the Trash |
+| `GET /<story>/files/<file>` | One of the story's files as it is on disk: `text` (`null`: not there), `stamp`, `fp` |
+| `POST /<story>/stamps` `{paths}` | `stamps` of these files |
+| `GET /<story>/lost`; `GET` or `DELETE /<story>/lost/<copy>` | Saves and synced copies nobody merged; one such copy |
+| `POST /<story>/people` `{me, leave?}` | `people` who have the story open |
+| `POST /<story>/backups/<backup>/restore` `{writer}` | Goes back to it |
+| `POST /<story>/addons/<request>` | What an add-on answers (AI agents: `suggestions`, `suggestion {name}`) |
+
+Pictures (`/api/image/<story>`, `/img/…`) and the read-only copy (`/api/viewable/<story>`) stayed as they were. `POST /api/test/call/<story>` `{op, …}` is one step of a save by itself (another computer's), only on a server started with `SCRIPTORIUM_CHECKS=1`.
 
 ## How the pages are split (step 4)
 - Each view but the table is already an add-on the rest of the page can do without, so the server makes one page per view by leaving the other views' add-ons out. The copy a reader opens without the app stays one file with every view.

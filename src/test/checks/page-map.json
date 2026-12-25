@@ -25,15 +25,11 @@
       "layout2.js",
       "autosave1.js",
       "review2.js",
-      "review4.js",
       "review5.js",
-      "review7.js",
       "fix_page1.js",
       "fix_open1.js",
-      "fix_leave1.js",
       "fix_merge1.js",
       "review6.js",
-      "fix_links1.js",
       "old_fix1.js",
       "dec24_undo1.js",
       "dec24_unread1.js",
@@ -85,17 +81,9 @@
       "stories1.js",
       "cards.js",
       "newstory1.js",
-      "multi1.js",
-      "splitlib1.js",
-      "old_fix_lib1.js"
+      "splitlib1.js"
     ],
     "restore": [
-      "restore1.js",
-      "restore_split1.js",
-      "restore_folder1.js",
-      "fix_restore_whole1.js",
-      "fix_leave1.js",
-      "old_fix4.js",
       "restore_web1.js",
       "restore_web2.js",
       "restore_web3.js"
@@ -207,10 +195,7 @@
       "presence1.js",
       "found1.js",
       "turns1.js",
-      "review4.js",
-      "review7.js",
       "fix_page1.js",
-      "fix_leave1.js",
       "old_fix3.js",
       "fix_merge1.js",
       "review_mac_web"
@@ -527,7 +512,6 @@
     "static/page/README.md": [],
     "static/home.html": [
       "library",
-      "old_fix_lib1.js",
       "shell"
     ],
     "src/main/resources/configs/demo-story.json": [
@@ -887,6 +871,7 @@
       "@shell"
     ],
     "src/test/checks/pages_checks.py": [],
-    "static/page/js/shell/README.md": []
+    "static/page/js/shell/README.md": [],
+    "src/test/checks/window_checks.py": []
   }
 }

@@ -18,7 +18,6 @@ updateSaveBtn();
 setTimeout(runChecks, 1200);
 setTimeout(startPresence, 1500);
 autosaveLoad();
-if (NATIVE) toApp({ type: 'state', autosave: AUTO.min });
 $('#presence').addEventListener('click', function () { openPresence(this); });
 window.addEventListener('pagehide', function () { if (PRES.timer) presenceTick(true); });
 $('#saveState').addEventListener('click', function () { if (this.classList.contains('canReview')) openReview(); });
@@ -59,7 +58,7 @@ function undoOrRedo(cmd) {   // in a text box: that box's own undo; elsewhere: t
   if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable)) { document.execCommand(cmd); if (RTE_ACTIVE) RTE_ACTIVE.commit(); }
   else if (APP) { if (cmd === 'undo') undo(); else redo(); }
 }
-var MENU_CMDS = {   // what each menu command does (the Mac app's menu bar, the browser's keys and the page's own menus send these)
+var MENU_CMDS = {   // what each menu command does (the keys and the page's own menus send these)
   blackout: function () { if (RTE_ACTIVE) RTE_ACTIVE.exec('bold'); else toggleBlackSelected(); },
   hide: function () { toggleHideSelected(); },
   edit: function () {

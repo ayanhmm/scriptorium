@@ -8,7 +8,6 @@ import scriptorium.library.api.Stories;
 import scriptorium.util.Json;
 
 import java.io.IOException;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -18,7 +17,6 @@ import java.util.Set;
  * and POST, PUT or DELETE a thing by the same address it is read at (chapters, chapters/m1, scenes/m1/s2, characters/Mira …).
  */
 public final class DraftsApi implements Route {
-    private static final String AT = "/api/stories/";
     private static final Set<String> REQUESTS = Set.of("step", "all", "undo", "redo", "save", "discard");
 
     private final Stories stories;
@@ -33,9 +31,8 @@ public final class DraftsApi implements Route {
 
     @Override
     public boolean answer(Http h, String body) throws IOException {
-        if (!h.path.startsWith(AT)) return false;
-        List<String> parts = Arrays.stream(h.path.substring(AT.length()).split("/")).filter(p -> !p.isEmpty()).map(Http::decode).toList();
-        if (parts.size() < 2 || !parts.get(1).equals("drafts") || !stories.isStory(parts.get(0))) return false;
+        List<String> parts = Address.parts(h);
+        if (parts == null || parts.size() < 2 || !parts.get(1).equals("drafts") || !stories.isStory(parts.get(0))) return false;
         Reply r = body == null ? read(parts) : change(h.method, parts, body.isEmpty() ? Map.of() : Json.object(body));
         h.json(r.status(), r.body());
         return true;
@@ -49,7 +46,7 @@ public final class DraftsApi implements Route {
     private Reply change(String method, List<String> parts, Map<String, Object> request) {
         if (request == null) return Reply.error(400, "Bad request.");
         String story = parts.get(0);
-        if (parts.size() == 2) return method.equals("POST") ? drafts.open(story, request.getOrDefault("by", writer)) : Reply.error(405, "Not allowed.");
+        if (parts.size() == 2) return method.equals("POST") ? drafts.open(story, request.getOrDefault("by", writer), request.get("restored")) : Reply.error(405, "Not allowed.");
         if (parts.size() == 4 && method.equals("POST") && REQUESTS.contains(parts.get(3))) return drafts.ask(story, parts.get(2), parts.get(3), request);
         return parts.size() == 3 ? Reply.error(405, "Not allowed.") : drafts.edit(story, parts.get(2), method, parts.subList(3, parts.size()), request);
     }

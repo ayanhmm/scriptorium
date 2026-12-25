@@ -11,7 +11,6 @@ import scriptorium.story.api.StoryReading.Kind;
 
 import java.io.IOException;
 import java.nio.file.Path;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -20,7 +19,6 @@ import java.util.Map;
  * characters, belongings, locations, positions, connections, storylines, maps, settings, history and backups.
  */
 public final class StoriesApi implements Route {
-    private static final String AT = "/api/stories";
     private static final Reply NONE = Reply.error(404, "Not found.");
 
     private final Stories stories;
@@ -37,8 +35,8 @@ public final class StoriesApi implements Route {
 
     @Override
     public boolean answer(Http h, String body) throws IOException {
-        if (!h.path.equals(AT) && !h.path.startsWith(AT + "/")) return false;
-        List<String> parts = Arrays.stream(h.path.substring(AT.length()).split("/")).filter(p -> !p.isEmpty()).map(Http::decode).toList();
+        List<String> parts = Address.parts(h);
+        if (parts == null) return false;
         Reply r;
         if (parts.isEmpty()) r = Reply.ok(Map.of("stories", stories.list()));
         else if (!stories.isStory(parts.get(0))) r = Reply.error(404, "No such story.");

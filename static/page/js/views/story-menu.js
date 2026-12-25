@@ -11,7 +11,7 @@ function storyViews() {   // with those of the add-ons (addOnView in switching.j
   return STORY_VIEWS.concat(others.map(function (x) { return { key: x.key, go: x.key, title: x.name, name: x.name, icon: x.icon || 'view', tint: x.tint || 5 }; }));
 }
 function buildStoryMenu() {
-  var home = APP ? [{ key: 'home', id: 'homeBtn', name: 'Home', title: 'Home: all your stories', img: SERVER ? '/icon-192.png' : '', icon: 'home', href: SERVER ? '/' : '', go: function () { toApp({ type: 'home' }); } }] : [];   // (a read-only copy has no stories screen)
+  var home = APP ? [{ key: 'home', id: 'homeBtn', name: 'Home', title: 'Home: all your stories', img: '/icon-192.png', icon: 'home', href: '/', go: function () { confirmLeave(function () { location.href = '/'; }); } }] : [];   // (a read-only copy has no stories screen)
   buildSideMenu([home, storyViews().map(function (v) {
     return { key: v.key, view: true, name: v.name, title: v.title + keyNote(v.cmd), icon: v.icon, tint: v.tint, href: SERVER ? '/story/' + encodeURIComponent(SERVER.story) + '/' + v.key : '', go: function () { closePop(); goView(v.go); } };
   })]);

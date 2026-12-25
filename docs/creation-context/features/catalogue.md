@@ -31,7 +31,7 @@ Every feature, where its code is, and the test that covers it. The user's descri
 | Feature | Code | Test |
 |---|---|---|
 | Layout 4 small files; save only what changed | `toPieces`, `fromPieces`, `saveToApp` | pieces1, savebtn |
-| Older layouts converted on first save | `LEGACY_DETAILS`, `FRESH` | layout2 |
+| Older layouts converted on first save | `FRESH` | layout2 |
 | Merging (three-pane), paragraphs with ids, review | `mergePiece`, `openConflicts`, `paraList`, `openReview` | merge4, paras1 |
 | Saves take turns; lost saves and conflicted copies merged back | hosts' `begin`/lock; `handleFound`, `mergeFound` | turns1, found1 |
 | History, compare versions and snapshots | `openHistory`, `openVersionCompare`, `openSnapDiff` | compare1 |

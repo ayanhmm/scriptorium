@@ -18,7 +18,6 @@ function setFocus(on) {
   UI.focus = on;
   document.body.classList.toggle('focus', on);
   $('#focusBtn2').textContent = on ? '⤡' : '⤢';
-  toApp({ type: 'state', focus: on });
 }
 function setEdit(on) {
   if (!APP) return;

@@ -1,34 +1,22 @@
-# Scriptorium backend (the three hosts)
+# Scriptorium backend
 
-There is no central server. The "backend" is whichever **host** runs the page: the Mac app, the local Python server, or the browser itself on the website. All format logic (merging, pieces, validation) lives **once in the page**; hosts are **file stores**: list, read, write with checks, keep versions, take turns. (Java is the preferred backend for new apps; Scriptorium has no server-side code beyond these hosts.)
+**The Java server** (since 2026-12-09 the only one maintained) keeps the stories, checks them, and saves them. The pages ask it by address, everything about a story under `/api/stories/<story>/…`: the whole list is in [../plan-2026-12-25-pages-and-apis.md](../plan-2026-12-25-pages-and-apis.md). The packages, and what may use what, are in `src/main/java/scriptorium/README.md`.
 
-## The contract: what the page asks for
-**Messages** (`toApp({type, ...})`):
-| type | What the host does |
+- **Every request** needs the secret (a cookie from the printed link), this computer's name as the `Host`, and, when it changes something, the `X-TL: 1` header.
+- **Unsaved edits** are a draft on the server (`draft/`), one line for every Undo step. **A save** (`draft/service/DraftSave`) reads the story again, compares, and writes the files that changed through `saving/`:
+
+| Step (`Saving.call`, inside the server) | What it does |
 |---|---|
-| `save` | older one-request save (still used by tests) |
-| `call` + `op` | one small file request (below); the answer comes back via `window.__tlReply(token, result)` |
-| `versions`, `version` | list the kept versions of some files; read one |
-| `image` | store a picture in the story's `images/` |
-| `export`, `exportView`, `exportText` | save a copy, a read-only viewable copy (one HTML), a Markdown/HTML file (bible, script, SKILL.md) where the user chooses |
-| `prefs`, `state` | remember view choices; update menu ticks (focus, autosave minutes) |
-| `home`, `snapshot`, `testNote` | back to stories; test-mode screenshot; test results |
+| `begin` | takes the save turn (lock file `.saving`, 20 s lease), checks every file's stamp against `bases`; answers `{lock}`, `{busy:{by,until}}` or `{conflicts}` |
+| `read`, `stamps` | a file's text, stamp (`ms:size`) and fingerprint; stamps alone |
+| `write` | writes one file if its stamp (`base`) and fingerprint (`parent`) still match; keeps the version it replaced; logs the new one; answers the new stamp, fingerprint and `lost` saves |
+| `remove` | same checks, then deletes (logged as a tombstone version) |
+| `end`, `unlock` | gives the turn back (and updates `card.json`) |
+| `checks`, `readCopy`, `dropCopy` | lost saves and syncing services' conflicted copies; reads one, takes one away (kept with the versions first) |
+| `presence`, `leave` | writes this window's `.presence/<id>.json`, returns everyone's; removes it |
+| `restore` | goes back to a backup as a whole (see [saving-and-sharing.md](../features/saving-and-sharing.md#restore-a-previous-version-java-server-restore-page-savingrestorejs)) |
 
-**Call ops** (`hostCall({op, ...})`), the same in all three hosts:
-| op | Meaning |
-|---|---|
-| `begin` | take the save turn (lock file `.saving`, 20 s lease), check every file's stamp against `bases`; answers `{lock}`, `{busy:{by,until}}` or `{conflicts}` |
-| `read` | a file's text, stamp (`ms:size`) and fingerprint |
-| `write` | write one file if its stamp (`base`) and fingerprint (`parent`) still match; keep the version it replaced; log the new one; answer new stamp, fingerprint and `lost` saves |
-| `remove` | same checks, then delete (a removal is logged as a tombstone version) |
-| `end`, `unlock` | give the turn back (and update `card.json`) |
-| `stamps`, `checks` | current stamps; find lost saves and syncing services' conflicted copies |
-| `readCopy`, `dropCopy` | read / take away a conflicted copy (kept with the versions first) |
-| `presence`, `leave` | write this window's `.presence/<id>.json`, return everyone's; remove it |
-| `suggestions`, `suggestion` | list / read this story's sets in `agent-suggestions/<story folder>/` only |
-| `backups`, `restore` | (the Java server only, since 2026-12-24) the story's backups, newest first; go back to one, as a whole (see [saving-and-sharing.md](../features/saving-and-sharing.md#restore-a-previous-version-java-server-restore-page-savingrestorejs)) |
-
-Stories screen messages (`home.html`): `open`, `new`, `rename`, `duplicate`, `delete` (to the Trash / "Deleted stories"), `reveal`, `addFolder`, `removeFolder`, `revealFolder`, `chooseLibrary`.
+What follows is about the frozen Mac app, Python server and website in `archive/`. There the page did the saving itself, asking for these steps one by one (`hostCall({op, …})`), and told its host the rest with `toApp({type, …})`.
 
 ## Mac app: `app-src/main.swift` (Swift + WKWebView, system frameworks only)
 - `Options`: command-line flags, including the test harness (`--test-script FILE`, `--data-dir DIR`, `--library DIR`, `--extra-library DIR`, `--snapshot PREFIX`, `--size WxH`, `--smoke`; test mode is ephemeral: it doesn't touch preferences).
@@ -40,7 +28,7 @@ Stories screen messages (`home.html`): `open`, `new`, `rename`, `duplicate`, `de
 
 ## Local server: `app-src/scriptorium.src.py` → `scriptorium.py`
 - `python3 scriptorium.py --serve [--port N] [--no-open]`: `ThreadingHTTPServer` on `127.0.0.1`, address `http://scriptorium.localhost:<port>/` (default 8765). The printed link carries a secret (`?t=`), stored in an HttpOnly cookie; every request checks the cookie, the `Host` (127.0.0.1, localhost, scriptorium.localhost) and the `Origin`; POSTs need the `X-TL: 1` header.
-- Routes: `GET /` (stories screen), `/story/<folder>` (story page), `/img/...`, icons; `POST /api/save/`, `/api/call/<story>` (the ops), `/api/versions/`, `/api/version/`, `/api/image/`, `/api/viewable/`, `/api/library` (stories screen actions). Since 2026-12-25 `GET /api/stories/…` reads a story thing by thing (`story/`, `web/stories/`): every address is in [../plan-2026-12-25-pages-and-apis.md](../plan-2026-12-25-pages-and-apis.md). `/api/stories/<story>/drafts/…` (`draft/`) keeps unsaved edits and their Undo steps, changes one thing at a time, and saves.
+- Routes: `GET /` (stories screen), `/story/<folder>` (story page), `/img/...`, icons; `POST /api/save/`, `/api/call/<story>` (the ops), `/api/versions/`, `/api/version/`, `/api/image/`, `/api/viewable/`, `/api/library` (stories screen actions).
 - `Library.call(folder, m)` implements the ops (same rules as Swift: `take_lock`, `hold_lock`, `log_version`, `lost_saves`, `sync_copies`, `presence`, `suggestion_sets`, `suggestion_files`).
 - The build embeds the page (`PAGE`), the stories screen (`HOME`, with the icon inlined and the AI guide), the demo story (`DEMO`) and the icon (`ICON`) into `scriptorium.py`.
 - Data folder: `user-data/` (override with `TIMELINE_DATA_DIR`).

@@ -1,6 +1,4 @@
 const T = window.__tlTest, MIRA = 'bodies/char--Mira.json', M1 = 'bodies/episode--m1.json';
-// what someone else saved: the file as it is on disk (what the page read) with their change; the stamp is the real one on disk, so the save after merging goes through
-const theirs = (p, fn) => { const o = JSON.parse(T.savedText(p)); fn(o); o._by = 'Priya'; o._at = '2026-11-22T11:00:00'; return { text: JSON.stringify(o), stamp: T.stampOf(p), fp: T.fp(p) }; };   // (their save as the host would hand it over: the file's stamp and fingerprint on disk)
 const P = (t, old) => Array.isArray(old) && old.length ? [{ id: old[0].id, t }].concat(old.slice(1)) : t;   // their edit of a text's first paragraph, as their page writes it (the paragraph keeps its id)
 const saved = async () => { for (let i = 0; i < 30 && !/^Saved /.test(q('#saveState').textContent); i++) await wait(100); return /^Saved /.test(q('#saveState').textContent); };
 
@@ -11,7 +9,7 @@ ck('the page knows who saved each file (from the files) and their stamps', T.who
 
 // 1. different fields of the same file: merged without asking
 const D = T.data(); D.details['char:Mira'].text.premise = 'My premise'; T.edit(); T.flush(); await wait(100);
-window.__tlSaved(false, '', '', { conflicts: { [MIRA]: theirs(MIRA, o => { o.text.backstory = 'Their backstory'; }) } });
+await saveAs('Priya', { [MIRA]: o => { o.text.backstory = 'Their backstory'; } }); T.save();
 await saved();
 ck('their change to another field is merged in, yours is kept, nothing asked, and it saves', !q('#dlgConflicts') && T.data().details['char:Mira'].text.backstory === 'Their backstory' && T.data().details['char:Mira'].text.premise === 'My premise' && /Merged changes saved by Priya/.test(q('#toast').textContent));
 // undo takes back only your own change
@@ -23,8 +21,8 @@ q('#saveBtn').click(); await saved();
 
 // 2. the same field: you choose
 T.data().details['char:Mira'].text.premise = 'My second premise'; T.edit(); T.flush(); await wait(100);
-window.__tlSaved(false, '', '', { conflicts: { [MIRA]: theirs(MIRA, o => { o.text.premise = P('Their premise', o.text.premise); }) } });
-await wait(300);
+await saveAs('Priya', { [MIRA]: o => { o.text.premise = P('Their premise', o.text.premise); } }); T.save();
+await until(() => q('#dlgConflicts'), 5000);
 const dlg = q('#dlgConflicts');
 ck('a field you both changed opens a choice: yours or theirs, saying who they are', !!dlg && /Mira/.test(dlg.textContent) && /My second premise/.test(dlg.textContent) && /Priya/.test(dlg.textContent) && /Their premise/.test(dlg.textContent) && !!dlg.querySelector('ins, del'));
 if (dlg) { dlg.querySelector('[data-c="theirs"]').click(); q('#confDone').click(); }
@@ -34,8 +32,8 @@ ck('choosing theirs keeps theirs', T.data().details['char:Mira'].text.premise ==
 // 3. a scene's text: keep both
 const tid = Object.keys(T.data().details['episode:m1'].scenes)[0];
 T.data().details['episode:m1'].scenes[tid].forEach(sc => { if (sc.id === 's1') sc.text = sc.text.replace(/^[^\n]*/, 'My lantern scene'); }); T.edit(); T.flush(); await wait(100);
-window.__tlSaved(false, '', '', { conflicts: { [M1]: theirs(M1, o => { o.scenes[tid].s1 = P('Their lantern scene', o.scenes[tid].s1); }) } });
-await wait(300);
+await saveAs('Priya', { [M1]: o => { o.scenes[tid].s1 = P('Their lantern scene', o.scenes[tid].s1); } }); T.save();
+await until(() => q('#dlgConflicts'), 5000);
 const d2 = q('#dlgConflicts');
 ck('a paragraph you both changed has a third choice: both', !!d2 && !!d2.querySelector('[data-c="both"]'));
 if (d2) { d2.querySelector('[data-c="both"]').click(); q('#confDone').click(); }

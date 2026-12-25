@@ -16,9 +16,9 @@ import java.util.TreeSet;
 
 /** What a save would write: the draft's changes put into the story as it is on disk now, someone else's changes merged in. */
 final class Combined {
-    /** What someone else changed since, in the files the draft touched ({path: text}); and the files both changed differently somewhere. */
+    /** What someone else changed since, in the files the draft touched ({path: text}); those that are not as the draft has them; and those both changed differently somewhere. */
     final Map<String, String> theirs = new LinkedHashMap<>();
-    final TreeSet<String> undecided = new TreeSet<>(), by = new TreeSet<>();
+    final TreeSet<String> different = new TreeSet<>(), undecided = new TreeSet<>(), by = new TreeSet<>();
     /** The new story's files, and the same as text. */
     Map<String, Map<String, Object>> pieces = Map.of();
     final Map<String, String> texts = new LinkedHashMap<>();
@@ -29,13 +29,14 @@ final class Combined {
         Map<String, String> now = Plain.texts(disk.pieces), result = new LinkedHashMap<>();
         draft.now().forEach((p, ours) -> {
             String was = draft.base(p), other = now.get(p);
-            if (Objects.equals(other, was)) {
+            if (Plain.same(other, was) || Plain.same(was, disk.asKept(p))) {   // (as it would be written today, or as the file has it)
                 result.put(p, ours);
                 return;
             }
             theirs.put(p, other);
             if (!disk.by(p).isEmpty()) by.add(disk.by(p));
-            if (Objects.equals(other, ours)) return;
+            if (Plain.same(other, ours)) return;
+            different.add(p);
             Merge.Merged m = Merge.of(p, Json.object(was), Json.object(other), Json.object(ours), disk.by(p));
             if (!m.issues().isEmpty()) undecided.add(p);
             result.put(p, Plain.text(p, m.merged()));

@@ -2,7 +2,7 @@
    Every undo step is also sent to the server (/api/stories/<story>/drafts), so another page of this story, or this one reloaded, opens with the same unsaved edits
    and the same Undo. It is this tab's own: its id is in the tab's sessionStorage. Nothing here changes the story; only Save does. */
 var DRAFT = { id: null, sent: [], at: 0, afresh: true, busy: null, again: false, tries: 0 };
-var DRAFT_KEY = SERVER && !SERVER.web ? 'scriptorium:draft:' + SERVER.story : null, DRAFT_AT = DRAFT_KEY ? '/api/stories/' + encodeURIComponent(SERVER.story) + '/drafts' : '';
+var DRAFT_KEY = SERVER ? 'scriptorium:draft:' + SERVER.story : null, DRAFT_AT = DRAFT_KEY ? '/api/stories/' + encodeURIComponent(SERVER.story) + '/drafts' : '';
 var BASE0 = FRESH ? Object.assign({}, hist[0].files) : {};   // a story still kept the old way has no files to compare with: the story as it was opened
 function draftSteps() { return hist.concat(future.slice().reverse()); }
 function draftPlain(p, t) {   // a file as the undo steps have it: without each scene's count and preview
@@ -49,23 +49,23 @@ function draftRequest() {   // what the server has not heard yet: [what, request
     Object.keys(files).forEach(function (p) { if (files[p] !== null || draftBase(p) !== null) bases[p] = draftBase(p, steps[at - 1].files[p]); });
     return ['step', { files: files, bases: bases }];
   }
-  if (steps.length < 2 && !dirty && !DRAFT.id) return null;
+  if (steps.length < 2 && !dirty && !saving && !DRAFT.id) return null;
   return ['all', draftWhole()];
 }
 function draftSend() {   // one request at a time; answers a promise kept once the server has everything
-  if (!DRAFT_KEY || DRAFT.off) return Promise.resolve();
+  if (!DRAFT_KEY || DRAFT.off || MERGE_PENDING) return Promise.resolve();   // (while the merge window asks, the server keeps the edits as they were before it: left now, the save asks again)
   if (DRAFT.busy) { DRAFT.again = true; return DRAFT.busy; }
   var r = draftRequest(); if (!r) return Promise.resolve();
   var steps = draftSteps(), at = hist.length - 1, ask = function (path, body) {
-    return serverPost(DRAFT_AT + path, JSON.stringify(body)).then(function (x) { return x.json().then(function (j) { if (!x.ok) throw Object.assign(new Error(j.error || 'no answer'), { gone: x.status === 404 }); return j; }); });
+    return serverPost(DRAFT_AT + path, JSON.stringify(body)).then(function (x) { return x.json().then(function (j) { if (!x.ok) throw Object.assign(new Error(j.error || 'no answer'), { gone: x.status === 404, said: true }); return j; }); });
   };
   DRAFT.afresh = false; DRAFT.again = false;
-  var begun = DRAFT.id ? Promise.resolve() : ask('', { by: knownWriter() }).then(function (j) { draftIs(j.id); });
+  var begun = DRAFT.id ? Promise.resolve() : ask('', { by: knownWriter(), restored: SERVER.restored || '' }).then(function (j) { draftIs(j.id); });
   DRAFT.busy = begun.then(function () { return ask('/' + DRAFT.id + '/' + r[0], r[1]); }).then(function () {
     DRAFT.busy = null; DRAFT.sent = steps; DRAFT.at = at; DRAFT.tries = 0;
     return draftSend();   // (what changed meanwhile)
   }, function (e) {   // not kept (the server stopped, the disk is full): all of it is sent again in a moment
-    DRAFT.busy = null; DRAFT.afresh = true;
+    DRAFT.busy = null; DRAFT.afresh = true; DRAFT.why = (e && e.gone) || !e || !e.said ? '' : e.message;
     if (e && e.gone) draftIs(null);
     if (++DRAFT.tries < 20) setTimeout(draftSend, 3000);
   });
@@ -85,6 +85,20 @@ function draftAfresh() { DRAFT.afresh = true; }   // a merge or a save changed w
 function draftKept() {   // everything on the server, an edit made this moment too: before going to another page of this story
   clearTimeout(histTimer); pushHistory();
   return draftSend();
+}
+function draftUpToDate(tries) {   // for a save: kept once the server has every edit made up to that moment (while people type, more may come in between)
+  return draftKept().then(function () {
+    if (DRAFT.tries && tries < 2) throw new Error(DRAFT.why || 'the local server cannot be reached (is it still running?)');
+    clearTimeout(histTimer); pushHistory();
+    if (DRAFT.tries || DRAFT.busy || draftRequest()) return draftUpToDate(DRAFT.tries ? tries - 1 : tries);
+  });
+}
+function draftSave(request) {   // the server writes the draft into the story; what is edited meanwhile is sent after it
+  var p = serverPost(DRAFT_AT + '/' + DRAFT.id + '/save', JSON.stringify(request)).then(function (x) {
+    return x.json().catch(function () { return { error: 'The server answered with something unexpected.' }; }).then(function (j) { if (x.status === 404) { draftIs(null); DRAFT.afresh = true; } return j; });
+  }, function () { DRAFT.afresh = true; throw new Error('the local server cannot be reached (is it still running?)'); });
+  var done = function () { if (DRAFT.busy === held) DRAFT.busy = null; }, held = DRAFT.busy = p.then(done, done);
+  return held.then(function () { return p; });
 }
 function goPage(href) {   // another page of this story: the unsaved edits and Undo go along, so nothing is asked (only if the server could not keep them)
   draftKept().then(function () {

@@ -37,7 +37,7 @@ q('#sugApply').click(); await wait(500);
 const lines = scene1().text.split('\n'), orig0 = before.split('\n')[0];
 ck('applying puts exactly the chosen lines in: yours, then the agent\'s, and nothing else changed', lines[0] === orig0 && lines[1] === 'AGENT REWROTE THIS LINE' && lines.slice(2).join('\n') === before.split('\n').slice(1).join('\n') && !T.data().entities.some(e => e.id === 'Elda'));
 window.__tlMenu('undo'); await wait(200); if (scene1().text !== before) { window.__tlMenu('undo'); await wait(200); }
-const h1 = await T.host({ op: 'suggestion', name: '../story' });
+const h1 = await host({ op: 'suggestion', name: '../story' });
 ck('a set name that leaves agent-suggestions/ is refused', h1.ok === false);
 } catch (e) { ck('ERROR ' + e.message + ' | ' + (e.stack || '').split('\n')[1], false); }
 note();

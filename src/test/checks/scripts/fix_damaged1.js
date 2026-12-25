@@ -1,10 +1,10 @@
 // Tests for fixes of the fourth review with a damaged text file (chapter 3's is cut short; 2026-12-08): 2 no endless retries, 15 the refusal says what and why,
 // 22 a premise not read yet is not "not written"
 const T = window.__tlTest, sent = [];
-const F = window.fetch; window.fetch = function (url, o) { if (/\/api\/call\//.test(String(url))) { let op = ''; try { op = JSON.parse((o && o.body) || '{}').op; } catch (e) {} sent.push(op === 'read' ? 'read' : 'other'); } return F.apply(this, arguments); };   // every request to the Java server's /api/call (the page's host here)
+const F = window.fetch; window.fetch = function (url, o) { if (/\/api\/stories\/story\/files\//.test(String(url))) sent.push('read'); return F.apply(this, arguments); };   // every file the page reads
 // ==== on every page
 await wait(500);
-await T.host({ op: 'read', path: 'data.json' });
+await askServer('/files/data.json');
 ck('(the page’s reads can be counted)', sent.filter(o => o === 'read').length === 1);
 await leave(() => { location.href = '/story/story/writing?open=episode.m2'; });
 // ==== next page

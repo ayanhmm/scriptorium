@@ -36,6 +36,7 @@ from read_checks import read_group   # noqa: E402
 from restore_checks import restore_group   # noqa: E402
 from restore_repair_checks import restore_repair_group   # noqa: E402
 from rules_checks import rules_group   # noqa: E402
+from window_checks import window_group   # noqa: E402
 from testkit import end, in_trash, inside, map_entry, starter   # noqa: E402
 from storyfixtures import AREAS, story, split3, split4, write_json, write_layout4, write_layout3, write_layout2, load_json, detail_file, disk_stamp, save4, pieces, pt   # noqa: E402
 
@@ -84,7 +85,7 @@ class Server:
             self.port = port   # (a port asked for on purpose: the checks of a busy port)
         else:
             sk = socket.socket(); sk.bind(("127.0.0.1", 0)); self.port = sk.getsockname()[1]; sk.close()
-        e = dict(os.environ, SCRIPTORIUM_DATA_DIR=self.lib, SCRIPTORIUM_CLASSES=CLASSES, **(env or {}))
+        e = dict(os.environ, SCRIPTORIUM_DATA_DIR=self.lib, SCRIPTORIUM_CLASSES=CLASSES, **dict({"SCRIPTORIUM_CHECKS": "1"}, **(env or {})))
         self.proc = subprocess.Popen([starter(HOME), "--port", str(self.port), "--no-open"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=e)
         self.lines = []
         while True:
@@ -122,12 +123,32 @@ class Server:
     def get(self, path, **k):
         return self.req("GET", path, **k)
 
+    def shelf(self, m):
+        return shelf(self.req, m)
+
+    def versions(self, folder, path):
+        return json.loads(self.get(f"/api/stories/{urllib.parse.quote(folder)}/history/{path}")[2] or b"{}").get("versions", [])
+
     def post(self, path, body, **k):
         st, hd, data = self.req("POST", path, body, **k)
         try:
             return st, json.loads(data.decode("utf-8"))
         except ValueError:
             return st, data.decode("utf-8", "replace")
+
+
+SHELF = {"new": ("POST", ""), "rename": ("PUT", ""), "duplicate": ("POST", "/copy"), "delete": ("DELETE", "")}
+
+
+def shelf(req, m):
+    """What the stories screen asks: {type, folder, title, demo} sent to its address; answers (status, answer)."""
+    how, end = SHELF[m["type"]]
+    at = "/" + urllib.parse.quote(m["folder"], safe="") if "folder" in m else ""
+    r = req(how, "/api/stories" + at + end, json.dumps({k: v for k, v in m.items() if k not in ("type", "folder")}), {"X-TL": "1"})
+    try:
+        return r[0], json.loads(r[2] or b"{}")
+    except ValueError:
+        return r[0], {}
 
 
 def stop(p):
@@ -149,7 +170,7 @@ def group_basics():
     ck["it starts and prints the link with its secret, at scriptorium.localhost"] = s.link.endswith(f"http://scriptorium.localhost:{s.port}/?t={s.token}") and len(s.token) >= 30
     ck["it answers at scriptorium.localhost, localhost and 127.0.0.1, and refuses any other name"] = (s.get("/", host=f"scriptorium.localhost:{s.port}")[0] == 200 and s.get("/", host=f"localhost:{s.port}")[0] == 200
         and s.get("/")[0] == 200 and s.get("/", host=f"evil.example:{s.port}")[0] == 403)
-    ck["a page from another site is refused (its Origin)"] = s.get("/", headers={"Origin": "http://evil.example"})[0] == 403 and s.post("/api/library", {"type": "new", "title": "x"}, headers={"Origin": "http://evil.example"})[0] == 403
+    ck["a page from another site is refused (its Origin)"] = s.get("/", headers={"Origin": "http://evil.example"})[0] == 403 and s.post("/api/stories", {"title": "x"}, headers={"Origin": "http://evil.example"})[0] == 403
     ck["no secret, no access"] = s.get("/", cookie=False)[0] == 401
     st, hd, _ = s.get("/?t=" + s.token, cookie=False)
     ck["the link sets the secret as a cookie (HttpOnly, SameSite=Strict) and goes to the stories"] = st == 303 and hd.get("location") == "/" and f"tl{s.port}=" + s.token in hd.get("set-cookie", "") and "HttpOnly" in hd.get("set-cookie", "") and "SameSite=Strict" in hd.get("set-cookie", "")
@@ -165,8 +186,8 @@ def group_basics():
         st, hd, data = s.get("/" + n, cookie=False)
         ck[f"/{n} is a picture anyone may fetch (nothing private)"] = st == 200 and hd.get("content-type") == "image/png" and data[:8] == b"\x89PNG\r\n\x1a\n"
     ck["an unknown address is 404"] = s.get("/nothing-here")[0] == 404
-    ck["a request that is not from the page (no X-TL header) is refused"] = s.req("POST", "/api/library", json.dumps({"type": "new"}), headers={"X-TL": "0"})[0] == 403
-    ck["a request without the secret is refused"] = s.post("/api/library", {"type": "new"}, cookie=False)[0] == 403
+    ck["a request that is not from the page (no X-TL header) is refused"] = s.req("POST", "/api/stories", json.dumps({"title": "x"}), headers={"X-TL": "0"})[0] == 403
+    ck["a request without the secret is refused"] = s.post("/api/stories", {"title": "x"}, cookie=False)[0] == 403
     ck["other methods are refused"] = s.req("PUT", "/")[0] == 405
     s.stop()
     return ck
@@ -246,7 +267,7 @@ def group_library():
     write_layout4(f"{lib}/in-pieces", story("In Pieces"))
     os.makedirs(f"{lib}/in-pieces/images"); open(f"{lib}/in-pieces/images/img-1.png", "wb").write(b"\x89PNG fake")
     s = Server(lib, env={"HOME": home})
-    api = lambda m: s.post("/api/library", m)
+    api = s.shelf
     L = stories_listed(s)
     folders = [x["folder"] for x in L.get("stories", [])]
     ck["the older single story was moved into a folder of its own when the server started, with its backups"] = "an-older-single-story" in folders and not os.path.exists(f"{lib}/data.json") and os.path.isfile(f"{lib}/an-older-single-story/backups/data-20260101-000000.json")
@@ -310,7 +331,7 @@ def group_library():
     ck["a second story of the same name in the Trash gets a name of its own"] = in_trash(home, "fresh-one-2 2")
     # what is refused
     ck["a folder that is not a story is refused"] = api({"type": "rename", "folder": "nope", "title": "x"})[0] == 404 and api({"type": "delete", "folder": "../" + os.path.basename(lib)})[0] == 404 and api({"type": "delete", "folder": ".hidden"})[0] == 404
-    ck["an unknown request, or one that is not JSON, is refused"] = api({"type": "explode", "folder": "in-pieces"})[0] == 404 and s.post("/api/library", "not json")[0] == 400
+    ck["an unknown request, or one that is not JSON, is refused"] = s.post("/api/stories/in-pieces/explode", {})[0] == 404 and s.post("/api/stories", "not json")[0] == 400
     ck["the stories folder outside a story is never written to"] = sorted(n for n in os.listdir(lib) if not os.path.isdir(f"{lib}/{n}")) == []
     s.stop()
     shutil.rmtree(lib, ignore_errors=True); shutil.rmtree(home, ignore_errors=True)
@@ -327,7 +348,7 @@ def group_server():
         write_json(f"{lib}/the-salt-road/data.json", story())
         os.makedirs(f"{tmp}/home/.Trash")
         s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()
-        env = dict(os.environ, TIMELINE_DATA_DIR=lib, HOME=f"{tmp}/home")
+        env = dict(os.environ, TIMELINE_DATA_DIR=lib, SCRIPTORIUM_CHECKS="1", HOME=f"{tmp}/home")
         proc = subprocess.Popen([starter(HOME), "--port", str(port), "--no-open"], stdout=subprocess.PIPE, text=True, env=dict(env, SCRIPTORIUM_DATA_DIR=lib, SCRIPTORIUM_CLASSES=CLASSES))
         line = ""
         while "?t=" not in line:   # (the secret is on whichever line prints the link, and the port is the one in it: review 2026-12-09 #32)
@@ -354,10 +375,10 @@ def group_server():
                 return 0, {}, b""
             return r.status, r.headers, data   # (header names in any case, as HTTP says: Java writes Set-cookie)
         def post_save(folder, text, headers=None, cookie=True):
-            """A save as the page makes it, file by file at /api/call (begin, write each file, remove, end), answered the way the checks read it: 200 with
+            """A save file by file at /api/test/call (begin, write each file, remove, end), answered the way the checks read it: 200 with
             each file's stamp, 409 with the files someone else changed (their words and stamp), 400 when refused, 403 without the header or cookie
             (review 2026-12-09 mac/web #27: the one-request /api/save the page never used is gone)."""
-            path = "/api/call/" + urllib.parse.quote(folder)
+            path = "/api/test/call/" + urllib.parse.quote(folder)
             def call(m):
                 st, _, b = req("POST", path, json.dumps(m), headers, cookie=cookie)
                 try:
@@ -456,11 +477,11 @@ def group_server():
         ck["a save writes only the files that changed; another is left exactly as it was"] = st == 200 and json.load(open(f"{SR}/{mira}", encoding="utf-8"))["text"]["premise"] == "Changed premise" and json.load(open(f"{SR}/{m2}", encoding="utf-8")).get("marker") == "untouched"
         olds = [json.load(open(f"{SR}/versions/bodies/char--Mira/{v}", encoding="utf-8")) for v in vers]   # (every saved version is kept, the new one too)
         ck["the file it replaced is kept as an earlier version, saying who saved that one"] = any(o.get("_by") == "Tester" and o["text"]["premise"] != "Changed premise" for o in olds)
-        st, _, vb = req("POST", "/api/versions/the-salt-road", json.dumps({"paths": [mira, "../x.json"]}), {"X-TL": "1"})
+        st, _, vb = req("GET", "/api/stories/the-salt-road/history/" + mira)
         vl = json.loads(vb or b"{}").get("versions", [])
-        older = [v for v in vl if "Changed premise" not in (json.loads(req("POST", "/api/version/the-salt-road", json.dumps({"path": mira, "name": v["name"]}), {"X-TL": "1"})[2] or b"{}").get("text") or "Changed premise")]
-        st2, _, vt = req("POST", "/api/version/the-salt-road", json.dumps({"path": mira, "name": older[0]["name"] if older else ""}), {"X-TL": "1"})
-        ck["the earlier versions can be listed (who, when) and read, and nothing outside the story can be asked for"] = st == 200 and len(vl) >= 1 and all(v["by"] == "Tester" for v in vl) and st2 == 200 and "Changed premise" not in (json.loads(vt or b"{}").get("text") or "Changed premise") and req("POST", "/api/version/the-salt-road", json.dumps({"path": "../../etc.json", "name": "x.json"}), {"X-TL": "1"})[2].find(b'"text": null') >= 0
+        older = [v for v in vl if "Changed premise" not in (json.loads(req("GET", f"/api/stories/the-salt-road/history/{mira}/{v['name']}")[2] or b"{}").get("text") or "Changed premise")]
+        st2, _, vt = req("GET", f"/api/stories/the-salt-road/history/{mira}/{older[0]['name'] if older else ''}")
+        ck["the earlier versions can be listed (who, when) and read, and nothing outside the story can be asked for"] = st == 200 and len(vl) >= 1 and all(v["by"] == "Tester" for v in vl) and st2 == 200 and "Changed premise" not in (json.loads(vt or b"{}").get("text") or "Changed premise") and json.loads(req("GET", "/api/stories/the-salt-road/history/..%2F..%2Fetc.json/x.json")[2]) == {"versions": []}
         # a file someone else changed since it was read is never overwritten unseen
         stale = disk_stamp(SR, mira)
         theirs_doc = json.load(open(f"{SR}/{mira}", encoding="utf-8")); theirs_doc["text"]["premise"] = "Their premise"; theirs_doc["_by"] = "Priya"
@@ -502,8 +523,8 @@ def group_server():
         ck["pictures cannot reach other files"] = req("GET", "/img/the-salt-road/..%2Fdata.json")[0] == 404 and req("GET", "/img/the-salt-road/data.json")[0] == 404
 
         # saving file by file: each request carries one file
-        call = lambda m: (lambda r: (r[0], json.loads(r[2] or b"{}")))(req("POST", "/api/call/the-salt-road", json.dumps(m), {"X-TL": "1"}))
-        ck["a file-by-file request needs the page's own header"] = req("POST", "/api/call/the-salt-road", json.dumps({"op": "end"}))[0] == 403
+        call = lambda m: (lambda r: (r[0], json.loads(r[2] or b"{}")))(req("POST", "/api/test/call/the-salt-road", json.dumps(m), {"X-TL": "1"}))
+        ck["a file-by-file request needs the page's own header"] = req("POST", "/api/test/call/the-salt-road", json.dumps({"op": "end"}))[0] == 403
         pcs = split4(d); cast_path = "index/cast.json"; cast_stamp = disk_stamp(SR, cast_path)
         st, r = call({"op": "begin", "paths": [cast_path], "bases": {cast_path: "1:1"}})
         ck["begin checks every file's stamp first: one someone else changed comes back, with nothing written"] = st == 200 and r.get("conflicts", {}).get(cast_path) == cast_stamp and not r.get("ok")
@@ -597,16 +618,17 @@ def group_server():
         st, pc = call({"op": "presence"})
         ck["presence: files an hour old are cleared away"] = pc.get("ok") and pc.get("people") == [] and not os.path.exists(old)
         # what AI agents suggest lives in agent-suggestions/ beside the stories
-        st, s0 = call({"op": "suggestions"})
+        ask = lambda name, m: (lambda r: json.loads(r[2] or b"{}"))(req("POST", "/api/stories/the-salt-road/addons/" + name, json.dumps(m), {"X-TL": "1"}))
+        s0 = ask("suggestions", {})
         write_json(f"{lib}/agent-suggestions/the-salt-road/salt-plan/data.json", story("Salt Plan"))
         write_json(f"{lib}/agent-suggestions/the-salt-road/salt-plan/about.json", {"summary": "Added a cellar."})
         write_json(f"{lib}/agent-suggestions/the-salt-road/salt-plan/index/cast.json", {"entities": []})
         write_json(f"{lib}/agent-suggestions/harbour-notes/decoy/data.json", story("Decoy"))   # another story's: never listed for this one
         write_json(f"{lib}/agent-suggestions/loose/data.json", story("Loose"))   # in no story's folder
-        st, s1 = call({"op": "suggestions"})
-        st, s2 = call({"op": "suggestion", "name": "salt-plan"})
-        st, s3 = call({"op": "suggestion", "name": "../the-salt-road"})
-        st, s4 = call({"op": "suggestion", "name": "decoy"})
+        s1 = ask("suggestions", {})
+        s2 = ask("suggestion", {"name": "salt-plan"})
+        s3 = ask("suggestion", {"name": "../the-salt-road"})
+        s4 = ask("suggestion", {"name": "decoy"})
         st, _, home = req("GET", "/")
         ck["agent suggestions: listed from agent-suggestions/ beside the stories (title, summary, time), read with their files; nothing outside it can be read"] = s0.get("ok") and s0.get("sets") == [] and s1.get("ok") and [(x["name"], x["title"], x["about"]) for x in s1["sets"]] == [("salt-plan", "Salt Plan", "Added a cellar.")] and isinstance(s1["sets"][0]["at"], int) and s2.get("ok") and sorted(s2["files"]) == ["about.json", "data.json", "index/cast.json"] and "Salt Plan" in s2["files"]["data.json"] and s3.get("ok") is False and s1.get("folder") == "the-salt-road"
         ck["agent suggestions are kept per story: another story's sets, and sets in no story's folder, are never listed or read"] = s4.get("ok") is False and not any(x["title"] in ("Decoy", "Loose") for x in s1.get("sets", []))
@@ -633,9 +655,9 @@ def group_server():
         ent = json.load(open(f"{lib}/older3/entries/{detail_file('episode:m1')}", encoding="utf-8"))["scenes"][tid0][0]
         ck["snapshots live only in snaps/; a scene's description has its word count and preview, not its text"] = "snaps" not in ent and "text" not in ent and isinstance(ent.get("words"), int) and "snaps" not in open(f"{lib}/older3/bodies/{detail_file('episode:m1')}", encoding="utf-8").read()
         st, _, pg = req("GET", "/story/older3/chart")
-        _, _, rd = req("POST", "/api/call/older3", json.dumps({"op": "read", "path": "snaps/" + detail_file("episode:m1")}), {"X-TL": "1"})
+        _, _, rd = req("POST", "/api/test/call/older3", json.dumps({"op": "read", "path": "snaps/" + detail_file("episode:m1")}), {"X-TL": "1"})
         ck["it opens again as its files, descriptions only (lazy); snapshots are read on request"] = st == 200 and b"An earlier draft" not in pg and b"Silver compass" in pg and b'"__pieces": 4' in pg and b'"lazy": true' in pg and b"An earlier draft" in rd
-        api = lambda m: json.loads(req("POST", "/api/library", json.dumps(m), {"X-TL": "1"})[2] or b"{}")
+        api = lambda m: shelf(req, m)[1]
         new = api({"type": "new", "title": "Browser Tale", "demo": True})
         made = json.load(open(f"{lib}/{new['open']}/data.json", encoding="utf-8"))
         ck["a new story can start with the example names"] = made["meta"]["title"] == "Browser Tale" and len(made["entities"]) == 8 and not made["keys"]
@@ -652,7 +674,7 @@ def group_server():
         shutil.copytree(f"{lib}/older3", f"{lib}/रामायण (old) — the owner's")
         ck["a story folder with an accented name opens, as in the Mac app"] = st == 200 and b"Silver compass" in pg and req("GET", "/story/" + urllib.parse.quote(AC))[0] == 404 and req("GET", "/story/" + urllib.parse.quote("a/b"))[0] == 404
         ck["story folder names follow one rule in all three versions: Devanagari, apostrophes, brackets and dashes open; a slash or a leading dot never"] = req("GET", "/story/" + urllib.parse.quote("रामायण (old) — the owner's"))[0] == 200 and req("GET", "/story/" + urllib.parse.quote(".hidden"))[0] == 404
-        BK, AQ = f"{lib}/Récit dété/backups", "/api/call/" + urllib.parse.quote("Récit dété")
+        BK, AQ = f"{lib}/Récit dété/backups", "/api/test/call/" + urllib.parse.quote("Récit dété")
         os.makedirs(BK, exist_ok=True)
         for i in range(60):
             open(f"{BK}/data-2000{i:04d}-000000.json", "w").write("{}")
@@ -664,7 +686,7 @@ def group_server():
         write_json(f"{lib}/odd-moments/data.json", dict(story("Odd moments"), moments=5))
         st, hd, body = req("GET", "/")
         ck["#28 (2026-12-09) a hand-copied story with \"moments\": 5 does not empty the stories screen, and the pages may not be framed"] = st == 200 and b"The Salt Road" in body and hd.get("X-Frame-Options") == "DENY"
-        ck["#28 (2026-12-09) a request with a bad length is answered, and a stray cookie that is not ASCII does not stop the server"] = req("POST", "/api/library", "{}", {"X-TL": "1", "Content-Length": "-5"})[0] == 400 and req("GET", "/", cookie=False, headers={"Cookie": f"tl{port}=é; tl{port}={token}"})[0] in (200, 401) and req("GET", "/")[0] == 200
+        ck["#28 (2026-12-09) a request with a bad length is answered, and a stray cookie that is not ASCII does not stop the server"] = req("POST", "/api/stories", "{}", {"X-TL": "1", "Content-Length": "-5"})[0] == 400 and req("GET", "/", cookie=False, headers={"Cookie": f"tl{port}=é; tl{port}={token}"})[0] in (200, 401) and req("GET", "/")[0] == 200
         return ck
     finally:
         if proc:
@@ -680,7 +702,7 @@ def group_edges():
     write_layout4(f"{lib}/tale", story())
     open(f"{secret}/private.txt", "w").write("PRIVATE")
     s = Server(lib)
-    call = lambda m, f="tale": s.post(f"/api/call/{f}", m)[1]
+    call = lambda m, f="tale": s.post(f"/api/test/call/{f}", m)[1]
     MIRA = "bodies/" + detail_file("char:Mira")
     # a shortcut among the story's files: no save, no copy, no presence through it
     os.symlink(f"{secret}/private.txt", f"{lib}/tale/bodies/char--Zed.json")
@@ -720,8 +742,8 @@ def group_edges():
     # History: a kept version that is not UTF-8 text answers nothing
     os.makedirs(f"{lib}/tale/versions/bodies/char--Bad", exist_ok=True)
     open(f"{lib}/tale/versions/bodies/char--Bad/20260101-000000.json", "wb").write(b"{\xff\xfe}")
-    st, a = s.post("/api/version/tale", {"path": "bodies/char--Bad.json", "name": "20260101-000000.json"})
-    ck["a kept version that is not UTF-8 text answers nothing (as the Mac app does), never an error"] = st == 200 and a == {"text": None}
+    st, _, a = s.get("/api/stories/tale/history/bodies/char--Bad.json/20260101-000000.json")
+    ck["a kept version that is not UTF-8 text is said not to be there, never a failure"] = st == 404 and "text" not in json.loads(a)
     open(f"{lib}/tale/bodies/char--Bad.json", "wb").write(b"{\xff}")
     r = call({"op": "read", "path": "bodies/char--Bad.json"})
     ck["a file that is not UTF-8 text is said to be unreadable, never taken for \"no such file\""] = r.get("ok") is False and "not readable text" in r.get("error", "")
@@ -850,7 +872,7 @@ def group_addons():
     ck["an add-on in its place is loaded, and the page is told which are here"] = bool(m) and json.loads(m.group(1)) == {"scene-board": True}
     ck["its page parts go into the page where it marks their place (script, styles, markup)"] = "window.__testAddon = ADDONS['scene-board'] === true;" in page and ".test-addon-mark" in page and 'id="testAddonMark"' in page and "<!--#addon" not in page
     ck["its server part is built with the app, started, and answers its own address (behind the secret)"] = s.post("/addons/test/ping", {})[0] == 404 and s.get("/addons/test/ping")[0] == 200 and json.loads(s.get("/addons/test/ping")[2]) == {"pong": True, "started": "yes"} and s.get("/addons/test/ping", cookie=False)[0] == 401
-    st, r = s.post("/api/call/tale", {"op": "testEcho", "x": "hello"})
+    st, r = s.post("/api/stories/tale/addons/testEcho", {"x": "hello"})
     ck["it answers its own save-time requests, for the story asked about"] = r == {"ok": True, "echo": "hello", "story": "tale"}
     ck["a folder deeper than user-additional-features/<folder> is ignored"] = "Too deep" not in page and '"storylines"' not in m.group(1)
     ck["#2 an add-on with a page part missing, or its server part not built, is left out (not half installed), and the server says why"] = '"storylines"' not in m.group(1) and '"pictures"' not in m.group(1) and any("half-storylines: left out until it is complete" in l for l in s.lines) and any("half-pictures: left out until it is complete" in l for l in s.lines)
@@ -860,8 +882,8 @@ def group_addons():
     s = Server(lib, env={"SCRIPTORIUM_ADDONS": empty})
     page = s.get("/story/tale/chart")[2].decode("utf-8")
     ck["without it, its places are empty and the page knows it is missing"] = "var ADDONS = {};" in page and "__testAddon" not in page and "<!--#addon" not in page
-    ck["without the AI agents add-on, the suggestion requests are not answered"] = s.post("/api/call/tale", {"op": "suggestions"})[1].get("error") == "Unknown request."
-    ck["without it, its address and its requests are not answered"] = s.get("/addons/test/ping")[0] == 404 and s.post("/api/call/tale", {"op": "testEcho"})[1].get("error") == "Unknown request."
+    ck["without the AI agents add-on, the suggestion requests are not answered"] = s.post("/api/stories/tale/addons/suggestions", {})[1].get("error") == "Unknown request."
+    ck["without it, its address and its requests are not answered"] = s.get("/addons/test/ping")[0] == 404 and s.post("/api/stories/tale/addons/testEcho", {})[1].get("error") == "Unknown request."
     ck["a missing add-on's place says to contact the app administrator"] = "cannot connect. Contact the app administrator to get it." in page and "function needAddon(id)" in page
     png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
     os.makedirs(f"{lib}/tale/images", exist_ok=True); open(f"{lib}/tale/images/img-1.png", "wb").write(b"\x89PNG")
@@ -889,7 +911,7 @@ def group_review():
     home = tempfile.mkdtemp(prefix=TMP_PREFIX)
     os.makedirs(f"{home}/.Trash")
     s = Server(lib, env={"HOME": home})
-    call = lambda f, m: s.post(f"/api/call/{f}", m)[1]
+    call = lambda f, m: s.post(f"/api/test/call/{f}", m)[1]
     # 1. a "fresh" save on a story another window has split since: refused, every file listed, nothing removed
     write_layout4(f"{lib}/split", story("Split"))
     before = sorted(inside(os.path.join(d, n), f"{lib}/split") for d, _, fs in os.walk(f"{lib}/split") for n in fs)
@@ -909,7 +931,7 @@ def group_review():
     outside = tempfile.mkdtemp(prefix=TMP_PREFIX)
     write_layout4(f"{lib}/linked", story("Linked"))
     os.symlink(outside, f"{lib}/linked/versions")
-    st, a = s.post("/api/library", {"type": "rename", "folder": "linked", "title": "Linked, renamed"})
+    st, a = s.shelf({"type": "rename", "folder": "linked", "title": "Linked, renamed"})
     write_json(f"{lib}/linked/data 2.json", load_json(f"{lib}/linked/data.json", {}))
     r = call("linked", {"op": "dropCopy", "copy": "data 2.json"})
     os.makedirs(f"{outside}/pics"); open(f"{outside}/pics/secret.png", "wb").write(b"\x89PNG secret")
@@ -923,13 +945,13 @@ def group_review():
     # 5. rename, duplicate and delete take the story's turn: refused while someone saves
     write_layout4(f"{lib}/busy", story("Busy"))
     b = call("busy", {"op": "begin", "paths": [], "bases": {}, "writer": "Priya"})
-    rn = s.post("/api/library", {"type": "rename", "folder": "busy", "title": "Renamed while Priya saves"})[1]
-    du = s.post("/api/library", {"type": "duplicate", "folder": "busy"})[1]
-    de = s.post("/api/library", {"type": "delete", "folder": "busy"})[1]
+    rn = s.shelf({"type": "rename", "folder": "busy", "title": "Renamed while Priya saves"})[1]
+    du = s.shelf({"type": "duplicate", "folder": "busy"})[1]
+    de = s.shelf({"type": "delete", "folder": "busy"})[1]
     ck["#5 while someone is saving a story, Rename, Duplicate and Delete wait their turn and say who is saving"] = all("Priya is saving this story" in (x.get("error") or "") for x in (rn, du, de)) and load_json(f"{lib}/busy/data.json", {})["meta"]["title"] == "Busy" and not os.path.exists(f"{lib}/busy-copy") and os.path.isdir(f"{lib}/busy")
     call("busy", {"op": "end", "lock": b.get("lock")})
-    rn2 = s.post("/api/library", {"type": "rename", "folder": "busy", "title": "Renamed after"})[1]
-    de2 = s.post("/api/library", {"type": "delete", "folder": "busy"})[1]
+    rn2 = s.shelf({"type": "rename", "folder": "busy", "title": "Renamed after"})[1]
+    de2 = s.shelf({"type": "delete", "folder": "busy"})[1]
     ck["#5 once the save is over they go ahead, and leave no turn held behind"] = rn2 == {"ok": True} and de2 == {"ok": True} and in_trash(home, "busy") and not os.path.exists(f"{home}/.Trash/busy/.saving")
     # 6. a story too large for the memory gets an answer, and the server goes on (here with a small ceiling); with the normal ceiling it is fine
     big = story("Big")
@@ -1012,7 +1034,7 @@ def group_review2():
     s = Server(lib, port=taken)
     ck["#32 when the port asked for is taken, the checks talk to the port the server really took"] = s.port != taken and s.get("/")[0] == 200
     busy.close()
-    call = lambda f, m: s.post(f"/api/call/{f}", m)[1]
+    call = lambda f, m: s.post(f"/api/test/call/{f}", m)[1]
     # 16: JSON: only real hex escapes and 0-9 digits; half an emoji kept as an escape
     w = call("tale", {"op": "begin", "paths": ["bodies/char--New.json"], "bases": {}, "writer": "A"})
     r = call("tale", {"op": "write", "path": "bodies/char--New.json", "text": '{"key": "char:New", "x": "\\u+041"}', "lock": w.get("lock")})
@@ -1022,7 +1044,7 @@ def group_review2():
     os.makedirs(f"{lib}/odd-digit"); open(f"{lib}/odd-digit/data.json", "w", encoding="utf-8").write('{"version": 4, "meta": {"title": "Odd", "n": 1.٣}}')
     st, _, body = s.get("/")
     ck["#16 one story with a damaged data.json (a non-Latin digit) doesn't stop the stories screen listing the others"] = st == 200 and b"Fine" in body
-    st, a = s.post("/api/library", {"type": "new", "title": "Half \ud83d"[:-1] + "\ud83d"})
+    st, a = s.shelf({"type": "new", "title": "Half \ud83d"[:-1] + "\ud83d"})
     raw = open(f"{lib}/{a.get('open', 'x')}/data.json", encoding="utf-8", errors="surrogatepass").read() if st == 200 else ""
     ck["#16 half of an emoji in a title is kept as an escape, never turned into ?"] = "\\ud83d" in raw and '"Half ?' not in raw
     # 17: a folder named with __DATA__
@@ -1048,7 +1070,7 @@ def group_review2():
         os.chmod(pd, 0o755)
     ck["#22 a stale presence file that can't be removed is skipped; the others are still listed"] = r.get("ok") is True and [p.get("name") for p in r.get("people", [])] == ["Priya"]
     # 25: a title cut at 120 characters is never cut through an emoji
-    st, a = s.post("/api/library", {"type": "new", "title": "x" * 119 + "\U0001F600" + "tail"})
+    st, a = s.shelf({"type": "new", "title": "x" * 119 + "\U0001F600" + "tail"})
     t = load_json(f"{lib}/{a.get('open', 'x')}/data.json", {}).get("meta", {}).get("title", "")
     ck["#25 a title cut at 120 characters keeps whole characters (an emoji is never turned into ?)"] = t == "x" * 119 + "\U0001F600"
     # 26: clips answer byte ranges
@@ -1059,7 +1081,7 @@ def group_review2():
     s.stop()
     # 24: folder names the same whatever the Mac's language
     s = Server(lib, env={"JAVA_TOOL_OPTIONS": "-Duser.language=tr -Duser.country=TR"})
-    ck["#24 with Turkish as the language, “Istanbul Ideas” still gets the folder istanbul-ideas"] = s.post("/api/library", {"type": "new", "title": "Istanbul Ideas"})[1].get("open") == "istanbul-ideas"
+    ck["#24 with Turkish as the language, “Istanbul Ideas” still gets the folder istanbul-ideas"] = s.shelf({"type": "new", "title": "Istanbul Ideas"})[1].get("open") == "istanbul-ideas"
     s.stop()
     # 18, 19, 20: broken add-ons are left out and the app starts; a part listed twice goes in once
     s = Server(lib, env={"SCRIPTORIUM_ADDONS": f"{HOME}/src/test/checks/fixtures/addons"})
@@ -1119,17 +1141,17 @@ def group_mac_web():
     write_layout4(f"{lib}/dated", story("Dated"))
     write_json(f"{lib}/dated/card.json", {"v": 1, "folder": "dated", "title": "Dated", "chapters": 8, "saved": 1000}); os.utime(f"{lib}/dated/data.json", (1, 1))
     s = Server(lib)
-    call = lambda f, m: s.post(f"/api/call/{urllib.parse.quote(f)}", m)[1]
-    st, a = s.post("/api/library", {"type": "new", "title": "Agent suggestions"})
+    call = lambda f, m: s.post(f"/api/test/call/{urllib.parse.quote(f)}", m)[1]
+    st, a = s.shelf({"type": "new", "title": "Agent suggestions"})
     ck["#38 a story titled \"Agent suggestions\" gets a folder of its own, not the suggestions folder"] = st == 200 and a.get("open") not in (None, "agent-suggestions")
     if os.path.lexists(f"{lib}/agent-suggestions"):   # (on code without #38's fix the new story took the name: moved aside, so the checks below still run)
         shutil.move(f"{lib}/agent-suggestions", f"{outside}/taken-name")
     os.symlink(f"{outside}/sugg", f"{lib}/agent-suggestions")   # (made after #38, so its folder name is free then)
     b = call("half", {"op": "begin", "paths": [], "bases": {}, "fresh": True, "writer": "Late"})
     ck["#22 a fresh save on a split story whose data.json can't be read this instant is refused, and its pieces stay"] = b.get("ok") is False and "index/cast.json" in (b.get("conflicts") or {}) and os.path.isfile(f"{lib}/half/index/cast.json")
-    _, vl = s.post("/api/versions/tale", {"paths": ["data.json"]}); _, one = s.post("/api/version/tale", {"path": "data.json", "name": "20991231-000000-0123456789abcdef-0.json"})
+    vl, one = s.versions("tale", "data.json"), json.loads(s.get("/api/stories/tale/history/data.json/20991231-000000-0123456789abcdef-0.json")[2])
     ck["#23 History never lists or reads versions through a version folder that is a shortcut"] = "OUTSIDE SECRET" not in json.dumps(vl) and "20991231" not in json.dumps(vl) and (one or {}).get("text") is None
-    sets, got = call("tale", {"op": "suggestions"}), call("tale", {"op": "suggestion", "name": "aset"})
+    sets, got = s.post("/api/stories/tale/addons/suggestions", {})[1], s.post("/api/stories/tale/addons/suggestion", {"name": "aset"})[1]
     ck["#23 suggestions in an agent-suggestions folder that is a shortcut are neither listed nor read"] = "OUTSIDE SET" not in json.dumps(sets) and got.get("ok") is False
     b1 = call("bk", {"op": "begin", "paths": [], "bases": {}, "writer": "A"}); call("bk", {"op": "end", "lock": b1.get("lock")})
     os.makedirs(f"{outside}/vers2"); os.makedirs(f"{lib}/bk/versions/bodies", exist_ok=True); os.symlink(f"{outside}/vers2", f"{lib}/bk/versions/bodies/char--Mira")
@@ -1138,7 +1160,7 @@ def group_mac_web():
     b = call("old-split", {"op": "begin", "paths": [], "bases": {}, "fresh": True, "writer": "A"}); call("old-split", {"op": "end", "lock": b.get("lock")})
     kept = [n for n in os.listdir(f"{lib}/old-split/backups") if n.endswith(".json")]
     ck["#26 the whole-story backup before the first save into pieces is kept, and only the newest 60 such backups stay"] = b.get("ok") is True and len(kept) == 60 and any(n.endswith("-before-split.json") for n in kept)
-    r1, r2 = s.post("/api/library", {"type": "rename", "folder": "old-rename", "title": "Renamed once"})[1], s.post("/api/library", {"type": "rename", "folder": "old-rename", "title": "Renamed twice"})[1]
+    r1, r2 = s.shelf({"type": "rename", "folder": "old-rename", "title": "Renamed once"})[1], s.shelf({"type": "rename", "folder": "old-rename", "title": "Renamed twice"})[1]
     kept = [n for n in os.listdir(f"{lib}/old-rename/backups") if n.endswith(".json")]
     ck["#26 two renames in the same second keep two before-rename backups (named apart), and only the newest 60 stay"] = r1.get("ok") and r2.get("ok") and len(kept) == 60 and len([n for n in kept if "-before-rename" in n]) == 2
     before = [x for x in stories_listed(s)["stories"] if x["folder"] == "dated"][0]["modified"]
@@ -1151,8 +1173,8 @@ def group_mac_web():
     for i in range(7):
         open(f"{lib}/agent-suggestions/dated/huge/bodies/x{i}.json", "w").write('{"a": "' + "x" * 9_000_000 + '"}')
     s = Server(lib)
-    call = lambda f, m: s.post(f"/api/call/{urllib.parse.quote(f)}", m)[1]
-    r = call("dated", {"op": "suggestion", "name": "huge"})
+    call = lambda f, m: s.post(f"/api/test/call/{urllib.parse.quote(f)}", m)[1]
+    r = s.post("/api/stories/dated/addons/suggestion", {"name": "huge"})[1]
     ck["#40 a set of suggestions over 60 MB is refused with a message, never handed back cut short"] = r.get("ok") is False and "60 MB" in (r.get("error") or "")
     s.stop()
     shutil.rmtree(lib, ignore_errors=True); shutil.rmtree(outside, ignore_errors=True)
@@ -1166,7 +1188,7 @@ def group_maps():
     write_layout4(f"{lib}/tale", story())
     m = {"maps": [{"id": "m1", "name": "World", "w": 1600, "h": 1000, "shapes": [{"id": "s1", "l": "land", "k": "rect", "x": 0, "y": 0, "w": 10, "h": 10, "fill": "#a8c98a", "stroke": "#333333", "sw": 0}]}]}
     s = Server(lib)
-    call = lambda op: s.post("/api/call/tale", op)[1]
+    call = lambda op: s.post("/api/test/call/tale", op)[1]
     b = call({"op": "begin", "paths": ["index/maps.json"], "bases": {"index/maps.json": None}, "writer": "A"})
     w = call({"op": "write", "path": "index/maps.json", "text": json.dumps(m), "lock": b.get("lock")})
     bad = call({"op": "write", "path": "index/atlas.json", "text": json.dumps(m), "lock": b.get("lock")})
@@ -1179,8 +1201,8 @@ def group_maps():
     m["maps"][0]["name"] = "World, redrawn"
     w3 = call({"op": "write", "path": "index/maps.json", "text": json.dumps(m), "lock": w2.get("lock")})
     call({"op": "end", "lock": w2.get("lock")})
-    _, hist = s.post("/api/versions/tale", {"paths": ["index/maps.json"]})
-    ck["its earlier versions are kept for History, like every file's"] = w3.get("ok") is True and len((hist or {}).get("versions") or []) >= 2
+    hist = s.versions("tale", "index/maps.json")
+    ck["its earlier versions are kept for History, like every file's"] = w3.get("ok") is True and len(hist) >= 2
     s.stop()
     # the symbol packs: read from the add-on's own user-map-symbols/ folder, only with the secret, never through a shortcut
     adds = tempfile.mkdtemp(prefix=TMP_PREFIX)
@@ -1214,11 +1236,11 @@ def group_dec24():
     write_json(f"{lib}/tale/data.json", d)
     s = Server(lib)
     try:
-        st, ans = s.post("/api/call/tale", "x" * 31_000_000)
+        st, ans = s.post("/api/test/call/tale", "x" * 31_000_000)
     except OSError as e:   # the connection broke before the answer
         st, ans = 0, {"error": str(e)}
     ck["a request larger than 30 MB is answered (Too large), not cut off"] = st == 413 and isinstance(ans, dict) and ans.get("error") == "Too large."
-    s.post("/api/library", {"type": "rename", "folder": "tale", "title": "Renamed here"})
+    s.shelf({"type": "rename", "folder": "tale", "title": "Renamed here"})
     d = load_json(f"{lib}/tale/data.json", {})
     ck["a story renamed on the stories screen is not put down as a save by whoever saved it last"] = (d.get("meta") or {}).get("title") == "Renamed here" and not d.get("_by") and str(d.get("_at", "")) > "2026-01-02T03:04:05"
     s.stop()
@@ -1234,7 +1256,7 @@ def group_dec24():
     return ck
 
 
-GROUPS = {"basics": group_basics, "settings": group_settings, "sources": group_sources, "library": group_library, "server": group_server, "edges": group_edges, "cli": group_cli, "website": group_website, "addons": group_addons, "review": group_review, "runner": group_runner, "review2": group_review2, "mac_web": group_mac_web, "maps": group_maps, "dec24": group_dec24, "windows": lambda: windows_group(Server, TMP_PREFIX), "restore": lambda: restore_group(Server, TMP_PREFIX), "restore_repair": lambda: restore_repair_group(Server, TMP_PREFIX), "read_api": lambda: read_group(Server, TMP_PREFIX), "pages": lambda: pages_group(Server, TMP_PREFIX), "rules": lambda: rules_group(TMP_PREFIX), "drafts": lambda: drafts_group(Server, TMP_PREFIX)}
+GROUPS = {"basics": group_basics, "settings": group_settings, "sources": group_sources, "library": group_library, "server": group_server, "edges": group_edges, "cli": group_cli, "website": group_website, "addons": group_addons, "review": group_review, "runner": group_runner, "review2": group_review2, "mac_web": group_mac_web, "maps": group_maps, "dec24": group_dec24, "windows": lambda: windows_group(Server, TMP_PREFIX), "restore": lambda: restore_group(Server, TMP_PREFIX), "restore_repair": lambda: restore_repair_group(Server, TMP_PREFIX), "read_api": lambda: read_group(Server, TMP_PREFIX), "pages": lambda: pages_group(Server, TMP_PREFIX), "rules": lambda: rules_group(TMP_PREFIX), "drafts": lambda: drafts_group(Server, TMP_PREFIX), "window": lambda: window_group(Server, TMP_PREFIX)}
 
 
 # ----- which groups to run: --changed

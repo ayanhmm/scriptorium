@@ -12,22 +12,21 @@ Plain HTML, CSS and JavaScript, no framework, no bundler. **One page source is u
 | `web-privacy.html`, `web-404.html` | Privacy page, not-found page. |
 | `web-shell.html` → `web/choose-story.html` | The website's bootstrap: waits for the web store, shows the stories screen or a story (it fetches `home-page.html` / `story-page.html` and fills them in), or a reconnect / choose-a-folder screen. `?store=test` uses the browser's private test storage. |
 
-## How the page knows where it runs
-- `NATIVE` = inside the Mac app (`window.webkit.messageHandlers.tl` exists).
-- `SERVER` = in a browser: `{ story, img }` from the local server, or `{ web: true, story }` on the website.
-- `APP = NATIVE || !!SERVER` = can edit and save (a read-only "viewable copy" has neither).
-- **`toApp(msg)`** (~line 905) is the single exit to the host: in the Mac app it posts a message; on the website it calls `window.WS` (webstore.js); with the local server it calls `/api/...`. **`hostCall(msg)`** wraps the per-file requests (`{op: ...}`) and returns a promise. See [backend.md](backend.md) for every message.
+## How the page asks the server (Java app)
+- `SERVER` = what the server said about this page (`{ story, img, view, views, … }`); `null` in a read-only copy opened from a file. `APP = !!SERVER` = can edit and save.
+- **`askStory(path, body, method)`** (`core/opening.js`) asks anything about the story (`/api/stories/<story>` + path) and always answers, `{ok: false, error}` when the server can't be reached; `readFileOf(path)` reads one of its files; `serverPost` is for pictures and the read-only copy. Files to keep are `download` and `saveText`.
+- (Before 2026-12-25 one page ran in three hosts and asked through `toApp` and `hostCall`: `archive/`.)
 
 ## State (top of the script)
 - `EMBEDDED` (the story as the host sent it) and `PIECES_IN` (layout-4 pieces as sent), then the state line with `BODY_LOADED, SNAPS_LOADED, SCACHE, PATHKEY, PARAS, FP, MERGED, WROTE, FORCE, DROPS` (~line 876). **Anything used at load must be declared here.**
-- `D`: the whole story in memory (the shape `validateData` returns). `S`: view state (board, relationships, table, edit mode, filters…). `UI`: panel folds and sizes (`UI.collapsed`, `UI.cfold`). `PREFS`: remembered view choices (Mac app: per story in UserDefaults; browser: `localStorage['scriptorium:prefs:<story>']`).
+- `D`: the whole story in memory (the shape `validateData` returns). `S`: view state (board, relationships, table, edit mode, filters…). `UI`: panel folds and sizes (`UI.collapsed`, `UI.cfold`). `PREFS`: remembered view choices (`localStorage['scriptorium:prefs:<story>']`).
 - `DT`: the details panel (`kind`, `id`, `tab`, `closed` = folded scenes and notes, starting with all of them via `allFolds()`). `WR`: the writing desk (`mid`, `sid`, `all`), `WRC`: the entire script's folds (start folded the first time).
 - `hist`, `future`: undo/redo as snapshots of the pieces (shared text between steps; `HIST_BUDGET` 24M characters, 100 steps). `dirty`, `saving`, `editSeq`/`sentSeq`.
 
 ## The edit → draw → save loop
 1. A change edits `D`, then calls **`touch(o)`**: cleans spans and references, `derive()` (rebuilds lookups: chapters `CH`, `CIDX`, characters `ENT`, belongings `WEP`, places, groups `GBY`), schedules `renderAll()`, schedules `pushHistory()` (600 ms) and `scheduleSave()` (which only marks *Unsaved changes*; nothing is written).
 2. **`renderAll()`** redraws the top bar, the chart (`render()`, SVG), the Cast, filters, the open view (table, board, relationships) and the details panel header.
-3. **Save** (button, ⌘S, File ▸ Save, or autosave) → **`saveToApp()`** (`page/js/10-saving.js`): `validateData(D)` → `toPieces()` → compare with `SAVED` (what is on disk) → `begin` (takes the save turn, checks stamps) → one `write` / `remove` per changed file (with base stamp and parent fingerprint) → `end` → `savedDone(time)`. A refused file triggers `mergeConflicts()` (read theirs, three-way merge per piece, ask only about lines both changed via `openConflicts()`), then the save starts again. After saving, `verifyWrites` re-checks the files at 1.5 s and 6 s.
+3. **Save** (button, ⌘S, File ▸ Save, or autosave) → **`saveToApp()`** (`saving/save.js`): `draftUpToDate()` (the server has every edit) → `draftSave()`: one request, the server writes → `keepWritten()` (what is on disk now) → `savedDone(time)`. What someone else changed comes back as `conflicts`: `mergeConflicts()` (three-way merge per piece, asks only about lines both changed via `openConflicts()`), then the save starts again. After saving, `verifyWrites` re-checks the files at 1.5 s and 6 s.
 
 ## Areas of the page (one `page/js/NN-name.js` part each, or a few; search the section comments `/* ---------- `)
 | Area | Key functions |
@@ -55,7 +54,7 @@ Plain HTML, CSS and JavaScript, no framework, no bundler. **One page source is u
 | Menus | `openFileMenu` (Export ▸, Import ▸, Compile ▸), `subMenuItem` (side flyouts), `openToolsMenu` (Elements), `setTheme` |
 | Board, relationships | `buildBoard`, `buildBoardFlow`, `buildRel` |
 | Help | `openHelp` (Legend and help; For AI agents tab with Copy / Save as SKILL.md) |
-| Hooks | `window.__tlMenu(cmd)` → the `MENU_CMDS` table (plus the prefixed `theme:`, `compile:`, `autosave:` commands), `viewZoom(f)`, `undoOrRedo(cmd)`; `window.__tlTest` (test helpers), `window.__tlSaved`, `__tlReply` |
+| Hooks | `window.__tlMenu(cmd)` → the `MENU_CMDS` table (plus the prefixed `theme:`, `compile:`, `autosave:` commands), `viewZoom(f)`, `undoOrRedo(cmd)`; `window.__tlTest` (test helpers) |
 
 ## Text markup (stored as plain strings)
 `⟦b⟧ ⟦i⟧ ⟦u⟧ ⟦s⟧`, `⟦c:#hex⟧`, `⟦h:#hex⟧`, `⟦f:serif|sans|mono|hand|display|rounded⟧`, `⟦z:N⟧`; script dialogue `⟦dn⟧Name⟦/dn⟧speech`; links `[words](#n:noteId)` (side note) and `[words](#f:linkId)` (callback). `stripLinks` removes them for plain uses.

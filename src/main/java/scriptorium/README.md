@@ -8,7 +8,7 @@ The server, a package per feature. A request goes: `web` → a feature's `api` �
 | `library/` | The stories and the stories screen's requests |
 | `story/` | What is in a story, one thing at a time (reading) |
 | `draft/` | Edits not saved yet, with Undo; one thing changed at a time; saving them |
-| `saving/` | What the page asks while it saves, file by file |
+| `saving/` | The steps of a save, file by file: the turn, stamps, versions; lost saves, who else is here |
 | `turns/` | One save at a time for each story |
 | `history/` | Kept versions, lost saves, backups |
 | `restore/` | File ▸ Restore a Previous Version…: the backups list, the restore, the repair at start |

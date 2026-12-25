@@ -157,7 +157,7 @@ function sugApply(now, units) {   // the story now with the kept units: { pcs } 
 }
 function openSuggestions() {
   if (!APP) return;
-  hostCall({ op: 'suggestions' }).then(function (r) {
+  askStory('/addons/suggestions', {}).then(function (r) {
     var sets = (r && r.ok && r.sets) || [];
     var d = tempDialog('dlgSug', 'Agent suggestions');
     var sh = dlgShell(d, 'Import agent suggestions'), body = sh.body;
@@ -178,7 +178,7 @@ function openSuggestions() {
 }
 function openSuggestionSet(set) {
   toast('Reading the suggestions…');
-  Promise.all([loadAll(), hostCall({ op: 'suggestion', name: set.name })]).then(function (rr) {
+  Promise.all([loadAll(), askStory('/addons/suggestion', { name: set.name })]).then(function (rr) {
     var r = rr[1]; if (!r || !r.ok) { toast('The suggestions could not be read: ' + ((r && r.error) || 'no answer') + '.'); return; }
     // every text must be read to compare them: one that is not would look empty, and the agent's version would win
     if (anyUnloaded()) { toast('Part of the story could not be read, so the suggestions cannot be compared with it: ' + (unreadWhy() || 'a text did not arrive') + '. If a file is damaged, repair or remove it in the story’s folder, then try again.'); return; }

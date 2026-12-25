@@ -21,7 +21,6 @@ import java.util.Objects;
 
 /** The start and end of one save. */
 public final class SaveTurn {
-    static final String RESTORED_SINCE = "This story was restored to an earlier version after you opened it, so nothing was saved: saving now would overwrite the restored story. To keep your changes, use File \u25B8 Export a Copy, then reload the page.";
     private final StorageRules rules;
     private final Stories stories;
     private final StoryFiles files;
@@ -49,11 +48,10 @@ public final class SaveTurn {
         Turn turn = turns.take(story, m.get("writer"));
         if (!turn.taken()) return Replies.no("busy", turn.busy());
         try {
-            if (!restores.mark(story).equals(m.get("restored") instanceof String ? m.get("restored") : "")) {   // the story was restored since this page opened it: its save would overwrite or mix in the old story
+            Map<String, Object> since = restores.refusal(story, m.get("restored"));
+            if (since != null) {
                 turns.drop(story, turn.token());
-                Map<String, Object> r = Replies.no("error", RESTORED_SINCE);
-                r.put("restored", true);
-                return r;
+                return since;
             }
             return prepare(story, m, paths, bases, turn.token());
         } catch (IOException | RuntimeException e) {

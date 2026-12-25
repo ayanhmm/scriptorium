@@ -44,7 +44,7 @@ public final class DraftService implements Drafts {
         this.rules = rules;
         this.restores = restores;
         this.dao = dao;
-        this.saves = new DraftSave(files, saving, check);
+        this.saves = new DraftSave(files, saving, check, restores);
         this.edits = new Edits(files, saving, check);
     }
 
@@ -69,12 +69,12 @@ public final class DraftService implements Drafts {
 
     /** Drafts with nothing unsaved in them are only Undo steps of windows closed since: tidied away here, once they are a day old. */
     @Override
-    public Reply open(String folder, Object by) {
+    public Reply open(String folder, Object by, Object restored) {
         String id = Ids.hex(8);
         Map<String, Object> about = new LinkedHashMap<>(), line = new LinkedHashMap<>();
         about.put("by", by instanceof String s ? Js.cut(s, 60) : "");
         about.put("story", storyId(folder));
-        about.put("restored", restores.mark(stories.path(folder)));
+        about.put("restored", restored instanceof String s ? s : restores.mark(stories.path(folder)));
         line.put("op", "open");
         line.put("about", about);
         Draft d = new Draft();

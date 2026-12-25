@@ -1,7 +1,7 @@
 // Tests for the 2026-12-01 review's findings 10–37 (fixed 2026-12-08), in the Mac app: 10 a text with <!--<script> opens, 15 the other writer's order kept,
 // 18 a long name in another script saves, 21 menus from the keyboard, 22 the board, table and cast reachable by keyboard
 const T = window.__tlTest, CH = 'index/chapters.json';
-const theirs = async (path, change) => { const r = await T.host({ op: 'read', path }); const o = JSON.parse(r.text); change(o); o._by = 'Priya'; o._parent = r.fp; return T.host({ op: 'write', path, text: JSON.stringify(o, null, 1) }); };
+const theirs = async (path, change) => { const r = await host({ op: 'read', path }); const o = JSON.parse(r.text); change(o); o._by = 'Priya'; o._parent = r.fp; return host({ op: 'write', path, text: JSON.stringify(o, null, 1) }); };
 // ==== on every page
 await wait(500);
 // 10. this story has "<!--<script>" in a scene: it opened (this check runs at all), with the words intact
@@ -15,8 +15,8 @@ ck('a long name in another script: the save goes through' + (rl === true && !T.d
 await theirs(CH, o => { const m8 = o.moments.pop(); o.moments.unshift(m8); });
 T.data().moments.find(m => m.id === 'm2').title = 'My renamed two'; T.edit(); T.flush(); T.save();
 await until(() => q('#dlgConflicts') || (/^Saved /.test(T.status()) && !T.dirty()), 10000); if (q('#confDone')) q('#confDone').click(); await saved();
-const ch = JSON.parse((await T.host({ op: 'read', path: CH })).text).moments.map(m => m.id);
-ck('the other writer’s new order of the chapters is kept when I did not reorder them', ch[0] === 'm8' && JSON.parse((await T.host({ op: 'read', path: CH })).text).moments.find(m => m.id === 'm2').title === 'My renamed two');
+const ch = JSON.parse((await host({ op: 'read', path: CH })).text).moments.map(m => m.id);
+ck('the other writer’s new order of the chapters is kept when I did not reorder them', ch[0] === 'm8' && JSON.parse((await host({ op: 'read', path: CH })).text).moments.find(m => m.id === 'm2').title === 'My renamed two');
 // 21. a menu from the keyboard: focus goes into it, the arrows move, Escape brings focus back to the button
 const fb = q('#toolsBtn');   // (Elements)
 fb.focus(); fb.click(); await wait(300);

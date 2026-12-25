@@ -2,9 +2,9 @@
 // window saved it into pieces with a new character, Zed. This page then saves: nothing of the other window's may be lost.
 const T = window.__tlTest;
 await wait(300); await T.loadAll && T.loadAll();
-const before = (await T.host({ op: 'stamps', paths: ['data.json'] })).stamps['data.json'];
+const before = (await host({ op: 'stamps', paths: ['data.json'] })).stamps['data.json'];
 let other = false;
-for (let i = 0; i < 150 && !other; i++) { await wait(100); const st = (await T.host({ op: 'stamps', paths: ['data.json', 'entries/char--Zed.json'] })).stamps; other = st['data.json'] !== before && !!st['entries/char--Zed.json']; }
+for (let i = 0; i < 150 && !other; i++) { await wait(100); const st = (await host({ op: 'stamps', paths: ['data.json', 'entries/char--Zed.json'] })).stamps; other = st['data.json'] !== before && !!st['entries/char--Zed.json']; }
 ck('(the other window saved the story into pieces while this page was open)', other);
 T.data().details['char:Mira'].text.premise = 'Written in the late window'; T.edit(); T.flush(); await wait(100);
 T.save();

@@ -105,9 +105,9 @@ function goView(v) {   // one of the main views: chart, scenes board, relationsh
   else if (v === 'table') { if (!S.table) setTable(true); }
   updateViewBtn();
 }
-function openFileMenu(anchor) {   // in a browser there is no menu bar: the File menu lives here, grouped like the Mac app's (Export, Import and Compile open to the side; Autosave is in Site Settings)
+function openFileMenu(anchor) {   // the File menu (Export, Import and Compile open to the side; Autosave is in Site Settings)
   var items = [['Review Unsaved Changes…', openReview],
-    ['Rename Story…', renameStory]].concat(SERVER && !SERVER.web ? [['Restore a Previous Version…', openRestore]] : [], [
+    ['Rename Story…', renameStory]].concat(SERVER ? [['Restore a Previous Version…', openRestore]] : [], [
     null,
     ['Export', [['Export a Copy…', exportCopy], ['Export a Viewable Application Copy…', exportViewable], ['Export Story Bible or Script…', openBible]]],
     ['Import', [['Import a Copy…', function () { $('#fileIn').click(); }], ['Import Agent Suggestions…', function () { if (needAddon('ai-agents')) openSuggestions(); }]]],

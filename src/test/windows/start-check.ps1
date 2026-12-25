@@ -26,11 +26,11 @@ try {
     $who = @{ WebSession = $session; Headers = @{ "X-TL" = "1" }; UseBasicParsing = $true }
     $home1 = (Invoke-WebRequest "$base/" @who).Content
     if ($home1 -notmatch "Recycle Bin") { throw "the stories screen doesn't speak of the Recycle Bin" }
-    $made = Invoke-RestMethod "$base/api/library" -Method Post @who -Body '{"type":"new","title":"Con"}'
+    $made = Invoke-RestMethod "$base/api/stories" -Method Post @who -Body '{"title":"Con"}'
     if ($made.open -ne "con-story") { throw "a story called Con got the folder $($made.open)" }
     $page = (Invoke-WebRequest "$base/story/con-story" @who).Content
     if ($page -notmatch "Ctrl\+Z") { throw "the story page doesn't speak of Ctrl+Z" }
-    $gone = Invoke-RestMethod "$base/api/library" -Method Post @who -Body '{"type":"delete","folder":"con-story"}'
+    $gone = Invoke-RestMethod "$base/api/stories/con-story" -Method Delete @who
     if (-not $gone.ok -or (Test-Path (Join-Path $stories "con-story"))) { throw "the story could not be deleted" }
     Write-Host "::notice title=Started on Windows::run.bat built and started Scriptorium; a story was made, opened and deleted."
 } catch {

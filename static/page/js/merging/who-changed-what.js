@@ -17,25 +17,15 @@ function buildWhoLine() {
   var k = DT.kind + ':' + DT.id, PR = PRES || {}, ed = (PR.edits || {})[k] || [], op = ((PR.opens || {})[k] || []).filter(function (n) { return ed.indexOf(n) < 0; }), wp = el.querySelector('.wp');   // someone else changing this too: said before it clashes
   var msg = ed.length ? ed.join(' and ') + (ed.length === 1 ? ' is' : ' are') + ' changing this too (not saved yet)' : op.length ? op.join(' and ') + ' also ' + (op.length === 1 ? 'has' : 'have') + ' this open' : '';
   if (!msg) { if (wp) wp.remove(); return; } if (!wp) { wp = h('span', { 'class': 'wp' }); el.insertBefore(wp, el.firstChild); } wp.textContent = msg; }
-var pendingVer = {};
-window.__tlVersions = function (token, list) { var cb = pendingVer[token]; delete pendingVer[token]; if (cb) cb(Array.isArray(list) ? list : []); };
-window.__tlVersion = function (token, text) { var cb = pendingVer[token]; delete pendingVer[token]; if (cb) cb(typeof text === 'string' ? text : null); };
-function askVersions(paths, cb) {
-  var t = rand(10);
-  pendingVer[t] = cb;
-  if (!toApp({ type: 'versions', token: t, paths: paths })) {
-    delete pendingVer[t];
-    cb([]);
-  }
+function historyAt(path) { return '/history/' + path.split('/').map(encodeURIComponent).join('/'); }
+function askVersions(paths, cb) {   // the kept versions of these files, newest first
+  var when = function (v) { return v.name.slice(0, 15) + ' ' + v.at + ' ' + v.name; };   // (by the name's UTC time, not by "at", the time where each writer was)
+  Promise.all(paths.map(function (p) { return askStory(historyAt(p)); })).then(function (all) {
+    var list = all.reduce(function (l, r) { return l.concat(r.versions || []); }, []);
+    cb(list.sort(function (a, b) { return when(a) < when(b) ? 1 : -1; }));
+  });
 }
-function askVersion(path, name, cb) {
-  var t = rand(10);
-  pendingVer[t] = cb;
-  if (!toApp({ type: 'version', token: t, path: path, name: name })) {
-    delete pendingVer[t];
-    cb(null);
-  }
-}
+function askVersion(path, name, cb) { askStory(historyAt(path) + '/' + encodeURIComponent(name)).then(function (r) { cb(typeof r.text === 'string' ? r.text : null); }); }
 function openCompareBodies(path, key, ours, theirs, o) {   // two copies of one bodies/ file side by side, line by line, like the merge window: take lines from the right into the left. o: { lead, mine, theirName, against, done, where, apply(result), only: one text's loc }
   var empty = function () { return { key: key, text: {}, notes: {}, scenes: {} }; };
   var tb = bodyUp(isObj(theirs) ? theirs : empty()), ob = bodyUp(isObj(ours) ? ours : empty()), orig = bodyUp(isObj(ours) ? ours : empty());

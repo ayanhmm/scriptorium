@@ -12,7 +12,7 @@ qa('dialog[open]').forEach(d => d.close());
 window.__tlMenu('undo'); await wait(300);
 // Save pressed again while a save that will fail is on its way: nothing is saved by itself afterwards
 const real = window.fetch; let fail = true, begins = 0;
-window.fetch = function (u, o) { if (/\/api\/call\//.test(String(u)) && o && /"op":"begin"/.test(o.body || '')) { begins++; if (fail) return new Promise(r => setTimeout(() => r(new Response('{"ok":false,"error":"a test"}', { headers: { 'Content-Type': 'application/json' } })), 300)); } return real.apply(this, arguments); };
+window.fetch = function (u, o) { if (/\/drafts\/[^/]+\/save$/.test(String(u))) { begins++; if (fail) return new Promise(r => setTimeout(() => r(new Response('{"ok":false,"error":"a test"}', { headers: { 'Content-Type': 'application/json' } })), 300)); } return real.apply(this, arguments); };
 D().meta.title = 'Pressed twice'; T.edit(); T.flush(); T.save(); await wait(80); T.save(); await wait(700);
 ck('(the save failed)', /^NOT SAVED/.test(T.status()));
 fail = false; begins = 0; T.save(); await wait(0); D().meta.title = 'Changed during the save'; T.edit(); T.flush(); await wait(2500);

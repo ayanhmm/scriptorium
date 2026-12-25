@@ -12,11 +12,11 @@ D.details['char:Tomas'] = { text: { premise: 'A new entry' }, notes: [], images:
 delete D.details['episode:m3'];
 D.meta.title = 'Pieces edited';
 T.edit(); await wait(300);
-const sent = [], F0 = window.fetch;   // (web-java: what the page asks of the Java server, at /api/call: review 2026-12-09 #28)
-window.fetch = function (url, o) { if (/\/api\/call\//.test(String(url))) { try { sent.push(Object.assign({ type: 'call' }, JSON.parse((o && o.body) || '{}'))); } catch (e) {} } return F0.apply(this, arguments); };
-q('#saveBtn').click(); await wait(1500);
+const sent = [], F0 = window.fetch;
+window.fetch = function (url, o) { const m = /\/drafts(\/.*)?$/.exec(String(url)); if (m) sent.push({ what: String(url).split('/').pop(), size: ((o && o.body) || '').length }); return F0.apply(this, arguments); };
+q('#saveBtn').click(); await saved();
 window.fetch = F0;
-const calls = sent.filter(m => m && m.type === 'call' && m.op !== 'presence' && m.op !== 'leave'), writes = calls.filter(m => m.op === 'write');
-if (calls.length) ck('the save went file by file: one request to begin, one per changed or removed file (each carrying one file), one to end, and no request with the whole story', calls[0].op === 'begin' && calls[calls.length - 1].op === 'end' && writes.length >= 3 && writes.every(m => typeof m.text === 'string' && m.text.length < JSON.stringify(T.data()).length / 2) && calls.some(m => m.op === 'remove') && !sent.some(m => m && m.type === 'save') && writes[writes.length - 1].path === 'data.json');
+const saves = sent.filter(m => m.what === 'save');
+ck('the save is one small request: the server has the edits already', saves.length === 1 && saves[0].size < 400);
 ck('it saved', /^Saved \d\d:\d\d:\d\d/.test(q('#saveState').textContent) && !T.dirty());
 note();

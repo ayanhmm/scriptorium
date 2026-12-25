@@ -169,14 +169,16 @@ function exportViewable() {
     var a_ = arguments;
     withWhole(function () { exportViewable.apply(null, a_); });
     return;
-  } toApp({ type: 'exportView', name: fileBase() + '-viewable-' + stampName() + '.html', json: JSON.stringify(D) });
+  } var name = fileBase() + '-viewable-' + stampName() + '.html';
+  serverPost('/api/viewable/' + encodeURIComponent(SERVER.story), JSON.stringify(D)).then(function (r) { if (!r.ok) throw new Error('no'); return r.text(); })
+    .then(function (html) { download(name, html, 'text/html'); }, function () { toast('The viewable copy could not be made.'); });
 }
 function exportCopy() {
   if (anyUnloaded()) {
     var a_ = arguments;
     withWhole(function () { exportCopy.apply(null, a_); });
     return;
-  } toApp({ type: 'export', name: fileBase() + '-copy-' + stampName() + '.json', json: JSON.stringify(D, null, 2) });
+  } download(fileBase() + '-copy-' + stampName() + '.json', JSON.stringify(D, null, 2), 'application/json');
 }
 $('#fileIn').addEventListener('change', function (ev) {
   var file = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (!file) return;

@@ -11,7 +11,9 @@ import scriptorium.restore.api.Restores;
 import scriptorium.saving.api.Saving;
 import scriptorium.story.api.StoryReading;
 import scriptorium.web.stories.DraftsApi;
+import scriptorium.web.stories.ShelfApi;
 import scriptorium.web.stories.StoriesApi;
+import scriptorium.web.stories.WindowApi;
 import scriptorium.website.api.Website;
 
 import java.util.List;
@@ -25,11 +27,13 @@ public final class Routes {
 
     public static Router router(Parts p, String token) {
         DraftsApi drafts = new DraftsApi(p.stories(), p.drafts(), p.writer());   // (reads and changes)
+        WindowApi window = new WindowApi(p.stories(), p.saving(), p.addOns());
+        ShelfApi shelf = new ShelfApi(p.shelf());
         return new Router(token,
                 List.of(new IconRoute(p.pages()), new SecretLinkRoute(token), new WebsiteRoute(p.website()), new AssetRoute(p.website())),
-                List.of(new StoriesScreenRoute(p.pages(), p.stories(), p.writer(), p.root()), new StoryRoute(p.stories(), p.storyFiles(), p.pages(), p.writer(), p.root(), p.restores()), drafts, new StoriesApi(p.stories(), p.reading(), p.history(), p.restores())),
-                List.of(drafts, new ShelfRoute(p.shelf()), new ViewableRoute(p.stories(), p.pages()), new SaveRoute(p.stories(), p.saving()), new HistoryRoute(p.stories(), p.history())),
-                List.of(drafts),
+                List.of(new StoriesScreenRoute(p.pages(), p.stories(), p.writer(), p.root()), new StoryRoute(p.stories(), p.storyFiles(), p.pages(), p.writer(), p.root(), p.restores()), drafts, window, new StoriesApi(p.stories(), p.reading(), p.history(), p.restores())),
+                List.of(drafts, window, shelf, new ViewableRoute(p.stories(), p.pages()), new TestRoute(p.stories(), p.saving())),
+                List.of(drafts, window, shelf),
                 p.addOns(), p.website());
     }
 }

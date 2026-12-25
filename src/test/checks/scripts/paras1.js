@@ -1,6 +1,5 @@
 const T = window.__tlTest, M1 = 'bodies/episode--m1.json';
 const saved = async () => { for (let i = 0; i < 30 && !/^Saved /.test(q('#saveState').textContent); i++) await wait(100); return /^Saved /.test(q('#saveState').textContent); };
-const theirs = (p, fn) => { const o = JSON.parse(T.savedText(p)); fn(o); o._by = 'Priya'; o._at = '2026-11-23T11:00:00'; return { text: JSON.stringify(o), stamp: T.stampOf(p), fp: T.fp(p) }; };   // (their save as the host would hand it over: the file's stamp and fingerprint on disk)
 
 await wait(300); await T.load(['episode:m1']);
 const en = () => T.data().details['episode:m1'], tid = Object.keys(en().scenes)[0], sc = () => en().scenes[tid].find(s => s.id === 's1'), loc = ['scenes', tid, 's1'];
@@ -26,31 +25,31 @@ const rv2 = q('#dlgReview'); ck('after that the review has nothing left to show 
 if (rv2) Array.from(rv2.querySelectorAll('button')).find(b => b.textContent === 'Close').click();
 // two people, different paragraphs of the same scene: merged without a question
 sc().text = sc().text.replace('The gulls go quiet', 'The gulls fall silent'); T.edit(); T.flush(); await wait(100);
-window.__tlSaved(false, '', '', { conflicts: { [M1]: theirs(M1, o => { const l = o.scenes[tid].s1; l[0] = { id: l[0].id, t: l[0].t.replace('lantern of green glass', 'lantern of blue glass') }; }) } });
+await saveAs('Priya', { [M1]: o => { const l = o.scenes[tid].s1; l[0] = { id: l[0].id, t: l[0].t.replace('lantern of green glass', 'lantern of blue glass') }; } }); T.save();
 ck('different paragraphs of one scene changed by two people merge without asking, and it saves', await saved() && !q('#dlgConflicts') && /blue glass/.test(sc().text) && /fall silent/.test(sc().text));
 // a paragraph both changed: the choice shows the differing words
 sc().text = sc().text.replace('blue glass', 'red glass'); T.edit(); T.flush(); await wait(100);
-window.__tlSaved(false, '', '', { conflicts: { [M1]: theirs(M1, o => { const l = o.scenes[tid].s1; l[0] = { id: l[0].id, t: l[0].t.replace('blue glass', 'amber glass') }; }) } });
-await wait(300);
+await saveAs('Priya', { [M1]: o => { const l = o.scenes[tid].s1; l[0] = { id: l[0].id, t: l[0].t.replace('blue glass', 'amber glass') }; } }); T.save();
+await until(() => q('#dlgConflicts'), 5000);
 const cd = q('#dlgConflicts');
 ck('a paragraph you both changed is the only question, shown side by side with the differing words marked', !!cd && cd.querySelectorAll('.m3r.k-conflict').length === 1 && /red/.test((cd.querySelector('.side-m ins') || {}).textContent || '') && /amber/.test((cd.querySelector('.side-t ins') || {}).textContent || '') && !cd.querySelector('.m3 del'));
 if (cd) { cd.querySelector('[data-c="mine"]').click(); q('#confDone').click(); }
 ck('choosing yours keeps yours, and it saves', await saved() && /red glass/.test(sc().text));
 // an older copy saved the same scene as plain text, with one word changed: only that line differs, nothing else is flagged
 sc().text = sc().text.replace('fall silent', 'fall very silent'); T.edit(); T.flush(); await wait(100);
-window.__tlSaved(false, '', '', { conflicts: { [M1]: theirs(M1, o => { o.scenes[tid].s1 = o.scenes[tid].s1.map(p => p.t).join('\n').replace('heavy', 'heavier'); }) } });
+await saveAs('Priya', { [M1]: o => { o.scenes[tid].s1 = o.scenes[tid].s1.map(p => p.t).join('\n').replace('heavy', 'heavier'); } }); T.save();
 ck('plain text from an older copy is matched line by line: a one-word change elsewhere merges without asking', await saved() && !q('#dlgConflicts') && /heavier/.test(sc().text) && /very silent/.test(sc().text));
 // a clash resolved by editing the line, and another by keeping both with theirs first
 sc().text = sc().text.replace('heavier', 'heaviest'); T.edit(); T.flush(); await wait(100);
-window.__tlSaved(false, '', '', { conflicts: { [M1]: theirs(M1, o => { const l = o.scenes[tid].s1; l[0] = { id: l[0].id, t: l[0].t.replace('heavier', 'weighty') }; }) } });
-await wait(300);
+await saveAs('Priya', { [M1]: o => { const l = o.scenes[tid].s1; l[0] = { id: l[0].id, t: l[0].t.replace('heavier', 'weighty') }; } }); T.save();
+await until(() => q('#dlgConflicts'), 5000);
 const ce = q('#dlgConflicts');
 ck('the merge shows yours, the result and theirs side by side, line by line, with unchanged lines for context', !!ce && !!ce.querySelector('.m3r.k-conflict .side-m') && !!ce.querySelector('.m3r.k-conflict .res') && !!ce.querySelector('.m3r.k-conflict .side-t') && !!ce.querySelector('.m3r.k-same'));
 if (ce) { const rs = ce.querySelector('.m3r.k-conflict .res'); rs.textContent = 'An edited first line.'; rs.dispatchEvent(new Event('input')); q('#confDone').click(); }
 ck('a result line edited by hand is kept as written', await saved() && sc().text.split('\n')[0] === 'An edited first line.');
 sc().text = sc().text.replace('An edited first line.', 'Mine first.'); T.edit(); T.flush(); await wait(100);
-window.__tlSaved(false, '', '', { conflicts: { [M1]: theirs(M1, o => { const l = o.scenes[tid].s1; l[0] = { id: l[0].id, t: 'Theirs first.' }; }) } });
-await wait(300);
+await saveAs('Priya', { [M1]: o => { const l = o.scenes[tid].s1; l[0] = { id: l[0].id, t: 'Theirs first.' }; } }); T.save();
+await until(() => q('#dlgConflicts'), 5000);
 const cf = q('#dlgConflicts'); if (cf) { cf.querySelector('[data-c="both2"]').click(); q('#confDone').click(); }
 ck('Both, theirs first puts their line above yours', await saved() && sc().text.indexOf('Theirs first.\nMine first.') === 0);
 // the review: undo one line, keep the others
@@ -63,8 +62,8 @@ const rv4 = q('#dlgReview'); if (rv4) Array.from(rv4.querySelectorAll('button'))
 
 // line by line from both sides: one line from yours, the next from theirs
 const two = sc().text.split('\n'); sc().text = ['My A', 'My B'].concat(two.slice(2)).join('\n'); T.edit(); T.flush(); await wait(100);
-window.__tlSaved(false, '', '', { conflicts: { [M1]: theirs(M1, o => { const l = o.scenes[tid].s1; l[0] = { id: l[0].id, t: 'Their A' }; l[1] = { id: l[1].id, t: 'Their B' }; }) } });
-await wait(300);
+await saveAs('Priya', { [M1]: o => { const l = o.scenes[tid].s1; l[0] = { id: l[0].id, t: 'Their A' }; l[1] = { id: l[1].id, t: 'Their B' }; } }); T.save();
+await until(() => q('#dlgConflicts'), 5000);
 const cg = q('#dlgConflicts'), cr = cg ? Array.from(cg.querySelectorAll('.m3r.k-conflict')) : [];
 if (cr.length === 2) { cr[1].querySelector('[data-c="theirs"]').click(); await wait(50); }
 const cr2 = cg ? Array.from(cg.querySelectorAll('.m3r.k-conflict')) : []; if (cr2[0]) { cr2[0].querySelector('[data-c="add-theirs"]').click(); await wait(50); }
@@ -73,9 +72,9 @@ ck('each line can come from either side: yours for one, theirs for the next, and
 // a real second window: its first save gives the story its hidden id, and its scene edit changes the cached word count and preview; none of that is a question
 const E1 = 'entries/episode--m1.json';
 sc().text = sc().text.replace('My A', 'My A again'); T.edit(); T.flush(); await wait(100);
-window.__tlSaved(false, '', '', { conflicts: {
-  'data.json': theirs('data.json', o => { o.meta = Object.assign({}, o.meta, { id: 'someoneelsesid1' }); }),
-  [E1]: theirs(E1, o => { const s0 = o.scenes[tid].find(x => x.id === 's1'); s0.words = 999; s0.preview = 'Their preview'; }),
-  [M1]: theirs(M1, o => { const l = o.scenes[tid].s1; l[l.length - 1] = { id: l[l.length - 1].id, t: l[l.length - 1].t + ' (their end)' }; }) } });
+await saveAs('Priya', {
+  'data.json': o => { o.meta = Object.assign({}, o.meta, { id: 'someoneelsesid1' }); },
+  [E1]: o => { const s0 = o.scenes[tid].find(x => x.id === 's1'); s0.words = 999; s0.preview = 'Their preview'; },
+  [M1]: o => { const l = o.scenes[tid].s1; l[l.length - 1] = { id: l[l.length - 1].id, t: l[l.length - 1].t + ' (their end)' }; } }); T.save();
 ck('the hidden story id and a scene’s cached word count and preview are never asked about; different lines merge on their own', await saved() && !q('#dlgConflicts') && /My A again/.test(sc().text) && /\(their end\)/.test(sc().text));
 note();

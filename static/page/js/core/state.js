@@ -38,9 +38,10 @@ UI.sideW = 262; UI.detailW = 410;
   document.documentElement.style.setProperty('--detailW', UI.detailW + 'px');
   document.documentElement.style.setProperty('--sideW', UI.sideW + 'px');
 })();
+function keepPrefs(json) { try { localStorage.setItem('scriptorium:prefs:' + SERVER.story, json); } catch (e) {} }   // how this browser shows this story
 function persistPrefs() {
   if (!APP) return;
-  toApp({ type: 'prefs', json: JSON.stringify({ hidden: Array.from(S.hidden), hiddenEnt: Array.from(S.hiddenEnt), extra: Array.from(S.extra), boardZoom: S.boardZ || 1, relZoom: S.relZ || 1, relBel: S.relBel || 'show', xprefs: S.xprefs || {}, view: viewKey(), wrAll: !!S.wrAll, wrZoom: S.wrZoom || 1, blackEnt: Array.from(S.blackEnt), filterOn: Array.from(S.filterOn), tabPref: S.tabPref, tableMode: S.tableMode, chapFocus: S.chapFocus, story: !!S.story, split: !!S.split, plotOn: Array.from(S.plotOn), names: S.names, edit: S.edit,
-    theme: document.documentElement.getAttribute('data-theme') || '', collapsed: UI.collapsed, cfold: UI.cfold, colW: G.colW, slotH: G.slotH, leftW: G.leftW, topH: G.topH, sideW: UI.sideW, detailW: UI.detailW }) });
+  keepPrefs(JSON.stringify({ hidden: Array.from(S.hidden), hiddenEnt: Array.from(S.hiddenEnt), extra: Array.from(S.extra), boardZoom: S.boardZ || 1, relZoom: S.relZ || 1, relBel: S.relBel || 'show', xprefs: S.xprefs || {}, view: viewKey(), wrAll: !!S.wrAll, wrZoom: S.wrZoom || 1, blackEnt: Array.from(S.blackEnt), filterOn: Array.from(S.filterOn), tabPref: S.tabPref, tableMode: S.tableMode, chapFocus: S.chapFocus, story: !!S.story, split: !!S.split, plotOn: Array.from(S.plotOn), names: S.names, edit: S.edit,
+    theme: document.documentElement.getAttribute('data-theme') || '', collapsed: UI.collapsed, cfold: UI.cfold, colW: G.colW, slotH: G.slotH, leftW: G.leftW, topH: G.topH, sideW: UI.sideW, detailW: UI.detailW }));
 }
 

@@ -1,4 +1,4 @@
-/* ---------- autosave: Site Settings ▸ Saving ▸ Autosave: Off, or 2, 5 or 10 minutes (off unless chosen; one choice for every story: the Mac app keeps it, a browser remembers it).
+/* ---------- autosave: Site Settings ▸ Saving ▸ Autosave: Off, or 2, 5 or 10 minutes (off unless chosen; one choice for every story, remembered by this browser).
    When it is on, a change is saved that many minutes after the first change that is not saved yet, as if Save were pressed; never while a window (a merge, a question) is open. ---------- */
 var AUTOSAVE_MS = 300000, AUTO = { on: false, min: 0, since: 0, saving: false };
 var AUTO_CHOICES = [0, 2, 5, 10];   // minutes; 0 = off
@@ -10,16 +10,13 @@ function autoMinutes(v) {
 }
 function autosaveLoad() {
   var v = 0;
-  if (SERVER) {
-    try { v = localStorage.getItem('scriptorium:autosave'); } catch (e) { v = 0; }
-  } else v = window.__TL_AUTOSAVE;
+  if (SERVER) try { v = localStorage.getItem('scriptorium:autosave'); } catch (e) { v = 0; }
   setAutoMin(autoMinutes(v));
 }
 function setAutoMin(n) { AUTO.min = n; AUTO.on = n > 0; AUTOSAVE_MS = (n || 5) * 60000; AUTO.since = 0; }
 function setAutosave(n) {
   if (n === true) n = 5; if (n === false) n = 0; setAutoMin(autoMinutes(n));
   if (SERVER) { try { localStorage.setItem('scriptorium:autosave', String(AUTO.min)); } catch (e) {} }
-  if (NATIVE) toApp({ type: 'state', autosave: AUTO.min });   // the Mac app ticks its menu item and keeps the choice
   toast(AUTO.on ? 'Autosave is on: changes are saved ' + AUTO.min + ' minutes after you make them.' : 'Autosave is off: nothing is saved until you press Save.');
   autosaveTick();
 }
@@ -35,7 +32,6 @@ function autosaveTick() {
   if (!AUTO.on || !APP || !dirty) { AUTO.since = 0; return; }
   var now = Date.now(); if (!AUTO.since) { AUTO.since = now; return; }
   if (now - AUTO.since < AUTOSAVE_MS || saving || FOUND_BUSY || document.querySelector('dialog[open]')) return;
-  if (SERVER && SERVER.web && !WRITER && !knownWriter()) return;   // the website asks for your name on the first save: that waits for a Save you press
   AUTO.since = 0; AUTO.saving = true; saveToApp();
 }
 setInterval(autosaveTick, 15000);
@@ -49,7 +45,7 @@ function loadPieces(keys, snapsToo) {   // read the text (and, with snapsToo, th
   });
   if (!todo.length) return Promise.resolve(false);
   var next = 0, worker = function () { if (next >= todo.length) return Promise.resolve(); var x = todo[next++]; return loadOne(x[0], x[1]).then(worker); };
-  return Promise.all([worker(), worker(), worker(), worker()]).then(function () {   // four at a time (on Google Drive each read is a round trip)
+  return Promise.all([worker(), worker(), worker(), worker()]).then(function () {   // four at a time
     setTimeout(trimTexts, 0);
     return true;
   });
@@ -66,7 +62,7 @@ function readWhole() {
   var cached = function (p) {   // a read answered from READ_CACHE when the file is unchanged since
     var c = READ_CACHE[p];
     if (c && c.stamp && c.stamp === STAMPS[p]) return Promise.resolve(c.answer);
-    return hostCall({ op: 'read', path: p }).then(function (r) { if (r && r.ok && r.stamp) READ_CACHE[p] = { stamp: r.stamp, answer: r }; return r; });
+    return readFileOf(p).then(function (r) { if (r && r.ok && r.stamp) READ_CACHE[p] = { stamp: r.stamp, answer: r }; return r; });
   };
   if (keys.some(function (k) { var nm = pieceName(k); return !(READ_CACHE['bodies/' + nm] && READ_CACHE['bodies/' + nm].stamp === STAMPS['bodies/' + nm]); })) toast('Reading the whole story…');
   return keys.reduce(function (pr, k) { return pr.then(function () {

@@ -33,7 +33,7 @@ def windows_group(Server, prefix):
     open(f, "w", encoding="utf-8").write(max(script, key=len))
     ck["the page's script still reads as a script with Windows' words in it"] = subprocess.run(["node", "--check", f], capture_output=True).returncode == 0
     os.remove(f)
-    api = lambda m: s.post("/api/library", m)
+    api = s.shelf
     for title, folder in (("Con", "con-story"), ("AUX!", "aux-story"), ("Com1", "com1-story"), ("Console", "console")):
         st, a = api({"type": "new", "title": title})
         ck[f"a story called {title} gets a folder Windows takes ({folder}), and opens"] = a == {"open": folder} and load_json(f"{lib}/{folder}/data.json", {}).get("meta", {}).get("title") == title and s.get(f"/story/{folder}/chart")[0] == 200

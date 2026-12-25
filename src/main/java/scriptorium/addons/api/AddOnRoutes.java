@@ -11,6 +11,6 @@ public interface AddOnRoutes {
     /** An add-on's own address (GET, body null; or POST). False when no add-on has it. */
     boolean route(Http h, String body) throws IOException;
 
-    /** An add-on's own save-time request (/api/call), or null when no add-on has the op. */
+    /** An add-on's own request about a story (POST /api/stories/<story>/addons/<op>), or null when no add-on has the op. */
     Map<String, Object> call(Path story, String op, Map<String, Object> request) throws IOException;
 }

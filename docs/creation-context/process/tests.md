@@ -31,7 +31,7 @@ Each entry of `TESTS` in `src/test/checks/run-tests.py` is `(name, kind, setup, 
 | writing desk and entire script | writing | desk, Jump to… sections, entire script folds, zoom |
 | folding sections start folded | fold1 | details panel and entire script start folded |
 | one order for chart, board and desk | order | reading/chronological order |
-| a story kept in pieces opens whole and saves only what changed | pieces1 | layout 4 save, file by file |
+| a story kept in pieces opens whole and saves only what changed | pieces1 | layout 4 save, in one request |
 | lazy loading: text read when needed | lazy1 | step 2 |
 | texts not used for 10 minutes are let go | idle1 | trimIdle |
 | autosave every 2, 5 or 10 minutes … warning when it fails | autosave1 | autosave, File menu groups, failure warning |

@@ -13,7 +13,7 @@ function unreadWhy() {   // what could not be read just now, in words: “chapte
 function failedUnread() { return Object.keys(D.details || {}).filter(function (k) { return unread(k) && readFailed(k); }); }   // entries whose text could not be read just now (a feature that reads first stops on these, never reading again in a loop)
 function loadOne(path, key) {
   if (loadingP[path]) return loadingP[path];
-  return (loadingP[path] = hostCall({ op: 'read', path: path }).then(function (r) {
+  return (loadingP[path] = readFileOf(path).then(function (r) {
     delete loadingP[path];
     // a failed read leaves it unread (never taken for empty, which a save would write over the real text)
     var failed = function (why) { READ_FAIL[key] = Date.now(); READ_WHY[key] = why || ''; toast('Part of the story could not be read' + (why ? ': ' + why : '') + '.'); };

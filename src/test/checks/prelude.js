@@ -11,3 +11,12 @@ const goMenu = cmd => leave(() => window.__tlMenu(cmd));   // the same by its co
 const keep = (k, v) => sessionStorage.setItem('kept:' + k, JSON.stringify(v)), kept = k => JSON.parse(sessionStorage.getItem('kept:' + k));   // something a later part needs
 const openSite = async group => { q('#settingsBtn').click(); await wait(100); qa('#railMenu .rm-item').find(b => /^Site Settings/.test(b.textContent)).click(); await wait(150); if (group) { q('#dlgSettings [data-group="' + group + '"]').click(); await wait(80); } };   // Site Settings, at one of its categories
 const siteButton = (id, words) => qa('#dlgSettings [data-setting="' + id + '"] .seg button').find(b => b.textContent.indexOf(words) >= 0);
+const askServer = (path, body, method) => fetch('/api/stories/story' + path, { method: method || (body === undefined ? 'GET' : 'POST'), headers: { 'X-TL': '1' }, body: body === undefined ? undefined : JSON.stringify(body) }).then(r => r.json());   // a request of another program, with the page's secret
+const saveAs = async (who, changes) => {   // someone else changes these files of the story and saves, while this page has it open: {path: what they do to it}
+  const id = (await askServer('/drafts', { by: who })).id, files = {}, bases = {};
+  for (const p of Object.keys(changes)) { const t = window.__tlTest.savedText(p), o = JSON.parse(t); bases[p] = t; changes[p](o); files[p] = JSON.stringify(o); }
+  await askServer('/drafts/' + id + '/step', { files, bases });
+  const r = await askServer('/drafts/' + id + '/save', { by: who }); await askServer('/drafts/' + id + '/discard', {});
+  if (!r.ok) throw new Error('the other writer could not save: ' + JSON.stringify(r).slice(0, 300));
+};
+const host = m => fetch('/api/test/call/story', { method: 'POST', headers: { 'X-TL': '1' }, body: JSON.stringify(m) }).then(r => r.json());   // one step of a save by itself, as another computer would make it (only a server started for the checks answers it)

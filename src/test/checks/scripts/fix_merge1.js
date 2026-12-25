@@ -2,8 +2,8 @@
 // 5 a text changed by someone else since opening is merged, 3 an automatic merge does not stop going back to the stories (continued in fix_merge2.js)
 const T = window.__tlTest, CH = 'index/chapters.json';
 const theirs = async (path, change) => {   // Priya saves this file, built on what is on disk now
-  const r = await T.host({ op: 'read', path }); const o = JSON.parse(r.text); change(o); o._by = 'Priya'; o._parent = r.fp;
-  return T.host({ op: 'write', path, text: JSON.stringify(o, null, 1) });
+  const r = await host({ op: 'read', path }); const o = JSON.parse(r.text); change(o); o._by = 'Priya'; o._parent = r.fp;
+  return host({ op: 'write', path, text: JSON.stringify(o, null, 1) });
 };
 const chap = (o, id) => o.moments.find(m => m.id === id);
 try {
@@ -14,7 +14,7 @@ T.data().moments.find(m => m.id === 'm2').title = 'My title'; T.edit(); T.flush(
 await until(() => q('#dlgConflicts'), 8000);
 ck('both renamed chapter 2: the merge window opens and asks', !!q('#dlgConflicts') && T.mergePending());
 T.save(); await wait(800);
-const disk1 = JSON.parse((await T.host({ op: 'read', path: CH })).text);
+const disk1 = JSON.parse((await host({ op: 'read', path: CH })).text);
 ck('while the merge window is open, Save is refused (it says so), and Priya’s title is still on disk', /merge window is open/.test(T.status()) && chap(disk1, 'm2').title === 'Priya’s title');
 q('#confDone').click(); await saved();
 ck('after choosing in the window, the save goes through', !T.dirty() && !T.mergePending());
@@ -25,7 +25,7 @@ T.data().details['episode:m1'].notes.find(n => n.id === 'n1').comments[0].text =
 await until(() => q('#dlgConflicts') || /^Saved /.test(T.status()), 8000);
 if (q('#confDone')) q('#confDone').click();
 await saved();
-const n1 = T.data().details['episode:m1'].notes.find(n => n.id === 'n1'), diskN = JSON.parse((await T.host({ op: 'read', path: 'bodies/episode--m1.json' })).text).notes.n1;
+const n1 = T.data().details['episode:m1'].notes.find(n => n.id === 'n1'), diskN = JSON.parse((await host({ op: 'read', path: 'bodies/episode--m1.json' })).text).notes.n1;
 ck('a comment both changed: the merge keeps the note’s comments, in the story and on disk', (n1.comments || []).length === 1 && /comment/.test(n1.comments[0].text) && (diskN.comments || []).length === 1);
 // 5. Priya added a scene to chapter 2 after this page opened it; reading chapter 2 and editing another of its scenes keeps her scene's words
 const sB = { id: 'sPri', title: 'Priya’s scene', words: 4, preview: 'Priya wrote this scene.' };
@@ -36,7 +36,7 @@ const m2 = T.data().details['episode:m2']; m2.scenes.plot[0].text = 'My edit to 
 await until(() => q('#dlgConflicts') || /^Saved /.test(T.status()), 10000);
 if (q('#confDone')) q('#confDone').click();
 await saved();
-const b2 = JSON.parse((await T.host({ op: 'read', path: 'bodies/episode--m2.json' })).text);
+const b2 = JSON.parse((await host({ op: 'read', path: 'bodies/episode--m2.json' })).text);
 ck('her new scene keeps its words on disk after my save', JSON.stringify(b2.scenes.plot.sPri || []).includes('Priya wrote this scene.') && JSON.stringify(b2.scenes.plot).includes('My edit to the first scene'));
 // 3. Priya renamed chapter 3 while I renamed chapter 4 (no question to ask): going back to the stories with Save merges, saves and goes
 await theirs(CH, o => { chap(o, 'm3').title = 'Priya renamed three'; });

@@ -3,8 +3,8 @@
 const T = window.__tlTest, sent = [];
 let inflight = 0, maxIn = 0;
 try {
-  const F0 = window.fetch;   // (web-java: reads counted at the Java server's /api/call, while they are on their way: review 2026-12-09 #28)
-  window.fetch = function (url, o) { let rd = false; try { rd = /\/api\/call\//.test(String(url)) && JSON.parse((o && o.body) || '{}').op === 'read'; } catch (e) {} if (!rd) return F0.apply(this, arguments); inflight++; maxIn = Math.max(maxIn, inflight); sent.push('read'); return F0.apply(this, arguments).finally(function () { inflight--; }); };
+  const F0 = window.fetch;   // (web-java: reads counted while they are on their way: review 2026-12-09 #28)
+  window.fetch = function (url, o) { const rd = /\/api\/stories\/story\/files\//.test(String(url)); if (!rd) return F0.apply(this, arguments); inflight++; maxIn = Math.max(maxIn, inflight); sent.push('read'); return F0.apply(this, arguments).finally(function () { inflight--; }); };
 } catch (e) {}
 const m1 = () => T.data().details['episode:m1'];
 try {

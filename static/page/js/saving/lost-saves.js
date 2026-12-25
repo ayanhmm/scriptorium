@@ -1,6 +1,6 @@
 /* ---------- nothing is lost when two saves land at the same moment ----------
    Saves take turns (the host's lock), and before a file is written its fingerprint is checked, so normally a save that someone else's overtook is merged first. Where a
-   folder is synced between computers, or on Google Drive, two saves can still land at nearly the same instant. So: every saved version is kept (versions/), each file says
+   folder is synced between computers, two saves can still land at nearly the same instant. So: every saved version is kept (versions/), each file says
    which version it was built on, this page looks again at what it wrote a moment after saving, and on opening the host lists saves that no later save was built on and
    syncing services' conflicted copies. Each is merged back in like any other change (the line-by-line merge when the same lines differ). */
 function scheduleVerify(paths) {
@@ -11,7 +11,7 @@ function scheduleVerify(paths) {
 function verifyWrites(paths, last) {
   paths = paths.filter(function (p) { return WROTE[p]; }); if (!paths.length) return;
   if (saving) { setTimeout(function () { verifyWrites(paths, last); }, 1500); return; }
-  hostCall({ op: 'stamps', paths: paths }).then(function (r) {
+  askStory('/stamps', { paths: paths }).then(function (r) {
     if (!r || !r.ok) return;
     var changed = paths.filter(function (p) { return WROTE[p] && (r.stamps || {})[p] !== WROTE[p].stamp; });
     if (last) paths.forEach(function (p) { if (changed.indexOf(p) < 0) delete WROTE[p]; });

@@ -24,7 +24,7 @@ function presenceTick(leave) {
     try { sessionStorage.setItem(sk, PRES.id); } catch (e) {}
   }
   var me = { id: PRES.id, name: presName(), editing: leave ? [] : myEdits(), open: DT.kind ? DT.kind + ':' + DT.id : '', saved: PRES.saved };
-  return hostCall({ op: leave ? 'leave' : 'presence', me: me }).then(function (r) { if (r && r.ok && !leave) showPresence(r.people || [], r.now || Date.now()); });
+  return askStory('/people', { me: me, leave: !!leave }).then(function (r) { if (r && r.ok && !leave) showPresence(r.people || [], r.now || Date.now()); });
 }
 function startPresence() { if (!APP) return; clearInterval(PRES.timer); PRES.timer = setInterval(function () { presenceTick(); }, PRES_EVERY); presenceTick(); }
 function agoText(iso) {
@@ -93,7 +93,7 @@ function openPresence(anchor) {
 }
 function runChecks() {
   if (!APP || !LOADED_SPLIT || FRESH) return;
-  hostCall({ op: 'checks' }).then(function (r) { if (r && r.ok) handleFound(r.lost, r.copies); });
+  askStory('/lost').then(function (r) { if (r && r.ok) handleFound(r.lost, r.copies); });
 }
 function nextFound() { if (FOUND_LATER.length) { var l = FOUND_LATER; FOUND_LATER = []; setTimeout(function () { handleFound([].concat.apply([], l.map(function (x) { return x[0]; })), [].concat.apply([], l.map(function (x) { return x[1]; }))); }, 0); } }
 function handleFound(lost, copies) {   // saves no later save was built on, and syncing services' conflicted copies: read them (and what they were built on), then merge them back in
@@ -103,9 +103,9 @@ function handleFound(lost, copies) {   // saves no later save was built on, and 
   FOUND_BUSY = true;
   var got = [], ask = function (path, name) { return new Promise(function (res) { askVersion(path, name, res); }); };
   items.reduce(function (pr, x) { return pr.then(function () {
-    return (x.copy ? hostCall({ op: 'readCopy', copy: x.copy }).then(function (r) { return r && r.ok ? r.text : null; }) : ask(x.path, x.version)).then(function (t) {
+    return (x.copy ? askStory('/lost/' + encodeURIComponent(x.copy)).then(function (r) { return r && r.ok ? r.text : null; }) : ask(x.path, x.version)).then(function (t) {
       if (t == null) return;
-      return (x.base === '@current' ? hostCall({ op: 'read', path: x.path }).then(function (r) { return r && r.ok ? r.text : null; }) : x.base ? ask(x.path, x.base) : Promise.resolve(null)).then(function (bt) { got.push({ path: x.path, text: t, baseText: bt, copy: x.copy || null, fp: fingerprint(t) }); });
+      return (x.base === '@current' ? readFileOf(x.path).then(function (r) { return r && r.ok ? r.text : null; }) : x.base ? ask(x.path, x.base) : Promise.resolve(null)).then(function (bt) { got.push({ path: x.path, text: t, baseText: bt, copy: x.copy || null, fp: fingerprint(t) }); });
     });
   }); }, Promise.resolve()).then(function () {
     var keys = [];
@@ -172,15 +172,9 @@ function mergeFound(list) {   // bring lost saves and copies back into the story
 function dropCopies() {
   var l = DROPS.splice(0);
   l.reduce(function (p, c) {
-    return p.then(function () { return hostCall({ op: 'dropCopy', copy: c }); });
+    return p.then(function () { return askStory('/lost/' + encodeURIComponent(c), undefined, 'DELETE'); });
   }, Promise.resolve());
 }
-window.__tlSaved = function (ok, msg, time, info) {   // (the older one-request save; the checks use it to hand the page someone else's change)
-  info = info || {};
-  if (!ok && info.conflicts) { mergeConflicts(info.conflicts); return; }
-  if (!ok) { setStatus('NOT SAVED: ' + msg, 'err'); updateSaveBtn(); return; }
-  savedDone(time);
-};
 var leaveAllowed = false;
 function confirmLeave(go) {   // a browser leaving the story by the page's own buttons with unsaved changes: Save, Don't Save or Cancel (closing the tab or reloading shows the browser's own warning)
   if (!dirty) { leaveAllowed = true; go(); return; }
@@ -195,11 +189,3 @@ function confirmLeave(go) {   // a browser leaving the story by the page's own b
   d.appendChild(h('div', { 'class': 'row', style: 'margin-top:12px;gap:8px;display:flex;justify-content:flex-end' }, [cn, ds, sv]));
   document.body.appendChild(d); d.showModal(); sv.focus();
 }
-// the Mac app, after the person chose Save while leaving
-window.__tlFlush = function () {   // 'clean', or 'flushed': a save was asked for, and the app hears how it ends (a save that cannot go through says so with saveEnded)
-  if (!APP || !dirty) return 'clean';
-  saveToApp();
-  return 'flushed';
-};
-window.__tlDirty = function () { return !!(APP && dirty); };
-window.__tlSaving = function () { return !!(APP && saving); };   // a save is writing its files right now: the Mac app waits for it before leaving, even after "Don't Save" (review 2026-12-09 mac/web #4)   // the Mac app asks before leaving the story, quitting or restoring a version

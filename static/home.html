@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stories</title>
 <!--__BOOT__-->
-<script>document.documentElement.classList.add('look');   // the stories screen wears the website front page's look (light or dark), in the Mac app, the local server and the website</script>
+<script>document.documentElement.classList.add('look');   // the stories screen wears the website front page's look (light or dark)</script>
 <style>
 <!--#include css/shell.css-->
 <!--#include css/site-settings.css-->
@@ -70,18 +70,8 @@ dialog input[type=text] { width: 100%; padding: 9px 11px; border: 1px solid var(
 .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
 .btn.primary:hover { opacity: .9; background: var(--accent); }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
-.fsel { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 13px; color: var(--text-secondary); }
-.fsel select { flex: 1; min-width: 0; padding: 7px 9px; border: 1px solid var(--card-ring); border-radius: 9px; background: var(--card); color: var(--text-primary); font: inherit; }
 #dlgFolders { width: min(520px, 92vw); }
-.fr { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 9px 0; border-top: 1px solid var(--ring); }
-.fr:first-child { border-top: 0; }
-.fr .fn { flex: 1 1 0; min-width: 7em; overflow-wrap: break-word; font-weight: 560; }
-.fr .fp { display: block; font-weight: 400; color: var(--text-muted); font-size: 11.5px; margin-top: 1px; }
-.fr .fs { color: var(--critical); font-size: 12.5px; white-space: nowrap; }
-.fr .fmsg { order: 9; flex: 1 0 100%; white-space: normal; line-height: 1.45; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
-.fr .btn { padding: 4px 11px; font-size: 12.5px; }
 .dnote { margin: 12px 0 0; font-size: 12.5px; color: var(--text-muted); }
-.permnote { margin: -8px 0 18px; padding: 9px 13px; border: 1px solid var(--card-ring); border-radius: 10px; background: var(--card); color: var(--text-secondary); font-size: 13px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 /* the stories screen: the website front page's look (its glow, the coloured story threads behind, glassy cards), light or dark, everywhere */
 html.look { color-scheme: light; --page: #f6f5fb; --surface-1: #ffffff; --card: rgba(255,255,255,.86); --card-ring: rgba(40,40,90,.14); --text-primary: #14141b; --text-secondary: #4d4c63; --text-muted: #66657c; --grid: rgba(20,20,60,.08); --ring: rgba(20,20,60,.10); --s1: #3d6fd6; --accent: #14141b; --accent-ink: #fbfbfd;
   --glow1: rgba(179,164,255,.38); --glow2: rgba(127,176,255,.30); --base: #f6f5fb; --title: linear-gradient(90deg, #14141b 0%, #5b4bd6 60%, #2a78d6 100%); --threads: .32; --dash: rgba(91,75,214,.45); --sep: rgba(20,20,60,.10); --hoverglow: rgba(76,96,200,.18); }
@@ -109,7 +99,6 @@ html.look .card.new .plus { background: linear-gradient(90deg, #7fb0ff, #b3a4ff)
 html.look .empty strong { color: var(--text-primary); }
 html.look footer { border-top: 1px solid var(--sep); padding-top: 18px; }
 html.look dialog { background: var(--surface-1); border-color: var(--card-ring); }
-html.look .permnote { background: var(--card); }
 </style>
 </head>
 <body>
@@ -127,10 +116,9 @@ html.look .permnote { background: var(--card); }
   <header>
     <div><span class="brand"><img src="/icon-192.png" alt="" width="44" height="44"><h1 id="appName">Scriptorium</h1></span><p class="tag"><span id="tag">Choose a story to open, or start a new one.</span> <a class="tour" id="tour" href="/homepage">Take the tour →</a></p></div>
   </header>
-  <div class="permnote" id="permNote" hidden><span id="permText"></span><button type="button" class="btn" id="permBtn">Reconnect…</button></div>
   <section id="grid" aria-label="Your stories"></section>
   <div class="empty" id="empty" hidden><strong>No stories yet</strong>Start your first one with “New story”, or bring one you wrote elsewhere in with “Import a story…” below.</div>
-  <footer><span>Your stories are kept in <code id="where"></code></span><button id="reveal" type="button">Show in Finder</button><button id="choose" type="button">Change folder…</button><button id="importLink" type="button" hidden>Import a story…</button><a id="feedback" href="#" target="_blank" rel="noopener noreferrer" hidden>Send feedback</a></footer>
+  <footer><span>Your stories are kept in <code id="where"></code></span><button id="importLink" type="button">Import a story…</button><a id="feedback" href="#" target="_blank" rel="noopener noreferrer" hidden>Send feedback</a></footer>
 </main>
 <dialog id="dlg">
   <form method="dialog" id="form">
@@ -138,7 +126,6 @@ html.look .permnote { background: var(--card); }
     <p id="dlgText">What is it called? You can change it later.</p>
     <input id="dlgInput" type="text" maxlength="120" autocomplete="off" spellcheck="false" aria-label="Name of the story">
     <label class="demo" id="demoRow"><input type="checkbox" id="dlgDemo"><span><b>Start with example elements</b>Just names, nothing plotted or written: a few groups, characters, belongings, locations, chapters and storylines to start from. Delete or rename whatever you like.</span></label>
-    <div class="fsel" id="folderRow" hidden><label for="dlgFolder">Keep it in</label><select id="dlgFolder"></select></div>
     <div class="row"><button type="button" class="btn" id="dlgCancel">Cancel</button><button type="submit" class="btn primary" id="dlgOk">Create</button></div>
   </form>
 </dialog>
@@ -148,19 +135,12 @@ html.look .permnote { background: var(--card); }
   <ol>
     <li>Give it this guide and your story, and ask it to import the story into Scriptorium.</li>
     <li>It checks its work word for word against yours (the word counts must match), asks you about anything unclear, and never writes into a story.</li>
-    <li>First make a new, empty story with “New story”. The assistant puts its work in “agent-suggestions/&lt;that story’s folder&gt;/”, so each story only ever sees its own suggestions. Open the story and choose File ▸ Import ▸ Import Agent Suggestions…: you see every change it suggests and keep only what you want. (For a story in Google Drive on the website, this does not work: the website cannot see files an assistant puts in Drive. Use a folder on your computer.)</li>
+    <li>First make a new, empty story with “New story”. The assistant puts its work in “agent-suggestions/&lt;that story’s folder&gt;/”, so each story only ever sees its own suggestions. Open the story and choose File ▸ Import ▸ Import Agent Suggestions…: you see every change it suggests and keep only what you want.</li>
   </ol>
   <p class="dnote">The same guide lets an assistant build the rest from a story you wrote here: characters, locations, who is where, relationships, storylines. Your story goes only to the assistant you choose; Scriptorium never sees it. The guide is also in every story, under Legend and help ▸ For AI agents.</p>
-  <div class="row"><a class="btn" id="importWeb" href="/import" hidden>Read the guide</a><button type="button" class="btn" id="importCopy">Copy the guide</button><button type="button" class="btn" id="importSave">Save as SKILL.md…</button><button type="button" class="btn primary" id="importClose">Done</button></div>
+  <div class="row"><button type="button" class="btn" id="importCopy">Copy the guide</button><button type="button" class="btn" id="importSave">Save as SKILL.md…</button><button type="button" class="btn primary" id="importClose">Done</button></div>
 </dialog>
 <script id="aiGuide" type="text/plain"><!--__AIGUIDE__--></script>
-<dialog id="dlgFolders" aria-labelledby="foldersTitle">
-  <h3 id="foldersTitle">Your folders</h3>
-  <p>Your stories are kept in the places below: folders on this computer, or your own Google Drive. Adding one shows the stories in it; removing one only stops Scriptorium using it: nothing in it is deleted, and you can add it again any time.</p>
-  <div id="folderList"></div>
-  <p class="dnote" id="driveNote" role="status" hidden></p>
-  <div class="row"><button type="button" class="btn" id="foldersAdd">Add a folder…</button><button type="button" class="btn" id="driveAdd">Add Google Drive…</button><button type="button" class="btn primary" id="foldersClose" autofocus>Done</button></div>
-</dialog>
 <script>
 (function () {
   'use strict';
@@ -170,28 +150,11 @@ html.look .permnote { background: var(--card); }
 <!--#include js/shell/popup-addresses.js-->
 <!--#include js/shell/site-settings.js-->
   var LIB = window.__LIB || { root: '', stories: [], name: 'Scriptorium' };
-  var APP = !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.tl);   // inside the Mac app
-  var SRV = !!window.__TL_SERVER, SERVER = SRV;   // in a browser, served by scriptorium.py --serve (or, with __TL_WEB, the static web version)
-  var WEB = !!window.__TL_WEB;   // the static web version: stories are in folders on the author's computer (or in their Google Drive)
-  var MULTI = WEB || (APP && Array.isArray(window.__LIB && window.__LIB.folders));   // more than one place to keep stories: the Mac app and the web version both manage a list of them
-  var WEBDEMO = window.__TL_DEMO || null;
+  var SRV = true, SERVER = SRV;   // (the shell's scripts ask whether a server is behind the page)
   function $(s) { return document.querySelector(s); }
-  function post(m) {
-    if (APP) { window.webkit.messageHandlers.tl.postMessage(m); return; }
-    if (!SRV) return;
-    if (WEB) {
-      if (m.type === 'open') { location.href = location.pathname + '?story=' + encodeURIComponent(m.folder); return; }
-      if (m.type === 'delete' && !confirm('Move “' + (LIB.stories.filter(function (s) { return s.folder === m.folder; })[0] || {}).title + '” out of your stories?\n\nIt goes into the “Deleted stories” folder inside your stories folder, with its backups and pictures. To get it back, drag it out of there into your stories folder.')) return;
-      window.WS.ready().then(function () { return window.WS.act(m, WEBDEMO); }).then(function (j) {
-        if (j.error) alert(j.error);
-        else if (j.open) location.href = location.pathname + '?story=' + encodeURIComponent(j.open);
-        else location.reload();
-      });
-      return;
-    }
-    if (m.type === 'open') { location.href = '/story/' + encodeURIComponent(m.folder); return; }
-    if (m.type === 'delete' && !confirm('Move “' + (LIB.stories.filter(function (s) { return s.folder === m.folder; })[0] || {}).title + '” to the Trash?\n\nThe story, its backups and its pictures go to the Trash. You can put them back from there.')) return;
-    fetch('/api/library', { method: 'POST', credentials: 'same-origin', headers: { 'X-TL': '1', 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(m) })
+  // a request about one story (or a new one), then the page shows what came of it
+  function change(method, path, body) {
+    fetch('/api/stories' + path, { method: method, credentials: 'same-origin', headers: { 'X-TL': '1', 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body || {}) })
       .then(function (r) { return r.json(); })
       .then(function (j) {
         if (j.error) alert(j.error);
@@ -199,6 +162,10 @@ html.look .permnote { background: var(--card); }
         else if (j.open) location.href = '/story/' + encodeURIComponent(j.open);
         else location.reload();
       }, function () { alert('The local server cannot be reached. Is it still running?'); });
+  }
+  function at(s) { return '/' + encodeURIComponent(s.folder); }
+  function moveToTrash(s) {
+    if (confirm('Move “' + s.title + '” to the Trash?\n\nThe story, its backups and its pictures go to the Trash. You can put them back from there.')) change('DELETE', at(s));
   }
   function h(tag, attrs, kids) {
     var n = document.createElement(tag);
@@ -223,9 +190,7 @@ html.look .permnote { background: var(--card); }
   }
   // a browser: the choice made in Site Settings
   var TH = LIB.theme;
-  if (!APP) {
-    try { TH = localStorage.getItem('scriptorium:theme') || TH; } catch (e) {}
-  }
+  try { TH = localStorage.getItem('scriptorium:theme') || TH; } catch (e) {}
   if (TH === 'light' || TH === 'dark') document.documentElement.setAttribute('data-theme', TH);
   $('#appName').textContent = LIB.name || 'Scriptorium'; $('#where').textContent = LIB.root || ''; document.title = 'Home · ' + (LIB.name || 'Scriptorium');
   var dlg = $('#dlg'), mode = null;   // 'new' | { rename: folder }
@@ -233,9 +198,6 @@ html.look .permnote { background: var(--card); }
     // the very first story starts with the examples ticked
     $('#demoRow').hidden = then !== 'new';
     if (then === 'new') $('#dlgDemo').checked = !(LIB.stories || []).length;
-    var gf = MULTI ? (LIB.folders || []).filter(function (f) { return f.perm === 'granted'; }) : [], fs = $('#dlgFolder'); fs.replaceChildren();
-    gf.forEach(function (f) { var o = document.createElement('option'); o.value = f.id; o.textContent = f.name; fs.appendChild(o); });
-    $('#folderRow').hidden = then !== 'new' || gf.length < 2;   // only when there is a choice
     $('#dlgTitle').textContent = title; $('#dlgText').textContent = text; $('#dlgOk').textContent = ok; $('#dlgInput').value = value || ''; mode = then;
     dlg.setAttribute('data-popup', then === 'new' ? 'new_story' : 'rename'); popupPart('dlg', then === 'new' ? '' : then.rename);
     dlg.showModal(); var i = $('#dlgInput'); i.focus(); i.select();
@@ -245,19 +207,15 @@ html.look .permnote { background: var(--card); }
     ev.preventDefault(); var v = $('#dlgInput').value.trim().slice(0, 120); if (!mode) return;
     if (mode === 'new') {
       dlg.close();
-      post({ type: 'new', title: v || 'Untitled story', demo: $('#dlgDemo').checked, root: MULTI && !$('#folderRow').hidden ? $('#dlgFolder').value : undefined });
+      change('POST', '', { title: v || 'Untitled story', demo: $('#dlgDemo').checked });
     }
-    else { if (!v) return; dlg.close(); post({ type: 'rename', folder: mode.rename, title: v }); }
+    else { if (!v) return; dlg.close(); change('PUT', at({ folder: mode.rename }), { title: v }); }
   });
-  function granted() { return (LIB.folders || []).filter(function (f) { return f.perm === 'granted'; }); }
   function guideText() { var g = document.getElementById('aiGuide'); return g ? g.textContent : ''; }
   function openImport() {   // (Import a story is the AI agents add-on's: without it, it says so)
     if (window.__ADDONS && !window.__ADDONS['ai-agents']) { alert('AI agents cannot connect. Contact the app administrator to get it.'); return; }
     $('#dlgImport').showModal();
   }
-  $('#importWeb').hidden = !WEB;
-  // the website has a page about it
-  $('#importLink').hidden = !(APP || SRV);
   $('#importLink').title = 'Easily import your existing stories, word for word, with an AI assistant';
   $('#importLink').addEventListener('click', openImport);
   $('#importClose').addEventListener('click', function () { $('#dlgImport').close(); });
@@ -277,7 +235,6 @@ html.look .permnote { background: var(--card); }
   });
   $('#importSave').addEventListener('click', function () {
     var t = guideText();
-    if (APP) { post({ type: 'exportText', name: 'SKILL.md', ext: 'md', text: t }); return; }
     var a = h('a', { href: URL.createObjectURL(new Blob([t], { type: 'text/markdown' })), download: 'SKILL.md' });
     document.body.appendChild(a);
     a.click();
@@ -287,7 +244,6 @@ html.look .permnote { background: var(--card); }
     }, 1000);
   });
   function startNew() {
-    if (WEB && !granted().length) { window.WS.ready().then(openFolders); return; }   // a story needs somewhere to live first
     ask('New story', 'What is it called? You can change it later.', '', 'Create', 'new');
   }
   function askRename(s) { ask('Rename story', 'The name shown here, in the window and in exports.', s.title, 'Rename', { rename: s.folder }); }
@@ -297,8 +253,7 @@ html.look .permnote { background: var(--card); }
     c.appendChild(h('h2', {}, [h('button', { type: 'button', 'class': 'open', 'aria-label': 'Open ' + (s.title || 'Untitled story'), text: s.title || 'Untitled story' })]));
     bits.push(plural(s.chapters, 'chapter'));   // the card holds only the title and the number of chapters: the story itself is not opened to draw this screen
     c.appendChild(h('div', { 'class': 'meta', text: bits.join(' · ') }));
-    var where = MULTI && (LIB.folders || []).length > 1 && s.rootName ? 'in ' + s.rootName + ' · ' : '';
-    c.appendChild(h('div', { 'class': 'when', text: where + ago(s.modified) }));
+    c.appendChild(h('div', { 'class': 'when', text: ago(s.modified) }));
     var acts = h('div', { 'class': 'acts' }), mk = function (label, cls, fn) {
       var b = h('button', { type: 'button', 'class': cls || '', text: label });
       b.addEventListener('click', function (ev) {
@@ -309,10 +264,10 @@ html.look .permnote { background: var(--card); }
       return b;
     };
     acts.appendChild(mk('Rename', '', function () { askRename(s); }));
-    acts.appendChild(mk('Duplicate', '', function () { post({ type: 'duplicate', folder: s.folder }); }));
-    acts.appendChild(mk('Delete…', 'danger', function () { post({ type: 'delete', folder: s.folder }); }));
+    acts.appendChild(mk('Duplicate', '', function () { change('POST', at(s) + '/copy'); }));
+    acts.appendChild(mk('Delete…', 'danger', function () { moveToTrash(s); }));
     c.appendChild(acts);
-    var open = function () { post({ type: 'open', folder: s.folder }); };
+    var open = function () { location.href = '/story/' + encodeURIComponent(s.folder); };
     c.addEventListener('click', open);
     return c;
   }
@@ -323,9 +278,9 @@ html.look .permnote { background: var(--card); }
     nc.addEventListener('click', startNew);
     g.appendChild(nc);
     list.forEach(function (s) { g.appendChild(card(s)); });
-    $('#empty').hidden = (LIB.stories || []).length > 0 || (WEB && (LIB.folders || []).length > 0 && !granted().length);
+    $('#empty').hidden = (LIB.stories || []).length > 0;
     $('#find').hidden = (LIB.stories || []).length < 7;
-    $('#tag').textContent = WEB && (LIB.folders || []).length && !granted().length ? 'Your stories are waiting: press the button above to let Scriptorium open them.' : WEB && !(LIB.folders || []).length ? 'Welcome. First, choose where your stories will be kept.' : ((LIB.stories || []).length ? 'Choose a story to open, or start a new one.' : 'Welcome. Start by creating a story.');
+    $('#tag').textContent = ((LIB.stories || []).length ? 'Choose a story to open, or start a new one.' : 'Welcome. Start by creating a story.');
   }
   // the threads end drawn even where the browser held the drawing back (a window out of sight)
   setTimeout(function () {
@@ -335,125 +290,8 @@ html.look .permnote { background: var(--card); }
     });
   }, 4400);
   $('#find').addEventListener('input', function () { render(); addressNow(); });
-  $('#tour').hidden = APP;   // (the Mac app has no front page)
-  var cfg = window.SCRIPTORIUM_CONFIG, fbu = cfg && cfg.feedback ? cfg.feedback() : '';   // a feedback form, if this copy's owner set one in settings.txt (the Mac app has no config.js, so no link)
+  var cfg = window.SCRIPTORIUM_CONFIG, fbu = cfg && cfg.feedback ? cfg.feedback() : '';   // a feedback form, if this copy's owner set one in settings.txt
   if (fbu) { $('#feedback').href = fbu; $('#feedback').hidden = false; }
-  if (SRV) { $('#reveal').hidden = true; $('#choose').hidden = !WEB; }   // a browser cannot open Finder (the web version manages its folders)
-  if (APP && MULTI) $('#reveal').hidden = true;   // "Show in Finder" is per folder now, inside the folders dialog
-  function foldersNow() { return WEB ? window.WS.folders() : (LIB.folders || []); }
-  function whenReady(fn) { if (WEB) window.WS.ready().then(fn); else fn(); }
-  function reconnect(f, rc) {   // ask the browser (or Google) again; whatever happens, the button says so
-    var label = rc.textContent, msg = rc.parentNode.querySelector('.fmsg') || rc.parentNode.appendChild(h('span', { 'class': 'fs fmsg', role: 'status' }));   // (said aloud when it changes: review 2026-12-09 mac/web #37)
-    var say = function (t) { rc.disabled = false; rc.textContent = label; msg.textContent = t; };
-    rc.disabled = true; rc.textContent = f.kind === 'drive' ? 'Signing in…' : 'Asking…'; msg.textContent = '';
-    var p, settled = false; try { p = window.WS.grantFolder(f.id); } catch (e) { say('That did not work: ' + (e && e.message || e)); return; }
-    if (f.kind !== 'drive') setTimeout(function () {   // Chrome asks in a small bubble under the address bar; if it was missed or closed, the question can stay open with no answer
-      if (settled) return;
-      rc.disabled = false; rc.textContent = label;
-      msg.replaceChildren(document.createTextNode('Chrome is asking under the address bar (look for “Allow”). Don’t see it? '));
-      var again = h('button', { type: 'button', 'class': 'btn', text: 'Choose the folder again…' });
-      again.addEventListener('click', function () {
-        settled = true;
-        window.WS.addFolder().then(function () { location.reload(); }, function (e) { if (!e || e.name !== 'AbortError') msg.textContent = 'That did not work: ' + ((e && e.message) || e); });
-      });
-      msg.appendChild(again);
-    }, 4000);
-    p.then(function (st) {
-      settled = true;
-      var now = (st && st.folders || []).filter(function (x) { return x.id === f.id; })[0];
-      if (now && now.perm === 'granted') { msg.textContent = 'Connected. Opening your stories…'; location.reload(); return; }
-      if (now && now.perm === 'denied') say('The browser was told not to allow it. Allow it in the site settings (the icon left of the address), then try again.');
-      else say('Permission was not given (the question was closed). Press ' + label + ' again and choose Allow' + (f.kind === 'drive' ? '' : ' (or “Allow on every visit”)') + '.');
-    }).catch(function (e) {
-      settled = true;
-      if (e && e.name === 'AbortError') say('The question was closed before it was answered. Press ' + label + ' again.');
-      else if (e && e.name === 'SecurityError') say('The browser only asks right after a click. Press ' + label + ' again.');
-      else say('That did not work: ' + ((e && e.message) || e || 'no answer') + '.');
-    });
-  }
-  function openFolders() {   // connect more folders, or stop using one (the Mac app and the web version share this dialog)
-    var list = $('#folderList'), fl = foldersNow(); list.replaceChildren();
-    if (!fl.length) list.appendChild(h('p', { text: 'No folder is connected. Add one to keep your stories in it.' }));
-    fl.forEach(function (f) {
-      var row = h('div', { 'class': 'fr' }, [h('span', { 'class': 'fn', text: f.name })]);
-      if (APP && f.path) row.firstChild.appendChild(h('small', { 'class': 'fp', text: f.path }));
-      if (f.perm !== 'granted') {
-        row.appendChild(h('span', { 'class': 'fs', text: f.perm === 'missing' ? 'folder not found' : (f.kind === 'drive' ? 'needs you to sign in' : 'needs your permission') }));
-        if (f.perm !== 'missing') {
-          var rc = h('button', { type: 'button', 'class': 'btn', text: f.kind === 'drive' ? 'Sign in' : 'Reconnect' });
-          rc.addEventListener('click', function () { reconnect(f, rc); });
-          row.appendChild(rc);
-        }
-      }
-      if (APP && f.perm === 'granted') {
-        var sf = h('button', { type: 'button', 'class': 'btn', text: 'Show in Finder' });
-        sf.addEventListener('click', function () { post({ type: 'revealFolder', id: f.id }); });
-        row.appendChild(sf);
-      }
-      var rm = h('button', { type: 'button', 'class': 'btn', text: 'Remove' });
-      if (APP && fl.length < 2) { rm.disabled = true; rm.title = 'Scriptorium needs at least one folder'; }
-      rm.addEventListener('click', function () {
-        if (APP) { post({ type: 'removeFolder', id: f.id }); return; }   // the app asks for confirmation itself
-        if (confirm('Stop using “' + f.name + '”?\n\nIts stories disappear from this list. Nothing ' + (f.kind === 'drive' ? 'in your Google Drive' : 'inside the folder') + ' is deleted, and you can add it again any time.')) window.WS.removeFolder(f.id).then(function () { location.reload(); });
-      });
-      row.appendChild(rm); list.appendChild(row);
-    });
-    var note = '';
-    // review 2026-12-09 mac/web #15: Google lets the website see only the Drive files it made itself, so a story in Drive is used from the website alone (said where Drive is chosen)
-    var DRIVE_ONLY_HERE = 'A story in Google Drive is used from this website only: Google lets the website see only the files it made itself, so files put there another way (Google Drive for desktop, the Mac app, an AI assistant) are not seen.';
-    if (WEB) {
-      var drv = window.WS.driveAvailable(), fs = window.WS.supported();
-      $('#driveAdd').disabled = !drv;
-      $('#foldersAdd').disabled = !fs;
-      // Google's sign-in is made ready only for someone already using Drive; anyone else first reaches for the button (below), so Google hears nothing until they do
-      if (drv && (LIB.folders || []).some(function (f) { return f.kind === 'drive'; })) window.WS.prepareDrive();
-      note = !drv ? 'Google Drive is not switched on in this copy of Scriptorium. Whoever runs it can turn it on (see docs/google-drive-setup.md).' : (!fs ? 'This browser cannot use folders on your computer (Chrome, Edge, Brave and Opera can). Google Drive works in any browser. ' : '') + DRIVE_ONLY_HERE;
-    } else { $('#driveAdd').hidden = true; note = 'To keep stories in Google Drive on this Mac, install Google Drive for desktop and add its folder here.'; }
-    $('#driveNote').hidden = !note; $('#driveNote').textContent = note;
-    $('#dlgFolders').showModal();
-  }
-  if (MULTI) {
-    $('#choose').textContent = 'Add/remove folder…';
-    if (WEB && !(LIB.folders || []).length) {   // first visit: nothing is connected yet, so say so and open the one place that fixes it
-      $('#tag').textContent = 'Welcome. First, choose where your stories will be kept.';
-      $('#where').parentNode.firstChild.textContent = '';
-      $('#where').textContent = '';
-      var em = $('#empty');
-      em.innerHTML = '';
-      em.appendChild(h('strong', { text: 'Where should your stories live?' }));
-      em.appendChild(document.createTextNode('In a folder on this computer, or in your own Google Drive. Nothing is uploaded anywhere else.'));
-      setTimeout(function () { whenReady(openFolders); }, 0);
-    }
-    var fl0 = LIB.folders || [], lost = fl0.filter(function (f) { return f.perm !== 'granted'; });
-    if (WEB) $('#where').textContent = fl0.map(function (f) { return f.name + (f.perm === 'granted' ? '' : ' (needs permission)'); }).join(', ') || LIB.root || '';
-    else if (fl0.length > 1) $('#where').textContent = fl0.map(function (f) { return f.name + (f.perm === 'granted' ? '' : ' (not found)'); }).join(', ');
-    if (lost.length) {
-      $('#permText').textContent = lost.length === 1 ? '“' + lost[0].name + (lost[0].perm === 'missing' ? '” cannot be found (is the drive connected?), so its stories are not shown.' : '” needs your permission before its stories can be shown.') : lost.length + ' of your places are not available, so their stories are not shown.';
-      $('#permNote').hidden = false; $('#permBtn').textContent = 'Manage…'; $('#permBtn').addEventListener('click', function () { whenReady(openFolders); });
-    }
-    $('#foldersClose').addEventListener('click', function () { $('#dlgFolders').close(); });
-    if (APP) $('#dlgFolders > p').textContent = 'Your stories are kept in the folders below. Adding a folder shows the stories in it; removing one only stops Scriptorium using it: nothing in it is deleted, and you can add it again any time.';
-    if (WEB) {
-      // pointing at, tabbing to or pressing the button gets Google's sign-in ready for the click that follows (it must open from the click itself)
-      ['pointerenter', 'focus', 'pointerdown'].forEach(function (t) { $('#driveAdd').addEventListener(t, function () { if (!this.disabled) window.WS.prepareDrive(); }); });
-      $('#driveAdd').addEventListener('click', function () {
-        if (!window.WS.driveReady()) {   // (a phone or tablet: no pointing first) the sign-in window must open from the press itself, so it is made ready and asked for again
-          window.WS.prepareDrive().then(function () { $('#driveNote').hidden = false; $('#driveNote').textContent = 'Google sign-in is ready: press “Add Google Drive…” again.'; });
-          $('#driveNote').hidden = false; $('#driveNote').textContent = 'Getting Google sign-in ready…';
-          return;
-        }
-        window.WS.addDrive().then(function () { location.reload(); }, function (e) { if (e && e.name !== 'AbortError') alert(e.message || 'Google Drive could not be connected.'); });
-      });
-      $('#foldersAdd').addEventListener('click', function () {
-        window.WS.addFolder().then(function () { location.reload(); }, function (e) { if (e && e.name !== 'AbortError') alert('That folder could not be opened: ' + (e.message || e.name)); });
-      });
-    } else {
-      $('#foldersAdd').addEventListener('click', function () { post({ type: 'addFolder' }); });
-    }
-    if (LIB.openFolders) setTimeout(function () { whenReady(openFolders); }, 0);
-  }
-  $('#reveal').addEventListener('click', function () { post({ type: 'reveal' }); });
-  $('#choose').addEventListener('click', function () { if (MULTI) { whenReady(openFolders); return; } post({ type: 'chooseLibrary' }); });
   document.addEventListener('keydown', function (ev) {
     if (shortcutOf(ev) === 'settings' && !document.querySelector('dialog[open]')) { ev.preventDefault(); openSettings(); return; }
     if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'n' && !dlg.open) {
@@ -485,7 +323,7 @@ html.look .permnote { background: var(--card); }
   var asked = new URLSearchParams(location.search);
   $('#find').value = asked.get('q') || '';
   render();
-  if (SRV) { watchPopups(addressNow); openPopup(asked.get('popup')); addressNow(); }
+  watchPopups(addressNow); openPopup(asked.get('popup')); addressNow();
 })();
 </script>
 </body>

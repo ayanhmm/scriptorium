@@ -207,7 +207,8 @@
       "mac_web",
       "restore",
       "restore_repair",
-      "drafts"
+      "drafts",
+      "window"
     ],
     "src/main/java/scriptorium/turns/": [
       "server",
@@ -489,7 +490,8 @@
       "rules"
     ],
     "src/main/java/scriptorium/draft/": [
-      "drafts"
+      "drafts",
+      "window"
     ],
     "src/main/java/scriptorium/store/dao/DraftDao.java": [
       "drafts"
@@ -502,6 +504,9 @@
     ],
     "src/test/checks/pages_checks.py": [
       "pages"
+    ],
+    "src/test/checks/window_checks.py": [
+      "window"
     ]
   }
 }

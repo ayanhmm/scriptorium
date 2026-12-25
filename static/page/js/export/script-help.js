@@ -21,7 +21,7 @@ function compileManuscript(order) {
     });
   }
   if (!n) { toast('The scenes have no text yet.'); return; }
-  toApp({ type: 'exportText', name: fileBase() + '-manuscript-' + (chrono ? 'chronological' : 'reading') + '-' + stampName() + '.md', ext: 'md', text: renderBible(B, 'md', false) });
+  saveText(fileBase() + '-manuscript-' + (chrono ? 'chronological' : 'reading') + '-' + stampName() + '.md', 'md', renderBible(B, 'md', false));
 }
 function renderBible(B, fmt, script) {
   var html = fmt === 'html', out = [], plain = function (x) { return html ? x : x.replace(/<\/?b>/g, '**').replace(/<\/?i>/g, '*').replace(/<arc>/g, '').replace(/<\/?(?:u|s|em|strong|small|br|sup|span)\b[^>]*>/g, ''); };   // only the page's own tags go: a writer's own <words> stay
@@ -91,7 +91,7 @@ function fillBible() {
     if (!NCH) { toast('Add a chapter first.'); return; }
     dlg.close();
     withWhole(function () { var B = buildBible(BIBLE), text = renderBible(B, BIBLE.fmt, BIBLE.mode === 'script');
-      toApp({ type: 'exportText', name: fileBase() + '-' + (BIBLE.mode === 'script' ? 'script' : 'story-bible') + '-' + stampName() + '.' + BIBLE.fmt, ext: BIBLE.fmt, text: text }); });
+      saveText(fileBase() + '-' + (BIBLE.mode === 'script' ? 'script' : 'story-bible') + '-' + stampName() + '.' + BIBLE.fmt, BIBLE.fmt, text); });
   });
   body.appendChild(h('div', { 'class': 'row' }, [go, closeBtn(dlg)])); sh.restore();
 }
@@ -126,7 +126,7 @@ function openHelp(tab) {   // Legend and help, and a guide for AI agents (how a 
     cp.addEventListener('click', function () {
       copyText(g, function (ok) { st.textContent = ok ? 'Copied.' : 'Could not copy: select the text below instead.'; });
     });
-    sv.addEventListener('click', function () { toApp({ type: 'exportText', name: 'SKILL.md', ext: 'md', text: g }); });
+    sv.addEventListener('click', function () { saveText('SKILL.md', 'md', g); });
     sh.body.appendChild(h('div', { 'class': 'row', style: 'gap:8px;align-items:center;margin:4px 0 10px' }, [cp, sv, st]));
     sh.body.appendChild(h('pre', { 'class': 'aiguide', text: g }));
   } else { var box = h('div', { 'class': 'helpbox' }); sh.body.appendChild(box); buildCaption(box); }

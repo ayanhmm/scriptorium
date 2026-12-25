@@ -17,10 +17,10 @@ ck('another entry has no such warning', !q('#dWho .wp'));
 // this window says what it changes
 await T.loadAll(); T.data().details['episode:m1'].text.premise = 'Changed here too'; T.edit(); T.flush();
 await T.presence();
-const r = await T.host({ op: 'presence' });
+const r = await host({ op: 'presence' });
 const me = (r.people || []).find(p => p.id === T.presId());
 ck('this window writes its own file: its name, what it has open and what it has changed and not saved', r.ok && !!me && me.editing.indexOf('episode:m1') >= 0 && me.open === 'char:Mira' && typeof me.t === 'number');
 await T.presence(true);
-const r2 = await T.host({ op: 'presence' });
+const r2 = await host({ op: 'presence' });
 ck('leaving takes this window\'s file away; the others stay', r2.ok && !(r2.people || []).some(p => p.id === T.presId()) && (r2.people || []).some(p => p.name === 'Priya Nair'));
 note();

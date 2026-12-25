@@ -35,8 +35,8 @@ ao[1].click(); await wait(150); q('#dlgSettings').close(); await wait(100);
 ck('choosing every 2 minutes turns it on for 2 minutes', T.autosave().on && T.autosave().min === 2 && /2 minutes/.test(q('#toast').textContent) && !q('#colPop'));
 // a failed autosave
 mira().text.premise = 'Autosave third change'; T.edit(); T.flush();
-T.autoSaving(true); window.__tlSaved(false, 'the disk is full', '', {}); await wait(100);
-const w = q('#autoWarn');
+const F0 = window.fetch; window.fetch = (u, o) => /\/save$/.test(String(u)) ? Promise.resolve(new Response(JSON.stringify({ ok: false, error: 'the disk is full' }))) : F0(u, o);
+const w = q('#autoWarn'); T.save(); T.autoSaving(true); await until(() => !w.hidden); window.fetch = F0;
 ck('when an autosave fails, a small warning says so, with why, and offers Save now', !!w && !w.hidden && /Autosave failed/.test(w.textContent) && /the disk is full/.test(w.textContent) && /Save now/.test(w.textContent));
 T.save(); for (let i = 0; i < 40 && T.dirty(); i++) await wait(100);
 ck('the warning goes once a save works', w.hidden);
