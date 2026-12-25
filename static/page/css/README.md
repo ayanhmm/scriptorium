@@ -23,3 +23,4 @@ One file per screen or part. `../page.html` includes them in order, and the orde
 | `dialogs.css` | pop-up windows |
 | `error-box.css` | the red error box under the top bar (js/shell/error-box.js), on every page |
 | `dev-tools.css` | the name pop-up of Developer tools (js/shell/dev-tools.js), on every page |
+| `long-lists.css` | long lists cut to 10 rows with a thin scroll bar (`js/shell/long-lists.js`) |

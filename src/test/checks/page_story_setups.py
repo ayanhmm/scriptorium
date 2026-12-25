@@ -335,3 +335,14 @@ def verify_saved_without_storylines(tmp):
 
 def verify_saved_without(tmp):
     return {"the save reached the disk": load_json(f"{tmp}/story/data.json", {}).get("meta", {}).get("title", "").startswith("Saved without the ")}
+
+
+CROWD = ["Élise Marchand", "Zoë Hart", "Renée Vale"] + [f"Deckhand {i:02d}" for i in range(1, 20)]
+
+
+def setup_crowd(tmp):   # items 4 and 5: 25 in the crew (more than 10 rows), 120 custom filters, a few names with accents
+    def m(d):
+        for n in CROWD:
+            d["entities"].append({"id": n, "name": n, "group": "crew", "role": "", "color": "#64748b"})
+        d["filters"] += [{"id": f"fx{i}", "name": f"Watch {i:03d}", "members": ["Mira"]} for i in range(120)]
+    write_json(f"{tmp}/story/data.json", story(mutate=m))

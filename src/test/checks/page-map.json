@@ -15,7 +15,8 @@
       "dec24_keys3.js",
       "dec24_small1.js",
       "dec24_scenes1.js",
-      "dec24_look1.js"
+      "dec24_look1.js",
+      "lists1.js"
     ],
     "save": [
       "pieces1.js",
@@ -290,13 +291,15 @@
       "filters_cast.js",
       "review2.js",
       "old_fix1.js",
-      "review_mac_web"
+      "review_mac_web",
+      "lists1.js"
     ],
     "static/page/js/filters/filters.js": [
       "filters_cast.js",
       "legend.js",
       "fix_page1.js",
-      "old_fix1.js"
+      "old_fix1.js",
+      "lists1.js"
     ],
     "static/page/js/filters/caption-table.js": [
       "filters_cast.js",
@@ -1029,6 +1032,19 @@
     ],
     "src/test/checks/access_checks.py": [],
     "src/test/checks/guide_checks.py": [],
-    "src/test/checks/markdown_check.js": []
+    "src/test/checks/markdown_check.js": [],
+    "static/page/js/shell/long-lists.js": [
+      "lists1.js",
+      "filters_cast.js",
+      "dec24_look1.js",
+      "old_fix1.js"
+    ],
+    "static/page/css/long-lists.css": [
+      "lists1.js"
+    ],
+    "src/test/checks/logic/": [],
+    "src/test/checks/scripts/lists1.js": [
+      "lists1.js"
+    ]
   }
 }

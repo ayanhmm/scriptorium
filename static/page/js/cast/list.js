@@ -27,7 +27,9 @@ function startRename(r, e) {
   r.draggable = false; r.removeAttribute('draggable'); nm.replaceWith(inp); inp.focus(); inp.select();
 }
 function buildCast() {
-  var box = $('#cast'), f = ($('#castSearch').value || '').trim().toLowerCase(), foldKeys = []; box.replaceChildren();
+  var box = $('#cast'), f = ($('#castSearch').value || '').trim().toLowerCase(), foldKeys = [], wasAt = {};
+  qa('.cgrows', box).forEach(function (l) { if (l.scrollTop) wasAt[l.getAttribute('data-key')] = l.scrollTop; });   // each group's list keeps its place when the cast is drawn again
+  box.replaceChildren();
   function membersOf(kind, gid) { return Array.from(kind === 'weapon' ? WEP.values() : ENT.values()).filter(function (e) { return (e.group || '') === gid; }); }
   function row(e, siblings) {
     var counts = e.kind === 'weapon' ? (KEYS_W.get(e.id) || []).length : (KEYS_C.get(e.id) || []).length;
@@ -142,7 +144,11 @@ function buildCast() {
         moveEntityTo(d.id, gid, null);
       });
     }
-    box.appendChild(head); if (!folded) members.forEach(function (e) { box.appendChild(row(e, members)); });
+    box.appendChild(head); if (folded) return;
+    var list = h('div', { 'class': 'cgrows cap-list', role: 'group', 'aria-label': label, 'data-key': key });   // a group shows 10 rows at a time (js/shell/long-lists.js)
+    members.forEach(function (e) { list.appendChild(row(e, members)); });
+    box.appendChild(list);
+    if (wasAt[key]) { capOne(list); list.scrollTop = wasAt[key]; }
   }
   CGROUPS.forEach(function (g) { section(g, 'char', g.id, g.label, keyIcon(g.icon, gcolor(g), 11)); });
   var wi = sv('svg', { width: 11, height: 11, viewBox: '0 0 11 11', 'aria-hidden': 'true' }); marker('diamond', 5.5, 5.5, 3, wi, 'mk w');

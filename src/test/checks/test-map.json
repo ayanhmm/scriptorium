@@ -2971,6 +2971,7 @@
     "src/main/java/scriptorium/web/guide/": [
       "guide",
       "access"
-    ]
+    ],
+    "src/test/checks/logic/": []
   }
 }

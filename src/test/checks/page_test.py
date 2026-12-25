@@ -28,7 +28,7 @@ from page_story_setups import (   # noqa: E402
     verify_viewcopy, setup_pieces, verify_pieces, setup_lazy, verify_lazy, verify_paras,
     setup_turns, setup_found, verify_found, setup_pieces4, verify_merge4, setup_presence,
     verify_presence, setup_guide, setup_snaps, verify_snaps, setup_suggest, verify_suggest,
-    verify_autosave)
+    verify_autosave, setup_crowd)
 from page_review_setups import (   # noqa: E402
     setup_review, verify_review, DAMAGED_M3, setup_review2, verify_review2, verify_review3,
     setup_review5, verify_review5, DAMAGED_CHART, setup_review6, verify_review6, verify_fix_merge,
@@ -121,6 +121,7 @@ TESTS = [
     ("tests for the 2026-12-24 review: removing a column counts unread texts, Save pressed twice", "story", setup_pieces4, ["dec24_unread1.js"], None),
     ("tests for the 2026-12-24 review: smaller ones (a cancelled card drag, a filter that is gone, a pin after an undo)", "story", setup_story, ["dec24_small1.js"], None),
     ("tests for the 2026-12-24 review: seen by hand (the map fits its window, menu lines, the Editing strip, a narrow window)", "story", setup_story, ["dec24_look1.js"], None),
+    ("item 4: long lists show 10 rows with a thin scroll bar (cast groups, filter lists, menus), the keyboard and dragging scroll them", "story", setup_crowd, ["lists1.js"], None),
     ("tests for the 2026-12-24 review: see-through pictures, and closing the large picture", "story", setup_story, ["dec24_pictures1.js"], None),
     ("tests for the 2026-12-09 mac/web review #2: a merge window keeps a text read while it was open", "story", setup_pieces4, ["review_merge_now1.js"], None),
     ("tests for the 2026-12-09 mac/web review #5: Apply refuses when the story changed while the suggestions were open", "story", setup_suggest, ["review_sugg_now1.js"], None),

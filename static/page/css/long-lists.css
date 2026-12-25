@@ -1,0 +1,6 @@
+/* Long lists show 10 rows at a time with a thin scroll bar (item 4). js/shell/long-lists.js sets the height. */
+.cap10 { overflow-y: auto; scrollbar-width: thin; overscroll-behavior: contain; }
+.cap10::-webkit-scrollbar { width: 6px; }
+.cap10::-webkit-scrollbar-thumb { background: var(--card-ring, #8884); border-radius: 3px; }
+/* a marked list not yet on screen: about 10 rows until its rows can be measured */
+.cap-list.cap10:not([style*="max-height"]) { max-height: 22em; }

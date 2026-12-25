@@ -36,4 +36,6 @@ while IFS= read -r -d '' f; do
   node --check "$f" || { bad=$((bad + 1)); echo "  does not parse: $f"; }
 done < <(find static user-additional-features -name '*.js' -not -path '*/user-data/*' -not -path '*/node_modules/*' -print0 | sort -z)
 echo "page syntax: $n files, $bad that don't parse"
+# the page's pure logic, under plain Node (src/test/checks/logic/: lists, searchable drop-downs)
+node src/test/checks/logic/run.js || bad=$((bad + 1))
 [ "$bad" -eq 0 ]

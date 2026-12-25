@@ -7,7 +7,7 @@ function buildFilters() {   // the panel at the top: names in side-by-side colum
   f.appendChild(fbar);
   var col = function (key, title, tip) {
     var open = !!UI.fsec[key], hd = h('button', { 'class': 'fhead' + (open ? ' open' : ''), type: 'button', 'aria-expanded': open ? 'true' : 'false', title: tip || title }, [h('span', { 'class': 'chev', text: '▾' }), h('span', { text: title })]);
-    rows = h('div', { 'class': 'frows' });
+    rows = h('div', { 'class': 'frows cap-list' });
     var bd = h('div', { 'class': 'fbody' + (open ? ' open' : '') }, [rows]);
     fbar.appendChild(hd);
     f.appendChild(bd);
@@ -170,7 +170,7 @@ function fillFilter(id) {
   });
   body.appendChild(nm);
   var sr = h('input', { type: 'search', placeholder: 'Find someone…', 'aria-label': 'Find someone', style: 'width:100%;margin-top:8px' }); body.appendChild(sr);
-  var list = h('div', { 'class': 'flist' }); body.appendChild(list);
+  var list = h('div', { 'class': 'flist cap-list' }); body.appendChild(list);
   var members = new Set(fl.members);
   function paint() {
     list.replaceChildren(); var q0 = sr.value.trim().toLowerCase();

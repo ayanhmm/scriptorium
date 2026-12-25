@@ -5,7 +5,7 @@ function relAddMenu(anchor) {   // characters by group (or a whole group at once
   groups = groups.filter(function (g) { return g.list.length; });
   if (!groups.length) { toast('Every character and belonging is on the page already.'); return; }
   openPop(anchor, 'Add to this page', function (pop) {
-    var find = h('input', { type: 'search', 'class': 'radd-find', placeholder: 'Find a character or belonging…', 'aria-label': 'Find a character or belonging' }), box = h('div', { 'class': 'radd' });
+    var find = h('input', { type: 'search', 'class': 'radd-find', placeholder: 'Find a character or belonging…', 'aria-label': 'Find a character or belonging' }), box = h('div', { 'class': 'radd cap-list' });
     var fill = function () {
       var q = find.value.trim().toLowerCase(); box.replaceChildren();
       groups.forEach(function (g) {
