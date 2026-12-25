@@ -10,6 +10,7 @@ function showFiltersButton() {
   b.classList.toggle('on', n > 0); b.setAttribute('aria-expanded', String(open));
 }
 function showBarFor(view) {   // the order of the scenes means something only where scenes or chapters are in a row
+  if (view !== 'map') document.body.classList.toggle('nofilters', view === 'connections');   // (the filters change nothing there; the map says so itself)
   $('#storyBtn').hidden = ['chart', 'scenes', 'writing'].indexOf(view) < 0;
 }
 (function () {

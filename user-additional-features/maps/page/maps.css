@@ -1,13 +1,22 @@
 /* The maps add-on's look (the server puts this into the page's styles). The map's own colours are the story's; everything around it follows light or dark. */
 #mapView { flex: 1; min-width: 0; overflow: auto; background: var(--page); position: relative; display: flex; flex-direction: column; }
 #mapView[hidden] { display: none; }
-.mbar, .mtools { position: sticky; left: 0; z-index: 3; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 16px; background: var(--page); }
-.mbar { top: 0; }
-.mtools { position: static; background: var(--surface-1); border-block: 1px solid var(--ring); }   /* (only the map picker's bar stays at the top while the board scrolls) */
-.mbar select, .mtools select, .mside select { font-size: 12px; }
+.mbar { position: sticky; top: 0; left: 0; z-index: 3; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 16px; background: var(--surface-1); border-bottom: 1px solid var(--ring); }
+.mtools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.mbar select, .mside select { font-size: 12px; }
+.mtool, .mlook { display: inline-flex; align-items: center; gap: 6px; } .mtool .line-ic { display: inline-flex; }
 .mtool[aria-pressed="true"] { background: var(--action); color: #fff; border-color: var(--action); }
+.mdot { width: 13px; height: 13px; border-radius: 50%; border: 1px solid var(--card-ring); } .mdot.line { background: none; border: 3px solid; margin-left: -9px; }
+#colPop .mi.withpic { display: flex; align-items: center; gap: 9px; } #colPop .mi.withpic .line-ic { display: inline-flex; color: var(--text-secondary); }
+#colPop.mlookpop > b { display: block; font-size: 12px; margin: 10px 0 5px; } #colPop.mlookpop h3 + b { margin-top: 2px; }
+.mterrs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.mterr { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 5px 2px; border: 1px solid transparent; border-radius: 7px; background: none; color: var(--text-secondary); font-size: 11px; cursor: pointer; } .mterr i { width: 26px; height: 18px; border-radius: 5px; border: 1px solid var(--card-ring); }
+.mterr:hover { border-color: var(--s1); color: var(--text-primary); }
+.mlrow { display: flex; align-items: center; justify-content: space-between; min-height: 32px; font-size: 12.5px; color: var(--text-secondary); }
+.mselat { position: sticky; bottom: 70px; left: 0; z-index: 4; flex: none; height: 0; display: flex; justify-content: center; pointer-events: none; }
+.msel { align-self: flex-start; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 7px 10px; border: 1px solid var(--card-ring); border-radius: 12px; background: var(--surface-1); box-shadow: 0 8px 26px rgba(0,0,0,.24); pointer-events: auto; }
+.msel[hidden] { display: none; } .mseln { font-size: 12px; font-weight: 600; margin-right: 4px; }
 .mcol { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--text-secondary); }
-.mcol input[type="color"] { width: 28px; height: 22px; padding: 0; border: 1px solid var(--ring); border-radius: 6px; background: none; }
 .msw { width: 52px; }
 .mtsep { width: 1px; align-self: stretch; background: var(--grid); margin: 0 2px; }
 .mchk { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--text-secondary); }

@@ -71,6 +71,8 @@ Every feature, where its code is, and the test that covers it. The user's descri
 |---|---|---|
 | "?" buttons with every instruction; text box styles (2026-12-25) | `js/shell/help-button.js`, `views/view-help.js`, `css/text-boxes.css` | help1, help3 |
 | Shortcuts that can be changed (2026-12-25) | `js/core/shortcuts.js`, `page/settings/shortcut-settings.js` | help1, dec24_keys1–3 |
+| Names on hover (2026-12-25) | `js/shell/hover-names.js`, `css/hover-names.css`, `SITE_SETTINGS` `hover`, shortcut `hovernames` | ui25 |
+| Columns that fold: Cast, Scene settings, the chart's locations (2026-12-25) | `views/panel-buttons.js`, `placesFoldButton` in the timeline-chart add-on, `UI.placesFold` | ui25 |
 | Feature flags (2026-12-25) | `flags/`, `web/FlagsRoute`, `page/settings/feature-flags.js` | Java `flags`, server `flags`, help1, help2 |
 | Left menu, Site Settings, addresses for views, items, scenes and pop-ups (2026-12-24) | `js/shell/`, `views/story-menu.js`, `openFromAddress` | shell1, shell2 |
 | Menus: File (Export ▸, Import ▸, Compile ▸), Elements | `openFileMenu`, `subMenuItem`, `openToolsMenu`, `MENU_CMDS` | topbar, autosave1 |

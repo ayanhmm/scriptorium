@@ -5,7 +5,7 @@
   "view": {"key": "map", "name": "Map", "tint": 5, "icon": "<path d=\"M3.5 6.5l5.5-2 6 2 5.5-2v13l-5.5 2-6-2-5.5 2z\"/><path d=\"M9 4.5v13M15 6.5v13\"/>", "data": ["maps", "mapPieces"]},
   "page": {
     "js": [
-      "page/shapes.js", "page/view.js", "page/side-panel.js", "page/symbols.js", "page/places-pins.js", "page/journeys.js", "page/export.js", "page/editing.js", "page/wiring.js"
+      "page/shapes.js", "page/view.js", "page/toolbar.js", "page/side-panel.js", "page/symbols.js", "page/places-pins.js", "page/journeys.js", "page/export.js", "page/editing.js", "page/wiring.js"
     ],
     "css": [
       "page/maps.css"

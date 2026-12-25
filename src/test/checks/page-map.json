@@ -274,7 +274,8 @@
       "filters_cast.js",
       "review2.js",
       "old_fix1.js",
-      "review_mac_web"
+      "review_mac_web",
+      "ui25.js"
     ],
     "static/page/js/cast/list.js": [
       "filters_cast.js",
@@ -340,7 +341,8 @@
       "fold1.js",
       "review1.js",
       "fix_page1.js",
-      "review_mac_web"
+      "review_mac_web",
+      "ui25.js"
     ],
     "static/page/js/text/editor.js": [
       "writing.js",
@@ -487,7 +489,8 @@
       "dec24_keys1.js",
       "dec24_keys2.js",
       "dec24_keys3.js",
-      "dec24_look1.js"
+      "dec24_look1.js",
+      "ui25.js"
     ],
     "static/page/js/start.js": [
       "@all"
@@ -560,7 +563,8 @@
       "old_fix1.js",
       "noaddon_board.js",
       "review_mac_web",
-      "dec24_scenes1.js"
+      "dec24_scenes1.js",
+      "ui25.js"
     ],
     "static/page/js/views/switching.js": [
       "@all"
@@ -579,7 +583,8 @@
       "topbar.js",
       "filters_cast.js",
       "review_mac_web",
-      "dec24_small1.js"
+      "dec24_small1.js",
+      "ui25.js"
     ],
     "user-additional-features/writing-desk/": [
       "writing",
@@ -617,7 +622,8 @@
       "review_mac_web"
     ],
     "user-additional-features/timeline-chart/": [
-      "@app"
+      "@app",
+      "ui25.js"
     ],
     "run.sh": [
       "@all"
@@ -873,7 +879,8 @@
     ],
     "static/page/js/views/top-bar.js": [
       "shell",
-      "chart"
+      "chart",
+      "ui25.js"
     ],
     "static/page/home/": [
       "library",
@@ -921,6 +928,16 @@
     ],
     "src/main/java/scriptorium/web/SettingsRoute.java": [
       "shell"
+    ],
+    "static/page/js/shell/hover-names.js": [
+      "shell",
+      "chart",
+      "ui25.js"
+    ],
+    "static/page/css/hover-names.css": [
+      "shell",
+      "chart",
+      "ui25.js"
     ]
   }
 }

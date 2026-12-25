@@ -234,7 +234,7 @@ function areaReveal(ar, say) {   // take the person to where the change is; say:
 }
 function undoSig(dir) { return dir + hist.length + '/' + future.length + '/' + hist[hist.length - 1].n; }   // the step the next press would take, as this page counts them
 function stepHistory(dir) {   // dir: 'undo' or 'redo'
-  if (document.querySelector('dialog[open], #colPop')) {   // a window or pop-up holds parts of the story as they are now: undo would leave it editing a copy no longer in use (review 2026-12-09 mac/web #7)
+  if (document.querySelector('dialog[open], #colPop:not([data-undo])')) {   // a window or pop-up holds parts of the story as they are now: undo would leave it editing a copy no longer in use (review 2026-12-09 mac/web #7); one marked data-undo holds nothing of it
     undoNote('Close the open window first, then ' + (dir === 'undo' ? 'undo' : 'redo') + '.'); return;
   }
   if (dir === 'undo') {

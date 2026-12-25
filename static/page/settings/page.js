@@ -13,7 +13,7 @@ document.title = 'Site Settings · ' + LIB.name;
 settingsParts(h('h1', { text: 'Site Settings' })).forEach(function (e) { $('#siteSettings').appendChild(e); });
 buildSideMenu([[{ key: 'home', name: 'Home', title: 'Home: all your stories', img: '/icon-192.png', href: '/' }]]);
 $('#settingsBtn').addEventListener('click', function () { openRailMenu(this, 'Settings', settingsMenu()); });
-wireShortcuts('settings', function (cmd) { if (cmd === 'helpbuttons') { showHelpButtons(siteChoice('help') === 'off'); drawSettings(); } else return false; });
+wireShortcuts('settings', function (cmd) { if (cmd === 'helpbuttons') showHelpButtons(siteChoice('help') === 'off'); else if (cmd === 'hovernames') showHoverNames(siteChoice('hover') === 'off'); else return false; drawSettings(); });
 openSettings(asked.get('part'));
 /* The story it was opened from may have edits not saved yet. They wait for its page in this tab, so closing the tab asks first; going back to the story does not. */
 (function () {

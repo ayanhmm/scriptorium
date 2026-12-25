@@ -7,7 +7,9 @@ const fire = (type, x, y, extra) => board().dispatchEvent(new PointerEvent(type,
 const fireOn = (el, type, x, y, extra) => el.dispatchEvent(new PointerEvent(type, Object.assign({ bubbles: true, cancelable: true, pointerId: 1, button: 0, isPrimary: true }, at(x, y), extra || {})));
 const drag = async (x0, y0, x1, y1) => { fire('pointerdown', x0, y0); fire('pointermove', (x0 + x1) / 2, (y0 + y1) / 2); fire('pointermove', x1, y1); fire('pointerup', x1, y1); await wait(60); };
 const click = async (x, y) => { fire('pointerdown', x, y); fire('pointerup', x, y); await wait(40); };
-const tool = async (t) => { q('#mapView .mtool[data-tool="' + t + '"]').click(); await wait(60); };
+const tool = async t => { const b = q('#mapView .mtool[data-tool="' + t + '"]'); if (b) b.click(); else { q('#mapView .mtool[data-set="' + (/^(line|pen|route)$/.test(t) ? 'Line' : 'Shape') + '"]').click(); await wait(40); q('#colPop [data-tool="' + t + '"]').click(); } await wait(60); };
+const look = async (sel, v) => { if (!q('#colPop ' + sel)) { q('#mapView .mlook').click(); await wait(40); } const i = q('#colPop ' + sel); i.value = v; i.dispatchEvent(new Event('input')); i.dispatchEvent(new Event('change')); await wait(60); };
+const terrain = async c => { q('#mapView .mlook').click(); await wait(40); q('#colPop [data-colour="' + c + '"]').click(); await wait(50); };
 const shapes = () => (T.data().maps[0] || { shapes: [] }).shapes;
 const key = (k, o) => board().dispatchEvent(new KeyboardEvent('keydown', Object.assign({ key: k, bubbles: true, cancelable: true }, o || {})));
 // ==== on every page
@@ -23,17 +25,17 @@ ck('a story with no maps says how to start one', /New map/.test(q('#mapView .big
 window.prompt = () => 'Kingdom of Salt';
 const pick = q('#mapView .mpick'); pick.value = '__new'; pick.dispatchEvent(new Event('change')); await until(() => board(), 3000);
 ck('＋ New map makes a map with its name, and the desk opens on it', T.data().maps.length === 1 && T.data().maps[0].name === 'Kingdom of Salt' && !!board());
-ck('the tools are there: Select, Fill, Ellipse, Rectangle, Rounded box, Freehand, Line, Coast or region, River or road, Label', ['select', 'fill', 'ellipse', 'rect', 'round', 'pen', 'line', 'coast', 'route', 'label'].every(t => q('#mapView .mtool[data-tool="' + t + '"]')));
+ck('the tools are there: Select, Fill, Ellipse, Rectangle, Rounded box, Freehand, Line, Coast or region, River or road, Label', await (async () => { let got = qa('#mapView .mtool[data-tool]').map(b => b.getAttribute('data-tool')); for (const s of ['Shape', 'Line']) { q('#mapView .mtool[data-set="' + s + '"]').click(); await wait(40); got = got.concat(qa('#colPop [data-tool]').map(b => b.getAttribute('data-tool'))); } q('#mapView .mtool[data-set="Line"]').click(); return got.sort().join() === 'coast,ellipse,fill,label,line,pen,rect,round,route,select'; })());
 ck('the layers: Water, Land, Terrain, Rivers and roads, Borders, Symbols, Labels, Pins', qa('#mapLayerSel option').map(o => o.value).join() === 'water,land,terrain,routes,borders,symbols,labels,pins');
 // water: a rectangle of sea
 const ls = q('#mapLayerSel'); ls.value = 'water'; ls.dispatchEvent(new Event('change')); await wait(50);
-const ter = q('#mapView .mter'); ter.value = '#8fbcdc'; ter.dispatchEvent(new Event('change')); await wait(50);
+await terrain('#8fbcdc');
 await tool('rect'); await drag(0, 0, 1600, 1000);
 let s = shapes();
 ck('Rectangle: a drag makes a rectangle on the layer you draw on, in the terrain colour picked', s.length === 1 && s[0].k === 'rect' && s[0].l === 'water' && s[0].w === 1600 && s[0].fill === '#8fbcdc');
 // land: a coast drawn point by point, closed on its first point
 q('#mapLayerSel').value = 'land'; q('#mapLayerSel').dispatchEvent(new Event('change')); await wait(50);
-ter.value = '#a8c98a'; q('#mapView .mter').value = '#a8c98a'; q('#mapView .mter').dispatchEvent(new Event('change')); await wait(50);
+await terrain('#a8c98a');
 await tool('coast');
 await click(300, 300); await click(900, 250); await click(1100, 700); await click(400, 750);
 ck('Coast or region: the points clicked so far are shown, not yet a shape', shapes().length === 1 && !!q('#mapView .mover .mdraft'));
@@ -47,7 +49,7 @@ await tool('route');
 await click(500, 300); await click(600, 500); await click(700, 690); key('Enter'); await wait(80);
 const river = shapes()[2];
 ck('River or road: points clicked, then Enter, make an open line in the river style and colour', !!river && river.k === 'path' && !river.c && river.st === 'river' && river.stroke === '#3f7fbf' && river.p.length === 3);
-const stS = q('#mapView .mst'); stS.value = 'road'; stS.dispatchEvent(new Event('change')); await wait(60);
+await look('.mst', 'road');
 await tool('route'); await click(320, 700); await click(900, 650); key('Enter'); await wait(80);
 const road = shapes()[3];
 ck('a road takes the road style, colour and width', !!road && road.st === 'road' && road.stroke === '#8a6a45' && road.sw === 5);
@@ -71,9 +73,9 @@ const ellG = q('#mapView .mshape[data-id="' + s[4].id + '"]');
 fireOn(ellG.firstChild, 'pointerdown', 730, 420); fire('pointermove', 780, 470); fire('pointerup', 780, 470); await wait(80);
 const ell = shapes().find(x => x.id === s[4].id);
 ck('Select: dragging a shape moves it', ell.cx === 780 && ell.cy === 470);
-const fillIn = q('#mapView .mfill'); fillIn.value = '#aa3311'; fillIn.dispatchEvent(new Event('input')); fillIn.dispatchEvent(new Event('change')); await wait(60);
+await look('.mfill', '#aa3311');
 ck('the fill colour given to the picked shape', shapes().find(x => x.id === s[4].id).fill === '#aa3311');
-await tool('fill'); q('#mapView .mfill').value = '#225577'; q('#mapView .mfill').dispatchEvent(new Event('input'));
+await tool('fill'); await look('.mfill', '#225577');
 fireOn(q('#mapView .mshape[data-id="' + s[5].id + '"]').firstChild, 'pointerdown', 830, 425); await wait(60);
 ck('Fill: clicking a shape gives it the fill colour', shapes().find(x => x.id === s[5].id).fill === '#225577');
 // reshape the river by its points

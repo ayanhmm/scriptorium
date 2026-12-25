@@ -2,6 +2,7 @@
 function buildMap() {
   var host = mapEl(); if (!host) return;
   mapStopPlay(true);
+  document.body.classList.toggle('nofilters', MAPV.tab !== 'journeys');   // (only the characters on their way are filtered)
   var keepL = host.scrollLeft, keepT = host.scrollTop;
   host.replaceChildren();
   var m = mapCur(), bar = h('div', { 'class': 'mbar' });
@@ -20,25 +21,8 @@ function buildMap() {
   if (m) pick.value = m.id; else pick.value = '__new';
   pick.addEventListener('change', function () { if (pick.value === '__new') { mapNew(); return; } mapPrefs().cur = pick.value; MAPV.sel = ''; MAPV.more = []; MAPV.back = []; persistPrefs(); buildMap(); });
   bar.appendChild(pick);
-  if (m && APP) {
-    var ren = h('button', { 'class': 'btn small icon', type: 'button', 'aria-label': 'Rename this map', title: 'Rename this map', text: '✎' });
-    ren.addEventListener('click', function () { var v = prompt('The map’s name:', m.name); if (v === null || !v.trim()) return; m.name = v.trim().slice(0, MAP_MAX.name); mapChanged(); buildMap(); });
-    var del = h('button', { 'class': 'btn small icon', type: 'button', 'aria-label': 'Remove this map', title: 'Remove this map (' + undoKey() + ' brings it back)', text: '🗑' });
-    del.addEventListener('click', function () {
-      if (!confirm('Remove the map “' + m.name + '”? ' + undoKey() + ' brings it back.')) return;
-      D.maps = D.maps.filter(function (x) { return x !== m; });
-      D.maps.forEach(function (x) { x.pins.forEach(function (p) { if (p.to === m.id) delete p.to; }); });
-      mapPrefs().cur = ''; MAPV.sel = ''; MAPV.more = []; persistPrefs(); touch({ noRender: true, now: true }); buildMap();
-    });
-    bar.appendChild(ren); bar.appendChild(del);
-  }
-  if (m) {
-    var ex = h('button', { 'class': 'btn small icon', type: 'button', 'aria-label': 'Save this map as an SVG picture', title: 'Save this map as an SVG picture (sharp at any size; the layers shown now, without the traced picture)', text: '⬇ SVG' });
-    ex.addEventListener('click', function () { mapExport('svg'); });
-    var ep = h('button', { 'class': 'btn small icon', type: 'button', 'aria-label': 'Save this map as a PNG picture', title: 'Save this map as a PNG picture (for a book or a post; the layers shown now, without the traced picture)', text: '⬇ PNG' });
-    ep.addEventListener('click', function () { mapExport('png'); });
-    bar.appendChild(ex); bar.appendChild(ep);
-  }
+  if (m) bar.appendChild(mapMenu(m));
+  if (m && APP) { bar.appendChild(h('span', { 'class': 'mtsep' })); bar.appendChild(mapToolbar()); }
   if (!m) bar.style.display = 'none';   // (with no map there is nothing to pick: ＋ New map is in the middle)
   host.appendChild(bar);
   if (!m) {
@@ -53,7 +37,6 @@ function buildMap() {
   }
   if (!MAP_LAYERS.some(function (l) { return l[0] === MAPV.layer; })) MAPV.layer = 'land';
   MAPV.fit = mapFit(m, host);
-  if (APP) host.appendChild(mapToolbar(m));
   var wrap = h('div', { 'class': 'mwrap' }), col = h('div', { 'class': 'mboard' });
   var svg = sv('svg', { 'class': 'msvg tool-' + MAPV.tool + (MAPV.pinArm || MAPV.stamp ? ' armed' : ''), viewBox: '0 0 ' + m.w + ' ' + m.h, width: Math.round(m.w * mapZ()), height: Math.round(m.h * mapZ()), tabindex: '0', role: 'img', 'aria-label': 'The map “' + m.name + '”' });
   sv('rect', { x: 0, y: 0, width: m.w, height: m.h, 'class': 'mpaper', fill: '#fbf8f1' }, svg);
@@ -65,7 +48,7 @@ function buildMap() {
   if (MAPV.tab === 'journeys') col.appendChild(mapJourneyBar(m));
   wrap.appendChild(col);
   wrap.appendChild(mapSide(m));
-  host.appendChild(wrap);
+  host.appendChild(wrap); if (APP) host.appendChild(mapSelBar());
   mapDraw();
   if (APP) mapWire(svg, m); else mapWireView(svg, m);
   host.scrollLeft = keepL; host.scrollTop = keepT;
@@ -95,7 +78,7 @@ function mapOverlay() {   // the picked shapes: a dashed frame each, and the poi
   ov.replaceChildren();
   qa('.mshape.on', svg).forEach(function (x) { x.classList.remove('on'); });
   var sel = mapSelShapes(), z = mapZ();
-  qa('.msel button', $('#mapView')).forEach(function (b) { b.disabled = !sel.length || (sel.length > 1 && /^(back|fwd|front)$/.test(b.getAttribute('data-act'))); });
+  mapSelBarShown();
   sel.forEach(function (s) {
     var g = svg.querySelector('.mshape[data-id="' + s.id + '"]'); if (g) g.classList.add('on');
     var b = mapBox(s), pad = 4 / z;

@@ -1,52 +1,70 @@
-function startColDrag(ev, head, col, mid) {   // drag a chapter's heading along the board to move the whole chapter (the chart follows)
-  if (ev.button !== 0) return; var host = $('#boardView'), x0 = ev.clientX, y0 = ev.clientY, moved = false, ghost = null, line = null, ins = CIDX[mid];
+/* ---------- the scene board add-on: dragging cards and whole chapters ---------- */
+var BOARD_DRAG = null;   // the drag going on. The board is never redrawn under it: buildBoard waits until it ends (a text that finished loading, Undo or a merge used to throw the held card away, and its copy stayed stuck on the screen)
+function boardHold(ev, o) {   // from a press to letting go, wherever the pointer is by then. o.far: how far it moves before it is a drag; o.start(), o.move(e), o.end(moved, cancelled); o.vertical: which edges scroll the board
+  var host = $('#boardView'), last = ev, moved = false, frame = 0, me = BOARD_DRAG = { redraw: false };
+  var edge = function () {   // held near an edge, the board goes on scrolling, the faster the nearer
+    frame = requestAnimationFrame(edge); if (!moved) return;
+    var r = host.getBoundingClientRect(), at = o.vertical ? last.clientY : last.clientX, a = o.vertical ? r.top : r.left, b = o.vertical ? r.bottom : r.right, k = o.vertical ? 'scrollTop' : 'scrollLeft', was = host[k];
+    if (at < a + 60) host[k] -= Math.min(24, (a + 60 - at) / 3 + 3); else if (at > b - 60) host[k] += Math.min(24, (at - b + 60) / 3 + 3);
+    if (host[k] !== was) o.move(last);
+  };
   var move = function (e) {
-    if (!moved) {
-      if (Math.hypot(e.clientX - x0, e.clientY - y0) < 7) return;
-      moved = true;
-      document.body.style.cursor = 'grabbing';
-      try { head.setPointerCapture(ev.pointerId); } catch (x) {}
-      var r = col.getBoundingClientRect(), z = boardZ();
-      ghost = col.cloneNode(true);
-      ghost.classList.add('bghost');
-      ghost.style.width = (r.width / z) + 'px';
-      ghost.style.transformOrigin = '0 0';
-      ghost.style.transform = 'rotate(1deg) scale(' + z + ')';
-      ghost.style.left = r.left + 'px';
-      ghost.style.top = r.top + 'px';
-      ghost.dataset.dx = (x0 - r.left);
-      document.body.appendChild(ghost);
-      col.style.opacity = '.35'; line = h('div', { 'class': 'dropcol' }); document.body.appendChild(line); }
-    ghost.style.left = (e.clientX - (+ghost.dataset.dx || 0)) + 'px'; ghost.style.top = (col.getBoundingClientRect().top + (e.clientY - y0)) + 'px';
-    var hr = host.getBoundingClientRect(); if (e.clientX < hr.left + 50) host.scrollLeft -= 18; else if (e.clientX > hr.right - 50) host.scrollLeft += 18;
-    var cols = Array.prototype.slice.call(host.querySelectorAll('.bcol')), n = 0;
-    cols.forEach(function (c) {
-      var r2 = c.getBoundingClientRect();
-      if (r2.left + r2.width / 2 < e.clientX) n++;
-    });
-    ins = n;
-    var ref = cols[Math.min(n, cols.length - 1)].getBoundingClientRect(), x = n >= cols.length ? ref.right + 6 : ref.left - 7;
-    line.style.left = x + 'px';
-    line.style.top = ref.top + 'px';
-    line.style.height = ref.height + 'px';
+    if (e.pointerId !== ev.pointerId) return;
+    if (e.buttons === 0 && e.pointerType === 'mouse') { end(e, true); return; }   // let go where the page could not hear it (over another window): nothing moves
+    last = e;
+    if (!moved) { if (Math.hypot(e.clientX - ev.clientX, e.clientY - ev.clientY) < o.far) return; moved = true; document.body.style.cursor = 'grabbing'; o.start(); }
+    o.move(e);
   };
-  var end = function (e, cancel) {
-    head.removeEventListener('pointermove', move); head.removeEventListener('pointerup', up); head.removeEventListener('pointercancel', cx);
-    try { head.releasePointerCapture(ev.pointerId); } catch (x) {} document.body.style.cursor = '';
-    if (ghost) ghost.remove();
-    if (line) line.remove();
-    col.style.opacity = '';
-    if (!moved) return;
-    var sup = function (c) {
-      c.stopPropagation();
-      c.preventDefault();
-    };
-    head.addEventListener('click', sup, { capture: true, once: true });
-    setTimeout(function () { head.removeEventListener('click', sup, true); }, 80);
-    if (!cancel) moveChapter(mid, ins);
+  var end = function (e, cancelled) {
+    if (BOARD_DRAG !== me) return;
+    BOARD_DRAG = null; cancelAnimationFrame(frame); document.body.style.cursor = '';
+    window.removeEventListener('pointermove', move, true); window.removeEventListener('pointerup', up, true); window.removeEventListener('pointercancel', stop, true); window.removeEventListener('keydown', key, true); window.removeEventListener('blur', stop);
+    o.end(moved, cancelled);
+    if (me.redraw && S.board) buildBoard();
   };
-  var up = function (e) { end(e, false); }, cx = function (e) { end(e, true); };
-  head.addEventListener('pointermove', move); head.addEventListener('pointerup', up); head.addEventListener('pointercancel', cx);
+  var up = function (e) { if (e.pointerId === ev.pointerId) end(e, false); }, stop = function (e) { end(e, true); }, key = function (e) { if (e.key === 'Escape' && moved) { e.preventDefault(); e.stopPropagation(); end(e, true); } };
+  window.addEventListener('pointermove', move, true); window.addEventListener('pointerup', up, true); window.addEventListener('pointercancel', stop, true); window.addEventListener('keydown', key, true); window.addEventListener('blur', stop);
+  frame = requestAnimationFrame(edge);
+}
+function boardGhost(el, tilt) {   // the tilted copy that follows the pointer
+  var r = el.getBoundingClientRect(), z = boardZ(), g = el.cloneNode(true);
+  g.classList.remove('dragging'); g.classList.add('bghost');
+  g.style.width = (r.width / z) + 'px'; g.style.transformOrigin = '0 0'; g.style.transform = 'rotate(' + tilt + 'deg) scale(' + z + ')';
+  g.style.left = r.left + 'px'; g.style.top = r.top + 'px';
+  document.body.appendChild(g); return g;
+}
+function cardDrag(ev, card, mid, sid, o) {   // o.track(e, line) shows where the card would land, o.drop() moves it, o.done() tidies up. A press without a drag opens or closes the card.
+  if (ev.button !== 0 || BOARD_DRAG) return;
+  if (!APP) { readOnlyCardClick(card, mid, sid); return; }
+  var ghost = null, line = null, r0 = card.getBoundingClientRect(), dx = ev.clientX - r0.left, dy = ev.clientY - r0.top;
+  boardHold(ev, { far: 5, vertical: o.vertical,
+    start: function () { ghost = boardGhost(card, 1.5); card.classList.add('dragging'); line = h('div', { 'class': 'dropline' }); line.hidden = true; document.body.appendChild(line); },
+    move: function (e) { ghost.style.left = (e.clientX - dx) + 'px'; ghost.style.top = (e.clientY - dy) + 'px'; o.track(e, line); },
+    end: function (moved, cancelled) {
+      if (o.done) o.done(); if (ghost) ghost.remove(); if (line) line.remove(); card.classList.remove('dragging');
+      if (cancelled) return;
+      if (moved) o.drop(); else toggleBoardCard(mid, sid);
+    } });
+}
+function startColDrag(ev, head, col, mid) {   // drag a chapter's heading along the board to move the whole chapter (the chart follows)
+  if (ev.button !== 0 || BOARD_DRAG) return;
+  var host = $('#boardView'), ghost = null, line = null, ins = CIDX[mid], r0 = col.getBoundingClientRect(), dx = ev.clientX - r0.left;
+  boardHold(ev, { far: 7,
+    start: function () { ghost = boardGhost(col, 1); col.style.opacity = '.35'; line = h('div', { 'class': 'dropcol' }); document.body.appendChild(line); },
+    move: function (e) {
+      ghost.style.left = (e.clientX - dx) + 'px'; ghost.style.top = (r0.top + (e.clientY - ev.clientY)) + 'px';
+      var cols = Array.prototype.slice.call(host.querySelectorAll('.bcol'));
+      ins = cols.filter(function (c) { var r = c.getBoundingClientRect(); return r.left + r.width / 2 < e.clientX; }).length;
+      var ref = cols[Math.min(ins, cols.length - 1)].getBoundingClientRect();
+      line.style.left = (ins >= cols.length ? ref.right + 6 : ref.left - 7) + 'px'; line.style.top = ref.top + 'px'; line.style.height = ref.height + 'px';
+    },
+    end: function (moved, cancelled) {
+      if (ghost) ghost.remove(); if (line) line.remove(); col.style.opacity = '';
+      if (!moved) return;
+      var sup = function (c) { c.stopPropagation(); c.preventDefault(); };   // the click that follows a drag opens nothing
+      head.addEventListener('click', sup, { capture: true, once: true }); setTimeout(function () { head.removeEventListener('click', sup, true); }, 80);
+      if (!cancelled) moveChapter(mid, ins);
+    } });
 }
 function moveSceneTo(sid, fromMid, toMid, idx) {   // reorder within a chapter, or move to another one (its linked side notes are copied along)
   // both chapters' words and snapshots first

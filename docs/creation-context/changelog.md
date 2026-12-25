@@ -2,6 +2,17 @@
 
 Every step of building it, dated, with what it gives you. The plan is [docs/creation-context/plan-2026-12-09-java-app.md](docs/creation-context/plan-2026-12-09-java-app.md). The changelog moved here from the Scriptorium folder's top on 2026-12-24 (as Pixel Studios keeps its notes in `docs/creation-context/`). Entries before 2026-12-16 say `web-java/` for the folder that is now the Scriptorium folder itself.
 
+## 2026-12-25 · Names on hover, a freeze fixed, and calmer tool bars
+- **Point at a button or a symbol and it says its name and what it does**, in the site's own label, as in Pixel Studios. On or off in Site Settings ▸ Appearance ▸ *Names on hover*, or with ⇧⌘L.
+- **Fixed: dragging scenes on the board could seem to freeze it.** When the board was drawn again during a drag (a text that finished loading, Undo, a merge), the held card was thrown away and its copy, the line and the closed hand stayed on the screen. The board now waits until you let go, wherever the pointer is by then; Esc gives a drag up; held at an edge, the board goes on scrolling.
+- **Fixed: on Connections a card's menu stayed behind** when the card was dragged. Every menu now stays with what it belongs to, also when the page scrolls.
+- **Cast and Scene settings have a symbol to fold them** to a strip; the chart's **Locations** column has one too, and then shows initials.
+- **The map desk has one bar.** *Shape ▾* holds rectangle, rounded box, ellipse and coast; *Line ▾* straight, freehand, river or road; *Colours ▾* the fill, terrains, line, width and kind; *This map ▾* its name, pictures of it and removing it. What can be done to picked shapes comes up under the board only while something is picked. Undo works with Colours open.
+- **Connections:** one *＋ Add ▾* with a box to find someone, in place of three lists. Filters is hidden where it changes nothing (there, and on the map outside Journeys).
+- **The formatting tools say their names** (Highlight, Clear, Dialogue, Side note, Callback, Remove link, Mark appearances); only B, I, U and S stand alone. *Pin* and *Move* are words on the map's Places.
+- Search is the last button of the top bar.
+- Checks: `ui25`; `maps1`, `maps5`, `maps7`, `dec24_maps1` follow the new bar.
+
 ## 2026-12-25 · Site Settings is a page of its own (pages and APIs, the last step)
 - **`/settings`**, with the open category in its address, in place of a window over every page. *← Back to your story* (or the browser's Back) returns to the same place, with your unsaved edits and Undo; closing the tab there while a story has unsaved edits asks first.
 - What you choose counts the moment you are back. A feature flag needs no "Reload now" any more: the story's page is made anew.

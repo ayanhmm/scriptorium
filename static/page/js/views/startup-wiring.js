@@ -33,7 +33,7 @@ if (SERVER) {   // the browser version: the File menu button, and a warning befo
   });
 }
 wireShortcuts('story', function (cmd) {   // (a read-only copy has only those that change nothing)
-  if (!SERVER && ['search', 'helpbuttons'].indexOf(cmd) < 0 && !(APP && /^(undo|redo)$/.test(cmd))) return false;
+  if (!SERVER && ['search', 'helpbuttons', 'hovernames'].indexOf(cmd) < 0 && !(APP && /^(undo|redo)$/.test(cmd))) return false;
   window.__tlMenu(cmd);
 });
 function viewZoom(f) {   // zoom in (f > 1), out (f < 1) or back to fit (f = 0), on whatever view is showing
@@ -65,6 +65,7 @@ var MENU_CMDS = {   // what each menu command does (the keys and the page's own 
   focus: function () { setFocus(!UI.focus); }, settings: function () { if (!document.querySelector('dialog[open]')) openSettings(); },
   chart: function () { goView('chart'); }, connections: function () { goView('rel'); }, map: function () { if (needAddon('maps')) goView('map'); },
   helpbuttons: function () { showHelpButtons(siteChoice('help') === 'off'); toast(siteChoice('help') === 'off' ? 'The ? buttons are hidden.' : 'The ? buttons are shown.'); },
+  hovernames: function () { showHoverNames(siteChoice('hover') === 'off'); toast(siteChoice('hover') === 'off' ? 'Names on hover are off.' : 'Names on hover are on.'); },
   zoomin: function () { viewZoom(1.15); }, zoomout: function () { viewZoom(1 / 1.15); }, zoomfit: function () { viewZoom(0); }
 };
 window.__tlMenu = function (cmd) {

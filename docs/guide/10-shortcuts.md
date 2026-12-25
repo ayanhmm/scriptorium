@@ -18,6 +18,7 @@
 | **⌥F** | Focus Chart: hide or show all panels |
 | **⌥,** | Site Settings, where all of these are listed too (Shortcuts) |
 | **⇧⌘K** | Hide or show the **?** buttons |
+| **⇧⌘L** | Names on hover: off / on |
 | **⌘N** (on Home) | New story (some browsers keep this key for a new window) |
 | **⌥B** | Selected character: black out / restore colour |
 | **⌥H** | Selected character: hide / show |

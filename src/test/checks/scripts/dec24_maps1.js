@@ -5,7 +5,7 @@ const at = (x, y) => { const p = board().createSVGPoint(); p.x = x; p.y = y; con
 const fire = (type, x, y, extra, el) => (el || board()).dispatchEvent(new (type === 'dblclick' ? MouseEvent : PointerEvent)(type, Object.assign({ bubbles: true, cancelable: true, pointerId: 1, button: 0, isPrimary: true }, at(x, y), extra || {})));
 const click = async (x, y) => { fire('pointerdown', x, y); fire('pointerup', x, y); await wait(30); };
 const dbl = async (x, y) => { await click(x, y); await click(x, y); fire('dblclick', x, y); await wait(60); };   // as a browser sends one: two presses, then dblclick
-const tool = async t => { q('#mapView .mtool[data-tool="' + t + '"]').click(); await wait(60); };
+const tool = async t => { const b = q('#mapView .mtool[data-tool="' + t + '"]'); if (b) b.click(); else { q('#mapView .mtool[data-set="' + (/^(line|pen|route)$/.test(t) ? 'Line' : 'Shape') + '"]').click(); await wait(40); q('#colPop [data-tool="' + t + '"]').click(); } await wait(60); };
 const map = i => T.data().maps[i || 0], shapes = () => map().shapes;
 const newMap = async name => { window.prompt = () => name; const pick = q('#mapView .mpick'), n = (T.data().maps || []).length; pick.value = '__new'; pick.dispatchEvent(new Event('change')); await until(() => T.data().maps.length === n + 1 && board(), 3000); };
 const pickMap = async id => { const p = q('#mapView .mpick'); p.value = id; p.dispatchEvent(new Event('change')); await wait(80); };

@@ -15,6 +15,7 @@
 #editbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 #editbar .hint { flex: 1 1 340px; color: var(--text-secondary); }
 #pFilters > .ph { display: none; } #pFilters.collapsed { display: none; }   /* opened and closed by Filters in the top bar */
+body.nofilters #pFilters, body.nofilters #filtersBtn { display: none; }
 #pFilters { background: var(--page); } #pFilters .pb { padding: 8px 14px; }
 #filters { max-height: 40vh; overflow: auto; }
 #filters .fbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }

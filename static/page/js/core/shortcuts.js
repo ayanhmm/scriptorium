@@ -11,7 +11,8 @@ var SHORTCUTS = [   // cmd: what it runs (MENU_CMDS; on Home, its own list); wha
   { cmd: 'focus', what: 'Show or hide the panels', keys: ['alt+f'], on: 'story' },
   { cmd: 'zoomin', what: 'Zoom in', keys: ['alt++'], text: true, on: 'story' }, { cmd: 'zoomout', what: 'Zoom out', keys: ['alt+-'], text: true, on: 'story' }, { cmd: 'zoomfit', what: 'Fit the view in the window', keys: ['alt+0'], text: true, on: 'story' },
   { cmd: 'newstory', what: 'New story, on Home', keys: ['mod+n'], on: 'home' },
-  { cmd: 'settings', what: 'Site Settings', keys: ['alt+,'], text: true }, { cmd: 'helpbuttons', what: 'Show or hide the ? buttons', keys: ['mod+shift+k'] }
+  { cmd: 'settings', what: 'Site Settings', keys: ['alt+,'], text: true }, { cmd: 'helpbuttons', what: 'Show or hide the ? buttons', keys: ['mod+shift+k'] },
+  { cmd: 'hovernames', what: 'Show or hide the names on hover', keys: ['mod+shift+l'] }
 ];
 var ON_MAC = /Mac|iPhone|iPad/.test(navigator.platform || ''), KEYCAPTURE = null, ON_KEYS = [];   // ON_KEYS: called after a change of keys, for what shows them elsewhere than in a hover text; KEYCAPTURE: while Site Settings waits for the next keys: function (combo)
 var KEYMAP = (function () { try { var m = JSON.parse(siteChoice('keys') || '{}'); return m && typeof m === 'object' ? m : {}; } catch (e) { return {}; } })();   // cmd -> [combinations], only for those changed

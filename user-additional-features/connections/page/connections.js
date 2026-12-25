@@ -40,7 +40,7 @@ function relSpot() {   // a free place for a new card
   return { x: x, y: y };
 }
 function relAdd(id, at) { if (!relHas(id)) return; if (!D.relpos[id]) D.relpos[id] = at || relSpot(); }
-VIEW_HELP.connections = function () { return 'How your characters are related. Add them with the lists at the top. Drag a card to move it. Drag from the small circle on its right edge onto another card to link them (a character to a belonging says who has it); click a link’s words to change or remove it. Pinch to zoom.'; };
+VIEW_HELP.connections = function () { return 'How your characters are related. Add them with ＋ Add at the top. Drag a card to move it. Drag from the small circle on its right edge onto another card to link them (a character to a belonging says who has it); click a link’s words to change or remove it. Pinch to zoom.'; };
 function relTidy() {   // spring layout: linked characters pull together, everyone pushes apart
   var ids = Object.keys(D.relpos).filter(function (i) { return relHas(i); }); if (!ids.length) return;
   var P = {}, n = ids.length;
@@ -94,46 +94,7 @@ function buildRel() {
   var isWp = function (i) {
     var q0 = relEnt(i);
     return !!q0 && q0.kind === 'weapon';
-  }, ids = Object.keys(D.relpos).filter(function (i) { return relHas(i) && !(S.relBel === 'hide' && isWp(i)); }), bar = h('div', { 'class': 'rbar' });
-  var addS = h('select', { 'aria-label': 'Add a character', title: 'Put a character on this page' });
-  addS.appendChild(h('option', { value: '', text: '＋ Add a character…' }));
-  CGROUPS.forEach(function (g) {
-    var og = h('optgroup', { label: g.label });
-    Array.from(ENT.values()).filter(function (e) { return e.group === g.id && !D.relpos[e.id]; }).forEach(function (e) { og.appendChild(h('option', { value: e.id, text: e.name })); });
-    if (og.childNodes.length) addS.appendChild(og);
-  });
-  addS.addEventListener('change', function () { if (addS.value) { relAdd(addS.value); touch({ noRender: true }); buildRel(); } });
-  var grpS = h('select', { 'aria-label': 'Add a whole group', title: 'Put every character of a group on this page' });
-  grpS.appendChild(h('option', { value: '', text: '＋ Add a group…' }));
-  CGROUPS.forEach(function (g) {
-    var n = Array.from(ENT.values()).filter(function (e) { return e.group === g.id && !D.relpos[e.id]; }).length;
-    if (n) grpS.appendChild(h('option', { value: g.id, text: g.label + ' (' + n + ')' }));
-  });
-  grpS.addEventListener('change', function () {
-    if (!grpS.value) return;
-    var gid = grpS.value;
-    Array.from(ENT.values()).filter(function (e) { return e.group === gid && !D.relpos[e.id]; }).forEach(function (e) { relAdd(e.id); });
-    relTidy();
-  });
-  var bS = h('select', { 'aria-label': 'Add a belonging', title: 'Put a belonging on this page, to link it to the characters who have it' });
-  bS.appendChild(h('option', { value: '', text: '＋ Add a belonging…' }));
-  WGROUPS.concat([{ id: '', label: 'Belongings (no group)' }]).forEach(function (g) {
-    var og = h('optgroup', { label: g.label });
-    Array.from(WEP.values()).filter(function (w) { return (w.group || '') === g.id && !D.relpos[w.id]; }).forEach(function (w) { og.appendChild(h('option', { value: w.id, text: w.name })); });
-    if (og.childNodes.length) bS.appendChild(og);
-  });
-  bS.addEventListener('change', function () { if (bS.value) { relAdd(bS.value); touch({ noRender: true }); buildRel(); } });
-  var tb = h('button', { 'class': 'btn small', type: 'button', title: 'Arrange everything on the page: linked cards near each other', text: 'Tidy up' });
-  tb.addEventListener('click', relTidy);
-  var belS = h('select', { 'aria-label': 'Belongings on this page', title: 'Show the belongings, grey them out so the characters stand out, or hide them' });
-  [['show', 'Belongings: shown'], ['grey', 'Belongings: greyed out'], ['hide', 'Belongings: hidden']].forEach(function (o2) { belS.appendChild(h('option', { value: o2[0], text: o2[1] })); });
-  belS.value = S.relBel || 'show';
-  belS.addEventListener('change', function () { S.relBel = belS.value; persistPrefs(); buildRel(); });
-  var ub = h('button', { 'class': 'btn small', type: 'button', title: 'Undo the last change' + keyNote('undo'), text: 'Undo' }), rb2 = h('button', { 'class': 'btn small', type: 'button', title: 'Redo' + keyNote('redo'), text: 'Redo' });
-  ub.disabled = hist.length < 2;
-  rb2.disabled = !future.length;
-  ub.addEventListener('click', undo); rb2.addEventListener('click', redo);
-  bar.appendChild(addS); bar.appendChild(bS); bar.appendChild(grpS); bar.appendChild(belS); bar.appendChild(tb); bar.appendChild(ub); bar.appendChild(rb2);
+  }, ids = Object.keys(D.relpos).filter(function (i) { return relHas(i) && !(S.relBel === 'hide' && isWp(i)); }), bar = relBar();
   bar.appendChild(h('span', { 'class': 'bzoom' }, [zoomBtn('−', 'Zoom out, or pinch' + keyNote('zoomout'), function () { relZoomBy(1 / 1.15); }), h('span', { 'class': 'bzl rzl', text: Math.round(relZ() * 100) + '%' }), zoomBtn('+', 'Zoom in, or pinch' + keyNote('zoomin'), function () { relZoomBy(1.15); }), zoomBtn('Fit', 'Fit every card in the window' + keyNote('zoomfit'), relFit)]));
   host.appendChild(bar);
   var W = Math.max(600, Math.floor((host.clientWidth - 2) / relZ())), H = Math.max(400, Math.floor((host.clientHeight - bar.offsetHeight - 4) / relZ()));   // the window's own size, or as far as the cards go
@@ -207,7 +168,7 @@ function buildRel() {
     if (!curDrag.moved && Math.hypot(ev.clientX - curDrag.x0, ev.clientY - curDrag.y0) < 4) return; curDrag.moved = true;
     D.relpos[curDrag.id] = { x: Math.max(40, Math.round(p.x - curDrag.dx)), y: Math.max(30, Math.round(p.y - curDrag.dy)) };
     curDrag.g.setAttribute('transform', 'translate(' + (D.relpos[curDrag.id].x - sz[curDrag.id].w / 2) + ',' + (D.relpos[curDrag.id].y - sz[curDrag.id].h / 2) + ')');
-    drawEdges();
+    drawEdges(); relPopFollows();
   });
   var endDrag = function (ev, cancel) {
     if (!curDrag) return; var d = curDrag; curDrag = null; try { svg2.releasePointerCapture(ev.pointerId); } catch (x) {}
@@ -223,7 +184,15 @@ function buildRel() {
     if (!cancel) relNodeMenu(d.g.querySelector('rect'), d.id);
   };
   svg2.addEventListener('pointerup', function (ev) { endDrag(ev, false); }); svg2.addEventListener('pointercancel', function (ev) { endDrag(ev, true); });
-  host.scrollLeft = keepL; host.scrollTop = keepT;
+  host.scrollLeft = keepL; host.scrollTop = keepT; relPopFollows();
+}
+function relPopFollows() {   // an open menu goes with its card or link, also when the page has been drawn again
+  if (!popAnchor || !$('#colPop')) return;
+  var g = popAnchor.closest && popAnchor.closest('.rnode'), rid = popAnchor.getAttribute('data-rid'); if (!g && !rid) return;
+  var now = $('#relView').querySelector(g ? '.rnode[data-id="' + CSS.escape(g.getAttribute('data-id')) + '"] rect' : '.rlabel[data-rid="' + CSS.escape(rid) + '"]');
+  if (!now) { closePop(); return; }
+  if (now !== popAnchor) { popAnchor = now; now.setAttribute('aria-expanded', 'true'); }
+  placePop();
 }
 function relEdit(anchor, r) {
   relPicker(anchor, relEnt(r.a).name + ' → ' + relEnt(r.b).name, function (label, dir) {
@@ -267,7 +236,7 @@ function relNodeMenu(anchor, id) {
     pop.appendChild(menuItem('Open details', function () { closePop(); openDetail(relEnt(id).kind === 'weapon' ? 'weapon' : 'char', id); }));
     pop.appendChild(menuItem('Link to…', function () {   // a link made without dragging, for the keyboard and switch access (review 2026-12-09 mac/web #19)
       var others = Array.prototype.map.call(document.querySelectorAll('.rnode'), function (g) { return g.getAttribute('data-id'); }).filter(function (o) { return o && o !== id; });
-      closePop();
+      anchor = popAnchor || anchor; closePop();   // (the page may have been drawn again since)
       if (!others.length) { toast('Put another character or belonging on this page first.'); return; }
       openPop(anchor, 'Link ' + relEnt(id).name + ' to', function (pop2) {
         others.forEach(function (o) { pop2.appendChild(menuItem(relEnt(o).name, function () { closePop(); relLink(id, o, anchor); })); });

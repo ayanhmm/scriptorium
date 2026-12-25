@@ -2,7 +2,11 @@
 function applyCollapsed() {
   qa('.panel').forEach(function (p) {
     var name = p.getAttribute('data-name'); p.classList.toggle('collapsed', !!UI.collapsed[name]);
-    var b = p.querySelector('.ph'); if (b) b.setAttribute('aria-expanded', UI.collapsed[name] ? 'false' : 'true');
+    var b = p.querySelector('.ph'), pic = b && b.querySelector('.foldic'), shut = !!UI.collapsed[name]; if (b) b.setAttribute('aria-expanded', String(!shut));
+    if (pic) {   // a column (Cast, Scene settings): a symbol on its heading folds it to a strip, and opens it again
+      pic.replaceChildren(lineIcon(shut ? 'unfold' : 'fold', 17));
+      b.title = (shut ? 'Show ' : 'Hide ') + { side: 'the cast: characters and belongings', scene: 'the scene settings' }[name];
+    }
   });
   showFiltersButton();
 }

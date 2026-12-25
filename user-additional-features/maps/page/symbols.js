@@ -62,7 +62,7 @@ function mapSymbolsSection(m) {
     cats.forEach(function (c, i) { cs.appendChild(h('option', { value: String(i), text: c.label + ' (' + c.items.length + ')' })); });
     var ci = clamp(Number(mapPrefs().symCat) || 0, 0, cats.length - 1); cs.value = String(ci);
     cs.addEventListener('change', function () { mapPrefs().symCat = Number(cs.value); persistPrefs(); fill(); });
-    var hq = helpButton('Symbols come from the packs in the add-on’s user-map-symbols/ folder (one .json file per pack, as Pixel Studios’ drawing desk keeps its ready-made shapes). Drop in a pack, then open the map desk again. ★ Your pieces are shapes you kept with ★.', { label: 'About symbol packs' });
+    var hq = helpButton('Symbols come from the packs in the add-on’s user-map-symbols/ folder (one .json file per pack, as Pixel Studios’ drawing desk keeps its ready-made shapes). Drop in a pack, then open the map desk again. ★ Your pieces are shapes you kept with Keep as piece.', { label: 'About symbol packs' });
     body.appendChild(h('div', { 'class': 'mrow' }, [cs, hq]));
     var grid = h('div', { 'class': 'msymgrid' });
     (cats[ci] ? cats[ci].items : []).forEach(function (it) {
@@ -77,7 +77,7 @@ function mapSymbolsSection(m) {
         grid.appendChild(x);
       }
     });
-    if (!grid.childNodes.length) grid.appendChild(h('div', { 'class': 'muted', text: cats[ci] && cats[ci].label === '★ Your pieces' ? 'None yet: pick shapes on the map (⇧-click for several) and press ★.' : 'No symbols here.' }));
+    if (!grid.childNodes.length) grid.appendChild(h('div', { 'class': 'muted', text: cats[ci] && cats[ci].label === '★ Your pieces' ? 'None yet: pick shapes on the map (⇧-click for several) and press Keep as piece.' : 'No symbols here.' }));
     body.appendChild(grid);
     if (MAP_PACKS_NOTE) body.appendChild(h('div', { 'class': 'muted', text: MAP_PACKS_NOTE }));
   };

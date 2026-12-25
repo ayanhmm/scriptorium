@@ -674,6 +674,7 @@ TESTS = [
     ("maps: Journeys: the characters move chapter by chapter, along a road drawn between two pins, as the chart shows them", "story", setup_maps_realm, ["maps6.js"], None),
     ("maps: ⬇ SVG and ⬇ PNG save the map as a picture", "story", setup_maps_realm, ["maps7.js"], None),
     ("the left menu, Site Settings and the addresses in a story", "story", setup_story, ["shell1.js"] + ["shell3.js"] * 16, None),
+    ("names on hover, columns that fold, dragging scenes, menus that follow their card, named formatting tools", "story", setup_story, ["ui25.js"], None),
     ("the ? buttons, the text boxes, the shortcuts' keys and the feature flags in a story", "story", setup_story, ["help1.js", "help2.js"], None),
     ("the ? buttons, the text boxes and the keys on the stories screen", "lib", setup_library, ["help3.js"], None),
     ("the left menu, Site Settings and the addresses on the stories screen", "lib", setup_library, ["shell2.js"], None),

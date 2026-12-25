@@ -29,11 +29,11 @@ body.focus #app { margin-left: 0; }
 .aiguide { white-space: pre-wrap; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: rgba(127,127,127,.08); border: 1px solid var(--card-ring); border-radius: 8px; padding: 10px 12px; margin: 0; max-height: 52vh; overflow: auto; }
 .helpbox > div { margin: 9px 0 !important; }
 #pScene { display: none; }
-#pScene.collapsed { width: 30px !important; } #pScene.collapsed .ph .t { display: none; } #pScene.collapsed #sceneBar { display: none; }
+#pScene.collapsed { width: 34px !important; } #pScene.collapsed #sceneBar { display: none; }
 .sfield .sflab { font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 5px; }
 .sfield .sfv { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 #wrSide { display: none; }
 #writeBar { display: none; }
-button.tb.ico { display: inline-flex; align-items: center; justify-content: center; vertical-align: top; height: 23px; padding: 0 8px; }
-button.tb.ico svg { display: block; width: 16px; height: 16px; }
+button.tb.ico { display: inline-flex; align-items: center; gap: 5px; justify-content: center; vertical-align: top; height: 23px; padding: 0 8px; }
+.tbpic { display: inline-block; } button.tb.ico svg { display: block; width: 16px; height: 16px; }
 

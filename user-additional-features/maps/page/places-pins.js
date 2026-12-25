@@ -18,7 +18,7 @@ function mapGo(id) {   // a pin that opens another map: go there, with a way bac
 }
 function mapPinClick(m, p) { if (p.to && mapById(p.to)) mapGo(p.to); else openDetail('place', p.place); }
 function mapSidePlaces(m, side) {
-  side.appendChild(withHelp(h('strong', { text: 'Places' }), APP ? 'Drag a location onto the map to pin it there (or press 📍, then click the map). Drag a pin to move it; click it to open the location, or the map it leads to.' : 'The story’s locations pinned on this map.'));
+  side.appendChild(withHelp(h('strong', { text: 'Places' }), APP ? 'Drag a location onto the map to pin it there (or press Pin, then click the map). Drag a pin to move it; click it to open the location, or the map it leads to.' : 'The story’s locations pinned on this map.'));
   var q = h('input', { type: 'search', 'class': 'mplq', placeholder: 'Find a location…', 'aria-label': 'Find a location' });
   side.appendChild(q);
   var list = h('div', { 'class': 'mpllist' });
@@ -45,13 +45,13 @@ function mapSidePlaces(m, side) {
 }
 function mapPlaceRow(m, p) {
   var pin = mapPinOf(m, p.id), row = h('div', { 'class': 'mplrow' + (pin ? ' pinned' : '') + (MAPV.pinArm === p.id ? ' armed' : ''), 'data-place': p.id });
-  var nm = h('span', { 'class': 'mplname', text: (pin ? '📍 ' : '') + p.name, title: pin ? 'Open this location' : p.name });
+  var nm = h('span', { 'class': 'mplname', text: p.name, title: pin ? 'Open this location' : p.name });
   if (pin) { keyable(nm, function () { openDetail('place', p.id); }); nm.addEventListener('click', function () { openDetail('place', p.id); }); }
   row.appendChild(nm);
   if (!APP) return row;
   row.setAttribute('draggable', 'true');
   row.addEventListener('dragstart', function (ev) { ev.dataTransfer.setData('text/x-tl-place', p.id); ev.dataTransfer.effectAllowed = 'copy'; });
-  var arm = h('button', { 'class': 'btn small icon', type: 'button', 'aria-label': (pin ? 'Move the pin of ' : 'Pin ') + p.name, title: (pin ? 'Move its pin' : 'Pin it') + ': press, then click the map', text: '📍' });
+  var arm = h('button', { 'class': 'btn small icon', type: 'button', 'aria-label': (pin ? 'Move the pin of ' : 'Pin ') + p.name, title: (pin ? 'Move its pin' : 'Pin it') + ': press, then click the map', text: pin ? 'Move' : 'Pin' });
   arm.addEventListener('click', function () { MAPV.pinArm = MAPV.pinArm === p.id ? '' : p.id; MAPV.stamp = null; buildMap(); if (MAPV.pinArm) toast('Click the map where ' + p.name + ' is (Esc stops).'); });
   row.appendChild(arm);
   if (pin) {

@@ -8,6 +8,7 @@
 <!--#include css/theme.css-->
 <!--#include css/text-boxes.css-->
 <!--#include css/help-button.css-->
+<!--#include css/hover-names.css-->
 <!--#include css/shell.css-->
 <!--#include css/site-settings.css-->
 <!--#include css/topbar-saving.css-->
@@ -42,18 +43,18 @@
     <button id="presence" class="presence" type="button" hidden></button>
     <span class="spacer"></span>
     <span id="armedChip" class="chip" hidden></span>
-    <button class="btn sym" id="searchBtn" type="button" aria-label="Search" title="Search: find anything in the story: names, premises, scenes, dialogue, side notes, comments" data-key="search"></button>
     <button class="btn" id="filtersBtn" type="button" aria-expanded="false" title="Show only some characters, storylines or a chapter">Filters</button>
     <button class="btn" id="storyBtn" aria-pressed="false">Reading order</button>
     <button class="btn sym" id="fileBtn" type="button" aria-label="File" aria-haspopup="menu" title="File: copies, the story bible and manuscript, rename" hidden></button>
+    <button class="btn sym" id="searchBtn" type="button" aria-label="Search" title="Search: find anything in the story: names, premises, scenes, dialogue, side notes, comments" data-key="search"></button>
     <button class="btn" id="scenesBtn" hidden aria-pressed="false">Scenes</button><button class="btn" id="relBtn" hidden aria-pressed="false">Relationships</button><button class="btn" id="tableBtn" hidden aria-pressed="false">Table</button>
   </header>
   <section class="panel" id="pEdit" hidden data-name="edit"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Editing</span></button><div class="pb" id="editbar"></div></section>
   <section class="panel" id="pFormat" hidden data-name="format"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Formatting</span></button><div class="pb" id="formatBar"></div></section>
     <section class="panel collapsed" id="pFilters" data-name="filters"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Filters</span></button><div class="pb" id="filters"></div></section>
   <div id="work">
-    <aside class="panel" id="pScene" data-name="scene" aria-label="Scene settings"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Scene settings</span></button><div class="pb" id="sceneBar"></div></aside>
-    <aside class="panel" id="side" data-name="side"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Cast</span></button><div class="pb"><input id="castSearch" type="search" placeholder="Find a character or belonging…" aria-label="Find a character or belonging"><div id="castTools"><button class="btn small" id="castFoldAll" type="button" title="Fold every group shut, or open them all again">Close all</button></div><div id="cast"></div></div></aside>
+    <aside class="panel" id="pScene" data-name="scene" aria-label="Scene settings"><button class="ph" type="button"><span class="t">Scene settings</span><span class="foldic" aria-hidden="true"></span></button><div class="pb" id="sceneBar"></div></aside>
+    <aside class="panel" id="side" data-name="side"><button class="ph" type="button"><span class="t">Cast</span><span class="foldic" aria-hidden="true"></span></button><div class="pb"><input id="castSearch" type="search" placeholder="Find a character or belonging…" aria-label="Find a character or belonging"><div id="castTools"><button class="btn small" id="castFoldAll" type="button" title="Fold every group shut, or open them all again">Close all</button></div><div id="cast"></div></div></aside>
     <div id="sideResize" role="separator" aria-orientation="vertical" aria-label="Drag to resize the Cast column" title="Drag to resize the Cast column (double-click: back to normal)"></div>
     <main id="chartArea">
       <div id="plot"><svg id="chart" role="group" aria-label="Who was where, when: one line per character across the chapters. Use the Table view for the same information as text."></svg></div>
@@ -118,6 +119,7 @@
 <!--#include js/core/shortcuts.js-->
 <!--#include js/shell/icons.js-->
 <!--#include js/shell/help-button.js-->
+<!--#include js/shell/hover-names.js-->
 <!--#include js/shell/side-menu.js-->
 <!--#include js/shell/popup-addresses.js-->
 <!--#include js/shell/site-settings.js-->

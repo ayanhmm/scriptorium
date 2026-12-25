@@ -187,25 +187,26 @@ function renderChart() {
   // sticky parts: the place names on the left and the chapter names along the top stay put while the chart scrolls
   sv('rect', { x: 0, y: 0, width: LEFT, height: TOTAL_H, fill: 'var(--surface-1)' }, gLeft);
   sv('line', { x1: LEFT, x2: LEFT, y1: 0, y2: TOTAL_H, stroke: 'var(--baseline)', 'stroke-width': 1 }, gLeft);
+  var shut = !!UI.placesFold;   // folded: each location is its initials
   PLACES.forEach(function (p, i) {
-    var b = BAND[i], tx = sv('text', { x: LEFT - 10, y: b.y0 + b.h / 2 + 4, 'text-anchor': 'end', 'class': 'plc' }, gLeft);
-    var pshown = fitText(p.name, LEFT - 22 - 20 - (p.group && GBY[p.group] ? 18 : 0), 12) || p.name.slice(0, 1);
+    var b = BAND[i], tx = sv('text', { x: shut ? LEFT / 2 : LEFT - 10, y: b.y0 + b.h / 2 + 4, 'text-anchor': shut ? 'middle' : 'end', 'class': 'plc' }, gLeft);
+    var pshown = shut ? placeInitials(p.name) : fitText(p.name, LEFT - 22 - 20 - (p.group && GBY[p.group] ? 18 : 0), 12) || p.name.slice(0, 1);
     tx.textContent = pshown;
     if (!VISITORS[i].length) tx.setAttribute('style', 'fill:var(--text-muted)');
     var pg = p.group && GBY[p.group] ? GBY[p.group] : null;
     sv('title', {}, tx).textContent = p.name + (pg ? ' · ' + pg.label : '') + (VISITORS[i].length ? ' · ' + VISITORS[i].length + ' visitors' : ' · nobody yet');
     if (pg) {
-      var pm = marker(pg.icon, LEFT - 18 - textW(pshown, 12), b.y0 + b.h / 2, 3.4, gLeft); pm.setAttribute('style', 'fill:' + gcolor(pg) + ';stroke:none');
+      if (!shut) { var pm = marker(pg.icon, LEFT - 18 - textW(pshown, 12), b.y0 + b.h / 2, 3.4, gLeft); pm.setAttribute('style', 'fill:' + gcolor(pg) + ';stroke:none'); }
       sv('rect', { x: LEFT - 4, y: b.y0 + 2, width: 3, height: Math.max(4, b.h - 4), rx: 1.5, style: 'fill:' + gcolor(pg) }, gLeft);
     }
     if (APP) {   // drag a place by its name to move its row
-      var gr = sv('text', { x: 9, y: b.y0 + b.h / 2 + 4, 'class': 'muted', style: 'font-size:11px;letter-spacing:-1px' }, gLeft); gr.textContent = '⋮⋮';
+      if (!shut) { var gr = sv('text', { x: 9, y: b.y0 + b.h / 2 + 4, 'class': 'muted', style: 'font-size:11px;letter-spacing:-1px' }, gLeft); gr.textContent = '⋮⋮'; }
       var hit = sv('rect', { x: 0, y: b.y0, width: LEFT, height: b.h, fill: 'transparent', 'data-pi': i, 'class': 'pdrag' }, gLeft);
-      sv('title', {}, hit).textContent = 'Drag to move “' + p.name + '” up or down';
+      sv('title', {}, hit).textContent = p.name + ': drag to move this location up or down';
     }
   });
-  var gt = sv('text', { x: LEFT - 10, y: GONE.y0 + GONE.h / 2 + 4, 'text-anchor': 'end', 'class': 'plc muted' }, gLeft);
-  gt.textContent = 'gone / not in the story';
+  var gt = sv('text', { x: shut ? LEFT / 2 : LEFT - 10, y: GONE.y0 + GONE.h / 2 + 4, 'text-anchor': shut ? 'middle' : 'end', 'class': 'plc muted' }, gLeft);
+  gt.textContent = shut ? '–' : 'gone / not in the story'; if (shut) sv('title', {}, gt).textContent = 'Gone, or not in the story';
   sv('rect', { x: 0, y: 0, width: W, height: TOP, fill: 'var(--surface-1)' }, gTop);
   sv('line', { x1: 0, x2: W, y1: TOP, y2: TOP, stroke: 'var(--baseline)', 'stroke-width': 1 }, gTop);
   MOM.forEach(function (m, t3) {
@@ -253,15 +254,28 @@ function renderChart() {
   sv('line', { x1: 0, x2: LEFT, y1: TOP, y2: TOP, stroke: 'var(--baseline)', 'stroke-width': 1 }, gCorner);
   sv('rect', { x: 0, y: TOP - 4, width: LEFT, height: 8, 'class': 'rsz rszy' }, gCorner);
   sv('rect', { x: LEFT - 4, y: 0, width: 8, height: TOP, 'class': 'rsz rszx' }, gCorner);
-  if (ARCH) ['Arc', 'Sub-arc'].forEach(function (lb, r) {
+  if (ARCH) ['Arc', shut ? 'Sub' : 'Sub-arc'].forEach(function (lb, r) {
     var tt = sv('text', { x: LEFT - 10, y: r * ARC_H + ARC_H / 2 + 4, 'text-anchor': 'end', 'class': 'muted', style: 'font-size:10.5px' }, gCorner);
     tt.textContent = lb;
     sv('line', { x1: 0, x2: LEFT, y1: (r + 1) * ARC_H, y2: (r + 1) * ARC_H, stroke: 'var(--grid)', 'stroke-width': 1 }, gCorner);
   });
   var ct = sv('text', { x: LEFT - 10, y: TOP - 10, 'text-anchor': 'end', 'class': 'muted', style: 'font-size:10.5px' }, gCorner);
-  ct.textContent = 'Locations';
+  ct.textContent = shut ? '' : 'Locations';
+  placesFoldButton(gCorner);
   dragG = sv('g', { 'pointer-events': 'none' }, svg);
   applySticky(); applyFocus();
+}
+function placeInitials(name) { var w = String(name).split(/[^\p{L}\p{N}]+/u).filter(Boolean); return (w.length > 1 ? w[0].charAt(0) + w[1].charAt(0) : (w[0] || '?').slice(0, 2)).toUpperCase(); }
+function placesFoldButton(g) {   // the symbol in the chart's corner that folds the Locations column to initials, and opens it again
+  var shut = !!UI.placesFold, b = sv('g', { 'class': 'pfold', 'aria-expanded': String(!shut), 'aria-label': shut ? 'Show the names of the locations' : 'Fold the locations', transform: 'translate(' + (shut ? (LEFT - 26) / 2 : 8) + ',' + (TOP - 30) + ')' }, g);
+  sv('title', {}, b).textContent = shut ? 'Show the names of the locations' : 'Fold the locations: only their initials stay, so the chart has more room';
+  sv('rect', { width: 26, height: 24, rx: 7 }, b);
+  sv('path', { d: 'M7 5.5h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2zM10 5.5v13' + (shut ? 'M14 9.5l2.5 2.5-2.5 2.5' : 'M16.5 9.5L14 12l2.5 2.5') }, b);
+  var flip = function (ev) {
+    ev.stopPropagation(); UI.placesFold = !UI.placesFold; persistPrefs(); render();
+    if (ev.type === 'keydown') { var again = svg.querySelector('.pfold'); if (again) again.focus(); }
+  };
+  keyable(b, flip); b.addEventListener('click', flip);
 }
 function applyStickyChart() {
   if (!gLeft) return;

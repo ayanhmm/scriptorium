@@ -34,7 +34,7 @@ ck('nothing on the map runs or links out from a pack', !q('#mapView .msvg script
 ck('a pack that cannot be read is named as left out', /broken\.json/.test(q('#mapView .msymbody').textContent));
 // Fill recolours a symbol's main colour
 q('#mapView .mtool[data-tool="fill"]').click(); await wait(60);
-const fi = q('#mapView .mfill'); fi.value = '#123456'; fi.dispatchEvent(new Event('input'));
+q('#mapView .mlook').click(); await wait(40); const fi = q('#colPop .mfill'); fi.value = '#123456'; fi.dispatchEvent(new Event('input'));
 fireOn(q('#mapView .mshape[data-id="' + s.id + '"] .mapHit'), 'pointerdown', 400, 300); await wait(100);
 ck('Fill on a symbol changes its main colour', shapes()[0].els.some(e => e.a.fill === '#123456'));
 // your own pieces: pick two shapes, keep them, stamp them again

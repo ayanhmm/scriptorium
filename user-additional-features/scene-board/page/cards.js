@@ -95,39 +95,3 @@ function startBoardFlowDrag(ev, card, mid, sid) {   // drag a card to another pl
       setSceneTimeAt(mid, sid, ref(slot.n > 0 ? slot.cards[slot.n - 1] : null), ref(slot.n < slot.cards.length ? slot.cards[slot.n] : null));
     } });
 }
-function cardDrag(ev, card, mid, sid, o) {   // drag a card of the scene board: a tilted copy follows the pointer and the board scrolls at its edges (o.vertical: up and down, else sideways); o.track(e, line) shows where it would land, o.drop() moves it, o.done() tidies up. A press without a drag opens or closes the card.
-  if (ev.button !== 0) return;
-  var host = $('#boardView'), x0 = ev.clientX, y0 = ev.clientY, moved = false, ghost = null, line = null, rect0 = card.getBoundingClientRect(), dx = x0 - rect0.left, dy = y0 - rect0.top;
-  if (!APP) { readOnlyCardClick(card, mid, sid); return; }
-  try { card.setPointerCapture(ev.pointerId); } catch (e) {}
-  var move = function (e) {
-    if (!moved) {
-      if (Math.hypot(e.clientX - x0, e.clientY - y0) < 5) return;
-      moved = true;
-      card.classList.add('dragging');
-      document.body.style.cursor = 'grabbing';
-      ghost = card.cloneNode(true);
-      ghost.classList.remove('dragging');
-      ghost.classList.add('bghost');
-      var zg = boardZ();
-      ghost.style.width = (rect0.width / zg) + 'px';
-      ghost.style.transformOrigin = '0 0';
-      ghost.style.transform = 'rotate(1.5deg) scale(' + zg + ')';
-      document.body.appendChild(ghost);
-      line = h('div', { 'class': 'dropline' }); line.hidden = true; document.body.appendChild(line); }
-    ghost.style.left = (e.clientX - dx) + 'px'; ghost.style.top = (e.clientY - dy) + 'px';
-    var hr = host.getBoundingClientRect();
-    if (o.vertical) { if (e.clientY < hr.top + 50) host.scrollTop -= 18; else if (e.clientY > hr.bottom - 50) host.scrollTop += 18; }
-    else if (e.clientX < hr.left + 50) host.scrollLeft -= 18; else if (e.clientX > hr.right - 50) host.scrollLeft += 18;
-    o.track(e, line);
-  };
-  var end = function (e, cancel) {
-    card.removeEventListener('pointermove', move); card.removeEventListener('pointerup', up); card.removeEventListener('pointercancel', cx);
-    try { card.releasePointerCapture(ev.pointerId); } catch (x) {} document.body.style.cursor = ''; if (o.done) o.done();
-    if (ghost) ghost.remove(); if (line) line.remove(); card.classList.remove('dragging');
-    if (!moved) { if (!cancel) toggleBoardCard(mid, sid); return; }
-    if (!cancel) o.drop();
-  };
-  var up = function (e) { end(e, false); }, cx = function (e) { end(e, true); };
-  card.addEventListener('pointermove', move); card.addEventListener('pointerup', up); card.addEventListener('pointercancel', cx);
-}

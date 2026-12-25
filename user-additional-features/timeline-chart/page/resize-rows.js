@@ -8,7 +8,7 @@ svg.addEventListener('pointerdown', function (ev) {   // drag the edge of the pl
 });
 svg.addEventListener('pointermove', function (ev) {
   if (!rz) return; var pr = plot.getBoundingClientRect();
-  if (rz.axis === 'x') G.leftW = clamp(Math.round(ev.clientX - pr.left), 90, 520); else G.topH = clamp(Math.round(ev.clientY - pr.top - ARCH), 40, 320);
+  if (rz.axis === 'x') { UI.placesFold = false; G.leftW = clamp(Math.round(ev.clientX - pr.left), 90, 520); } else G.topH = clamp(Math.round(ev.clientY - pr.top - ARCH), 40, 320);
   if (!rzTimer) rzTimer = setTimeout(function () { rzTimer = 0; render(); }, 16);
 });
 function rzEnd(ev) {
@@ -24,7 +24,7 @@ function rzEnd(ev) {
 svg.addEventListener('pointerup', rzEnd); svg.addEventListener('pointercancel', rzEnd);
 svg.addEventListener('dblclick', function (ev) {   // double-click an edge: back to automatic size
   var r = ev.target.closest ? ev.target.closest('.rsz') : null; if (!r) return;
-  if (r.classList.contains('rszx')) G.leftW = 0; else G.topH = 0; render(); persistPrefs();
+  if (r.classList.contains('rszx')) { G.leftW = 0; UI.placesFold = false; } else G.topH = 0; render(); persistPrefs();
 });
 svg.addEventListener('click', function (ev) {
   if (suppressClick) return;

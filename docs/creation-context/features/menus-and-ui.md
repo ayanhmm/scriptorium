@@ -12,6 +12,7 @@ The owner's taste for this app (general version: preferences folder `design/ui-a
 - **A shortcut is never written as fixed text**: `undoKey()`, `keyHint(cmd)`, `keyNote(cmd)`, because it can be changed.
 - **No rule but `css/text-boxes.css` paints a text box or a list** (size and place are fine anywhere).
 - Colours: `css/theme.css` for a story, `home/home.css` for Home; the same values. `--action` for filled buttons, `--link` for links, `--lift` for a card's shadow.
+- **Every button has a `title`** (`Name: what it does`): `js/shell/hover-names.js` shows it as the site's label. A symbol stands alone only when everyone knows it; any other tool has its word. Tools of a kind share a button with a menu.
 - An empty page: `.bigempty` (picture, a few words, one main button, a "?").
 
 ## Menus

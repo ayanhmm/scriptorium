@@ -11,6 +11,7 @@
 <!--#include css/site-settings.css-->
 <!--#include css/text-boxes.css-->
 <!--#include css/help-button.css-->
+<!--#include css/hover-names.css-->
 <!--#include home/home.css-->
 </style>
 </head>
@@ -50,6 +51,7 @@
   'use strict';
 <!--#include js/core/shortcuts.js-->
 <!--#include js/shell/help-button.js-->
+<!--#include js/shell/hover-names.js-->
 <!--#include js/shell/icons.js-->
 <!--#include js/shell/side-menu.js-->
 <!--#include js/shell/popup-addresses.js-->
@@ -182,6 +184,7 @@
   if (fbu) { $('#feedback').href = fbu; $('#feedback').hidden = false; }
   wireShortcuts('home', function (cmd) {
     if (cmd === 'helpbuttons') { showHelpButtons(siteChoice('help') === 'off'); return; }
+    if (cmd === 'hovernames') { showHoverNames(siteChoice('hover') === 'off'); return; }
     if (document.querySelector('dialog[open]')) return false;
     if (cmd === 'settings') openSettings(); else startNew();
   });

@@ -24,6 +24,8 @@ var SITE_SETTINGS = [
     get: function () { return siteChoice('boxes'); }, set: function (v) { siteChoice('boxes', v); showBoxes(); } },
   { id: 'help', group: 'appearance', title: '? buttons', tip: 'Every instruction is behind a ? like this one: point at it, or click it to keep it open. Once you know your way around, you can hide them all.', options: [['', 'Show', 'A ? wherever there is something to explain'], ['off', 'Hide', 'No ? anywhere']],
     get: function () { return siteChoice('help'); }, set: function (v) { showHelpButtons(!v); } },
+  { id: 'hover', group: 'appearance', title: 'Names on hover', tip: 'Point at a button or a symbol and a small label says its name and what it does. Once you know them, you can hide the labels.', options: [['', 'Show', 'A label with the name of what you point at'], ['off', 'Hide', 'No labels']],
+    get: function () { return siteChoice('hover'); }, set: function (v) { showHoverNames(!v); } },
   { id: 'threads', group: 'appearance', title: 'Threads behind your stories', tip: 'The coloured lines drawn behind the cards on the Home page, and behind this one.', when: function () { return !!SITE.server; },
     options: [['', 'Show', 'Draw them'], ['off', 'Hide', 'A plain background']], get: function () { return siteChoice('threads'); }, set: function (v) { siteChoice('threads', v); if (SITE.threads) SITE.threads(); } },
   { id: 'autosave', group: 'saving', title: 'Autosave', tip: 'Save by itself some minutes after a change, or only when you press Save.', when: function () { return !!SITE.setAutosave; },

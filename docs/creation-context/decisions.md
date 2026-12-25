@@ -75,3 +75,8 @@ Why Scriptorium is the way it is. Newest last. Quotes are his words.
 - "pick … multiple options to select text boxes in Pixel Studios", "the shortcuts … should also be editable", "add a feature flag thing as well" → all in Site Settings. The flags are per add-on, the parts the app already works without.
 - "The elements option we have in the top bar, move it to the sidebar in text form above the save and settings button", like Pixel Studios' Connections and Workshop; "the search button and the file dropdown can be collapsed into a symbol button."
 - "Improve the UI in whole of each page." → one palette, fewer lines and boxes, wider use of the window.
+
+## 2026-12-25: names on hover, and less on each page
+- "Add hover to name a button or wherever required explain its features … a shortcut and a way inside settings to enable and disable this hover feature." → `js/shell/hover-names.js`, fed by the buttons' own `title`.
+- "The symbols which are not common are very hard to recognize … maybe change them into a name based button … easily understandable … clean UI." → a symbol stands alone only when everyone knows it (B, I, ✕, ＋, the magnifying glass). Others get a word.
+- "different symbol for this rectangle and square. Maybe that can be combined." → tools of a kind share one named button with a menu; what works only on picked things shows only while something is picked.

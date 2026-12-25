@@ -6,24 +6,24 @@
    A map is shapes, not paint: each shape is kept in the story (index/maps.json, checked by validMaps in checks/map-checks.js) as its kind, its points and its colours,
    so it stays sharp at any zoom, merges with someone else's drawing shape by shape, and undo (the story's own) takes back one change at a time. */
 var MAPV = { tool: 'select', layer: 'land', fill: '#a8c98a', stroke: '#3f5d33', sw: 0, st: 'river', smooth: true, sel: '', more: [], draft: null, drag: null, tab: 'map', pinArm: '', stamp: null, t: 0, play: 0, back: [], anim: 0, fit: 1 };
-var MAP_TOOLS = [['select', '↖', 'Select: click a shape to pick it (⇧-click picks more), drag to move it; drag a picked line’s points to reshape it (⌥-click a point removes it); click a pin to open its place, or the map it leads to'],
-  ['fill', '🪣', 'Fill: click a shape to give it the fill colour (⇧-click: the line colour)'], ['ellipse', '◯', 'Ellipse: drag'], ['rect', '▭', 'Rectangle: drag'],
-  ['round', '▢', 'Rounded box: drag'], ['pen', '✎', 'Freehand: drag'], ['line', '╱', 'Line: drag'],
-  ['coast', '⬠', 'Coast or region: click point after point; click the first point again, double-click or press Enter to close it (Esc stops)'],
-  ['route', '〰', 'River or road: click point after point; double-click or press Enter to end it (Esc stops). One that starts at a pin and ends at another is the way characters travel between them'],
-  ['label', 'T', 'Label: click where the words go']];
+var MAP_TOOLS = [['select', 'Select', 'Select: click a shape to pick it (⇧-click picks more), drag to move it; drag a picked line’s points to reshape it (⌥-click a point removes it); click a pin to open its place, or the map it leads to'],
+  ['fill', 'Fill', 'Fill: click a shape to give it the fill colour (⇧-click: the line colour)'], ['ellipse', 'Ellipse', 'Ellipse: drag'], ['rect', 'Rectangle', 'Rectangle: drag'],
+  ['round', 'Rounded box', 'Rounded box: drag'], ['pen', 'Freehand', 'Freehand: drag'], ['line', 'Straight line', 'Line: drag'],
+  ['coast', 'Coast or region', 'Coast or region: click point after point; click the first point again, double-click or press Enter to close it (Esc stops)'],
+  ['route', 'River or road', 'River or road: click point after point; double-click or press Enter to end it (Esc stops). One that starts at a pin and ends at another is the way characters travel between them'],
+  ['label', 'Label', 'Label: click where the words go']];
 var MAP_TERRAIN = [['Sea', '#8fbcdc'], ['Lake', '#a9d2ea'], ['Grass', '#a8c98a'], ['Forest', '#5f8f4e'], ['Desert', '#e6cf94'], ['Sand', '#efe0b4'], ['Snow', '#f4f6f8'], ['Rock', '#a09a8e']];
 var MAP_STYLE_LOOK = { '': ['Plain line', '#444444', 3], river: ['River', '#3f7fbf', 4], road: ['Road', '#8a6a45', 5], path: ['Path', '#8a6a45', 2], border: ['Border', '#8e3b46', 2.5], wall: ['Wall', '#555555', 6] };
 var MAP_DASH = { path: '4 6', border: '14 6 3 6' };
-VIEW_HELP.map = function () { return 'Draw your story’s maps here. Pick a tool along the top and draw on the board; the layer you draw on is chosen at the side (water under land, labels on top…).\n\n' +
-  'Each layer can be shown, dimmed or hidden while you work, and moved up or down. Symbols stamps mountains, forests, towns and more from the packs in the add-on’s user-map-symbols/ folder, and your own pieces: pick shapes (⇧-click for several) and press ★ to keep them.\n\n' +
-  'Places pins the story’s locations: drag one onto the map (or press 📍, then click the map). A location has its own pin on each map, so a palace can be on the world map and the city map; a pin can open another map (a city on the world map opens the city’s own).\n\n' +
+VIEW_HELP.map = function () { return 'Draw your story’s maps here. Pick a tool along the top (Shape and Line each hold several) and draw on the board; Colours sets the fill and the line; the layer you draw on is chosen at the side (water under land, labels on top…).\n\n' +
+  'Each layer can be shown, dimmed or hidden while you work, and moved up or down. Symbols stamps mountains, forests, towns and more from the packs in the add-on’s user-map-symbols/ folder, and your own pieces: pick shapes (⇧-click for several) and press Keep as piece.\n\n' +
+  'Places pins the story’s locations: drag one onto the map (or press Pin, then click the map). A location has its own pin on each map, so a palace can be on the world map and the city map; a pin can open another map (a city on the world map opens the city’s own).\n\n' +
   'Journeys moves through the chapters: every character the chart shows is a dot at their location, following a road or river drawn from one pin to the other, or going straight.\n\n' +
-  'Trace a picture puts a map you drew elsewhere faintly under the board, to draw over; very large pictures are made smaller (4000 pixels at most). ⬇ SVG and ⬇ PNG save the map as a picture. Everything is saved with the story; ' + undoKey() + ' undoes one change at a time.'; };
+  'Trace a picture puts a map you drew elsewhere faintly under the board, to draw over; very large pictures are made smaller (4000 pixels at most). This map ▾ saves it as a picture. Everything is saved with the story; ' + undoKey() + ' undoes one change at a time.'; };
 var MAP_PACKS = null, MAP_PACKS_NOTE = '';   // the symbol packs, read once each time the desk is opened again
 function mapPrefs() { S.xprefs = S.xprefs || {}; var p = S.xprefs.maps; if (!p || typeof p !== 'object') p = S.xprefs.maps = {}; if (!p.vis || typeof p.vis !== 'object') p.vis = {}; return p; }
 function mapZ() { var z = mapPrefs().z; return typeof z === 'number' && isFinite(z) ? clamp(z, 0.2, 4) : MAPV.fit; }   // (no zoom chosen yet: the whole map, see mapFit)
-function mapFit(m, host) { return host.clientWidth ? clamp(Math.min((host.clientWidth - 300) / m.w, (host.clientHeight - 110) / m.h), 0.2, 2) : 1; }   // the zoom that shows the whole map with its side panel
+function mapFit(m, host) { return host.clientWidth ? clamp(Math.min((host.clientWidth - 300) / m.w, (host.clientHeight - 90) / m.h), 0.2, 2) : 1; }   // the zoom that shows the whole map with its side panel
 function mapCur() {   // the map being drawn: the one chosen last, or the first
   var p = mapPrefs(), ms = D.maps || [];
   return ms.filter(function (m) { return m.id === p.cur; })[0] || ms[0] || null;

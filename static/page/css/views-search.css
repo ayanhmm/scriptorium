@@ -27,3 +27,5 @@ body.xview #side, body.xview #sideResize, body.xview #chartArea { display: none;
 .rszx { cursor: col-resize; }
 .rszy { cursor: row-resize; }
 .rsz:hover { fill: var(--s1); fill-opacity: .35; }
+.pfold { cursor: pointer; } .pfold rect { fill: var(--card); stroke: var(--card-ring); } .pfold path { fill: none; stroke: var(--text-secondary); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }   /* folds the Locations column */
+.pfold:hover rect, .pfold:focus-visible rect { stroke: var(--s1); } .pfold:hover path { stroke: var(--link); }

@@ -8,12 +8,11 @@ function richBar() {
     unlink: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6.5l1.2-1.2a4 4 0 0 1 5.7 5.7l-1.7 1.7"/><path d="M14 17.5l-1.2 1.2a4 4 0 0 1-5.7-5.7l1.7-1.7"/><path d="M3.5 3.5l17 17"/></svg>',
     people: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.3"/><path d="M2.8 20c0-3.6 2.7-6 6.2-6s6.2 2.4 6.2 6"/><path d="M15.8 6.2l2.2 2.2 4-4.4"/></svg>'
   };
-  function btn(text, title, fn, extra) {
-    var b = h('button', { 'class': 'btn small tb', type: 'button', title: title, 'aria-label': title, text: TB_ICONS[text] ? '' : text });
-    if (TB_ICONS[text]) {
-      b.innerHTML = TB_ICONS[text];
-      b.classList.add('ico');
-    } if (extra) b.setAttribute('style', extra);
+  function btn(text, title, fn, extra, words) {   // words: its name beside its picture or letter. Only what everyone knows (B, I, U, S) goes without
+    var b = h('button', { 'class': 'btn small tb', type: 'button', title: title, 'aria-label': title }), pic = TB_ICONS[text] ? h('span', { 'class': 'tbpic' }) : words ? h('span', { 'class': 'tbpic', text: text }) : null;
+    if (TB_ICONS[text]) pic.innerHTML = TB_ICONS[text];
+    if (pic) { b.classList.add('ico'); b.appendChild(pic); if (words) b.appendChild(h('span', { text: words })); } else b.textContent = text;
+    if (extra) (pic || b).setAttribute('style', extra);
     b.addEventListener('mousedown', function (ev) { ev.preventDefault(); }); b.addEventListener('click', function () { fn(b); }); bar.appendChild(b); return b;
   }
   function sep() { bar.appendChild(h('span', { 'class': 'tsep' })); }
@@ -66,12 +65,12 @@ function richBar() {
   btn('A', 'Text colour', function (b) {
     var c = cur();
     if (c) colorPop(b, 'Text colour', TEXT_COLORS, 'Standard colour', function (v) { c.exec('foreColor', v || getComputedStyle(c.ed).color); });
-  }, 'font-weight:700;border-bottom:3px solid #e5484d');
+  }, 'font-weight:700;border-bottom:3px solid #e5484d;line-height:13px', 'Colour');
   btn('ab', 'Highlight colour', function (b) {
     var c = cur();
     if (c) colorPop(b, 'Highlight', HILITE_COLORS, 'No highlight', function (v) { c.exec('hiliteColor', v || 'transparent'); });
-  }, 'background:#fff3a3;color:' + AUTO_INK);
-  btn('Tx', 'Clear formatting from the selected words', function () { var c = cur(); if (c) c.exec('removeFormat'); }, 'text-decoration:underline dotted');
+  }, 'background:#fff3a3;color:' + AUTO_INK + ';padding:0 3px;border-radius:3px', 'Highlight');
+  btn('Clear', 'Clear: take the formatting off the selected words', function () { var c = cur(); if (c) c.exec('removeFormat'); });
   sep();
   btn('dialogue', 'Dialogue: add a line “Name :: what they say”, indented so the speech stays beside the name (scenes). Press Enter to finish the line; press this again inside a dialogue line to turn it back into plain text.', function (b) {
     var c = cur();
@@ -85,15 +84,15 @@ function richBar() {
       closePop();
       c.undialogue();
     })] : null);
-  });
-  btn('link', 'Link the selected words to a side note', function (b) {
+  }, '', 'Dialogue');
+  btn('link', 'Side note: link the selected words to a side note', function (b) {
     var c = cur();
     if (!c) return;
     if (!c.links) {
       toast('Side-note links work in text columns and scenes, not inside side notes.');
       return;
     } c.doLink(b);
-  });
+  }, '', 'Side note');
   btn('pair', 'Callback: tie the selected words to a setup or a callback in another chapter or scene (scenes only)', function (b) {
     var c = cur();
     if (!c) return;
@@ -101,11 +100,11 @@ function richBar() {
       toast('Callback anchors belong in a scene: open the Plot column, press Edit scenes, then select words in a scene.');
       return;
     } c.doFs(b);
-  });
-  btn('unlink', 'Remove the side-note or callback link from the selected words', function () { var c = cur(); if (c && c.links) c.exec('unlink'); });
+  }, '', 'Callback');
+  btn('unlink', 'Remove link: take the side-note or callback link off the selected words', function () { var c = cur(); if (c && c.links) c.exec('unlink'); }, '', 'Remove link');
   {
     var msep = h('span', { 'class': 'tsep' }); bar.appendChild(msep);
-    btns.mark = btn('people', 'Mark appearances: add every character, belonging and location named in this chapter’s text to its Appearances tab (one press, nothing is removed)', function () { markNow(DT.id); });
+    btns.mark = btn('people', 'Mark appearances: add every character, belonging and location named in this chapter’s text to its Appearances tab (one press, nothing is removed)', function () { markNow(DT.id); }, '', 'Mark appearances');
     api.refresh = function () { msep.hidden = btns.mark.hidden = DT.kind !== 'episode'; };
   }
   api.sync = function () {

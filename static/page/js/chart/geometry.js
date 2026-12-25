@@ -3,7 +3,7 @@ var BAND = [], GONE = null, TOTAL_H = 0, TOP = 60, LEFT = 150, FLATT = false;   
 function layoutChart() {
   var maxP = 0; PLACES.forEach(function (p) { maxP = Math.max(maxP, p.name.length); });
   var anyPG = PLACES.some(function (p) { return p.group && GBY[p.group]; });
-  LEFT = G.leftW ? G.leftW : clamp(maxP * 7 + 40 + (anyPG ? 18 : 0), 158, 320);
+  LEFT = UI.placesFold ? 40 : G.leftW ? G.leftW : clamp(maxP * 7 + 40 + (anyPG ? 18 : 0), 158, 320);
   if (G.auto) { G.colW = 64; G.slotH = 11; if (M && plot.clientWidth) G.colW = clamp(Math.floor((plot.clientWidth - LEFT - 42) / M), 64, 190); }
   FLATT = !SPLITV && G.colW >= 92;
   var maxT = 0, lines = 1; MOM.forEach(function (m) {

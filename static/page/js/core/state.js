@@ -34,6 +34,7 @@ UI.sideW = 262; UI.detailW = 410;
   if (typeof p.colW === 'number') G.colW = clamp(p.colW, 18, 200);
   if (typeof p.slotH === 'number') G.slotH = clamp(p.slotH, 5, 32);
   if (typeof p.leftW === 'number') G.leftW = p.leftW ? clamp(p.leftW, 90, 520) : 0;
+  UI.placesFold = p.placesFold === true;   // the chart's Locations column, folded to initials
   if (typeof p.topH === 'number') G.topH = p.topH ? clamp(p.topH, 40, 320) : 0;
   if (typeof p.sideW === 'number') UI.sideW = clamp(p.sideW, 180, 600);
   if (typeof p.detailW === 'number') UI.detailW = clamp(p.detailW, 280, 1000);
@@ -44,6 +45,6 @@ function keepPrefs(json) { try { localStorage.setItem('scriptorium:prefs:' + SER
 function persistPrefs() {
   if (!APP) return;
   keepPrefs(JSON.stringify({ hidden: Array.from(S.hidden), hiddenEnt: Array.from(S.hiddenEnt), extra: Array.from(S.extra), boardZoom: S.boardZ || 1, relZoom: S.relZ || 1, relBel: S.relBel || 'show', xprefs: S.xprefs || {}, view: viewKey(), wrAll: !!S.wrAll, wrZoom: S.wrZoom || 1, blackEnt: Array.from(S.blackEnt), filterOn: Array.from(S.filterOn), tabPref: S.tabPref, tableMode: S.tableMode, chapFocus: S.chapFocus, story: !!S.story, split: !!S.split, plotOn: Array.from(S.plotOn), names: S.names, edit: S.edit,
-    theme: document.documentElement.getAttribute('data-theme') || '', collapsed: UI.collapsed, cfold: UI.cfold, colW: G.auto ? 64 : G.colW, slotH: G.auto ? 11 : G.slotH, leftW: G.leftW, topH: G.topH, sideW: UI.sideW, detailW: UI.detailW }));
+    theme: document.documentElement.getAttribute('data-theme') || '', collapsed: UI.collapsed, placesFold: !!UI.placesFold, cfold: UI.cfold, colW: G.auto ? 64 : G.colW, slotH: G.auto ? 11 : G.slotH, leftW: G.leftW, topH: G.topH, sideW: UI.sideW, detailW: UI.detailW }));
 }
 

@@ -49,6 +49,8 @@ Plain HTML, CSS and JavaScript, no framework, no bundler. **One page source is u
 | Callbacks, statuses, snapshots | foreshadowing links, `STATUSES`, `saveSnap`, `openSnapshots` |
 | Writing desk | `enterWriting`, `leaveWriting`, `buildSceneBar`, `openWrJump` (chapter sections, folded), `bodyScriptAll` (entire script, `WRC` folds), `wrApplyFolds`, `scriptCard` |
 | The "?" button (both pages) | `js/shell/help-button.js`: `helpButton`, `withHelp`; `dlgShell(dlg, title, help)`; `VIEW_HELP` in `views/view-help.js` (an add-on's view sets its own) |
+| Names on hover (every page) | `js/shell/hover-names.js`: reads `title`, SVG `<title>`, or a symbol button's `aria-label`; takes the title off while the pointer is there |
+| Pop-up menus | `openPop`, `closePop`, `placePop` (beside its anchor again after a move) in `js/cast/colour-popups.js`; `data-undo` on one lets Undo work while it is open |
 | Shortcuts (both pages) | `js/core/shortcuts.js`: `SHORTCUTS`, `wireShortcuts`, `keyHint`, `undoKey`; an element's `data-key` puts the key in its hover text |
 | Left menu, Site Settings, pop-ups in the address (both pages) | `static/page/js/shell/`: `buildSideMenu`, `sideMenuAt`, `showSaveButton`, `openRailMenu`, `SITE_SETTINGS`, `openSettings`, `POPUPS`, `popupNow`, `openPopup`; the story's own part in `views/story-menu.js` (`STORY_VIEWS`, `SITE`) |
 | Addresses | `PAGE`, `viewHref`, `goesTo`, `syncViewUrl`, `openOwnView`, `openFromAddress`, `goView` |

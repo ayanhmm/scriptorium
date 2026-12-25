@@ -1,5 +1,6 @@
 VIEW_HELP.scenes = function () { return S.story ? 'Every scene in the order things happen: the numbers run 1, 2, 3… from left to right, then down, and the number on the right of each card is when it happens. Drag a card to change when it happens. Click a card to read it.' : 'Every scene, chapter by chapter. Drag a card to reorder it, or onto another chapter to move it there. Click a card to read it.'; };
 function buildBoard() {
+  if (BOARD_DRAG) { BOARD_DRAG.redraw = true; return; }   // (once the drag ends)
   var host = $('#boardView'); if (!host) return; var keepL = host.scrollLeft, keepT = host.scrollTop; host.replaceChildren();
   var pt = planTab();
   if (!pt) {

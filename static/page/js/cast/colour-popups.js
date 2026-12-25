@@ -25,15 +25,21 @@ function openPop(anchor, title, fill, wide, bare) {   // bare: a light dropdown 
   if (wide) pop.style.width = '300px';
   fill(pop);
   (document.querySelector('dialog[open]') || document.body).appendChild(pop);   // inside an open dialog, or it would hide behind it
-  var r = anchor.getBoundingClientRect(), w = pop.offsetWidth, hh = pop.offsetHeight;
-  if (bare && anchor.closest && anchor.closest('#rail')) { pop.style.left = $('#rail').getBoundingClientRect().right + 8 + 'px'; pop.style.top = clamp(r.bottom - hh, 8, innerHeight - hh - 8) + 'px'; }   // a button of the left menu opens its menu beside it
-  else if (bare) { pop.style.left = clamp(r.left, 8, innerWidth - w - 8) + 'px'; pop.style.top = clamp(r.bottom + 4, 8, innerHeight - hh - 8) + 'px'; }
-  else { pop.style.left = clamp(r.right + 8, 8, innerWidth - w - 8) + 'px'; pop.style.top = clamp(r.top - 10, 8, innerHeight - hh - 8) + 'px'; }
+  placePop();
   setTimeout(function () { document.addEventListener('mousedown', popOutside, true); document.addEventListener('keydown', popKey, true); }, 0);
   if (anchor.setAttribute) anchor.setAttribute('aria-expanded', 'true');
   var first = pop.querySelector('.mi:not([disabled]), input, select, textarea, button:not(.x)'); if (first && first.focus) first.focus({ preventScroll: true });   // the keyboard lands in it
   return pop;
 }
+function placePop() {   // beside what it belongs to; called again when that moves (a scroll, a card dragged with its menu open)
+  var pop = $('#colPop'), anchor = popAnchor; if (!pop || !anchor || !anchor.isConnected) return;
+  var bare = pop.classList.contains('menu'), r = anchor.getBoundingClientRect(), w = pop.offsetWidth, hh = pop.offsetHeight;
+  if (bare && anchor.closest && anchor.closest('#rail')) { pop.style.left = $('#rail').getBoundingClientRect().right + 8 + 'px'; pop.style.top = clamp(r.bottom - hh, 8, innerHeight - hh - 8) + 'px'; }   // a button of the left menu opens its menu beside it
+  else if (bare) { pop.style.left = clamp(r.left, 8, innerWidth - w - 8) + 'px'; pop.style.top = clamp(r.bottom + 4, 8, innerHeight - hh - 8) + 'px'; }
+  else { pop.style.left = clamp(r.right + 8, 8, innerWidth - w - 8) + 'px'; pop.style.top = clamp(r.top - 10, 8, innerHeight - hh - 8) + 'px'; }
+}
+document.addEventListener('scroll', function (ev) { var pop = $('#colPop'); if (pop && !pop.contains(ev.target) && ev.target.contains && ev.target.contains(popAnchor)) placePop(); }, true);
+window.addEventListener('resize', placePop);
 function hexRow(pop, cur, apply) {
   var hexIn = h('input', { type: 'text', placeholder: '#rrggbb', maxlength: 7, 'aria-label': 'Colour as #rrggbb', value: cur || '' }), pick = h('input', { type: 'color', 'aria-label': 'Pick a colour', value: cur || '#888888' }), go = h('button', { 'class': 'btn small', type: 'button', text: 'Set' });
   var run = function (v) {

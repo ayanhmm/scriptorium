@@ -79,6 +79,7 @@ function mapWire(svg, m) {
   });
   svg.addEventListener('pointerup', function () {
     var d = MAPV.drag; MAPV.drag = null; if (!d) return;
+    mapSelBarShown();
     if (d.mode === 'move') {
       if (Math.abs(d.dx) + Math.abs(d.dy) > 0.1) { d.list.forEach(function (x) { mapMove(x.s, d.dx, d.dy); }); mapChanged(); }
       else d.list.forEach(function (x) { if (x.g) x.g.removeAttribute('transform'); });
