@@ -21,7 +21,8 @@ def log_group(Server, prefix):
     s = Server(lib, env={"SCRIPTORIUM_CHECKS": "1"})
     ck["the terminal still shows the link first, as before"] = s.link.startswith("Scriptorium is running in your browser: http://") and not any("started on port" in l for l in s.lines)
     st, _, body = s.get("/")
-    ck["the log folder is never listed as a story"] = st == 200 and b".settings" not in body and b"A Secret Title Nobody Logs" in body
+    _, _, listed = s.get("/api/stories")
+    ck["the log folder is never listed as a story"] = st == 200 and b"A Secret Title Nobody Logs" in body and b".settings" not in listed and b"logs" not in listed
     s.post("/api/stories/tale/save", {"files": {"bodies/char--Mira.json": json.dumps({"key": "char:Mira", "text": {"premise": "WORDS OF THE STORY"}})}})
     st, hd, body = s.req("POST", "/api/test/fail?t=" + s.token + "&q=QUERYPART", {"note": "A REQUEST BODY"})
     time.sleep(0.3)
