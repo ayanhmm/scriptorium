@@ -8,3 +8,12 @@
 **Without it:** Writing in the left menu, ⌥W, **✎ Write** and the `/story/<name>/writing` address say *"The writing desk cannot connect. Contact the app administrator to get it."*; scenes are still written in the details panel (Plot tab), and nothing in your stories changes.
 
 Uses from the core: `WR` (the scene being written, null when the desk is closed: every place that reacts to the desk checks it first), `pinchZoom`, `scenesOfChapter`, `flatScenes`, the details panel's builders.
+
+## On its own
+
+To use the writing desk without the rest of Scriptorium (Scriptorium itself can run at the same time):
+
+- **Mac or Linux:** `./start.sh` in this folder (in a terminal: `cd` here, then `./start.sh`; `./start.sh 8000` for another port).
+- **Windows:** double-click `start.bat`.
+
+It builds Scriptorium if needed and opens it in your browser on port 7474 (or a free one if that is busy; the link it prints says which), on the writing desk with an example story. The left menu has only Writing and Settings; Save, Undo and the story's files are the same as in Scriptorium. Its stories and settings are kept here, in `user-data/` (never put in git). To stop it, press Ctrl+C in its window or close it. `NO_OPEN=1 ./start.sh` starts it without opening the browser. Both scripts use the part every add-on shares: `../addon-start.sh` and `../addon-start.bat`.

@@ -88,16 +88,17 @@ function buildTable() {
       cb.addEventListener('change', function () {
         if (cb.checked) S.tableKinds.add(k);
         else S.tableKinds.delete(k);
-        buildTable();
+        buildTable(); scheduleViewUrl();
       });
-      bar.appendChild(h('label', { 'class': 'tog' }, [cb, KIND_WORDS[k]]));
+      if (filterShown('table', 'kinds')) bar.appendChild(h('label', { 'class': 'tog' }, [cb, KIND_WORDS[k]]));   // (turned off in Site Settings ▸ Page menus: not offered)
     });
     var ce = h('input', { type: 'checkbox', checked: S.tableEmpty });
     ce.addEventListener('change', function () {
       S.tableEmpty = ce.checked;
-      buildTable();
+      buildTable(); scheduleViewUrl();
     });
-    bar.appendChild(h('label', { 'class': 'tog' }, [ce, 'also list items where it is empty']));
+    if (filterShown('table', 'empty')) bar.appendChild(h('label', { 'class': 'tog' }, [ce, 'also list items where it is empty']));
+    var sb = pageMenuButton('sort', 'table', buildTable); if (sb) bar.appendChild(sb);   // (each kind's rows by name: only shown so, the story keeps its order)
   }
   wrap.appendChild(bar);
   var tb = h('table', { 'class': 'view' });
@@ -124,7 +125,7 @@ function buildTable() {
   var tbody = h('tbody'), n = 0, total = 0, kindWord = { char: 'Character', weapon: 'Belonging', place: 'Location', episode: 'Chapter' };
   col.kinds.forEach(function (k) {
     if (!S.tableKinds.has(k)) return;
-    colItems(k).forEach(function (it) {
+    sortNamed(colItems(k), sortChoice('table'), function (it) { return it.name; }).forEach(function (it) {
       total++;
       var en = D.details && D.details[k + ':' + it.id], val = col.type === 'images' ? '' : colValue(k, it.id, col, true), pics = col.type === 'images' && en ? en.images : [];
       if (!stripLinks(val).trim() && !pics.length && !S.tableEmpty) return;

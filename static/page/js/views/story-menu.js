@@ -10,13 +10,22 @@ function storyViews() {   // with those of the add-ons (addOnView in switching.j
   var known = STORY_VIEWS.map(function (v) { return v.key; }), others = PAGE ? Object.keys(VIEWS_OF).filter(function (k) { return known.indexOf(k) < 0; }).map(function (k) { return Object.assign({ key: k }, VIEWS_OF[k]); }) : ADDON_VIEWS;   // (on another page than its own, an add-on's view is only its name and icon)
   return STORY_VIEWS.concat(others.map(function (x) { return { key: x.key, go: x.key, title: x.name, name: x.name, icon: x.icon || 'view', tint: x.tint || 5, cmd: x.key }; }));
 }
+function toolAlone() { return SERVER && typeof SERVER.tool === 'string' ? SERVER.tool : ''; }   // (item 30) the one view when an add-on runs on its own (its start.sh), else ''
+function shownViews() {   // those the left menu offers (one turned off in Feature flags is not in it)
+  var alone = toolAlone();
+  return storyViews().filter(function (v) { return alone ? v.key === alone : !v.addon || !SERVER || (SERVER.off || []).indexOf(v.addon) < 0; });
+}
 function buildStoryMenu() {
-  var home = APP ? [{ key: 'home', id: 'homeBtn', name: 'Home', title: 'Home: all your stories', img: '/icon-192.png', icon: 'home', href: '/', go: function () { confirmLeave(function () { location.href = '/'; }); } }] : [];   // (a read-only copy has no stories screen)
-  buildSideMenu([home, storyViews().filter(function (v) { return !v.addon || !SERVER || (SERVER.off || []).indexOf(v.addon) < 0; }).map(function (v) {   // (one turned off in Feature flags is not in the menu)
+  var alone = toolAlone();
+  var home = APP && !alone ? [{ key: 'home', id: 'homeBtn', name: 'Home', title: 'Home: all your stories', img: '/icon-192.png', icon: 'home', href: '/', go: function () { confirmLeave(function () { location.href = '/'; }); } }] : [];   // (a read-only copy has no stories screen)
+  buildSideMenu([home, shownViews().map(function (v) {
     return { key: v.key, view: true, name: v.name, title: v.title, cmd: v.cmd, icon: v.icon, tint: v.tint, href: SERVER ? '/story/' + encodeURIComponent(SERVER.story) + '/' + v.key : '', go: function () { closePop(); goView(v.go); } };
   })]);
 }
-SITE = { server: !!SERVER, setTheme: setTheme, here: function () { return viewHref(PAGE); },
+function guideForView() {   // the part of the guide about the view on screen (docs/guide/)
+  return { chart: '02-the-chart', scenes: '07-scenes-board-and-maps', connections: '07-scenes-board-and-maps', map: '07-scenes-board-and-maps', table: '05-finding-your-way', writing: '06-details-panel' }[viewKey()] || '';
+}
+SITE = { server: !!SERVER, setTheme: setTheme, here: function () { return viewHref(PAGE); }, guidePart: guideForView,
   leave: function (to) {   // to Site Settings: the unsaved edits stay with this tab, and that page asks before the tab is closed on them
     closePop(); blurActive();
     try { sessionStorage.setItem('scriptorium:unsaved', dirty ? '1' : ''); } catch (e) {}
@@ -24,7 +33,8 @@ SITE = { server: !!SERVER, setTheme: setTheme, here: function () { return viewHr
   } };
 $('#settingsBtn').addEventListener('click', function () {
   var items = [['settings', 'Site Settings…', openSettings]];
-  if (SERVER) items.push(['keyboard', 'Shortcuts…', function () { openSettings('shortcuts'); }]);
+  items.push(['search', 'Go to anything…', openQuick]);
+  if (SERVER) items.push(['keyboard', 'Shortcuts…', function () { openSettings('shortcuts'); }], ['help', 'Guide', function () { openGuide(guideForView()); }]);
   items.push(['help', 'Legend and help…', function () { openHelp(); }]);
   if (SERVER) items.push(null, ['tour', 'Take the tour', '/homepage']);
   openRailMenu(this, 'Settings', items);

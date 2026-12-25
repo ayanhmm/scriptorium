@@ -312,6 +312,25 @@ def verify_autosave(tmp):
     return {"on disk: the saves wrote the changes": pt(mira["text"].get("premise")) in ("Autosave first change", "Autosave second change", "Autosave third change")}
 
 
+def setup_alone(tool, scenes=True):
+    """Item 30: a story, with the server started as one add-on on its own (SCRIPTORIUM_TOOL, as the add-on's start.sh does)."""
+    def setup(tmp):
+        setup_story(tmp)
+        if not scenes:   # (as the example story an add-on starts with)
+            d = story()
+            for en in d["details"].values():
+                en.pop("scenes", None)
+                en.get("text", {}).pop("plot", None)
+            write_json(f"{tmp}/story/data.json", d)
+        with open(f"{tmp}/_tool", "w", encoding="utf-8") as f:
+            f.write(tool)
+    return setup
+
+
+def verify_alone(tmp):
+    return {"the save reached the story's own folder, in the same format": load_json(f"{tmp}/story/data.json", {}).get("meta", {}).get("title") == "Saved alone"}
+
+
 def setup_without(*ids, lib=False):
     """A story (or, lib, a stories folder), with every add-on of the app's own folder except these (they are taken out)."""
     def setup(tmp):
@@ -335,3 +354,14 @@ def verify_saved_without_storylines(tmp):
 
 def verify_saved_without(tmp):
     return {"the save reached the disk": load_json(f"{tmp}/story/data.json", {}).get("meta", {}).get("title", "").startswith("Saved without the ")}
+
+
+CROWD = ["Élise Marchand", "Zoë Hart", "Renée Vale"] + [f"Deckhand {i:02d}" for i in range(1, 20)]
+
+
+def setup_crowd(tmp):   # items 4 and 5: 25 in the crew (more than 10 rows), 120 custom filters, a few names with accents
+    def m(d):
+        for n in CROWD:
+            d["entities"].append({"id": n, "name": n, "group": "crew", "role": "", "color": "#64748b"})
+        d["filters"] += [{"id": f"fx{i}", "name": f"Watch {i:03d}", "members": ["Mira"]} for i in range(120)]
+    write_json(f"{tmp}/story/data.json", story(mutate=m))

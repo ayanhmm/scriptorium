@@ -7,7 +7,7 @@ function buildFilters() {   // the panel at the top: names in side-by-side colum
   f.appendChild(fbar);
   var col = function (key, title, tip) {
     var open = !!UI.fsec[key], hd = h('button', { 'class': 'fhead' + (open ? ' open' : ''), type: 'button', 'aria-expanded': open ? 'true' : 'false', title: tip || title }, [h('span', { 'class': 'chev', text: '▾' }), h('span', { text: title })]);
-    rows = h('div', { 'class': 'frows' });
+    rows = h('div', { 'class': 'frows cap-list' });
     var bd = h('div', { 'class': 'fbody' + (open ? ' open' : '') }, [rows]);
     fbar.appendChild(hd);
     f.appendChild(bd);
@@ -156,6 +156,9 @@ function buildFilters() {   // the panel at the top: names in side-by-side colum
     renderAll();
   });
   act('Stop following', '', 'Let go of the lines you are following', function () { S.follow.clear(); render(); buildCast(); });
+  var offIn = { show: 'groups', custom: 'custom', story: 'storylines' };   // the columns turned off in Site Settings ▸ Page menus are not offered
+  heads.forEach(function (x) { if (offIn[x.key] && !filterShown('chart', offIn[x.key])) { x.hd.hidden = true; x.bd.hidden = true; } });
+  fsel.hidden = !filterShown('chart', 'focus');
   showFiltersButton();
 }
 function showDlg(sel) { var d = $(sel); if (!d.open) d.showModal(); return d; }   // a dialog of the page, shown (once)
@@ -170,7 +173,7 @@ function fillFilter(id) {
   });
   body.appendChild(nm);
   var sr = h('input', { type: 'search', placeholder: 'Find someone…', 'aria-label': 'Find someone', style: 'width:100%;margin-top:8px' }); body.appendChild(sr);
-  var list = h('div', { 'class': 'flist' }); body.appendChild(list);
+  var list = h('div', { 'class': 'flist cap-list' }); body.appendChild(list);
   var members = new Set(fl.members);
   function paint() {
     list.replaceChildren(); var q0 = sr.value.trim().toLowerCase();

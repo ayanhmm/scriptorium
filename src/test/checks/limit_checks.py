@@ -15,6 +15,8 @@ def limit_group(Server, prefix):
     with open(f"{lib}/.settings/configs/server.json", "w", encoding="utf-8") as f:
         json.dump({"requestsPerMinute": 25}, f)
     s = Server(lib)
+    st, _, body = s.req("POST", "/api/stories/tale/people", {}, headers={"X-TL": "1"}, cookie=False)
+    ck["a page from before a restart is told how to go on, not only that it is not allowed"] = st == 403 and b"started again since this page was opened" in body
     without = [s.get("/favicon.png", cookie=False)[0] for _ in range(40)]
     ck["what comes without the secret is limited too"] = without[0] == 200 and without[-1] == 429
     ck["and never uses up the owner's own number"] = s.get("/api/stories")[0] == 200

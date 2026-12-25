@@ -21,6 +21,7 @@ public final class AllTests {
 
     public static void main(String[] args) {
         LinkedHashMap<String, Group> groups = new LinkedHashMap<>();
+        groups.put("addon_start", scriptorium.start.AddonStartTest::run);
         groups.put("flags", FlagsTest::run);
         groups.put("layout_guard", LayoutGuardTest::run);
         groups.put("log", LogTest::run);
@@ -32,6 +33,7 @@ public final class AllTests {
         groups.put("windows_start", WindowsStartTest::run);
         groups.put("windows_words", WindowsWordsTest::run);
         groups.put("windows_files", WindowsFilesTest::run);
+        groups.put("zip_rules", scriptorium.wholebackup.service.ZipRulesTest::run);
         Runner.run(groups, List.of(args));
     }
 }

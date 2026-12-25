@@ -28,7 +28,7 @@ public final class Config {
     public static final List<String> LIMIT_KEYS = List.of("requestsPerMinute", "heavyRequestsPerMinute");
 
     /** The app's folder (the Scriptorium folder), its parts, and where the stories live. */
-    public final Path home, staticDir, defaults, addOnsDir, library;
+    public final Path home, staticDir, defaults, addOnsDir, library, guideDir;
     /** Where the running server keeps its log: {@code <stories>/.settings/logs/}. A name starting with a dot is never listed as a story. */
     public final Path logs;
     /** Where the owner's own settings are kept, one JSON file each with only the values that differ: {@code <stories>/.settings/configs/}. */
@@ -43,15 +43,30 @@ public final class Config {
     /** How much is logged: debug, info, warn or error (util/Log). */
     public final String logLevel;
     public final List<String> notes = new ArrayList<>();
+    /**
+     * (item 30, as in Pixel Studios) One add-on on its own: the id of the add-on whose view is the only one this server
+     * shows, as an add-on's start.sh asks (SCRIPTORIUM_TOOL, or --tool); "" for the whole app.
+     */
+    public final String tool;
+    private static final Pattern TOOL = Pattern.compile("[a-z][a-z0-9-]{0,40}");
 
     /** The app's folder is the one run.sh names; the stories are in its user-data/ unless another folder is given. */
-    public static Config load(String dataDir) throws IOException {
+    public static Config load(String dataDir) throws IOException { return load(dataDir, null); }
+
+    /** tool: the add-on asked for with --tool, or null for SCRIPTORIUM_TOOL's. */
+    public static Config load(String dataDir, String tool) throws IOException {
         Path home = Path.of(System.getProperty("scriptorium.home", ".")).toAbsolutePath().normalize();
         Path library = dataDir != null && !dataDir.isEmpty() ? Path.of(dataDir).toAbsolutePath().normalize() : home.resolve("user-data");
-        return new Config(home, library, home.resolve("settings.txt"));
+        String t = tool != null ? tool : System.getenv("SCRIPTORIUM_TOOL");
+        return new Config(home, library, home.resolve("settings.txt"), t == null ? "" : t.strip());
     }
 
-    public Config(Path home, Path library, Path settings) throws IOException {
+    public Config(Path home, Path library, Path settings) throws IOException { this(home, library, settings, ""); }
+
+    /** tool: one add-on's id, or "" for the whole app; anything else is refused (IllegalArgumentException), so the app does not start. */
+    public Config(Path home, Path library, Path settings, String tool) throws IOException {
+        if (toolProblem(tool) != null) throw new IllegalArgumentException(toolProblem(tool));
+        this.tool = tool;
         this.home = home;
         this.staticDir = home.resolve("static");
         this.defaults = home.resolve("src/main/resources/configs");
@@ -59,6 +74,8 @@ public final class Config {
         this.demoStory = defaults.resolve("demo-story.json");
         String ad = System.getenv("SCRIPTORIUM_ADDONS");   // (the checks use a folder of their own)
         this.addOnsDir = ad != null && !ad.isEmpty() ? Path.of(ad).toAbsolutePath().normalize() : home.resolve("user-additional-features");
+        String gd = System.getenv("SCRIPTORIUM_GUIDE");   // the user's guide, /guide (the checks use a folder of their own)
+        this.guideDir = gd != null && !gd.isEmpty() ? Path.of(gd).toAbsolutePath().normalize() : home.resolve("docs").resolve("guide");
         this.library = library;
         this.logs = library.resolve(".settings").resolve("logs");
         this.ownConfigs = library.resolve(".settings").resolve("configs");
@@ -118,6 +135,12 @@ public final class Config {
         this.requestsPerMinute = all;
         this.heavyRequestsPerMinute = heavy;
         this.logLevel = level;
+    }
+
+    /** Why this can't name an add-on to run on its own, or null when it can ("" is the whole app). */
+    public static String toolProblem(String tool) {
+        if (tool == null || tool.isEmpty() || TOOL.matcher(tool).matches()) return null;
+        return "SCRIPTORIUM_TOOL (or --tool) needs an add-on's id, lowercase letters, digits and dashes, like maps; not " + tool.substring(0, Math.min(41, tool.length()));
     }
 
     /** Why a value can't be used, or null when it can. */

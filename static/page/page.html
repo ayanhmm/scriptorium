@@ -11,6 +11,8 @@
 <!--#include css/hover-names.css-->
 <!--#include css/shell.css-->
 <!--#include css/site-settings.css-->
+<!--#include css/error-box.css-->
+<!--#include css/dev-tools.css-->
 <!--#include css/topbar-saving.css-->
 <!--#include css/history-merging.css-->
 <!--#include css/panels-filters.css-->
@@ -23,6 +25,10 @@
 <!--#include css/chart-panels.css-->
 <!--#include css/chart-table.css-->
 <!--#include css/dialogs.css-->
+<!--#include css/long-lists.css-->
+<!--#include css/select-search.css-->
+<!--#include css/quick-open.css-->
+<!--#include css/page-menus.css-->
 <!--#addon timeline-chart css-->
 <!--#addon writing-desk css-->
 <!--#addon scene-board css-->
@@ -34,6 +40,7 @@
 </style>
 </head>
 <body class="viz-root">
+<a class="skip-link" href="#app">Skip to the page</a>
 <nav id="rail" aria-label="Pages"><div id="railNav"></div><button class="rail-text" id="toolsBtn" type="button" aria-haspopup="menu" aria-expanded="false" title="Add chapters, and manage chapters, locations, storylines, characters, belongings and groups">Elements</button><div id="railFoot"><button class="rail-btn" id="saveBtn" type="button" data-key="save" title="Save your changes. Nothing is saved until you press this." disabled hidden><span class="rail-ic"></span><span class="rail-word save-txt">Saved</span></button><button class="rail-btn" id="settingsBtn" type="button" aria-haspopup="menu" aria-expanded="false" title="Settings"><span class="rail-ic"></span><span class="rail-word">Settings</span></button></div></nav>
 <div id="app">
   <header id="bar">
@@ -72,10 +79,10 @@
     <main id="boardView" hidden aria-label="All scenes, chapter by chapter"></main>
     <main id="relView" hidden aria-label="Character relationships"></main>
     <div id="detailResize" hidden role="separator" aria-orientation="vertical" aria-label="Drag to resize the details panel" title="Drag to resize the details panel (double-click: back to normal)"></div>
-    <aside id="detail" hidden aria-label="Details"><div id="dHead"></div><div id="dTabs" role="tablist" aria-label="Columns"></div><div id="dBody"></div></aside>
+    <aside id="detail" data-skip-to hidden aria-label="Details"><div id="dHead"></div><div id="dTabs" role="tablist" aria-label="Columns"></div><div id="dBody"></div></aside>
     <aside id="wrSide" hidden aria-label="Notes and links for this scene"><div id="wrSideHead"><span class="wrSideNav"><button class="btn small" id="wrSideBack" type="button" title="Back to what you were looking at on this tab" aria-label="Back" disabled>◀</button><button class="btn small" id="wrSideFwd" type="button" title="Forward again, after going back" aria-label="Forward" disabled>▶</button></span><strong id="wrSideTitle">Notes and links</strong><button class="btn small" id="wrSideClose" type="button" aria-label="Close this panel" title="Close">✕</button></div><div id="wrSideTabs" role="tablist"></div><div id="wrSideBody"></div></aside>
   </div>
-  <section id="tableView" hidden aria-label="Table view"></section>
+  <section id="tableView" data-skip-to hidden aria-label="Table view"></section>
 </div>
 <dialog id="dlgHelp" aria-label="Legend and help"></dialog>
 <dialog id="dlgMoments" aria-label="Chapters"></dialog>
@@ -108,8 +115,8 @@
 </script>
 <script id="data" type="application/json">__DATA__</script>
 <script>
-<!--#include js/shell/ask-again.js-->
 <!--#include js/core/opening.js-->
+<!--#include js/shell/ask-again.js-->
 <!--#include js/core/validation.js-->
 <!--#include js/core/arcs.js-->
 <!--#include js/core/arc-dialog.js-->
@@ -120,10 +127,18 @@
 <!--#include js/core/shortcuts.js-->
 <!--#include js/shell/icons.js-->
 <!--#include js/shell/help-button.js-->
+<!--#include js/shell/page-access.js-->
 <!--#include js/shell/hover-names.js-->
 <!--#include js/shell/side-menu.js-->
 <!--#include js/shell/popup-addresses.js-->
 <!--#include js/shell/site-settings.js-->
+<!--#include js/shell/error-box.js-->
+<!--#include js/shell/dev-tools.js-->
+<!--#include js/shell/long-lists.js-->
+<!--#include js/shell/text-match.js-->
+<!--#include js/shell/select-search.js-->
+<!--#include js/shell/quick-open.js-->
+<!--#include js/shell/page-menus.js-->
 <!--#include js/views/view-help.js-->
 <!--#include js/core/derived-data.js-->
 <!--#include js/core/story-order.js-->
@@ -174,6 +189,8 @@
 <!--#addon writing-desk js-->
 <!--#include js/views/story-menu.js-->
 <!--#include js/views/addresses-menus.js-->
+<!--#include js/views/alone.js-->
+<!--#include js/views/menu-addresses.js-->
 <!--#include js/views/plot-tab.js-->
 <!--#include js/details/appears.js-->
 <!--#include js/details/appears-tab.js-->
@@ -184,6 +201,7 @@
 <!--#include js/export/bible.js-->
 <!--#include js/export/script-help.js-->
 <!--#include js/export/search.js-->
+<!--#include js/views/quick-open-story.js-->
 <!--#include js/views/top-bar.js-->
 <!--#include js/views/panel-buttons.js-->
 <!--#include js/scenes/helpers.js-->

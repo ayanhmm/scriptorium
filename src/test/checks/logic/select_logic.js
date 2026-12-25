@@ -1,0 +1,32 @@
+// Item 5: the search of long drop-downs (accents aside), its keys, and where its list opens.
+module.exports = (load) => {
+  const S = Object.assign(load('static/page/js/shell/select-search.js', ['SEL_SEARCH_MIN', 'selPopKey', 'selPlace']), load('static/page/js/shell/text-match.js', ['FOLD_MORE', 'foldText', 'textMatches'])), c = {};
+  c['more than 12 choices are searchable'] = S.SEL_SEARCH_MIN === 12;
+  c['accents and capitals are left aside: "Élise" folds to "elise"'] = S.foldText('Élise Marchand') === 'elise marchand';
+  c['é matches e'] = S.textMatches('elise', 'Élise Marchand') && S.textMatches('zoe', 'Zoë Hart') && S.textMatches('RENEE', 'Renée Vale');
+  c['e matches é too, and the other way round'] = S.textMatches('Élise', 'Elise') && S.textMatches('é', 'Renee');
+  c['ø, æ, ß and ł fold to o, ae, ss and l'] = S.textMatches('soren', 'Søren') && S.textMatches('aether', 'Æther') && S.textMatches('strasse', 'Straße') && S.textMatches('lodz', 'Łódź');
+  c['every word typed must be there, in any order'] = S.textMatches('vale ren', 'Renée Vale') && !S.textMatches('vale hart', 'Renée Vale');
+  c['nothing typed matches everything'] = S.textMatches('', 'Anything') && S.textMatches('   ', 'Anything');
+  c['a word that is not there does not match'] = !S.textMatches('xyz', 'Élise Marchand');
+  c['a choice of no words is safe'] = S.textMatches('', null) && !S.textMatches('a', undefined);
+  const k = (key, at, n) => S.selPopKey(key, at, n);
+  c['Down and Up move one, and stop at the ends'] = k('ArrowDown', 0, 5).at === 1 && k('ArrowDown', 4, 5).at === 4 && k('ArrowUp', 3, 5).at === 2 && k('ArrowUp', 0, 5).at === 0;
+  c['Home and End go to the first and the last'] = k('Home', 3, 20).at === 0 && k('End', 3, 20).at === 19;
+  c['Page Down and Page Up move ten'] = k('PageDown', 3, 40).at === 13 && k('PageDown', 35, 40).at === 39 && k('PageUp', 15, 40).at === 5 && k('PageUp', 4, 40).at === 0;
+  c['Enter picks; with nothing shown it does nothing'] = k('Enter', 2, 5).act === 'pick' && k('Enter', 2, 5).at === 2 && k('Enter', 0, 0).act === '';
+  c['Escape closes, Tab leaves'] = k('Escape', 1, 5).act === 'close' && k('Tab', 1, 5).act === 'tab';
+  c['the keys are safe with nothing shown'] = k('ArrowDown', 0, 0).at === 0 && k('End', 0, 0).at === 0;
+  c['a letter is typing, not a move'] = k('a', 0, 5) === null && k('é', 0, 5) === null;
+  const top = S.selPlace({ top: 100, bottom: 130, left: 50, width: 200 }, 1200, 800);
+  c['with room below the list opens below the drop-down'] = !top.up && top.top === 132 && top.bottom === null && top.maxHeight === 380;
+  const low = S.selPlace({ top: 700, bottom: 730, left: 50, width: 200 }, 1200, 800);
+  c['near the bottom of the window it opens upward'] = low.up && low.top === null && low.bottom === 102 && low.maxHeight === 380;
+  const right = S.selPlace({ top: 100, bottom: 130, left: 1150, width: 120 }, 1200, 800);
+  c['near the right edge it stays inside the window'] = right.left + right.width <= 1200 - 6 && right.left >= 6;
+  const phone = S.selPlace({ top: 300, bottom: 330, left: 20, width: 600 }, 390, 844);
+  c['at phone width it is never wider than the window'] = phone.width === 390 - 12 && phone.left === 6;
+  const tiny = S.selPlace({ top: 10, bottom: 40, left: 10, width: 100 }, 390, 300);
+  c['in a short window it still shows a few rows'] = !tiny.up && tiny.maxHeight >= 120;
+  return c;
+};

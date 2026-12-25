@@ -48,5 +48,8 @@ public final class RestoreService implements Restores {
     public String mark(Path story) { return dao.mark(story); }
 
     @Override
+    public void markPutBack(Path story) throws IOException { dao.writeMark(story, scriptorium.util.Times.utcTimeName() + "-" + scriptorium.util.Ids.hex(4)); }
+
+    @Override
     public void repairAll() { repair.repairAll(); }
 }

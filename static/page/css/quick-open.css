@@ -1,0 +1,16 @@
+/* ⌘K: go to anything (js/shell/quick-open.js), on every page. */
+#quickOpen { width: min(620px, 94vw); max-width: none; max-height: min(70vh, 560px); margin: 11vh auto auto; padding: 0; border: 1px solid var(--card-ring); border-radius: 14px; background: var(--surface-1); color: var(--text-primary); box-shadow: 0 24px 70px rgba(0, 0, 0, .45); overflow: hidden; }
+#quickOpen[open] { display: flex; flex-direction: column; }
+#quickOpen::backdrop { background: rgba(0, 0, 0, .4); }
+.qo-top { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 14px 8px 8px; border-bottom: 1px solid var(--ring); }
+#quickOpen .qo-q { flex: 1; min-width: 0; width: 100%; margin: 0; padding: 9px 10px; border: 0; outline: 0; background: none; box-shadow: none; color: inherit; font: inherit; font-size: 16px; }
+.qo-list { flex: 1; min-height: 0; padding: 6px; overflow-y: auto; scrollbar-width: thin; overscroll-behavior: contain; }
+.qo-group + .qo-group { margin-top: 4px; }
+.qo-g { padding: 7px 10px 3px; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); }
+.qo-i { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 8px; cursor: pointer; font-size: 14px; }
+.qo-i .line-ic { color: var(--text-secondary); }
+.qo-i.on { background: var(--grid); box-shadow: inset 2px 0 0 var(--s1); }
+.qo-l { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qo-n { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--text-muted); }
+.qo-more, .qo-none { padding: 5px 10px; font-size: 12.5px; color: var(--text-muted); } .qo-none { padding: 14px 10px; }
+@media (forced-colors: active) { .qo-i.on { outline: 2px solid; } }

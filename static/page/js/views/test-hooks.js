@@ -25,7 +25,7 @@ if (window.__TL_TEST) window.__tlTest = {   // helpers for the checks only: made
       })
     };
   },
-  ask: function (m, l) { askFlash(m, l, function () {}); }, toast: toast, detail: function () { return { kind: DT.kind, id: DT.id, tab: DT.tab }; }, save: function () {
+  ask: function (m, l) { askFlash(m, l, function () {}); }, toast: toast, errors: { show: showError, answered: serverAnswered, box: function () { return ERRBOX; }, text: errorText, ask: function (p) { return askStory(p); } }, detail: function () { return { kind: DT.kind, id: DT.id, tab: DT.tab }; }, save: function () {
     touch({ noRender: true });
     saveToApp();
   }, savedText: function (p) { return SAVED[p]; }, stampOf: function (p) { return STAMPS[p]; }, whoOf: function (p) { return WHO[p]; }, newId: function (x) { return newId(x); }, histDiff: function () {

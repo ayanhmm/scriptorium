@@ -16,8 +16,14 @@ public interface Pages {
     /** Site Settings; about: the product's name, the stories folder and this computer's user, which it tells. */
     String settingsWith(Map<String, Object> about);
 
+    /** The user's guide, /guide; about: the product's name, the guide's parts and the part to show, which it tells. */
+    String guideWith(Map<String, Object> about);
+
     /** The names of a story's pages, one for each view, as in /story/&lt;name&gt;/&lt;view&gt;. */
     java.util.Set<String> views();
+
+    /** (item 30) The only view when one add-on runs on its own (its start.sh), else null. */
+    String aloneView();
 
     /** One page of a story with the story in it; server: what the page needs to talk to this server. */
     String storyPage(String view, Object data, Map<String, Object> server);

@@ -22,6 +22,7 @@ public final class Cards {
     private final CardDao cards;
     private final Map<String, String> known = new ConcurrentHashMap<>();   // folder -> "title\0chapters" the card holds, so a save rewrites it only when one of them changed
     private final Map<String, Long> saved = new ConcurrentHashMap<>();   // folder -> when its card says it was last saved (ms)
+    private final Map<String, Long> made = new ConcurrentHashMap<>();   // folder -> when its card says the story was made (ms), when it is known
 
     public Cards(StoryFolderDao folders, StoryDao stories, CardDao cards) {
         this.folders = folders;
@@ -45,23 +46,38 @@ public final class Cards {
         if (c != null && Long.valueOf(1).equals(c.get("v")) && folder.equals(c.get("folder")) && c.get("title") instanceof String && c.get("chapters") instanceof Long) {
             if (c.get("saved") instanceof Number) saved.put(folder, ((Number) c.get("saved")).longValue());
             else saved.remove(folder);
+            if (c.get("created") instanceof Number n && n.longValue() > 0) made.put(folder, n.longValue());
+            else made.remove(folder);
             return new Card((String) c.get("title"), ((Long) c.get("chapters")).intValue());
         }
         return null;
     }
 
-    void write(String folder, String title, int chapters) {
+    void write(String folder, String title, int chapters) { write(folder, title, chapters, false); }
+
+    /**
+     * Writes the card. isNew: the story was just made (a new story or a copy), so the card says when; otherwise the card keeps
+     * the time it already had, and a story made before cards kept one has none (Home sorts it last: the time is never guessed).
+     */
+    void write(String folder, String title, int chapters, boolean isNew) {
+        long now = System.currentTimeMillis();
+        Long createdAt = isNew ? Long.valueOf(now) : null;
+        if (!isNew) {
+            Map<String, Object> was = cards.read(folders.path(folder));
+            if (was != null && was.get("created") instanceof Number n && n.longValue() > 0) createdAt = n.longValue();
+        }
         Map<String, Object> c = new LinkedHashMap<>();
         c.put("v", 1);
         c.put("folder", folder);
         c.put("title", title);
         c.put("chapters", chapters);
-        long now = System.currentTimeMillis();
+        if (createdAt != null) c.put("created", createdAt);   // when the story was made (Home's Newest and Oldest)
         c.put("saved", now);   // when: the stories screen shows the last save's time (data.json is rarely written by a save of a story in pieces: review 2026-12-09 mac/web #39)
         try {
             cards.write(folders.path(folder), Json.file(c) + "\n");
             known.put(folder, title + "\0" + chapters);
             saved.put(folder, now);
+            if (createdAt != null) made.put(folder, createdAt);
         } catch (IOException ignored) {
             // (the card is made again from the story next time)
         }
@@ -92,6 +108,8 @@ public final class Cards {
         out.put("title", c.title());
         out.put("chapters", c.chapters());
         out.put("modified", Math.max(mod, saved.getOrDefault(folder, 0L)));
+        Long createdAt = made.get(folder);
+        if (createdAt != null) out.put("created", createdAt);
         return out;
     }
 

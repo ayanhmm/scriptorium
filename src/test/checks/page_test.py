@@ -22,13 +22,14 @@ from testkit import map_entry   # noqa: E402
 import restore_page_checks   # noqa: E402  (File ▸ Restore a Previous Version… in a browser)
 from storyfixtures import FIXTURE, AREAS, detail_file, split3, split4, disk_stamp, write_layout4, save4, pieces, load_json, pt, story, write_json, write_layout3, write_layout2   # noqa: E402,F401  (one copy of the story helpers: review 2026-12-09 #33)
 from page_story_setups import (   # noqa: E402
-    setup_without, verify_saved_without, verify_saved_without_storylines,
+    setup_without, verify_saved_without, verify_saved_without_storylines, setup_alone, verify_alone,
     setup_story, setup_bad_colour, setup_maps_hand, setup_maps_without, verify_maps1, verify_maps3,
     verify_maps_without, setup_maps_realm, setup_maps_packs, verify_maps4, verify_maps5, setup_stale_copy,
     verify_viewcopy, setup_pieces, verify_pieces, setup_lazy, verify_lazy, verify_paras,
     setup_turns, setup_found, verify_found, setup_pieces4, verify_merge4, setup_presence,
     verify_presence, setup_guide, setup_snaps, verify_snaps, setup_suggest, verify_suggest,
-    verify_autosave)
+    verify_autosave, setup_crowd)
+from page_menus_setups import setup_menus_lib   # noqa: E402
 from page_review_setups import (   # noqa: E402
     setup_review, verify_review, DAMAGED_M3, setup_review2, verify_review2, verify_review3,
     setup_review5, verify_review5, DAMAGED_CHART, setup_review6, verify_review6, verify_fix_merge,
@@ -86,6 +87,7 @@ TESTS = [
     ("without the timeline chart add-on: its place says to contact the app administrator, the rest works", "story", setup_without("timeline-chart"), ["noaddon_chart.js"], verify_saved_without),
     ("locations reorder only when asked (toolbar button)", "story", setup_story, ["rowsbtn.js"], None),
     ("light or dark from Site Settings", "story", setup_story, ["theme1.js"], None),
+    ("Site Settings > Storage: Back up everything, and Read a backup back with its preview", "story", setup_story, ["backup_page1.js"], None),
     ("legend and help only on the chart", "story", setup_story, ["legend.js"], None),
     ("viewable application copy (File menu), no automatic story.html", "story", setup_stale_copy, ["viewcopy.js"], verify_viewcopy),
     ("pictures: captions first, fetched on Fetch image", "story", setup_story, ["pictures.js"], None),
@@ -103,12 +105,24 @@ TESTS = [
     ("the ? buttons, the text boxes, the shortcuts' keys and the feature flags in a story", "story", setup_story, ["help1.js", "help2.js"], None),
     ("the ? buttons, the text boxes and the keys on the stories screen", "lib", setup_library, ["help3.js"], None),
     ("the left menu, Site Settings and the addresses on the stories screen", "lib", setup_library, ["shell2.js"], None),
+    ("the ⌘K box in a story: pages, people, scenes, commands, the keys, unsaved edits asked about", "story", setup_story, ["quick1.js"], None),
+    ("the ⌘K box on Home, in Site Settings and in the guide", "lib", setup_library, ["quick2.js"], None),
     ("without the maps add-on: the left menu has no Map, and the story keeps its maps when it saves", "story", setup_maps_without, ["noaddon_maps.js"], verify_maps_without),
     ("stories screen cards come from card.json", "lib", setup_cards, ["cards.js"], verify_cards),
+    ("Sort on Home: by last change, newest, oldest, name; remembered; only from two stories; unknown dates last", "lib", setup_menus_lib, ["menus_sort1.js"], None),
+    ("Sort in a story: the cast list and the table by name, the story's own order unchanged", "story", setup_story, ["menus_sort2.js"], None),
+    ("Contents on Home: the parts a story card shows, kept, hidden parts take no space", "lib", setup_menus_lib, ["menus_contents1.js"], None),
+    ("Contents on the scene board: places, storylines, status colour; dragging still works", "story", setup_story, ["menus_contents2.js"], None),
+    ("filters and order in the address: links, reload, Back, unknown ids left out, the story untouched", "story", setup_story, ["menus_address1.js"], None),
+    ("Home's order in the address", "lib", setup_menus_lib, ["menus_address2.js"], None),
+    ("Site Settings, Page menus: each option on or off, Restore defaults, on Home", "lib", setup_menus_lib, ["menus_settings1.js"], None),
+    ("Site Settings, Page menus: a filter turned off is not offered and filters nothing", "story", setup_story, ["menus_settings2.js"], None),
     ("stories screen", "lib", setup_library, [f"stories{i}.js" for i in range(1, 7)], verify_library),
     ("new story and examples", "lib", setup_empty_library, [f"newstory{i}.js" for i in range(1, 5)], verify_new),
     ("tests for the 2026-12-24 review: deleted twice, Undo still brings the text back", "story", setup_pieces4, ["dec24_undo1.js"], None),
     ("tests for the 2026-12-24 review: the map desk (double-click, cancelled drags, a traced picture's map, long lines)", "story", setup_story, ["dec24_maps1.js"], None),
+    ("item 30: the scene board on its own (its start.sh): only it and Settings in the left menu, Undo and Save work", "story", setup_alone("scene-board"), ["alone1.js"], verify_alone),
+    ("the writing desk on its own with a story that has no scenes: it says so and starts the first one", "story", setup_alone("writing-desk", scenes=False), ["alone2.js"], None),
     ("tests for the 2026-12-24 review: the shortcuts shown are the ones that work", "story", setup_story, ["dec24_keys1.js"], None),
     ("tests for the 2026-12-24 review: away from a Mac the shortcuts are written with Alt (Linux)", "story", setup_story, ["dec24_keys2.js"], None),
     ("tests for the 2026-12-24 review: away from a Mac the shortcuts are written with Alt (Windows)", "story", setup_story, ["dec24_keys3.js"], None),
@@ -121,6 +135,8 @@ TESTS = [
     ("tests for the 2026-12-24 review: removing a column counts unread texts, Save pressed twice", "story", setup_pieces4, ["dec24_unread1.js"], None),
     ("tests for the 2026-12-24 review: smaller ones (a cancelled card drag, a filter that is gone, a pin after an undo)", "story", setup_story, ["dec24_small1.js"], None),
     ("tests for the 2026-12-24 review: seen by hand (the map fits its window, menu lines, the Editing strip, a narrow window)", "story", setup_story, ["dec24_look1.js"], None),
+    ("item 4: long lists show 10 rows with a thin scroll bar (cast groups, filter lists, menus), the keyboard and dragging scroll them", "story", setup_crowd, ["lists1.js"], None),
+    ("item 5: drop-downs with more than 12 choices are searchable (keys, é matches e, the real select underneath, dialogs, window edges)", "story", setup_story, ["select1.js"], None),
     ("tests for the 2026-12-24 review: see-through pictures, and closing the large picture", "story", setup_story, ["dec24_pictures1.js"], None),
     ("tests for the 2026-12-09 mac/web review #2: a merge window keeps a text read while it was open", "story", setup_pieces4, ["review_merge_now1.js"], None),
     ("tests for the 2026-12-09 mac/web review #5: Apply refuses when the story changed while the suggestions were open", "story", setup_suggest, ["review_sugg_now1.js"], None),
@@ -132,6 +148,12 @@ TESTS = [
     ("tests for the 2026-12-09 mac/web review #21: the suggestions list names each change and keeps the keyboard in place", "story", setup_suggest, ["review_sugg_a11y1.js"], None),
     ("tests for the 2026-12-09 mac/web review #37: names for screen readers (icon buttons, search, cast rows)", "story", setup_story, ["review_a11y1.js"], None),
     ("tests for the 2026-12-09 mac/web review #30, #33, #34, #36: long links refused, Esc in Search, the desk without its chapter, long messages", "story", setup_story, ["review_page_low1.js"], None),
+    ("the error box: a red box under the top bar for failures, counted, copied without secrets, until the server answers again (item 6)", "story", setup_story, ["errbox1.js"], None),
+    ("item 8: the skip link, windows named by their headings, the tab's title (<page> · <story>) in a story and Site Settings", "story", setup_story, ["access1.js"] * 3, None),
+    ("the error box on the stories screen and in Site Settings (item 6)", "lib", setup_library, ["errbox2.js"], None),
+    ("item 8: the skip link and named windows on the stories screen", "lib", setup_library, ["access2.js"], None),
+    ("Site Settings > Developer tools: Alt+Shift+click names what you click, Copy page state, errors on screen (item 29)", "story", setup_story, ["devtools1.js"], None),
+    ("item 9: the guide page: from Settings and a ?, its parts, search, links and pictures, Back keeps unsaved edits", "story", setup_story, ["guide_page1.js"] * 4, None),
 ] + restore_page_checks.TESTS
 
 
@@ -166,6 +188,8 @@ def run_java(tmp, kind, scripts):
     env = dict(os.environ, SCRIPTORIUM_DATA_DIR=data, SCRIPTORIUM_CLASSES=CLASSES, SCRIPTORIUM_WRITER="Tester", SCRIPTORIUM_CHECKS="1", HOME=f"{tmp}/_home")
     if os.path.isdir(f"{tmp}/_addons"):   # a test that lays out its own add-ons folder (one taken out, say) runs with it
         env["SCRIPTORIUM_ADDONS"] = f"{tmp}/_addons"
+    if os.path.isfile(f"{tmp}/_tool"):   # (item 30) one add-on on its own, as its start.sh starts it
+        env["SCRIPTORIUM_TOOL"] = open(f"{tmp}/_tool", encoding="utf-8").read().strip()
     proc = subprocess.Popen([f"{ROOT}/run.sh", "--port", str(port), "--no-open"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env)
     token = ""
     while True:
@@ -180,6 +204,8 @@ def run_java(tmp, kind, scripts):
         os.makedirs(f"{tmp}/_downloads", exist_ok=True)
         job = {"chrome": CHROME, "origin": f"http://127.0.0.1:{port}", "token": token, "start": "/story/story" if kind == "story" else "/",
                "scripts": [p for s in scripts for p in with_prelude(tmp, s)], "downloads": f"{tmp}/_downloads", "platform": PLATFORM.get(scripts[0]), "timeout": 120}
+        if os.environ.get("SCRIPTORIUM_PAGE_TRACE"):   # make_map.py: which page files had a function run (map_trace.py)
+            job.update(trace=os.path.join(os.environ["SCRIPTORIUM_PAGE_TRACE"], f"{os.path.basename(tmp)}.json"), trace_scripts=list(scripts))
         write_json(f"{tmp}/_job.json", job)
         try:
             out = subprocess.run(["node", f"{ROOT}/src/test/checks/browser-run.js", f"{tmp}/_job.json"], capture_output=True, text=True, timeout=150).stdout

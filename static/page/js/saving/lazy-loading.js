@@ -16,7 +16,7 @@ function loadOne(path, key) {
   return (loadingP[path] = readFileOf(path).then(function (r) {
     delete loadingP[path];
     // a failed read leaves it unread (never taken for empty, which a save would write over the real text)
-    var failed = function (why) { READ_FAIL[key] = Date.now(); READ_WHY[key] = why || ''; toast('Part of the story could not be read' + (why ? ': ' + why : '') + '.'); };
+    var failed = function (why) { READ_FAIL[key] = Date.now(); READ_WHY[key] = why || ''; showError('Part of the story could not be read' + (why ? ': ' + why : '') + '.', { method: 'GET', path: STORY_AT + '/files/' + path, answer: why }); };   // (a failure: the error box)
     if (!r || !r.ok) { failed(r && r.error); return; }
     var isBody = path.indexOf('bodies/') === 0, e = D.details && D.details[key], o = null;
     if (r.text != null) {

@@ -50,7 +50,7 @@ final class StoryRoute implements Route {
             return true;
         }
         if (at.length < 2 || !view.equals(at[1]) || !pages.views().contains(view)) {
-            forward(h, "/story/" + Texts.quote(folder) + "/" + (pages.views().contains(view) ? view : "chart"));
+            forward(h, "/story/" + Texts.quote(folder) + "/" + (pages.views().contains(view) ? view : pages.aloneView() != null ? pages.aloneView() : "chart"));   // (an add-on on its own: its view, whatever was asked)
             return true;
         }
         Path p = stories.path(folder);
@@ -86,6 +86,7 @@ final class StoryRoute implements Route {
         c.put("writer", writer);
         c.put("restored", restored);   // sent back with each save: a page that opened the story before its last restore may not save over it
         c.put("off", flags.off());   // the add-ons turned off here: their places say so
+        c.put("builtin", flags.builtIns());   // the app's own parts this copy allows (developer-tools: Site Settings > Developer tools)
         return c;
     }
 }

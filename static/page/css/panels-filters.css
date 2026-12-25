@@ -17,7 +17,7 @@
 #pFilters > .ph { display: none; } #pFilters.collapsed { display: none; }   /* opened and closed by Filters in the top bar */
 body.nofilters #pFilters, body.nofilters #filtersBtn { display: none; }
 #pFilters { background: var(--page); } #pFilters .pb { padding: 8px 14px; }
-#filters { max-height: 40vh; overflow: auto; }
+/* #filters has no height of its own (item 4: each open filter list scrolls by itself, 10 lines at a time: never a scroll inside a scroll) */
 #filters .fbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 #filters .fhead { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border: 1px solid var(--card-ring); border-radius: 999px; background: var(--surface-1); color: var(--text-secondary); font-size: 12.5px; font-weight: 500; white-space: nowrap; cursor: pointer; }
 #filters .fhead:hover, #filters .fhead.open { border-color: var(--s1); color: var(--text-primary); }

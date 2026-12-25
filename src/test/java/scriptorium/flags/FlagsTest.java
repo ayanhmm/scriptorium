@@ -33,5 +33,10 @@ public final class FlagsTest {
         FlagsService damaged = new FlagsService(new FlagsDao(tmp.resolve("nowhere"), library));
         damaged.installed(List.of("maps"));
         c.check("with both files missing or damaged, everything is on", damaged.on("maps") && damaged.off().isEmpty());
+        c.check("with the settings file missing, no built-in part is offered", damaged.builtIns().isEmpty());
+        Files.writeString(configs.resolve("features").resolve("feature-flags.json"), "{\"builtin\":{\"developer-tools\":{\"allowed\":true},\"other\":{\"allowed\":false},\"unsaid\":{}}}");
+        c.check("a built-in part is offered only when marked allowed: true", new FlagsService(new FlagsDao(configs, library)).builtIns().equals(List.of("developer-tools")));
+        FlagsService shipped = new FlagsService(new FlagsDao(Path.of(System.getProperty("scriptorium.home", ".")).resolve("src/main/resources/configs"), library));
+        c.check("the app ships with Developer tools allowed", shipped.builtIns().contains("developer-tools"));
     }
 }

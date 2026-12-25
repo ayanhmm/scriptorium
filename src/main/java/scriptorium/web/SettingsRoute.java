@@ -3,6 +3,7 @@ package scriptorium.web;
 import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import scriptorium.flags.api.Flags;
 import scriptorium.http.Http;
 import scriptorium.http.Route;
 import scriptorium.pages.api.Pages;
@@ -11,9 +12,11 @@ import scriptorium.pages.api.Pages;
 final class SettingsRoute implements Route {
     private final Pages pages;
     private final String writer, root;
+    private final Flags flags;
 
-    SettingsRoute(Pages pages, String writer, String root) {
+    SettingsRoute(Pages pages, String writer, String root, Flags flags) {
         this.pages = pages;
+        this.flags = flags;
         this.writer = writer;
         this.root = root;
     }
@@ -25,6 +28,7 @@ final class SettingsRoute implements Route {
         about.put("name", pages.product());
         about.put("root", root);
         about.put("writer", writer);
+        about.put("builtin", flags.builtIns());   // the app's own parts this copy allows (Developer tools)
         h.html(200, pages.settingsWith(about));
         return true;
     }

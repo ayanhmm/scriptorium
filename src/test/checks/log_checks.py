@@ -31,6 +31,15 @@ def log_group(Server, prefix):
     ck["the log is written in .settings/logs/ of the stories folder"] = os.path.isfile(f"{lib}/.settings/logs/scriptorium.0.log") and "started on port" in text
     ck["an unexpected error is logged with its stack trace, the method and the path"] = "ERROR Unexpected error answering POST /api/test/fail" in text and "IllegalStateException" in text and "\tat " in text
     ck["the log never holds the secret, a query, a request body or a story's words"] = s.token not in text and "QUERYPART" not in text and "A REQUEST BODY" not in text and "WORDS OF THE STORY" not in text and "A Secret Title Nobody Logs" not in text
+    import socket
+    import struct
+    for _ in range(8):   # a page that is closed before its answer arrives
+        k = socket.create_connection(("127.0.0.1", s.port))
+        k.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+        k.sendall(f"GET /story/tale/chart HTTP/1.1\r\nHost: 127.0.0.1:{s.port}\r\nCookie: tl{s.port}={s.token}\r\n\r\n".encode())
+        k.close()
+    time.sleep(0.8)
+    ck["a page closed before its answer arrives is not logged as an error"] = log_text(lib).count("Unexpected error") == 1 and s.get("/")[0] == 200
     s.stop()
     blocked = tempfile.mkdtemp(prefix=prefix)
     write_layout4(f"{blocked}/tale", story())

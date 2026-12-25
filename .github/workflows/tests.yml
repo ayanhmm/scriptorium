@@ -10,8 +10,11 @@
 # tested and what failed) reruns only what failed there plus what the files changed since then need, not the whole diff
 # again. A file counts as changed since then only if it also differs from the base branch, so files a rebase merely
 # brought in from main (already tested by main's own run) don't rerun. There is no full run before merging.
-# Left out from Pixel Studios: its map job. Its map is traced by running the tests; Scriptorium's maps are written by hand,
-# so this run only warns about files they don't know (src/test/checks/map_check.py).
+# The map job (item 16, 2026-12-25, as in Pixel Studios): before the tests, on a PR from this repository (not a fork, not a push
+# to main), the traced part of the test maps is rebuilt (src/test/run.sh --make-map: only what is stale, the whole of it on PRs
+# numbered in fives) and committed to the PR's branch. Only that job may write. Its commit is pushed with the run's own token,
+# which starts no new run, and the job skips a head commit of its own, so it never triggers itself. Hand-written entries and
+# @all stay; a file the maps don't know still runs everything (src/test/checks/map_check.py warns about those).
 name: Tests
 
 on:
@@ -43,7 +46,72 @@ permissions:
   contents: read
 
 jobs:
+  map:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write   # commits the rebuilt maps to the PR's branch (this job only)
+    env:
+      LC_ALL: C.UTF-8
+      LANG: C.UTF-8
+      SCRIPTORIUM_CHROME: /usr/bin/google-chrome
+      BOT: scriptorium-test-map
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
+          fetch-depth: 1
+
+      - name: Is the head commit the map's own?
+        id: own
+        run: |
+          if [ "$(git log -1 --format=%an)" = "$BOT" ]; then
+            echo "The head commit is the map job's own: nothing to do (no loop)"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-java@v5
+        if: steps.own.outputs.skip != 'true'
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: actions/setup-node@v4
+        if: steps.own.outputs.skip != 'true'
+        with:
+          node-version: "22"
+
+      - name: Rebuild the stale part of the maps (all of it on PRs numbered in fives)
+        id: make
+        if: steps.own.outputs.skip != 'true'
+        env:
+          PR: ${{ github.event.pull_request.number }}
+          TMPDIR: ${{ runner.temp }}
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          if [ $((PR % 5)) -eq 0 ]; then
+            echo "PR #$PR is a multiple of 5: the whole map is traced again"
+            src/test/run.sh --make-map
+          elif src/test/run.sh --make-map --check; then
+            exit 0
+          else
+            src/test/run.sh --make-map --partial
+          fi
+
+      - name: Commit the maps to the PR's branch
+        if: steps.own.outputs.skip != 'true'
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          git add src/test/checks/test-map.json src/test/checks/page-map.json src/test/checks/map-trace.json
+          if git diff --cached --quiet; then echo "The maps were up to date"; exit 0; fi
+          git -c user.name="$BOT" -c user.email="$BOT@users.noreply.github.com" commit -q -m "Test maps: traced again (src/test/run.sh --make-map)"
+          git push origin "HEAD:refs/heads/$HEAD_REF" || echo "::warning title=Test map::the branch moved on; the next push's run rebuilds the maps"
+
   tests:
+    needs: map
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:

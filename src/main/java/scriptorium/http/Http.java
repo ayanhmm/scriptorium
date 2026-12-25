@@ -2,6 +2,7 @@ package scriptorium.http;
 
 import scriptorium.util.Fingerprints;
 import scriptorium.util.Json;
+import scriptorium.util.Log;
 import com.sun.net.httpserver.Headers;
 import com.sun.net.httpserver.HttpExchange;
 
@@ -123,11 +124,15 @@ public final class Http {
         h.set("X-Frame-Options", "DENY");   // (never inside another page's frame: review 2026-12-09 mac/web #28)
         if (extra != null) extra.forEach(h::set);
         boolean head = method.equals("HEAD");
-        ex.sendResponseHeaders(code, head || body.length == 0 ? -1 : body.length);
-        if (!head && body.length > 0) {
-            try (OutputStream o = ex.getResponseBody()) {
-                o.write(body);
+        try {
+            ex.sendResponseHeaders(code, head || body.length == 0 ? -1 : body.length);
+            if (!head && body.length > 0) {
+                try (OutputStream o = ex.getResponseBody()) {
+                    o.write(body);
+                }
             }
+        } catch (IOException e) {   // the page was closed or left before its answer arrived: nothing went wrong here (body is in memory: only the way to the browser can fail)
+            Log.debug("The browser left before the answer to " + method + " " + path);
         }
         ex.close();
     }
@@ -172,6 +177,40 @@ public final class Http {
             while (in.read(sink) >= 0) { /* dropped */ }
         } catch (IOException ignored) {
             // (nothing to read)
+        }
+    }
+
+    /**
+     * Sends a file a little at a time (a backup of a whole library is never held in memory), with the usual headers. length:
+     * its size in bytes.
+     */
+    public void sendStream(int code, InputStream body, long length, String type, Map<String, String> extra) throws IOException {
+        Headers h = ex.getResponseHeaders();
+        h.set("Content-Type", type);
+        h.set("Cache-Control", "no-store");
+        h.set("X-Content-Type-Options", "nosniff");
+        h.set("Referrer-Policy", "no-referrer");
+        h.set("X-Frame-Options", "DENY");
+        if (extra != null) extra.forEach(h::set);
+        boolean head = method.equals("HEAD");
+        ex.sendResponseHeaders(code, head || length == 0 ? -1 : length);
+        try (InputStream in = body) {
+            if (!head && length > 0) {
+                try (OutputStream o = ex.getResponseBody()) {
+                    in.transferTo(o);
+                }
+            }
+        }
+        ex.close();
+    }
+
+    /** The size the request says its body has (Content-Length), or -1 when it doesn't say. */
+    public long bodyLength() {
+        String n = header("Content-Length");
+        try {
+            return n == null ? -1 : Long.parseLong(n.strip());
+        } catch (NumberFormatException e) {
+            return -1;
         }
     }
 

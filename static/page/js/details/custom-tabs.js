@@ -42,7 +42,7 @@ function tabsSection(kind, body, refresh) {   // the columns of one kind (tabs o
     del.addEventListener('click', function remove() {
       if (tabs.length < 2) { alert('Keep at least one column.'); return; }
       if (anyUnloaded()) {   // what is written in it is counted, and taken away, in every text
-        if (failedUnread().length) { toast('The column was not removed: some texts could not be read just now: ' + unreadWhy() + '. Try again in a moment.'); return; }
+        if (failedUnread().length) { showError('The column was not removed: some texts could not be read just now: ' + unreadWhy() + '. Try again in a moment.'); return; }
         loadAll().then(remove);
         return;
       }

@@ -19,6 +19,7 @@ import java.util.TreeSet;
 public final class FlagsService implements Flags {
     private final FlagsDao dao;
     private final Map<String, Object> known;
+    private final List<String> builtIns;
     private volatile Set<String> turnedOff;
     private Set<String> installed = Set.of();
 
@@ -26,6 +27,10 @@ public final class FlagsService implements Flags {
         this.dao = dao;
         Map<String, Object> file = dao.allowed(), addOns = file == null ? null : Json.map(file.get("addons"));
         this.known = addOns == null ? Map.of() : addOns;
+        Map<String, Object> own = file == null ? null : Json.map(file.get("builtin"));
+        List<String> allowedHere = new ArrayList<>();
+        if (own != null) own.forEach((id, about) -> { Map<String, Object> m = Json.map(about); if (m != null && Boolean.TRUE.equals(m.get("allowed"))) allowedHere.add(id); });
+        this.builtIns = List.copyOf(allowedHere);
         this.turnedOff = Set.copyOf(dao.turnedOff());
     }
 
@@ -37,6 +42,9 @@ public final class FlagsService implements Flags {
 
     @Override
     public List<String> off() { return installed.stream().filter(id -> !on(id)).toList(); }
+
+    @Override
+    public List<String> builtIns() { return builtIns; }
 
     @Override
     public Map<String, Object> list() {

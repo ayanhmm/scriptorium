@@ -70,7 +70,7 @@ public final class NewStories {
         folders.make(folder);
         stories.writeNew(folders.path(folder), Json.file(data));
         List<Object> moments = Json.list(data.get("moments"));
-        cards.write(folder, t, moments == null ? 0 : moments.size());
+        cards.write(folder, t, moments == null ? 0 : moments.size(), true);
         return folder;
     }
 
@@ -104,7 +104,7 @@ public final class NewStories {
         stories.writeNew(folders.path(copy), Json.file(o));
         Cards.Card old = cards.read(folder);   // a story kept in pieces has no chapters in data.json: its card knows them
         List<Object> moments = Json.list(o.get("moments"));
-        cards.write(copy, title, old != null ? old.chapters() : (moments == null ? 0 : moments.size()));
+        cards.write(copy, title, old != null ? old.chapters() : (moments == null ? 0 : moments.size()), true);
         folders.copyParts(folder, copy, rules.oldPieceDirs);
         return copy;
     }

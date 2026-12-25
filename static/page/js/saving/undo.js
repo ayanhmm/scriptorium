@@ -78,7 +78,11 @@ function projectTitle() { return (D.meta && D.meta.title) || ''; }
 function fileBase() { var t = projectTitle().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40); return t || 'story'; }
 function updateTitle() {   // the name of the story (a piece of your data) is the heading, the window title and the page title
   var t = projectTitle(), h1 = $('#projTitle'); if (h1) { h1.textContent = t || 'Untitled story'; h1.classList.toggle('untitled', !t); }
-  document.title = (t ? t + ' · ' : '') + APP_NAME;
+  var page = pageName();   // the tab says the page, then the story: "Scenes · <story>"
+  document.title = (page ? page + ' · ' : '') + (t || 'Untitled story');
+}
+function pageName() {   // the left menu's name for the view on screen ("Chart", "Scenes"…), or ''
+  try { var k = viewKey(), v = storyViews().filter(function (x) { return x.key === k; })[0]; return v ? v.name : ''; } catch (e) { return ''; }
 }
 function renameStory() {
   if (!APP) return;

@@ -1,0 +1,37 @@
+// The ⌘K box in a story (item 1): pages, characters, scenes, commands; the keys; what can't be done isn't listed; unsaved edits when leaving
+const T = window.__tlTest, box = () => q('#quickOpen'), rows = () => qa('#quickOpen .qo-i .qo-l').map(e => e.textContent), lit = () => q('#quickOpen .qo-i.on .qo-l').textContent;
+const press = (el, o) => el.dispatchEvent(new KeyboardEvent('keydown', Object.assign({ bubbles: true, cancelable: true }, o)));
+const mac = /Mac/.test(navigator.platform), cmdK = () => press(document.activeElement || document.body, { code: 'KeyK', key: 'k', metaKey: mac, ctrlKey: !mac });
+const type = t => { const i = q('#quickOpen .qo-q'); i.value = t; i.dispatchEvent(new Event('input', { bubbles: true })); };
+const groups = () => qa('#quickOpen .qo-g').map(e => e.textContent);
+// ==== on every page
+await wait(400);
+const from = q('#settingsBtn'); from.focus(); cmdK(); await wait(300);
+ck('⌘K opens the box, ready to type in', box() && box().open && document.activeElement === q('#quickOpen .qo-q'));
+ck('with nothing typed it shows the pages, not the one that is open', groups()[0] === 'Pages' && rows().includes('Scene Board') && rows().includes('Home') && !rows().includes('Timeline Chart'));
+ck('a page says its shortcut', /T$/.test(qa('#quickOpen .qo-i').find(r => /Table View/.test(r.textContent)).querySelector('.qo-n').textContent));
+const first = lit(); press(document.activeElement, { key: 'ArrowDown' }); ck('↓ goes to the next', lit() === rows()[1]); press(document.activeElement, { key: 'ArrowUp' }); press(document.activeElement, { key: 'ArrowUp' });
+ck('↑ from the first goes to the last', first === rows()[0] && lit() === rows()[rows().length - 1]);
+press(document.activeElement, { key: 'Escape' }); await wait(50); ck('Esc closes it, and the keyboard is back where it was', !box().open && document.activeElement === from);
+cmdK(); cmdK(); ck('the same keys close it', !box().open);
+cmdK(); type('mirá'); ck('accents don’t matter; the character comes first', groups()[0] === 'Characters' && lit() === 'Mira');
+ck('its last line searches the story', /^Search the story for “mirá”$/.test(rows()[rows().length - 1]));
+press(document.activeElement, { key: 'Enter' }); await wait(200); ck('Enter opens it in the details panel', !box().open && T.detail().kind === 'char' && T.detail().id === 'Mira');
+cmdK(); ck('what was used last is on top next time', groups()[0] === 'Last used' && rows()[0] === 'Mira');
+type('undo'); ck('Undo is not listed with nothing to undo', !rows().includes('Undo'));
+type('save the story'); ck('nor Save with nothing to save', !rows().includes('Save the story'));
+type('zoom'); ck('commands are listed, with their keys', rows().includes('Zoom in') && !!q('#quickOpen .qo-i .qo-n'));
+type('rename'); ck('so is the File menu', rows().includes('Rename Story…')); type('belongings'); ck('and the Elements menu', rows().includes('Belongings…'));
+await until(() => { type('all shortcuts'); return rows().includes('All shortcuts'); }); ck('and the guide’s parts', rows().includes('All shortcuts'));
+type('storage'); ck('and the parts of Site Settings', groups()[0] === 'Site Settings' && lit() === 'Storage');
+type('zzqqx'); ck('nothing found: it says so, and still offers the search', /Nothing is called that/.test(box().textContent) && rows().length === 1);
+type('<img src=x>'); ck('what is typed is only text', !q('#quickOpen img'));
+type('mira'); press(document.activeElement, { key: 'ArrowUp' }); press(document.activeElement, { key: 'Enter' }); await wait(400); ck('the search opens with the words typed', !q('#search').hidden && q('#searchIn').value === 'mira' && !!q('#searchRes .sres'));
+press(q('#searchIn'), { key: 'Escape' }); await wait(100);
+T.rename('char', 'Mira', 'Mirabel'); await wait(400);
+cmdK(); type('undo'); ck('Undo is listed once there is something to undo', rows().includes('Undo')); type('mirabel'); ck('a new name is found at once', lit() === 'Mirabel');
+type('home'); press(document.activeElement, { key: 'Enter' }); await wait(300);
+ck('leaving with unsaved edits asks, as the left menu does', T.dirty() && q('#dlgLeave') && q('#dlgLeave').open && location.pathname.indexOf('/story/') === 0);
+cmdK(); await wait(50); ck('it doesn’t open over a window that asks something', !box().open);
+note();
+return JSON.stringify({ checks });

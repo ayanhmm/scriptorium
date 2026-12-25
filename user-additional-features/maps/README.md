@@ -32,3 +32,12 @@ A map is shapes, not paint. Each shape is kept as its kind, points and colours i
 **Without it:** View has no Map, and `/story/<name>/map` shows the chart. A story's maps stay in it untouched: the core checks and keeps `maps` (`validMaps` in `static/page/js/checks/map-checks.js`), and saves them in `index/maps.json` as before. The pins, symbols and your pieces stay too.
 
 **Needs:** the **Pictures** add-on only for Trace a picture (it stores the picture); without it, that button says Pictures cannot connect.
+
+## On its own
+
+To use Maps without the rest of Scriptorium (Scriptorium itself can run at the same time):
+
+- **Mac or Linux:** `./start.sh` in this folder (in a terminal: `cd` here, then `./start.sh`; `./start.sh 8000` for another port).
+- **Windows:** double-click `start.bat`.
+
+It builds Scriptorium if needed and opens it in your browser on port 7471 (or a free one if that is busy; the link it prints says which), on Maps with an example story. The left menu has only the Map and Settings; Save, Undo and the story's files are the same as in Scriptorium. Its stories and settings are kept here, in `user-data/` (never put in git). To stop it, press Ctrl+C in its window or close it. `NO_OPEN=1 ./start.sh` starts it without opening the browser. Both scripts use the part every add-on shares: `../addon-start.sh` and `../addon-start.bat`.

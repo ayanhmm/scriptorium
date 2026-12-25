@@ -74,9 +74,35 @@ function connect(url) {
     cdp.send('Page.handleJavaScriptDialog', { accept: true, promptText: /^Your name/.test(p.message) ? 'Tester' : (p.defaultPrompt || '') }).catch(() => {});   // (the writer's name: 'Tester', as in the Mac app's test mode)
   });
   if (job.downloads) await cdp.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: job.downloads });   // exports download as files: kept, for the checks on disk
+  await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: true });   // the page has the keyboard, as on screen (a Chrome out of sight on a Mac says it has not, and then :focus never shows)
   await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1300, height: 800, deviceScaleFactor: 1, mobile: false });
   if (job.platform) await cdp.send('Emulation.setUserAgentOverride', { userAgent: (await cdp.send('Browser.getVersion')).userAgent, platform: job.platform });   // the kind of computer the page takes this one for
-  await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.__TL_TEST = true;' });   // (the page's test hooks exist only then)
+  await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.__TL_TEST = true;' });
+  const covered = new Map();   // job.trace (make_map.py): where a function ran, in each page script, kept before a page goes
+  const take = async () => {
+    if (!job.trace) return;
+    const r = await cdp.send('Profiler.takePreciseCoverage').catch(() => null);
+    for (const s of (r && r.result) || []) {
+      const starts = s.functions.filter(f => f.ranges[0].count > 0 && !(f.functionName === '' && f.ranges[0].startOffset === 0)).map(f => f.ranges[0].startOffset);
+      if (!starts.length) continue;
+      if (!covered.has(s.scriptId)) {
+        const src = await cdp.send('Debugger.getScriptSource', { scriptId: s.scriptId }).catch(() => null);
+        if (!src) continue;
+        covered.set(s.scriptId, { url: s.url, source: src.scriptSource, starts: new Set() });
+      }
+      for (const n of starts) covered.get(s.scriptId).starts.add(n);
+    }
+  };
+  if (job.trace) {
+    await cdp.send('Debugger.enable'); await cdp.send('Debugger.setSkipAllPauses', { skip: true }); await cdp.send('Profiler.enable');
+    await cdp.send('Profiler.startPreciseCoverage', { callCount: false, detailed: false });
+    setInterval(() => take().catch(() => {}), 300);   // (a page that goes on to another takes its scripts with it)
+  }
+  const saveTrace = async () => {
+    if (!job.trace) return;
+    await take();
+    fs.writeFileSync(job.trace, JSON.stringify({ scripts: job.trace_scripts || [], covered: [...covered.values()].map(c => ({ url: c.url, source: c.source, starts: [...c.starts] })) }));
+  };   // (the page's test hooks exist only then)
 
   const evaluate = async (expr, args) => {
     const r = await cdp.send('Runtime.evaluate', { expression: args === undefined ? expr : `(${expr})(${JSON.stringify(args)})`, awaitPromise: true, returnByValue: true });
@@ -87,7 +113,7 @@ function connect(url) {
   const ready = async () => {   // the story page or the stories screen is up (as the Mac app's "page finished loading")
     for (let i = 0; i < 600; i++) {
       try {
-        const st = await evaluate(`(() => { if (document.readyState !== 'complete') return ''; if (window.__tlTest && document.getElementById('saveBtn')) return 'story'; if (window.__LIB && document.getElementById('grid')) return 'home'; if (window.__LIB && document.querySelector('main#siteSettings .ss-cat')) return 'settings'; return ''; })()`);
+        const st = await evaluate(`(() => { if (document.readyState !== 'complete') return ''; if (window.__tlTest && document.getElementById('saveBtn')) return 'story'; if (window.__LIB && document.getElementById('grid')) return 'home'; if (window.__LIB && document.querySelector('main#siteSettings .ss-cat')) return 'settings'; if (window.__LIB && document.querySelector('#guideParts a')) return 'guide'; return ''; })()`);
         if (st) return st;
       } catch (e) {}
       await wait(100);
@@ -107,7 +133,7 @@ function connect(url) {
     before = navigations;
     const src = fs.readFileSync(job.scripts[i], 'utf8'), more = i < job.scripts.length - 1;
     let result, failed = null;
-    try { result = await evaluate(`(async () => {\n${src}\n})()`); }
+    try { result = await evaluate(`(async () => {\n${src}\n;if (typeof note === 'function') note();   // (a script that ends without handing over its checks: they count all the same)\n})()`); }
     catch (e) { failed = e; }
     const moved = navigations > before;
     if (failed && !/^(Execution context was destroyed|Inspected target navigated or closed|Cannot find context with specified id)/.test(failed.message)) { console.log('TEST SCRIPT FAILED: ' + failed.message.split('\n')[0]); return finish(1); }   // (review 2026-12-09 #12: only the browser's own words for "the page changed under the script"; any other error is a failure)
@@ -115,5 +141,6 @@ function connect(url) {
     if (more) { for (let k = 0; k < 300 && navigations === before; k++) await wait(100); await wait(300); }
   }
   await wait(300);
+  await saveTrace();
   finish(0);
 })().catch(e => { console.log('FATAL: ' + (e && e.stack || e)); finish(3); });

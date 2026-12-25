@@ -1,0 +1,13 @@
+/* Drop-downs with more than 12 choices: the searchable list (item 5, js/shell/select-search.js). Light and dark from the theme's colours. */
+.sel-pop { position: fixed; z-index: 1003; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; padding: 6px; border: 1px solid var(--card-ring); border-radius: 10px; background: var(--surface-1); color: var(--text-primary); box-shadow: 0 12px 36px rgba(0,0,0,.28); font-size: 13px; }
+.sel-pop.up { flex-direction: column-reverse; }
+.sel-pop .sel-q { width: 100%; box-sizing: border-box; flex: none; }
+.sel-pop .sel-list { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; overscroll-behavior: contain; }
+.sel-pop .sel-list::-webkit-scrollbar { width: 6px; }
+.sel-pop .sel-list::-webkit-scrollbar-thumb { background: var(--card-ring, #8884); border-radius: 3px; }
+.sel-o { padding: 4px 8px; border-radius: 6px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sel-o.at { background: var(--grid); outline: 1px solid var(--ring); }
+.sel-o.cur { font-weight: 600; }
+.sel-o.dis { color: var(--text-muted); cursor: default; }
+.sel-g { padding: 6px 8px 2px; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted); }
+.sel-none { padding: 6px 8px; }

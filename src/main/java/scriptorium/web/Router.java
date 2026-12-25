@@ -19,15 +19,20 @@ import java.util.Set;
 public final class Router {
     private static final String NEEDS_LINK = "<p style='font:16px system-ui;margin:40px'>Open the link that was printed in the terminal when Scriptorium started (it carries a secret, so only you can use it). <a href='/homepage'>What is Scriptorium?</a></p>";
 
+    static final String RESTARTED = "Scriptorium was started again since this page was opened. Open it once from its start window (or the link printed there), then try again here: what is on this page is still here.";
+
     private static final Set<String> EDITS = Set.of("PUT", "DELETE");
 
     private final String token;
     private final List<Route> open, reading, writing, editing;
+    /** Requests whose body is read a little at a time by the route itself (a backup sent back in): answered before the body is read. */
+    private final List<Route> streaming;
     private final AddOnRoutes addOns;
     private final Website website;
 
-    /** open: needs no secret (GET); reading: GET with it; writing: POST with it; editing: PUT and DELETE with it. */
-    Router(String token, List<Route> open, List<Route> reading, List<Route> writing, List<Route> editing, AddOnRoutes addOns, Website website) {
+    /** open: needs no secret (GET); reading: GET with it; writing: POST with it; editing: PUT and DELETE with it; streaming: POST with it, the body left to the route. */
+    Router(String token, List<Route> open, List<Route> reading, List<Route> writing, List<Route> editing, List<Route> streaming, AddOnRoutes addOns, Website website) {
+        this.streaming = streaming;
         this.token = token;
         this.open = open;
         this.reading = reading;
@@ -64,9 +69,11 @@ public final class Router {
 
     private void change(Http h) throws IOException {
         if (!"1".equals(h.header("X-TL")) || !h.authed(token)) {
-            h.json(403, Map.of("error", "Not allowed."));
+            // (a page of this site holding the secret of an earlier start: opening the new link once lets it in, and its Save then works)
+            h.json(403, Map.of("error", "1".equals(h.header("X-TL")) ? RESTARTED : "Not allowed."));
             return;
         }
+        if (h.method.equals("POST") && first(streaming, h, null)) return;
         byte[] raw = h.body(30_000_000);
         if (raw == null) {
             h.json(413, Map.of("error", "Too large."));

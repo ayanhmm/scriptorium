@@ -27,7 +27,9 @@ function startRename(r, e) {
   r.draggable = false; r.removeAttribute('draggable'); nm.replaceWith(inp); inp.focus(); inp.select();
 }
 function buildCast() {
-  var box = $('#cast'), f = ($('#castSearch').value || '').trim().toLowerCase(), foldKeys = []; box.replaceChildren();
+  var box = $('#cast'), f = ($('#castSearch').value || '').trim().toLowerCase(), foldKeys = [], wasAt = {};
+  qa('.cgrows', box).forEach(function (l) { if (l.scrollTop) wasAt[l.getAttribute('data-key')] = l.scrollTop; });   // each group's list keeps its place when the cast is drawn again
+  box.replaceChildren();
   function membersOf(kind, gid) { return Array.from(kind === 'weapon' ? WEP.values() : ENT.values()).filter(function (e) { return (e.group || '') === gid; }); }
   function row(e, siblings) {
     var counts = e.kind === 'weapon' ? (KEYS_W.get(e.id) || []).length : (KEYS_C.get(e.id) || []).length;
@@ -110,7 +112,7 @@ function buildCast() {
     return r;
   }
   function section(g, kind, gid, label, iconEl) {
-    var all = membersOf(kind, gid), members = all.filter(function (e) { return !f || e.name.toLowerCase().indexOf(f) >= 0; });
+    var all = membersOf(kind, gid), members = sortNamed(all.filter(function (e) { return !f || e.name.toLowerCase().indexOf(f) >= 0; }), sortChoice('cast'), function (e) { return e.name; });   // (Sort shows them in another order; the story keeps its own)
     if (f && !members.length) return;
     // each group is a dropdown: fold it shut with its heading (a search opens every group that matches)
     var key = kind + ':' + gid, folded = !f && !!UI.cfold[key];
@@ -142,12 +144,18 @@ function buildCast() {
         moveEntityTo(d.id, gid, null);
       });
     }
-    box.appendChild(head); if (!folded) members.forEach(function (e) { box.appendChild(row(e, members)); });
+    box.appendChild(head); if (folded) return;
+    var list = h('div', { 'class': 'cgrows cap-list', role: 'group', 'aria-label': label, 'data-key': key });   // a group shows 10 rows at a time (js/shell/long-lists.js)
+    members.forEach(function (e) { list.appendChild(row(e, members)); });
+    box.appendChild(list);
+    if (wasAt[key]) { capOne(list); list.scrollTop = wasAt[key]; }
   }
   CGROUPS.forEach(function (g) { section(g, 'char', g.id, g.label, keyIcon(g.icon, gcolor(g), 11)); });
   var wi = sv('svg', { width: 11, height: 11, viewBox: '0 0 11 11', 'aria-hidden': 'true' }); marker('diamond', 5.5, 5.5, 3, wi, 'mk w');
   WGROUPS.forEach(function (g) { var ic = keyIcon(g.icon, gcolor(g), 11); section(g, 'weapon', g.id, g.label, ic); });
   if (!WGROUPS.length || membersOf('weapon', '').length) section(null, 'weapon', '', WGROUPS.length ? 'Belongings (no group)' : 'Belongings', wi);
+  var ct = $('#castTools'), sb = ct && !ct.querySelector('.pm-menu[open]') ? pageMenuButton('sort', 'cast', buildCast) : null;   // Sort, beside Close all
+  if (ct && !ct.querySelector('.pm-menu[open]')) { var was = ct.querySelector('.pm-menu'); if (was) was.remove(); if (sb) ct.appendChild(sb); }
   var fb = $('#castFoldAll');
   if (fb) {
     var allShut = foldKeys.length > 0 && foldKeys.every(function (k) { return UI.cfold[k]; });

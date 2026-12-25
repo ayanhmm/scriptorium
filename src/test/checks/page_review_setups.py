@@ -135,7 +135,7 @@ def setup_two_windows(tmp):   # review 2026-12-09 #1: the story is one file when
     setup_story(tmp)
     import threading
     def other_window():
-        time.sleep(6)
+        time.sleep(12)   # (the page must be open by then, also on a busy computer)
         d = story()
         d["entities"].append({"id": "Zed", "group": d["entities"][0]["group"], "role": "added by the other window"})
         d["details"]["char:Zed"] = {"text": {"premise": "Only the other window knows Zed."}}

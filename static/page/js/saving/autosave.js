@@ -93,7 +93,7 @@ function readWhole() {
 }
 function withWhole(fn) {   // runs fn (synchronously) with D standing for the whole story; the story being edited is back the moment it returns
   return readWhole().then(function (full) { var keep = D; D = full; WHOLE_ON = true; try { return fn(); } finally { D = keep; WHOLE_ON = false; } }, function (e) {
-    toast('Part of the story could not be read, so nothing was made from it: ' + e.message + '.');   // (never a copy, export or search quietly missing texts)
+    showError('Part of the story could not be read, so nothing was made from it: ' + e.message + '.');   // (never a copy, export or search quietly missing texts)
     throw e;
   });
 }

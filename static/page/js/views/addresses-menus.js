@@ -10,9 +10,9 @@ var SAY_KEY = 'scriptorium:say';   // what the page before had to say here
 function viewKey() { return PAGE || (WR ? 'writing' : S.xview ? S.xview : S.rel ? 'connections' : S.board ? 'scenes' : S.table ? 'table' : 'chart'); }
 function inAddress(name) { return new URLSearchParams(location.search).get(name) || ''; }
 function viewHref(k, o) {   // the address of a view with what is open now, or with o: { open: 'char.Mira', tab, scene: '<chapter>.<scene>' }
-  var q = [], put = function (n, v) { if (v) q.push(n + '=' + encodeURIComponent(v).replace(/%3A/g, ':')); };
+  var q = [], put = function (n, v) { if (v) q.push(n + '=' + encodeURIComponent(v).replace(/%3A/g, ':').replace(/%2C/g, ',')); };
   if (!o) o = { open: DT.kind && (!WR || k !== 'writing') ? DT.kind + '.' + DT.id : '', tab: DT.kind && (!WR || k !== 'writing') ? DT.tab : '', scene: WR && k === 'writing' ? WR.mid + '.' + WR.sid : '' };
-  put('open', o.open); put('tab', o.tab); put('scene', o.scene); if (k === viewKey()) put('popup', popupNow());
+  put('open', o.open); put('tab', o.tab); put('scene', o.scene); if (k === viewKey()) { put('popup', popupNow()); menuAddressParams(k).forEach(function (x) { put(x[0], x[1]); }); }   // (and its filters and order: views/menu-addresses.js)
   return '/story/' + encodeURIComponent(SERVER.story) + '/' + k + (q.length ? '?' + q.join('&') : '') + location.hash;
 }
 function noDesk() {   // why the writing desk has nothing to show, or ''
@@ -20,6 +20,7 @@ function noDesk() {   // why the writing desk has nothing to show, or ''
 }
 function goesTo(view, o, say) {   // true: this view is not on this page, so its own page opens (or a message says why it can't). say: what is told there (saidBefore)
   if (!PAGE || view === PAGE) return false;
+  if (toolAlone() && view !== toolAlone()) { toast('Only ' + ((storyViews().filter(function (v) { return v.key === PAGE; })[0] || {}).title || PAGE) + ' runs here. Start Scriptorium itself for the rest.'); return true; }   // (item 30: an add-on on its own)
   var need = VIEW_NEEDS[view] || (VIEWS_OF[view] || {}).addon, why = view === 'writing' ? noDesk() : '';
   if (need && !needAddon(need)) return true;
   if (why) { toast(why); return true; }
@@ -53,6 +54,7 @@ function syncViewUrl() {
 }
 function insteadChart(why) {   // this page has nothing to show: the chart, which says why, takes its place in the browser's history (so Back does not come here again)
   GOING = true;
+  if (toolAlone()) { nothingAlone(why); return; }
   try { sessionStorage.setItem(SAY_KEY, JSON.stringify({ toast: why })); } catch (e) {}
   draftKept().then(function () { leaveAllowed = true; location.replace(viewHref('chart', {})); });
 }
@@ -105,13 +107,16 @@ function goView(v) {   // one of the main views: chart, scenes board, relationsh
   else if (v === 'table') { if (!S.table) setTable(true); }
   updateViewBtn();
 }
-function openFileMenu(anchor) {   // the File menu (Export, Import and Compile open to the side; Autosave is in Site Settings)
-  var items = [['Review Unsaved Changes…', openReview],
+function fileMenuItems() {   // the File menu (Export, Import and Compile open to the side; Autosave is in Site Settings). A third value: can it be done now? (else ⌘K leaves it out)
+  return [['Review Unsaved Changes…', openReview, function () { return dirty; }],
     ['Rename Story…', renameStory]].concat(SERVER ? [['Restore a Previous Version…', openRestore]] : [], [
     null,
     ['Export', [['Export a Copy…', exportCopy], ['Export a Viewable Application Copy…', exportViewable], ['Export Story Bible or Script…', openBible]]],
-    ['Import', [['Import a Copy…', function () { $('#fileIn').click(); }], ['Import Agent Suggestions…', function () { if (needAddon('ai-agents')) openSuggestions(); }]]],
+    ['Import', [['Import a Copy…', function () { $('#fileIn').click(); }], ['Import Agent Suggestions…', function () { if (needAddon('ai-agents')) openSuggestions(); }, function () { return !missingAddon('ai-agents'); }]]],
     ['Compile', [['Compile to Manuscript (Reading Order)…', function () { compileManuscript('read'); }], ['Compile to Manuscript (Chronological Order)…', function () { compileManuscript('chrono'); }]]]]);
+}
+function openFileMenu(anchor) {
+  var items = fileMenuItems();
   openPop(anchor, 'File', function (pop) {
     items.forEach(function (it) {
       if (!it) { pop.appendChild(h('div', { 'class': 'msep', role: 'separator' })); return; }
@@ -159,8 +164,11 @@ function subMenuItem(label, list) {   // a line of a dropdown menu that opens it
   panel.addEventListener('keydown', function (ev) { if (ev.key === 'ArrowLeft') { ev.preventDefault(); shut(); b.focus(); } });
   wrap.appendChild(b); wrap.appendChild(panel); return wrap;
 }
-function openToolsMenu(anchor) {   // the same tools as the editing bar, always at hand
-  var items = [['＋ Add a chapter', function () { addMoment(); }], ['Chapters…', openMoments], ['Locations…', openPlaces], ['Storylines…', function () { if (needAddon('storylines')) openPlotlines(); }], ['Characters…', openChars], ['Belongings…', openWeapons], ['Groups…', openGroups], ['Columns…', openAllColumns]];
+function toolsMenuItems() {   // the same tools as the editing bar, always at hand
+  return [['＋ Add a chapter', function () { addMoment(); }], ['Chapters…', openMoments], ['Locations…', openPlaces], ['Storylines…', function () { if (needAddon('storylines')) openPlotlines(); }, function () { return !missingAddon('storylines'); }], ['Characters…', openChars], ['Belongings…', openWeapons], ['Groups…', openGroups], ['Columns…', openAllColumns]];
+}
+function openToolsMenu(anchor) {
+  var items = toolsMenuItems();
   openPop(anchor, 'Elements', function (pop) {
     items.forEach(function (it) {
       pop.appendChild(menuItem(it[0], function () {

@@ -16,7 +16,7 @@ if (PIECES_IN) {
       STAMPS[p] = (PIECES_IN.stamps || {})[p] || null;
     } catch (e) { STAMPS[p] = (PIECES_IN.stamps || {})[p] || null; DAMAGED_OPEN.push(p); }
   });
-  if (DAMAGED_OPEN.length) setTimeout(function () { toast('Some of the story’s files are damaged and were left out: ' + DAMAGED_OPEN.slice(0, 3).join(', ') + (DAMAGED_OPEN.length > 3 ? ' and ' + (DAMAGED_OPEN.length - 3) + ' more' : '') + '. They are left as they are on disk; a save that rewrites one keeps the damaged copy among its earlier versions.'); }, 900);
+  if (DAMAGED_OPEN.length) setTimeout(function () { showError('Some of the story’s files are damaged and were left out: ' + DAMAGED_OPEN.slice(0, 3).join(', ') + (DAMAGED_OPEN.length > 3 ? ' and ' + (DAMAGED_OPEN.length - 3) + ' more' : '') + '. They are left as they are on disk; a save that rewrites one keeps the damaged copy among its earlier versions.'); }, 900);
   PIECES_IN.files = null;
   // compared as the page would write them, so a file written by an older version is not rewritten just to tidy it
   try {

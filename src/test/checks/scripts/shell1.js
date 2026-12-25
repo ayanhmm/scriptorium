@@ -40,7 +40,7 @@ ck('an unsaved change writes Save out', save().getAttribute('data-state') === 'u
 save().click(); await saved(); await wait(100); ck('pressing it saves', save().getAttribute('data-state') === 'saved' && save().disabled);
 // the small menu of Settings
 const sb = q('#settingsBtn'); sb.focus(); sb.click(); await wait(100);
-ck('Settings opens a small menu: Site Settings, Shortcuts, Legend and help, the tour', qa('#railMenu .rm-item').map(b => b.textContent).join() === 'Site Settings…,Shortcuts…,Legend and help…,Take the tour' && q('#railMenu').contains(document.activeElement) && sb.getAttribute('aria-expanded') === 'true');
+ck('Settings opens a small menu: Site Settings, Shortcuts, the guide, Legend and help, the tour', qa('#railMenu .rm-item').map(b => b.textContent).join() === 'Site Settings…,Go to anything…,Shortcuts…,Guide,Legend and help…,Take the tour' && q('#railMenu').contains(document.activeElement) && sb.getAttribute('aria-expanded') === 'true');
 ck('the tour is the intro page', q('#railMenu a').getAttribute('href') === '/homepage');
 const m = q('#railMenu').getBoundingClientRect(); ck('the small menu is whole in the window', m.top >= 0 && m.bottom <= innerHeight && m.left >= rail.right);
 const f0 = document.activeElement; key(f0, 'ArrowDown'); ck('the arrow keys move in it', document.activeElement !== f0 && q('#railMenu').contains(document.activeElement));

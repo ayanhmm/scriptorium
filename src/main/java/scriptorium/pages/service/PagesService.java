@@ -31,7 +31,7 @@ public final class PagesService implements Pages {
     private record Made(Set<String> addOns, String page) {}
 
     /** The story page's own parts, before the add-ons'; the page with them (with __SERVER__ and __DATA__ still to fill), the stories screen and Site Settings (with <!--__BOOT__--> to fill), the guide for AI agents, the product's name. */
-    private final String parts, home, settings, aiGuide, product, open;
+    private final String parts, home, settings, guide, aiGuide, product, open;
     private final Map<String, Made> made = new ConcurrentHashMap<>();
     private final AddOnPage addOns;
     private final StaticFilesDao files;
@@ -52,6 +52,7 @@ public final class PagesService implements Pages {
         open = files.page("open-story.html");
         home = h.replace("<!--__AIGUIDE__-->", aiGuide);
         settings = Computer.words(assembler.settings());
+        guide = Computer.words(assembler.guide());
     }
 
     /** Each add-on's parts in their places; made again only when one was turned on or off. */
@@ -85,8 +86,15 @@ public final class PagesService implements Pages {
         return settings.replace("<!--__BOOT__-->", ICON_LINKS + "<script>window.__LIB=" + Json.write(about) + ";</script>");
     }
 
+    /** (item 30) An add-on on its own has only its own view. */
+    @Override
+    public String guideWith(Map<String, Object> about) {
+        return guide.replace("<!--__BOOT__-->", ICON_LINKS + "<script>window.__LIB=" + Json.write(about) + ";</script>");   // (every "<" in it is written \\u003c: a part's text can never end the script)
+    }
+
     @Override
     public Set<String> views() {
+        if (addOns.aloneView() != null) return Set.of(addOns.aloneView());
         Set<String> all = new LinkedHashSet<>(VIEWS);
         for (AddOnView v : addOns.views()) all.add(v.key());
         return all;
@@ -103,8 +111,12 @@ public final class PagesService implements Pages {
         }
         about.put("view", view);
         about.put("views", others);
+        if (addOns.aloneView() != null) about.put("tool", addOns.aloneView());   // (item 30: the left menu shows only this view, and Settings)
         return filled(page(view).replaceFirst("</head>", Matcher.quoteReplacement(ICON_LINKS + "</head>")), data, about);
     }
+
+    @Override
+    public String aloneView() { return addOns.aloneView(); }
 
     @Override
     public String copyWith(Object data) { return filled(page(ALL), data, null); }

@@ -13,5 +13,8 @@ if errorlevel 1 exit /b 1
 if "%~1"=="--build-only" exit /b 0
 rem Memory: the same ceiling as run.sh. SCRIPTORIUM_HEAP sets another.
 if not defined SCRIPTORIUM_HEAP set "SCRIPTORIUM_HEAP=768m"
-"%SCRIPTORIUM_JAVA%" -Xms16m -Xmx%SCRIPTORIUM_HEAP% -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -Dscriptorium.home=. -cp "%SCRIPTORIUM_CLASSES%" scriptorium.Main %*
+rem SCRIPTORIUM_CLASS_LOG (the test maps' tracing, src/test/checks/make_map.py): the classes loaded are logged to that file.
+set "SCRIPTORIUM_LOG_OPT="
+if defined SCRIPTORIUM_CLASS_LOG set "SCRIPTORIUM_LOG_OPT=-Xlog:class+load=info:file="%SCRIPTORIUM_CLASS_LOG%""
+"%SCRIPTORIUM_JAVA%" -Xms16m -Xmx%SCRIPTORIUM_HEAP% -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k %SCRIPTORIUM_LOG_OPT% -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -Dscriptorium.home=. -cp "%SCRIPTORIUM_CLASSES%" scriptorium.Main %*
 exit /b %errorlevel%

@@ -20,6 +20,7 @@ body.editing #chartArea::after { content: ''; position: absolute; inset: 0; bord
 #empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; color: var(--text-secondary); pointer-events: none; padding: 0 40px; }
 #empty .btn { pointer-events: auto; }
 #empty h2 { margin: 0; font-size: 19px; color: var(--text-primary); } #empty .help-i { pointer-events: auto; }
+#aloneEmpty { position: fixed; z-index: 30; inset: 51px 0 0 var(--rail); padding: 20px; background: var(--page); }
 .bigempty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 60vh; color: var(--text-muted); text-align: center; } .bigempty h2 { margin: 0; color: var(--text-primary); font-size: 19px; }
 body.focus #bar, body.focus #rail, body.focus .panel, body.focus #detail { display: none; }
 body.focus #app { margin-left: 0; }

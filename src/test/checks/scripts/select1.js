@@ -1,0 +1,95 @@
+// Item 5: drop-downs with more than 12 choices are searchable (arrows, Enter, Esc, Home, End, typing filters, é matches e); the real
+// <select> stays underneath (its value and change events); inside dialogs, near the window's edges, never wider than the window.
+const names = ['Élise Marchand', 'Zoë Hart', 'Renée Vale'].concat(Array.from({ length: 17 }, (_, i) => 'Deckhand ' + String(i + 1).padStart(2, '0')));
+const mkSel = (n, where, style) => {
+  const s = document.createElement('select'); s.setAttribute('aria-label', 'Test choices ' + n);
+  if (style) s.setAttribute('style', style);
+  names.slice(0, n).forEach((t, i) => { const o = document.createElement('option'); o.value = 'v' + i; o.textContent = t; s.appendChild(o); });
+  (where || document.body).appendChild(s); return s;
+};
+const down = el => { const e = new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 }); el.dispatchEvent(e); return e; };
+const key = (el, k, o) => { const e = new KeyboardEvent('keydown', Object.assign({ key: k, bubbles: true, cancelable: true }, o || {})); el.dispatchEvent(e); return e; };
+const pop = () => q('.sel-pop'), shown = () => qa('.sel-pop .sel-o').map(o => o.textContent), at = () => (q('.sel-pop .sel-o.at') || {}).textContent;
+const type = async (s) => { const i = q('.sel-pop .sel-q'); i.value = s; i.dispatchEvent(new Event('input', { bubbles: true })); await wait(50); };
+try {
+  const sel = mkSel(20, null, 'position:fixed;left:40px;top:120px;width:220px;z-index:50');
+  let changes = 0, inputs = 0; sel.addEventListener('change', () => changes++); sel.addEventListener('input', () => inputs++);
+  const e1 = down(sel); await wait(80);
+  ck('pressing a drop-down of 20 opens the searchable list, not the plain menu', e1.defaultPrevented && !!pop() && shown().length === 20 && document.activeElement === q('.sel-pop .sel-q'));
+  ck('the list starts on the chosen value and says what it searches', at() === 'Élise Marchand' && /Search 20 choices/.test(q('.sel-pop .sel-q').placeholder) && q('.sel-pop .sel-q').getAttribute('role') === 'combobox');
+  ck('the list opens under the drop-down', pop().getBoundingClientRect().top >= sel.getBoundingClientRect().bottom);
+  await type('zoe');
+  ck('typing filters, accents aside (zoe finds Zoë)', shown().join() === 'Zoë Hart');
+  await type('renee vale');
+  ck('every word typed counts (renee vale finds Renée Vale)', shown().join() === 'Renée Vale');
+  await type('deck 1');
+  ck('typing narrows to what has every word', shown().length === 9 && shown().every(t => /^Deckhand (0|)1/.test(t)));
+  await type('nobody here');
+  ck('nothing matching says so', shown().length === 0 && /Nothing matches/.test(pop().textContent));
+  key(q('.sel-pop .sel-q'), 'Enter'); await wait(50);
+  ck('Enter with nothing shown picks nothing', !!pop() && sel.value === 'v0' && changes === 0);
+  await type('');
+  const qi = q('.sel-pop .sel-q');
+  key(qi, 'ArrowDown'); key(qi, 'ArrowDown'); await wait(30);
+  ck('the down arrow moves the highlight', at() === 'Renée Vale' && qi.getAttribute('aria-activedescendant') === q('.sel-pop .sel-o.at').id);
+  key(qi, 'ArrowUp'); await wait(30);
+  ck('the up arrow moves it back', at() === 'Zoë Hart');
+  key(qi, 'End'); await wait(30);
+  const list = q('.sel-pop .sel-list'), last = q('.sel-pop .sel-o.at');
+  ck('End goes to the last choice and scrolls it into view', at() === 'Deckhand 17' && list.scrollTop > 0 && last.getBoundingClientRect().bottom <= list.getBoundingClientRect().bottom + 1);
+  key(qi, 'Home'); await wait(30);
+  ck('Home goes to the first', at() === 'Élise Marchand' && list.scrollTop === 0);
+  key(qi, 'PageDown'); await wait(30);
+  ck('Page Down moves ten', at() === 'Deckhand 08');
+  const ke = key(qi, 'Enter'); await wait(50);
+  ck('Enter picks it: the real select has its value, with one input and one change event', ke.defaultPrevented && !pop() && sel.value === 'v10' && changes === 1 && inputs === 1);
+  ck('focus goes back to the drop-down', document.activeElement === sel);
+  down(sel); await wait(50); await type('e');
+  key(q('.sel-pop .sel-q'), 'Escape'); await wait(50);
+  ck('Escape closes it without changing anything', !pop() && sel.value === 'v10' && changes === 1 && document.activeElement === sel);
+  key(sel, 'z'); await wait(80);
+  ck('a letter on the drop-down opens the list with it typed', !!pop() && q('.sel-pop .sel-q').value === 'z' && shown().join() === 'Zoë Hart');
+  const opt = q('.sel-pop .sel-o'); opt.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 })); await wait(50);
+  ck('a click on a choice picks it', !pop() && sel.value === 'v1' && changes === 2);
+  key(sel, ' '); await wait(50);
+  ck('Space on the drop-down opens it too', !!pop());
+  down(document.body); await wait(50);
+  ck('a click elsewhere closes it', !pop() && sel.value === 'v1');
+  key(sel, 'ArrowDown', { altKey: true }); await wait(50);
+  ck('Alt+Down opens it too', !!pop());
+  down(sel); await wait(50);
+  ck('pressing the drop-down again closes it', !pop());
+  // the plain menu stays for short lists, data-plain, several at once
+  const s12 = mkSel(12), s13 = mkSel(13), plain = mkSel(20), many = mkSel(20);
+  plain.dataset.plain = ''; many.multiple = true;
+  const e12 = down(s12); await wait(50);
+  ck('12 choices keep the plain menu', !e12.defaultPrevented && !pop());
+  down(s13); await wait(50);
+  ck('13 choices are searchable', !!pop()); key(q('.sel-pop .sel-q'), 'Escape'); await wait(30);
+  ck('a drop-down marked data-plain keeps the plain menu', !down(plain).defaultPrevented && !pop());
+  ck('a list that picks several keeps its own look', !down(many).defaultPrevented && !pop());
+  [s12, s13, plain, many].forEach(x => x.remove());
+  // near the bottom of the window it opens upward; never wider than the window
+  const low = mkSel(20, null, 'position:fixed;left:40px;bottom:10px;width:220px;z-index:50');
+  down(low); await wait(60);
+  const lp = pop().getBoundingClientRect();
+  ck('near the bottom of the window it opens upward, inside the window', pop().classList.contains('up') && lp.bottom <= low.getBoundingClientRect().top + 1 && lp.top >= 0);
+  key(q('.sel-pop .sel-q'), 'Escape'); await wait(30); low.remove();
+  const wide = mkSel(20, null, 'position:fixed;left:20px;top:100px;width:3000px;z-index:50');
+  down(wide); await wait(60);
+  const wp = pop().getBoundingClientRect();
+  ck('it is never wider than the window', wp.left >= 0 && wp.right <= innerWidth);
+  key(q('.sel-pop .sel-q'), 'Escape'); await wait(30); wide.remove();
+  // inside a dialog: the list opens inside it, and Escape closes only the list
+  const dlg = document.createElement('dialog'); document.body.appendChild(dlg);
+  const ds = mkSel(20, dlg); let dchanges = 0; ds.onchange = () => dchanges++;
+  dlg.showModal(); await wait(50);
+  down(ds); await wait(60);
+  ck('inside a dialog the list opens in the dialog (above it, not behind it)', !!pop() && pop().parentElement === dlg && document.elementFromPoint(pop().getBoundingClientRect().left + 20, pop().getBoundingClientRect().top + 15).closest('.sel-pop') === pop());
+  key(q('.sel-pop .sel-q'), 'Escape'); await wait(60);
+  ck('Escape closes the list and leaves the dialog open', !pop() && dlg.open);
+  down(ds); await wait(50); await type('ren'); key(q('.sel-pop .sel-q'), 'Enter'); await wait(50);
+  ck('a choice picked in a dialog reaches its onchange', ds.value === 'v2' && dchanges === 1 && dlg.open);
+  dlg.close(); dlg.remove(); sel.remove();
+} catch (e) { ck('ERROR ' + e.message, false); }
+return JSON.stringify({ checks });

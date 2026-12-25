@@ -46,6 +46,18 @@ public final class Disk {
         }
     }
 
+    /** Opens a file to read it a little at a time (never through a shortcut; a file another program holds is tried again). */
+    public static java.io.InputStream open(Path p) throws IOException {
+        java.io.InputStream in = Busy.retry(() -> Files.newInputStream(p, LinkOption.NOFOLLOW_LINKS));
+        ReadCounter.one();
+        return in;
+    }
+
+    /** Makes a new file to write a little at a time; it must not be there yet (never through a shortcut). */
+    public static OutputStream create(Path p) throws IOException {
+        return Busy.retry(() -> Files.newOutputStream(p, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS));
+    }
+
     /** A file of the app's own (an icon, a picture): its bytes, counted like every read. */
     public static byte[] allBytes(Path p) throws IOException {
         byte[] data = Files.readAllBytes(p);

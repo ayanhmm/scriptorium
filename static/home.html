@@ -9,16 +9,21 @@
 <style>
 <!--#include css/shell.css-->
 <!--#include css/site-settings.css-->
+<!--#include css/error-box.css-->
+<!--#include css/dev-tools.css-->
 <!--#include css/text-boxes.css-->
 <!--#include css/help-button.css-->
 <!--#include css/hover-names.css-->
+<!--#include css/quick-open.css-->
+<!--#include css/page-menus.css-->
 <!--#include home/home.css-->
 </style>
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to the page</a>
 <!--#include home/threads.html-->
 <nav id="rail" aria-label="Pages"><div id="railNav"></div><div id="railFoot"><button class="rail-btn" id="saveBtn" type="button" title="Everything is saved" disabled><span class="rail-ic"></span><span class="rail-word save-txt">Saved</span></button><button class="rail-btn" id="settingsBtn" type="button" aria-haspopup="menu" aria-expanded="false" title="Settings"><span class="rail-ic"></span><span class="rail-word">Settings</span></button></div></nav>
-<div id="topbar" role="banner"><span class="here"><img src="/icon-192.png" alt="">Home</span><span id="homeHelp"></span><span class="sp"></span><input id="find" type="search" placeholder="Find a story…" aria-label="Find a story" hidden></div>
+<div id="topbar" role="banner"><span class="here"><img src="/icon-192.png" alt="">Home</span><span id="homeHelp"></span><span class="sp"></span><input id="find" type="search" placeholder="Find a story…" aria-label="Find a story" hidden><span class="pm-menus" id="homeMenus"></span></div>
 <main>
   <header>
     <div><span class="brand"><img src="/icon-192.png" alt="" width="44" height="44"><h1 id="appName">Scriptorium</h1></span><p class="tag"><span id="tag"></span><a class="tour" id="tour" href="/homepage">Take the tour →</a></p></div>
@@ -51,12 +56,18 @@
   'use strict';
 <!--#include js/core/shortcuts.js-->
 <!--#include js/shell/help-button.js-->
+<!--#include js/shell/page-access.js-->
 <!--#include js/shell/hover-names.js-->
 <!--#include js/shell/icons.js-->
 <!--#include js/shell/ask-again.js-->
 <!--#include js/shell/side-menu.js-->
 <!--#include js/shell/popup-addresses.js-->
 <!--#include js/shell/site-settings.js-->
+<!--#include js/shell/text-match.js-->
+<!--#include js/shell/quick-open.js-->
+<!--#include js/shell/error-box.js-->
+<!--#include js/shell/dev-tools.js-->
+<!--#include js/shell/page-menus.js-->
 <!--#include home/basics.js-->
 <!--#include home/help-and-covers.js-->
   var LIB = window.__LIB || { root: '', stories: [], name: 'Scriptorium' };
@@ -64,13 +75,14 @@
   // a request about one story (or a new one), then the page shows what came of it
   function change(method, path, body) {
     fetchKept('/api/stories' + path, { method: method, credentials: 'same-origin', headers: { 'X-TL': '1', 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body || {}) })
-      .then(function (r) { return r.json(); })
-      .then(function (j) {
-        if (j.error) alert(j.error);
-        else if (j.ok === false) alert('That could not be done: the story was left as it was.');
+      .then(function (r) { return r.json().then(function (j) { return { j: j, status: r.status }; }, function () { return { j: { error: 'The server answered with something unexpected.' }, status: r.status }; }); })
+      .then(function (a) {
+        var j = a.j, d = { method: method, path: '/api/stories' + path, status: a.status, answer: j };
+        if (j.error) showError(j.error, d);
+        else if (j.ok === false) showError('That could not be done: the story was left as it was.', d);
         else if (j.open) location.href = '/story/' + encodeURIComponent(j.open);
         else location.reload();
-      }, function () { alert('The local server cannot be reached. Is it still running?'); });
+      }, function () {});
   }
   function at(s) { return '/' + encodeURIComponent(s.folder); }
   function moveToTrash(s) {
@@ -147,12 +159,12 @@
   function card(s) {
     // the card is not one big button (screen readers would not reach Rename, Duplicate and Delete inside it): its title is the button that opens it
     var c = h('article', { 'class': 'card' }), bits = [];
-    c.appendChild(storyCover(s.title || 'Untitled story'));
+    var cov = storyCover(s.title || 'Untitled story'); cov.setAttribute('data-ct', 'cover'); c.appendChild(cov);
     c.appendChild(h('h2', {}, [h('button', { type: 'button', 'class': 'open', 'aria-label': 'Open ' + (s.title || 'Untitled story'), text: s.title || 'Untitled story' })]));
     bits.push(plural(s.chapters, 'chapter'));   // the card holds only the title and the number of chapters: the story itself is not opened to draw this screen
-    c.appendChild(h('div', { 'class': 'meta', text: bits.join(' · ') }));
-    c.appendChild(h('div', { 'class': 'when', text: ago(s.modified) }));
-    var acts = h('div', { 'class': 'acts' }), mk = function (label, cls, fn) {
+    c.appendChild(h('div', { 'class': 'meta', 'data-ct': 'chapters', text: bits.join(' · ') }));
+    c.appendChild(h('div', { 'class': 'when', 'data-ct': 'when', text: ago(s.modified) }));
+    var acts = h('div', { 'class': 'acts', 'data-ct': 'buttons' }), mk = function (label, cls, fn) {
       var b = h('button', { type: 'button', 'class': cls || '', text: label });
       b.addEventListener('click', function (ev) {
         ev.stopPropagation();
@@ -171,7 +183,8 @@
   }
   function render() {
     var g = $('#grid'), f = ($('#find').value || '').trim().toLowerCase(); g.replaceChildren();
-    var list = (LIB.stories || []).filter(function (s) { return !f || (s.title || '').toLowerCase().indexOf(f) >= 0; });
+    var list = sortStories((LIB.stories || []).filter(function (s) { return !f || (s.title || '').toLowerCase().indexOf(f) >= 0; }), sortChoice('home'));   // (only shown in this order: nothing is stored)
+    g.setAttribute('data-ct-page', 'home'); homeMenus();
     var nc = h('button', { type: 'button', 'class': 'card new', 'aria-label': 'New story' }, [h('span', { 'class': 'plus', text: '+' }), h('span', { text: 'New story' })]);
     nc.addEventListener('click', startNew);
     g.appendChild(nc);
@@ -179,6 +192,11 @@
     $('#empty').hidden = (LIB.stories || []).length > 0;
     $('#find').hidden = (LIB.stories || []).length < 7;
     $('#tag').textContent = ((LIB.stories || []).length ? plural(LIB.stories.length, 'story', 'stories') : 'Welcome.');
+  }
+  function homeMenus() {   // Sort (from two stories) and Contents, beside Find a story
+    var box = $('#homeMenus'), n = (LIB.stories || []).length, sort = n >= 2 ? pageMenuButton('sort', 'home', function () { render(); addressNow(); }) : null, ct = n ? pageMenuButton('contents', 'home', function () {}) : null;
+    if (box.querySelector('.pm-menu[open]')) return;   // (one being used is left as it is)
+    box.replaceChildren(); if (sort) box.appendChild(sort); if (ct) box.appendChild(ct);
   }
   $('#find').addEventListener('input', function () { render(); addressNow(); });
   var cfg = window.SCRIPTORIUM_CONFIG, fbu = cfg && cfg.feedback ? cfg.feedback() : '';   // a feedback form, if this copy's owner set one in addresses.json
@@ -192,8 +210,9 @@
   window.__tlHome = { stories: function () { return LIB.stories; } };
   /* ---------- the shell (page/js/shell/): the left menu, and pop-ups in the address ---------- */
   SITE = { server: true, here: function () { return '/'; }, leave: function (to) { location.href = to; } };
-  buildSideMenu([[{ key: 'home', name: 'Home', title: 'Home: all your stories', img: '/icon-192.png', href: '/' }],
-    [{ key: 'new', name: 'New story', title: 'Start a new story', cmd: 'newstory', icon: 'plus', tint: 1, go: startNew }, { key: 'import', name: 'Import', title: $('#importLink').title, icon: 'importing', tint: 5, go: openImport }, { key: 'tour', name: 'Tour', title: 'What Scriptorium does', icon: 'tour', tint: 2, href: '/homepage' }]]);
+  var places = [{ key: 'new', name: 'New story', title: 'Start a new story', cmd: 'newstory', icon: 'plus', tint: 1, go: startNew }, { key: 'import', name: 'Import', title: $('#importLink').title, icon: 'importing', tint: 5, go: openImport }, { key: 'tour', name: 'Tour', title: 'What Scriptorium does', icon: 'tour', tint: 2, href: '/homepage' }];
+  buildSideMenu([[{ key: 'home', name: 'Home', title: 'Home: all your stories', img: '/icon-192.png', href: '/' }], places]);
+  SITE.quick = function () { return places.filter(function (p) { return p.key === 'import'; }).map(function (p) { return { key: p.key, group: 'Commands', label: 'Import a story…', icon: p.icon, go: p.go }; }); };
   homeHelp();
   sideMenuAt('home'); showSaveButton('saved');
   $('#settingsBtn').addEventListener('click', function () {
@@ -202,13 +221,14 @@
   POPUPS.new_story = { el: 'dlg', open: startNew };
   POPUPS.rename = { el: 'dlg', open: function (folder) { LIB.stories.forEach(function (s) { if (s.folder === folder) askRename(s); }); } };
   POPUPS.import = { el: 'dlgImport', open: openImport };
-  function addressNow() {   // ?popup=…, and ?q=… for what is typed in Find a story
+  function addressNow() {   // ?popup=…, ?q=… for what is typed in Find a story, ?sort=… the order (az, za, newest, oldest)
     var u = new URL(location.href), put = function (n, v) { if (v) u.searchParams.set(n, v); else u.searchParams.delete(n); };
-    put('popup', popupNow()); put('q', $('#find').hidden ? '' : $('#find').value.trim());
+    put('popup', popupNow()); put('q', $('#find').hidden ? '' : $('#find').value.trim()); put('sort', (LIB.stories || []).length >= 2 && sortChoice('home') !== 'changed' ? sortChoice('home') : '');   // (the order: an id, left out at its start)
     if (u.href !== location.href) history.replaceState(history.state, '', u.pathname + u.search + u.hash);
   }
   var asked = new URLSearchParams(location.search);
   $('#find').value = asked.get('q') || '';
+  if (menuOptions('home', 'sort').some(function (o) { return o[0] === asked.get('sort'); })) sortChoice('home', asked.get('sort'));   // (an order that isn't one is left out)
   render();
   watchPopups(addressNow); openPopup(asked.get('popup')); addressNow();
 })();

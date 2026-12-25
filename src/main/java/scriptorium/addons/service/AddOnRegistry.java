@@ -37,6 +37,8 @@ public final class AddOnRegistry implements AddOnRoutes, AddOnPage {
     private final Map<String, InstalledAddOn> installed = new LinkedHashMap<>();
     private final List<String> notes = new ArrayList<>();
     private final Flags flags;
+    /** (item 30) The add-on running on its own, or "" for the whole app. */
+    private String alone = "";
 
     /** Reads every add-on in the folder. */
     public AddOnRegistry(AddOnFolderDao folders, Flags flags) {
@@ -45,12 +47,37 @@ public final class AddOnRegistry implements AddOnRoutes, AddOnPage {
     }
 
     /**
+     * (item 30, an add-on's start.sh) Only this add-on's view, and the add-ons that bring no view of their own (the chart,
+     * storylines, pictures, AI agents), are used from now on; the other views' add-ons are left out as if their folders
+     * were not here. Answers its view's key, or null when no add-on with that id and a view of its own is installed
+     * (then nothing changes). Called before {@link #start}.
+     */
+    public String only(String id) {
+        InstalledAddOn a = id == null ? null : installed.get(id);
+        if (a == null || a.view() == null) return null;
+        alone = id;
+        return a.view().key();
+    }
+
+    /** Whether an installed add-on is used here: always, unless another add-on's view runs on its own. */
+    private boolean used(InstalledAddOn a) { return alone.isEmpty() || a.id().equals(alone) || a.view() == null; }
+
+    @Override
+    public String aloneView() {
+        InstalledAddOn a = alone.isEmpty() ? null : installed.get(alone);
+        return a == null ? null : a.view().key();
+    }
+
+    @Override
+    public String alone() { return alone.isEmpty() ? null : alone; }
+
+    /**
      * Each add-on's server part starts before the page is put together: one that fails is left out, never the whole app
      * (review 2026-12-09 #18).
      */
     public void start(AddOnHost host) {
         for (InstalledAddOn a : new ArrayList<>(installed.values())) {
-            if (a.server() == null) continue;
+            if (a.server() == null || !used(a)) continue;
             try {
                 a.server().start(host);
             } catch (RuntimeException | LinkageError e) {
@@ -74,14 +101,14 @@ public final class AddOnRegistry implements AddOnRoutes, AddOnPage {
 
     @Override
     public boolean route(Http h, String body) throws IOException {
-        for (InstalledAddOn a : installed.values()) if (a.server() != null && flags.on(a.id()) && a.server().route(h, body)) return true;
+        for (InstalledAddOn a : installed.values()) if (a.server() != null && used(a) && flags.on(a.id()) && a.server().route(h, body)) return true;
         return false;
     }
 
     @Override
     public Map<String, Object> call(Path story, String op, Map<String, Object> m) throws IOException {
         for (InstalledAddOn a : installed.values()) {
-            Map<String, Object> r = a.server() == null || !flags.on(a.id()) ? null : a.server().call(story, op, m);
+            Map<String, Object> r = a.server() == null || !used(a) || !flags.on(a.id()) ? null : a.server().call(story, op, m);
             if (r != null) return r;
         }
         return null;
@@ -90,7 +117,7 @@ public final class AddOnRegistry implements AddOnRoutes, AddOnPage {
     @Override
     public Set<String> ids() {
         Set<String> on = new java.util.LinkedHashSet<>();
-        for (String id : installed.keySet()) if (flags.on(id)) on.add(id);
+        for (InstalledAddOn a : installed.values()) if (used(a) && flags.on(a.id())) on.add(a.id());
         return on;
     }
 
@@ -100,7 +127,7 @@ public final class AddOnRegistry implements AddOnRoutes, AddOnPage {
     @Override
     public List<AddOnView> views() {
         List<AddOnView> all = new ArrayList<>();
-        for (InstalledAddOn a : installed.values()) if (a.view() != null && flags.on(a.id())) all.add(a.view());
+        for (InstalledAddOn a : installed.values()) if (a.view() != null && used(a) && flags.on(a.id())) all.add(a.view());
         return all;
     }
 

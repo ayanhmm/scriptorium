@@ -4,7 +4,7 @@ const T = window.__tlTest;
 await wait(300); await T.loadAll && T.loadAll();
 const before = (await host({ op: 'stamps', paths: ['data.json'] })).stamps['data.json'];
 let other = false;
-for (let i = 0; i < 150 && !other; i++) { await wait(100); const st = (await host({ op: 'stamps', paths: ['data.json', 'entries/char--Zed.json'] })).stamps; other = st['data.json'] !== before && !!st['entries/char--Zed.json']; }
+for (let i = 0; i < 250 && !other; i++) { await wait(100); const st = (await host({ op: 'stamps', paths: ['data.json', 'entries/char--Zed.json'] })).stamps; other = st['data.json'] !== before && !!st['entries/char--Zed.json']; }
 ck('(the other window saved the story into pieces while this page was open)', other);
 T.data().details['char:Mira'].text.premise = 'Written in the late window'; T.edit(); T.flush(); await wait(100);
 T.save();

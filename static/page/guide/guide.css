@@ -1,0 +1,22 @@
+/* the page /guide (static/guide.html), on top of Home's and Site Settings' look: the parts on the left, the part on the right; one column on a phone */
+main#guide { display: flex; flex-direction: column; gap: 14px; max-width: 1080px; }
+main#guide:focus, #guidePart:focus { outline: none; }
+.gd-wrap { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 26px; align-items: start; }
+.gd-nav { position: sticky; top: 70px; display: flex; flex-direction: column; gap: 10px; }
+#guideFind { width: 100%; }
+#guideParts { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+#guideParts a { display: block; padding: 7px 10px; border-radius: 9px; color: inherit; text-decoration: none; font-size: 14px; }
+#guideParts a:hover { background: var(--grid); }
+#guideParts a.on { background: var(--grid); color: var(--link); font-weight: 650; }
+.gd-found { display: block; padding: 0 10px 6px; color: var(--text-muted); font-size: 12.5px; line-height: 1.4; overflow-wrap: anywhere; }
+#guidePart { min-width: 0; padding: 6px 28px 28px; border: 1px solid var(--card-ring); border-radius: 16px; background: var(--card); font-size: 15.5px; line-height: 1.6; overflow-wrap: break-word; }
+#guidePart h2.gd-title { font-size: 24px; margin: 16px 0 8px; }
+#guidePart h3 { font-size: 18px; margin: 22px 0 6px; } #guidePart h4, #guidePart h5, #guidePart h6 { font-size: 16px; margin: 18px 0 4px; }
+#guidePart a { color: var(--link); }
+#guidePart code { padding: 1px 5px; border-radius: 5px; background: var(--grid); font-size: .92em; }
+#guidePart pre { padding: 12px 14px; border-radius: 10px; background: var(--grid); overflow-x: auto; } #guidePart pre code { padding: 0; background: none; }
+#guidePart blockquote { margin: 12px 0; padding: 2px 14px; border-left: 3px solid var(--card-ring); color: var(--text-secondary); }
+#guidePart img { display: block; max-width: 100%; height: auto; margin: 12px 0; border-radius: 10px; border: 1px solid var(--ring); }
+#guidePart .md-table { overflow-x: auto; } #guidePart table { border-collapse: collapse; font-size: 14px; } #guidePart th, #guidePart td { padding: 6px 10px; border-bottom: 1px solid var(--ring); text-align: left; vertical-align: top; }
+#guidePart .md-nopic { color: var(--text-muted); font-style: italic; }
+@media (max-width: 760px) { .gd-wrap { grid-template-columns: 1fr; } .gd-nav { position: static; } #guidePart { padding: 4px 16px 20px; } }

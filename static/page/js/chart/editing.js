@@ -135,7 +135,7 @@ function afterReading(kind, id, go, after) {
   if (!unread(k)) return go();
   loadPieces([k], true).then(function () {
     if (unread(k)) {
-      alert('“' + id + '” could not be read just now, so it was not renamed (its text would have been lost). Try again in a moment.');
+      showError('“' + id + '” could not be read just now, so it was not renamed (its text would have been lost). Try again in a moment.');
       if (after) after(false);
       return;
     }

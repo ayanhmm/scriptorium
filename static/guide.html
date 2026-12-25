@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guide</title>
+<!--__BOOT__-->
+<script>document.documentElement.classList.add('look');</script>
+<style>
+<!--#include css/shell.css-->
+<!--#include css/site-settings.css-->
+<!--#include css/text-boxes.css-->
+<!--#include css/help-button.css-->
+<!--#include css/hover-names.css-->
+<!--#include css/quick-open.css-->
+<!--#include home/home.css-->
+<!--#include settings/settings.css-->
+<!--#include guide/guide.css-->
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to the page</a>
+<!--#include home/threads.html-->
+<nav id="rail" aria-label="Pages"><div id="railNav"></div><div id="railFoot"><button class="rail-btn" id="settingsBtn" type="button" aria-haspopup="menu" aria-expanded="false" title="Settings"><span class="rail-ic"></span><span class="rail-word">Settings</span></button></div></nav>
+<div id="topbar" role="banner"><a id="backLink" href="/">← <span>Your stories</span></a></div>
+<main id="guide" tabindex="-1"><h1 id="guideTitle">Guide</h1><div class="gd-wrap"><nav class="gd-nav" aria-label="Parts of the guide"><input id="guideFind" type="search" placeholder="Search the guide…" aria-label="Search the guide"><ol id="guideParts"></ol></nav><article id="guidePart" aria-live="polite"></article></div></main>
+<script>
+(function () {
+  'use strict';
+<!--#include js/core/shortcuts.js-->
+<!--#include js/shell/help-button.js-->
+<!--#include js/shell/page-access.js-->
+<!--#include js/shell/hover-names.js-->
+<!--#include js/shell/icons.js-->
+<!--#include js/shell/side-menu.js-->
+<!--#include js/shell/popup-addresses.js-->
+<!--#include js/shell/site-settings.js-->
+<!--#include js/shell/text-match.js-->
+<!--#include js/shell/quick-open.js-->
+<!--#include home/basics.js-->
+<!--#include guide/markdown.js-->
+<!--#include guide/guide.js-->
+})();
+</script>
+</body>
+</html>

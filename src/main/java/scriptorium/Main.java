@@ -26,6 +26,7 @@ import java.util.concurrent.Executors;
  *   java … scriptorium.Main [--port N] [--no-open] [--open] [--data-dir DIR]
  *   ./run.sh --list                         the stories (folder and title), then stop
  *   ./run.sh --viewable DIR [--story NAME]  a viewable application copy of each story (or one) in DIR, then stop
+ *   ./run.sh --tool ID                      one add-on on its own (SCRIPTORIUM_TOOL; its start.sh does this)
  * </pre>
  * On Windows: run.bat, with the same options.
  * The stories live in user-data/ (or --data-dir, or SCRIPTORIUM_DATA_DIR): one folder per story.
@@ -37,7 +38,7 @@ public final class Main {
         String dataDir = System.getenv("SCRIPTORIUM_DATA_DIR");
         int port = -1;
         boolean open = false, list = false;
-        String viewable = null, only = null;
+        String viewable = null, only = null, tool = null;
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
                 case "--port": port = portNumber(value(args, i++)); break;
@@ -47,16 +48,28 @@ public final class Main {
                 case "--list": list = true; break;
                 case "--viewable": viewable = value(args, i++); break;
                 case "--story": only = value(args, i++); break;
+                case "--tool": tool = value(args, i++); break;
                 default:
                     stop("Unknown option: " + args[i]);
             }
         }
-        Config cfg = Config.load(dataDir);
+        Config cfg;
+        try {
+            cfg = Config.load(dataDir, tool);
+        } catch (IllegalArgumentException e) {
+            stop(e.getMessage());
+            return;
+        }
         Files.createDirectories(cfg.library);
         Log.level(cfg.logLevel);
         if (!list && viewable == null) Log.toFolder(cfg.logs);   // the running server also keeps a log (the command line answers in the terminal only)
         for (String n : cfg.notes) Log.info(n);   // (each note names its file: settings.txt, .settings/configs/..., or the built-in one)
         App app = new App(cfg);
+        if (!cfg.tool.isEmpty() && app.alone == null) {   // (item 30) an add-on on its own that is not here, or brings no view: said, and nothing starts
+            Log.error("There is no add-on " + cfg.tool + " with a page of its own in " + cfg.addOnsDir + " (or it could not be loaded), so it can't run on its own.");
+            System.exit(1);
+        }
+        if (app.alone != null) Log.info("Only " + cfg.tool + " (its stories and settings are in " + cfg.library + ")");
         if (list || viewable != null) {   // the command-line side: no server
             System.exit(CommandLine.run(app.parts, list, viewable, only));
         }

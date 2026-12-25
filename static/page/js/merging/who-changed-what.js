@@ -68,7 +68,7 @@ function openVersionCompare(path, list, name, other, after) {   // a saved versi
   };
   loadPieces([key], false).then(function () {
     read(name, function (th) {
-      if (th === undefined) { toast('That version could not be read.'); return; }
+      if (th === undefined) { showError('That version could not be read.'); return; }
       var go = function (ours, leftName) {
         openCompareBodies(path, key, ours, th, {
           title: 'Compare versions', mine: leftName, theirName: 'Saved ' + versionLabel(right),
@@ -87,7 +87,7 @@ function openVersionCompare(path, list, name, other, after) {   // a saved versi
       if (!other) { var clean; try { clean = validateData(D); } catch (e) { return; } go(toPieces(clean, false)[path], 'Now'); }
       else read(other, function (o2) {
         if (o2 === undefined) {
-          toast('That version could not be read.');
+          showError('That version could not be read.');
           return;
         } go(o2, 'Saved ' + versionLabel(vOf(other)));
       });
@@ -114,8 +114,8 @@ function openHistory(kind, id) {   // the earlier versions of this item's files 
         });
       }
       use.addEventListener('click', function () { askVersion(v.path, v.name, function (txt) {
-        if (txt == null) { toast('That version could not be read.'); return; }
-        var o; try { o = JSON.parse(txt); } catch (e) { toast('That version could not be read.'); return; } stripMeta(o);
+        if (txt == null) { showError('That version could not be read.'); return; }
+        var o; try { o = JSON.parse(txt); } catch (e) { showError('That version could not be read.'); return; } stripMeta(o);
         var clean; try { clean = validateData(D); } catch (e) { return; }
         clearTimeout(histTimer); pushHistory();
         // the brought-back text is in memory now

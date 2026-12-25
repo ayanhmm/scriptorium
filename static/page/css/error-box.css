@@ -1,0 +1,16 @@
+/* the error box under the top bar (js/shell/error-box.js): red, light and dark, as wide as the window allows at phone width */
+#errbox { --eb-bg: #fdeceb; --eb-line: #c62828; --eb-text: #4a0d0d; --eb-btn: #fff;
+  position: fixed; left: 50%; transform: translateX(-50%); top: 60px; z-index: 200; width: min(560px, calc(100vw - 16px)); box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 10px; background: var(--eb-bg); color: var(--eb-text); border: 2px solid var(--eb-line);
+  box-shadow: 0 12px 32px rgba(0,0,0,.28); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+#errbox[hidden] { display: none; }
+:root[data-theme="dark"] #errbox { --eb-bg: #3b1515; --eb-line: #ef6a6a; --eb-text: #ffe1e1; --eb-btn: #2a0f0f; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #errbox { --eb-bg: #3b1515; --eb-line: #ef6a6a; --eb-text: #ffe1e1; --eb-btn: #2a0f0f; } }
+#errbox .eb-item { display: flex; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
+#errbox .eb-ic { flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--eb-line); color: var(--eb-bg); font-weight: 800; text-align: center; line-height: 20px; }
+#errbox .eb-txt { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+#errbox .eb-n { align-self: flex-start; margin-top: 2px; padding: 0 6px; border-radius: 999px; background: var(--eb-line); color: var(--eb-bg); font-size: 12px; font-weight: 700; }
+#errbox button { font: inherit; font-size: 13px; color: var(--eb-text); background: var(--eb-btn); border: 1px solid var(--eb-line); border-radius: 6px; padding: 3px 9px; cursor: pointer; min-height: 28px; }
+#errbox button:focus-visible { outline: 2px solid var(--eb-line); outline-offset: 2px; }
+#errbox .eb-x { font-size: 16px; line-height: 1; padding: 3px 8px; }
+@media (max-width: 480px) { #errbox .eb-copy { margin-left: 28px; } }

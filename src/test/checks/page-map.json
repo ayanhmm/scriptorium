@@ -15,7 +15,9 @@
       "dec24_keys3.js",
       "dec24_small1.js",
       "dec24_scenes1.js",
-      "dec24_look1.js"
+      "dec24_look1.js",
+      "lists1.js",
+      "select1.js"
     ],
     "save": [
       "pieces1.js",
@@ -125,12 +127,33 @@
       "help1.js",
       "help2.js",
       "help3.js",
-      "pages1.js"
+      "pages1.js",
+      "quick1.js",
+      "quick2.js"
+    ],
+    "access": [
+      "access1.js",
+      "access2.js"
+    ],
+    "guide": [
+      "guide_page1.js",
+      "shell1.js"
+    ],
+    "menus": [
+      "menus_sort1.js",
+      "menus_sort2.js",
+      "menus_contents1.js",
+      "menus_contents2.js",
+      "menus_address1.js",
+      "menus_address2.js",
+      "menus_settings1.js",
+      "menus_settings2.js"
     ]
   },
   "files": {
     "static/page/js/core/opening.js": [
-      "@all"
+      "@all",
+      "errbox1.js"
     ],
     "static/page/js/core/validation.js": [
       "@all"
@@ -151,7 +174,8 @@
       "@all"
     ],
     "static/page/js/core/state.js": [
-      "@all"
+      "@all",
+      "menus_address1.js"
     ],
     "static/page/js/core/derived-data.js": [
       "chart",
@@ -281,19 +305,25 @@
       "filters_cast.js",
       "review2.js",
       "old_fix1.js",
-      "review_mac_web"
+      "review_mac_web",
+      "lists1.js",
+      "menus_sort2.js"
     ],
     "static/page/js/filters/filters.js": [
       "filters_cast.js",
       "legend.js",
       "fix_page1.js",
-      "old_fix1.js"
+      "old_fix1.js",
+      "lists1.js",
+      "menus_settings2.js"
     ],
     "static/page/js/filters/caption-table.js": [
       "filters_cast.js",
       "legend.js",
       "fix_page1.js",
-      "old_fix1.js"
+      "old_fix1.js",
+      "menus_sort2.js",
+      "menus_address1.js"
     ],
     "static/page/js/dialogs/chapters-places.js": [
       "topbar.js",
@@ -371,7 +401,8 @@
       "split.js",
       "fix_page1.js",
       "dec24_scenes1.js",
-      "dec24_unread1.js"
+      "dec24_unread1.js",
+      "menus_contents2.js"
     ],
     "static/page/js/scenes/snapshots.js": [
       "snaps1.js",
@@ -389,7 +420,8 @@
       "dec24_look1.js",
       "dec24_scenes1.js",
       "dec24_unread1.js",
-      "shell"
+      "shell",
+      "access"
     ],
     "static/page/js/views/addresses-menus.js": [
       "writing",
@@ -401,7 +433,10 @@
       "dec24_keys3.js",
       "dec24_look1.js",
       "restore",
-      "shell"
+      "shell",
+      "menus_address1.js",
+      "alone1.js",
+      "alone2.js"
     ],
     "static/page/js/views/plot-tab.js": [
       "writing",
@@ -472,7 +507,8 @@
     "static/page/js/export/script-help.js": [
       "review1.js",
       "old_fix2.js",
-      "dec24_small1.js"
+      "dec24_small1.js",
+      "guide"
     ],
     "static/page/js/export/search.js": [
       "review3.js",
@@ -493,14 +529,16 @@
       "ui25.js"
     ],
     "static/page/js/start.js": [
-      "@all"
+      "@all",
+      "menus_address1.js"
     ],
     "static/page/page.html": [
       "chart",
       "theme1.js",
       "review_mac_web",
       "maps",
-      "restore"
+      "restore",
+      "access"
     ],
     "static/page/css/": [
       "chart",
@@ -518,7 +556,13 @@
     "static/page/README.md": [],
     "static/home.html": [
       "library",
-      "shell"
+      "shell",
+      "errbox2.js",
+      "access",
+      "devtools1.js",
+      "menus_sort1.js",
+      "menus_contents1.js",
+      "menus_address2.js"
     ],
     "src/main/resources/configs/demo-story.json": [
       "newstory1.js"
@@ -564,7 +608,11 @@
       "noaddon_board.js",
       "review_mac_web",
       "dec24_scenes1.js",
-      "ui25.js"
+      "ui25.js",
+      "menus_contents2.js",
+      "menus_address1.js",
+      "alone1.js",
+      "alone2.js"
     ],
     "static/page/js/views/switching.js": [
       "@all"
@@ -576,7 +624,8 @@
       "@all"
     ],
     "static/page/js/views/test-hooks.js": [
-      "@all"
+      "@all",
+      "errbox1.js"
     ],
     "user-additional-features/connections/": [
       "noaddon_connections.js",
@@ -644,7 +693,9 @@
       "noaddon_ai_lib.js",
       "noaddon_chart.js",
       "save",
-      "library"
+      "library",
+      "alone1.js",
+      "alone2.js"
     ],
     "src/main/java/scriptorium/store/dao/app/AddOnFolderDao.java": [
       "noaddon_board.js",
@@ -669,7 +720,9 @@
       "noaddon_chart.js",
       "save",
       "library",
-      "chart"
+      "chart",
+      "alone1.js",
+      "alone2.js"
     ],
     "src/main/java/scriptorium/store/dao/app/StaticFilesDao.java": [
       "noaddon_board.js",
@@ -827,7 +880,8 @@
       "shell"
     ],
     "static/page/js/shell/side-menu.js": [
-      "shell"
+      "shell",
+      "devtools1.js"
     ],
     "static/page/js/shell/popup-addresses.js": [
       "shell"
@@ -835,16 +889,23 @@
     "static/page/js/shell/site-settings.js": [
       "autosave1.js",
       "shell",
-      "theme1.js"
+      "theme1.js",
+      "guide",
+      "menus_settings1.js",
+      "menus_settings2.js"
     ],
     "static/page/js/views/story-menu.js": [
       "shell",
       "writing.js",
-      "maps1.js"
+      "maps1.js",
+      "guide",
+      "alone1.js",
+      "alone2.js"
     ],
     "static/page/css/shell.css": [
       "shell",
-      "dec24_look1.js"
+      "dec24_look1.js",
+      "access"
     ],
     "static/page/css/site-settings.css": [
       "shell"
@@ -863,7 +924,8 @@
     "src/test/checks/rules_checks.py": [],
     "static/page/js/shell/help-button.js": [
       "shell",
-      "chart"
+      "chart",
+      "guide"
     ],
     "static/page/css/help-button.css": [
       "shell",
@@ -884,7 +946,8 @@
     ],
     "static/page/home/": [
       "library",
-      "shell"
+      "shell",
+      "guide"
     ],
     "static/page/js/saving/draft.js": [
       "@all"
@@ -919,12 +982,20 @@
       "shell",
       "theme1.js",
       "autosave1.js",
-      "viewcopy.js"
+      "viewcopy.js",
+      "errbox2.js",
+      "guide",
+      "backup_page1.js"
     ],
     "static/settings.html": [
       "shell",
       "theme1.js",
-      "autosave1.js"
+      "autosave1.js",
+      "errbox2.js",
+      "access",
+      "devtools1.js",
+      "menus_settings1.js",
+      "backup_page1.js"
     ],
     "src/main/java/scriptorium/web/SettingsRoute.java": [
       "shell"
@@ -957,6 +1028,126 @@
     "src/main/java/scriptorium/util/Log.java": [],
     "src/test/checks/log_checks.py": [],
     "src/test/checks/etag_checks.py": [],
+    "src/test/checks/make_map.py": [],
+    "src/test/checks/map_trace.py": [],
+    "src/test/checks/map_checks.py": [],
+    "src/test/checks/map-trace.json": [],
+    "static/page/js/shell/error-box.js": [
+      "errbox1.js",
+      "errbox2.js",
+      "shell",
+      "devtools1.js"
+    ],
+    "static/page/css/error-box.css": [
+      "errbox1.js",
+      "errbox2.js"
+    ],
+    "static/page/js/shell/page-access.js": [
+      "access",
+      "shell"
+    ],
+    "src/test/checks/scripts/access1.js": [
+      "access"
+    ],
+    "src/test/checks/scripts/access2.js": [
+      "access"
+    ],
+    "static/page/js/shell/dev-tools.js": [
+      "devtools1.js",
+      "shell"
+    ],
+    "static/page/css/dev-tools.css": [
+      "devtools1.js"
+    ],
+    "static/guide.html": [
+      "guide"
+    ],
+    "static/page/guide/": [
+      "guide"
+    ],
+    "src/test/checks/scripts/guide_page1.js": [
+      "guide"
+    ],
+    "docs/guide/": [
+      "guide"
+    ],
+    "src/test/checks/access_checks.py": [],
+    "src/test/checks/guide_checks.py": [],
+    "src/test/checks/markdown_check.js": [],
+    "static/page/js/shell/long-lists.js": [
+      "lists1.js",
+      "filters_cast.js",
+      "dec24_look1.js",
+      "old_fix1.js"
+    ],
+    "static/page/css/long-lists.css": [
+      "lists1.js"
+    ],
+    "src/test/checks/logic/": [],
+    "src/test/checks/scripts/lists1.js": [
+      "lists1.js"
+    ],
+    "static/page/js/shell/select-search.js": [
+      "select1.js",
+      "filters_cast.js",
+      "old_fix1.js",
+      "dec24_look1.js"
+    ],
+    "static/page/css/select-search.css": [
+      "select1.js"
+    ],
+    "src/test/checks/scripts/select1.js": [
+      "select1.js"
+    ],
+    "static/page/js/shell/page-menus.js": [
+      "menus",
+      "shell",
+      "chart"
+    ],
+    "static/page/css/page-menus.css": [
+      "menus",
+      "chart",
+      "theme1.js",
+      "review_mac_web",
+      "maps",
+      "dec24_keys1.js",
+      "dec24_keys2.js",
+      "dec24_keys3.js",
+      "dec24_look1.js"
+    ],
+    "src/main/java/scriptorium/library/service/Cards.java": [
+      "menus_sort1.js",
+      "save",
+      "lazy",
+      "library",
+      "found1.js",
+      "savebtn.js",
+      "presence1.js",
+      "stories1.js"
+    ],
+    "src/test/checks/page_menus_setups.py": [
+      "menus"
+    ],
+    "static/page/js/views/menu-addresses.js": [
+      "menus_address1.js",
+      "menus",
+      "chart"
+    ],
+    "static/page/settings/backup.js": [
+      "backup_page1.js"
+    ],
+    "src/test/checks/scripts/backup_page1.js": [
+      "backup_page1.js"
+    ],
+    "src/main/java/scriptorium/wholebackup/": [
+      "backup_page1.js"
+    ],
+    "src/main/java/scriptorium/web/backup/": [
+      "backup_page1.js"
+    ],
+    "src/test/checks/backup_checks.py": [],
+    "src/test/checks/backup_hostile_checks.py": [],
+    "src/test/checks/backup_kit.py": [],
     "src/main/resources/configs/server.json": [],
     "src/main/resources/configs/addresses.json": [
       "shell"
@@ -964,6 +1155,36 @@
     "src/test/checks/limit_checks.py": [],
     "static/page/js/shell/ask-again.js": [
       "@all"
+    ],
+    "src/test/checks/menus/README.md": [],
+    "src/test/checks/menus/menu-logic.mjs": [],
+    "src/test/checks/menus_checks.py": [],
+    "src/test/checks/page_logic/README.md": [],
+    "src/test/checks/page_logic/dev-tools.mjs": [],
+    "src/test/checks/page_logic/error-box.mjs": [],
+    "src/test/checks/page_logic/fake-dom.mjs": [],
+    "src/test/checks/page_logic_checks.py": [],
+    "static/page/js/shell/quick-open.js": [
+      "quick1.js",
+      "quick2.js"
+    ],
+    "static/page/js/views/quick-open-story.js": [
+      "quick1.js"
+    ],
+    "static/page/css/quick-open.css": [
+      "quick1.js",
+      "quick2.js"
+    ],
+    "static/page/js/shell/text-match.js": [
+      "dec24_look1.js",
+      "filters_cast.js",
+      "old_fix1.js",
+      "quick1.js",
+      "quick2.js",
+      "select1.js"
+    ],
+    "static/page/js/views/alone.js": [
+      "alone2.js"
     ]
   }
 }

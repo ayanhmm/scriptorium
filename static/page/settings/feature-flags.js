@@ -3,7 +3,9 @@
 var FLAGS = { rows: null, failed: '', loading: false };
 function flagsCall(change) {   // change: { id, on }, or nothing to read them
   return fetchKept('/api/feature-flags', { method: change ? 'POST' : 'GET', credentials: 'same-origin', headers: { 'X-TL': '1', 'Content-Type': 'text/plain;charset=utf-8' }, body: change ? JSON.stringify(change) : undefined })
-    .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'That could not be done.'); FLAGS.rows = j.addons; FLAGS.failed = ''; }); });
+    .then(function (r) {
+      return r.json().then(function (j) { if (!r.ok) { showError(j.error || 'That could not be done.', { method: change ? 'POST' : 'GET', path: '/api/feature-flags', status: r.status, answer: j }); throw new Error(j.error || 'That could not be done.'); } FLAGS.rows = j.addons; FLAGS.failed = ''; });
+    });   // (fetchKept tells the error box when Scriptorium isn't answering)
 }
 function flagsLoad(redraw) {
   if (FLAGS.loading) return;

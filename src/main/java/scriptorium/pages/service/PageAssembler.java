@@ -36,6 +36,9 @@ final class PageAssembler {
     /** Site Settings, in the same shell. */
     String settings() throws IOException { return fill("settings.html", files.read("settings.html"), new TreeSet<>()); }
 
+    /** The user's guide (/guide), in the same shell. */
+    String guide() throws IOException { return fill("guide.html", files.read("guide.html"), new TreeSet<>()); }
+
     private String fill(String name, String html, TreeSet<String> listed) throws IOException {
         Matcher m = INCLUDE.matcher(html);
         StringBuilder out = new StringBuilder(), styles = new StringBuilder();

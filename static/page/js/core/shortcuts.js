@@ -2,6 +2,7 @@
    this browser's. The one listener (wireShortcuts), the menus, the buttons' hover texts and the hints all read this list, so a shortcut shown is a shortcut that works.
    A combination is written "mod+shift+z": mod is ⌘ on a Mac and Ctrl elsewhere, alt is ⌥ or Alt; then the key itself. ---------- */
 var SHORTCUTS = [   // cmd: what it runs (MENU_CMDS; on Home, its own list); what: in words; keys: before anyone changes them; text: in a text box these keys type a character (é, –), so they are left alone there; notInBox: a box has its own; on: only on that page
+  { cmd: 'quickopen', what: 'Go to anything: a page, a story, a character, a command', keys: ['mod+k'] },
   { cmd: 'save', what: 'Save the story', keys: ['mod+s'], on: 'story' }, { cmd: 'search', what: 'Search the story', keys: ['mod+f'], on: 'story' },
   { cmd: 'undo', what: 'Undo', keys: ['mod+z'], notInBox: true, on: 'story' }, { cmd: 'redo', what: 'Redo', keys: ['mod+shift+z'], notInBox: true, on: 'story' },
   { cmd: 'edit', what: 'Edit on or off, on the chart', keys: ['alt+e'], text: true, on: 'story' },
@@ -60,6 +61,7 @@ function shortcutOf(ev, page) {   // the command a key press asks for on this pa
   return s.cmd;
 }
 function wireShortcuts(page, run) {   // run(command) answers false when it has nothing to do with it
+  QUICK_PAGE = { page: page, run: run };   // (the ⌘K box does the same commands: shell/quick-open.js)
   document.addEventListener('keydown', function (ev) {
     if (!KEYCAPTURE) return;
     var c = comboOf(ev); ev.preventDefault(); ev.stopImmediatePropagation(); if (!c) return;
@@ -68,6 +70,7 @@ function wireShortcuts(page, run) {   // run(command) answers false when it has 
   document.addEventListener('keydown', function (ev) {
     if (ev.defaultPrevented) return;
     var cmd = shortcutOf(ev, page);
+    if (cmd === 'quickopen') { ev.preventDefault(); openQuick(); return; }
     if (cmd && run(cmd) !== false) ev.preventDefault();
   });
   showKeysOnButtons();

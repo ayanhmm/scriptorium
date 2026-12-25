@@ -2,6 +2,19 @@
 
 Every step of building it, dated, with what it gives you. The plan is [docs/creation-context/plan-2026-12-09-java-app.md](docs/creation-context/plan-2026-12-09-java-app.md). The changelog moved here from the Scriptorium folder's top on 2026-12-24 (as Pixel Studios keeps its notes in `docs/creation-context/`). Entries before 2026-12-16 say `web-java/` for the folder that is now the Scriptorium folder itself.
 
+## 2026-12-25 · Fourteen more things from Pixel Studios
+- **⌘K goes to anything** (Ctrl+K on Windows), on every page: pages, stories, chapters, scenes, characters, belongings, locations, settings, the guide's parts and commands, with their keys. It reads the same lists as the menus and leaves out what can't be done now (`js/shell/quick-open.js`, `views/quick-open-story.js`).
+- **Sort** on Home, in the cast list and in the table; **Contents** menus say which parts a card shows; **Site Settings ▸ Page menus** turns each of their options on or off.
+- **Filters and order are in the address**, so a copied link or a reload shows the same.
+- **Long lists show 10 rows** and scroll; **drop-downs with more than 12 choices have a search box**.
+- **The error box**: a red box for failures, with *Copy full error*, and a notice while Scriptorium isn't answering.
+- **The guide is in the app**, at `/guide`. **Skip to the page** is the first stop of Tab; windows and tabs are named.
+- **Back up everything** and read a backup back, in Site Settings ▸ Storage.
+- **Developer tools** in Site Settings: name an element, copy the page's state, show errors on screen.
+- **Maps, Connections, the scene board and the writing desk start on their own** (`start.sh` in each add-on's folder). The **test maps** are traced by running the checks.
+- Fixed while testing them on a Mac: a page opened before a restart says so instead of "forbidden"; the writing desk on its own no longer reloads without end in a story with no scenes; a repeated error keeps its request in *Copy full error*; a story card without its cover is really shorter; a page closed before its answer is no longer logged as an error; a long drop-down half out of sight stays open; a list that shrinks to 10 rows is no longer cut.
+- Checks: `quick1`, `quick2`, `alone2`, page logic `quick_logic`; the page runner gives the page the keyboard's focus and always collects a script's checks (`alone1` handed none over).
+
 ## 2026-12-25 · Fixes after testing items 11 to 15 on a Mac
 - **The request limit never costs unsaved edits.** Over the limit, a reloaded story opened without them; a page is now always given its draft back.
 - Requests without the secret link have a number of their own, so they can't use up the owner's.

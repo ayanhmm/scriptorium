@@ -10,7 +10,7 @@ function h(tag, attrs, kids) {
 }
 function keepMode(mode) { siteChoice('theme', mode); if (/^(light|dark)$/.test(mode)) document.documentElement.setAttribute('data-theme', mode); else document.documentElement.removeAttribute('data-theme'); }
 function showThreads() { document.documentElement.setAttribute('data-threads', siteChoice('threads')); }
-function settingsMenu() { return [['settings', 'Site Settings…', openSettings], ['keyboard', 'Shortcuts…', function () { openSettings('shortcuts'); }], null, ['tour', 'Take the tour', '/homepage']]; }
+function settingsMenu() { return [['settings', 'Site Settings…', openSettings], ['search', 'Go to anything…', openQuick], ['keyboard', 'Shortcuts…', function () { openSettings('shortcuts'); }], ['help', 'Guide', function () { openGuide(); }], null, ['tour', 'Take the tour', '/homepage']]; }
 if (/^(light|dark)$/.test(siteChoice('theme'))) document.documentElement.setAttribute('data-theme', siteChoice('theme'));
 showThreads();
 setTimeout(function () {   // the threads end drawn even where the browser held the drawing back (a window out of sight)

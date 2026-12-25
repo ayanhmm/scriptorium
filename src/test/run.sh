@@ -5,6 +5,7 @@
 #   src/test/run.sh --changed        the Java groups, then the other checks for what changed since they last passed here
 #   src/test/run.sh --files a b …    the Java groups, then the checks the test maps give these files (GitHub's runs on a PR)
 #   src/test/run.sh --list --files a b …   only say which checks those files would run
+#   src/test/run.sh --make-map [--partial | --check]   trace what each check runs into the test maps (src/test/checks/make_map.py)
 set -e
 cd "$(dirname "$0")/../.."
 if [ -z "$JAVA_HOME" ]; then JAVA_HOME="$(/usr/libexec/java_home -v 21+ 2>/dev/null || true)"; fi
@@ -32,6 +33,7 @@ case "$1" in
            "$PY" src/test/checks/api_test.py "$@" || code=1
            "$PY" src/test/checks/page_test.py "$@" || code=1
            exit $code ;;
+  --make-map) shift; exec "$PY" src/test/checks/make_map.py "$@" ;;
   "") java_checks; "$PY" src/test/checks/api_test.py; "$PY" src/test/checks/page_test.py ;;
-  *) echo "usage: src/test/run.sh [java [group …] | --changed | [--list] --files a b …]"; exit 2 ;;
+  *) echo "usage: src/test/run.sh [java [group …] | --changed | [--list] --files a b … | --make-map [--partial | --check]]"; exit 2 ;;
 esac

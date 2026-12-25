@@ -37,6 +37,13 @@ function boardCardOpen(card, sc, mid) {   // a card clicked open: the scene's wo
     card.appendChild(mv);
   }
 }
+if (typeof PAGE_ADDRESS === 'object') PAGE_ADDRESS.scenes = {   // the board's filters in its address (static/page/js/views/menu-addresses.js): ?status=draft&storyline=<id>
+  spec: [['status', 'one', ''], ['storyline', 'one', '']],
+  get: function () { return { status: filterShown('scenes', 'status') ? BOARD_F.s : '', storyline: filterShown('scenes', 'storyline') ? BOARD_F.p : '' }; },
+  known: function (n) { return n === 'status' ? ['-'].concat(STATUSES.map(function (x) { return x.k; })) : D.plotlines.map(function (p) { return p.id; }); },
+  set: function (f) { if (f.status !== undefined) BOARD_F.s = f.status; if (f.storyline !== undefined) BOARD_F.p = f.storyline; },
+  off: function () { if (!filterShown('scenes', 'status')) BOARD_F.s = ''; if (!filterShown('scenes', 'storyline')) BOARD_F.p = ''; }   // (turned off in Site Settings: filters nothing)
+};
 function boardMatch(sc) { return (!BOARD_F.s || (BOARD_F.s === '-' ? !sc.status : sc.status === BOARD_F.s)) && (!BOARD_F.p || (sc.plotlines || []).indexOf(BOARD_F.p) >= 0); }
 function buildBoardFlow(host) {   // chronological order: every scene in one flow, in the order things happen (the same order as the chart and the writing desk)
   var fl = orderedScenes().filter(function (f) { return boardMatch(f.sc); }), flow = h('div', { 'class': 'bcols bflow' });
