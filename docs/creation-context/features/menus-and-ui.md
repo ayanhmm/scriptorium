@@ -9,7 +9,7 @@ The owner's taste for this app (general version: preferences folder `design/ui-a
 
 ## Menus
 - **Grouped, not long**: submenus that open to the side. The page's File menu (browser) and the Mac menu bar have the same structure:
-  - **File**: Save (Mac), Review Unsaved Changes…, Rename Story…, Restore a Previous Version… (Mac only, so it can't be pressed by accident), then **Export ▸** (a Copy, a Viewable Application Copy, Story Bible or Script), **Import ▸** (a Copy, Agent Suggestions), **Compile ▸** (Reading / Chronological Order), then the folder commands (Mac). **No "All Stories"**: Home in the left menu does it.
+  - **File**: Save (Mac), Review Unsaved Changes…, Rename Story…, Restore a Previous Version…, then **Export ▸** (a Copy, a Viewable Application Copy, Story Bible or Script), **Import ▸** (a Copy, Agent Suggestions), **Compile ▸** (Reading / Chronological Order), then the folder commands (Mac). **No "All Stories"**: Home in the left menu does it.
   - **View**: no menu since 2026-12-24; the views are in the left menu, light or dark in Site Settings.
   - **Elements**: add chapters, manage chapters, locations, storylines, characters, belongings, groups.
 - Page flyouts: `subMenuItem(label, list)` (hover, click or → opens; ← goes back; touches its line with a 220 ms grace so the pointer can cross; flips left near the edge). One separator style (`.msep`).

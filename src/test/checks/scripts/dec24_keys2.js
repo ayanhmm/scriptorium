@@ -4,9 +4,8 @@ const press = code => document.body.dispatchEvent(new KeyboardEvent('keydown', {
 try {
 await wait(400);
 ck('(the page takes this computer for Linux)', navigator.platform === 'Linux x86_64');
-q('#viewBtn').click(); await wait(150); const menu = q('#colPop').textContent;
-ck('the View menu names Alt+J, Alt+T and Alt+W', /Alt\+J/.test(menu) && /Alt\+T/.test(menu) && /Alt\+W/.test(menu) && !/[⌥⌘][JTW]/.test(menu));
-document.body.click(); q('#viewBtn').click(); await wait(100);
+const menu = qa('#rail [data-view]').map(b => b.title).join(' ');
+ck('the left menu names Alt+J, Alt+T and Alt+W', /Alt\+J/.test(menu) && /Alt\+T/.test(menu) && /Alt\+W/.test(menu) && !/[⌥⌘][JTW]/.test(menu));
 ck('Edit says Alt+E, the panels say Alt+F', /Alt\+E/.test(q('#editBtn2').title) && /Alt\+F/.test(q('#focusBtn2').title) && !/⌥/.test(q('#editBtn2').title + q('#focusBtn2').title));
 press('KeyE'); await wait(150); ck('Alt+E turns editing on', T.state().edit === true); press('KeyE'); await wait(150);
 press('KeyB'); await wait(50); ck('the hint for blacking out names Alt+B', /Alt\+B/.test(q('#toast').textContent));

@@ -129,7 +129,9 @@
       "autosave1.js",
       "legend.js",
       "stories2.js",
-      "dec24_keys1.js"
+      "dec24_keys1.js",
+      "dec24_keys2.js",
+      "dec24_keys3.js"
     ]
   },
   "files": {
@@ -402,10 +404,10 @@
       "fix_damaged1.js",
       "maps",
       "dec24_keys1.js",
-      "dec24_look1.js",
-      "restore",
       "dec24_keys2.js",
       "dec24_keys3.js",
+      "dec24_look1.js",
+      "restore",
       "shell"
     ],
     "static/page/js/views/plot-tab.js": [
