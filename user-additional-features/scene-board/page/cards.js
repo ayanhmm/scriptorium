@@ -41,7 +41,8 @@ if (typeof PAGE_ADDRESS === 'object') PAGE_ADDRESS.scenes = {   // the board's f
   spec: [['status', 'one', ''], ['storyline', 'one', '']],
   get: function () { return { status: filterShown('scenes', 'status') ? BOARD_F.s : '', storyline: filterShown('scenes', 'storyline') ? BOARD_F.p : '' }; },
   known: function (n) { return n === 'status' ? ['-'].concat(STATUSES.map(function (x) { return x.k; })) : D.plotlines.map(function (p) { return p.id; }); },
-  set: function (f) { if (f.status !== undefined) BOARD_F.s = f.status; if (f.storyline !== undefined) BOARD_F.p = f.storyline; }
+  set: function (f) { if (f.status !== undefined) BOARD_F.s = f.status; if (f.storyline !== undefined) BOARD_F.p = f.storyline; },
+  off: function () { if (!filterShown('scenes', 'status')) BOARD_F.s = ''; if (!filterShown('scenes', 'storyline')) BOARD_F.p = ''; }   // (turned off in Site Settings: filters nothing)
 };
 function boardMatch(sc) { return (!BOARD_F.s || (BOARD_F.s === '-' ? !sc.status : sc.status === BOARD_F.s)) && (!BOARD_F.p || (sc.plotlines || []).indexOf(BOARD_F.p) >= 0); }
 function buildBoardFlow(host) {   // chronological order: every scene in one flow, in the order things happen (the same order as the chart and the writing desk)

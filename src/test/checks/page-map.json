@@ -143,7 +143,9 @@
       "menus_contents1.js",
       "menus_contents2.js",
       "menus_address1.js",
-      "menus_address2.js"
+      "menus_address2.js",
+      "menus_settings1.js",
+      "menus_settings2.js"
     ]
   },
   "files": {
@@ -310,7 +312,8 @@
       "legend.js",
       "fix_page1.js",
       "old_fix1.js",
-      "lists1.js"
+      "lists1.js",
+      "menus_settings2.js"
     ],
     "static/page/js/filters/caption-table.js": [
       "filters_cast.js",
@@ -877,7 +880,9 @@
       "autosave1.js",
       "shell",
       "theme1.js",
-      "guide"
+      "guide",
+      "menus_settings1.js",
+      "menus_settings2.js"
     ],
     "static/page/js/views/story-menu.js": [
       "shell",
@@ -975,7 +980,8 @@
       "autosave1.js",
       "errbox2.js",
       "access",
-      "devtools1.js"
+      "devtools1.js",
+      "menus_settings1.js"
     ],
     "src/main/java/scriptorium/web/SettingsRoute.java": [
       "shell"

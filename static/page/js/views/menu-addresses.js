@@ -35,7 +35,20 @@ function menuAddressParams(k) {   // what this page's address says of its filter
   try { return menuAddressWrite(p.spec, p.get()); } catch (e) { return []; }
 }
 function applyMenuAddress() {   // the page opened: the filters and order its address names (nothing else is touched, nothing is saved)
-  var p = PAGE && PAGE_ADDRESS[PAGE]; if (!p) return;
-  var u = new URLSearchParams(location.search);
-  try { p.set(menuAddressRead(p.spec, function (n) { return u.get(n); }, p.known)); } catch (e) {}
+  var p = PAGE && PAGE_ADDRESS[PAGE];
+  if (p) {
+    var u = new URLSearchParams(location.search);
+    try { p.set(menuAddressRead(p.spec, function (n) { return u.get(n); }, p.known)); } catch (e) {}
+  }
+  clearHiddenFilters();
 }
+function clearHiddenFilters() {   // a filter turned off in Site Settings ▸ Page menus filters nothing: no filter is left on where it can't be seen
+  if (!filterShown('chart', 'custom')) { S.filterOn.clear(); S.extra.clear(); }
+  if (!filterShown('chart', 'storylines') && ADDONS.storylines) S.plotOn.clear();   // (without the add-on its filter is already left alone)
+  if (!filterShown('chart', 'focus')) S.chapFocus = '';
+  if (!filterShown('chart', 'groups')) S.hidden.clear();
+  if (!filterShown('table', 'kinds')) S.tableKinds = new Set(['char', 'weapon', 'place', 'episode']);
+  if (!filterShown('table', 'empty')) S.tableEmpty = false;
+  Object.keys(PAGE_ADDRESS).forEach(function (k) { if (PAGE_ADDRESS[k].off) PAGE_ADDRESS[k].off(); });
+}
+SITE.menus = function () { clearHiddenFilters(); persistPrefs(); derive(); renderAll(); };

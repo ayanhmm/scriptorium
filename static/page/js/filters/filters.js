@@ -156,6 +156,9 @@ function buildFilters() {   // the panel at the top: names in side-by-side colum
     renderAll();
   });
   act('Stop following', '', 'Let go of the lines you are following', function () { S.follow.clear(); render(); buildCast(); });
+  var offIn = { show: 'groups', custom: 'custom', story: 'storylines' };   // the columns turned off in Site Settings ▸ Page menus are not offered
+  heads.forEach(function (x) { if (offIn[x.key] && !filterShown('chart', offIn[x.key])) { x.hd.hidden = true; x.bd.hidden = true; } });
+  fsel.hidden = !filterShown('chart', 'focus');
   showFiltersButton();
 }
 function showDlg(sel) { var d = $(sel); if (!d.open) d.showModal(); return d; }   // a dialog of the page, shown (once)

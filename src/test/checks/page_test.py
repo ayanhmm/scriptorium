@@ -113,6 +113,8 @@ TESTS = [
     ("Contents on the scene board: places, storylines, status colour; dragging still works", "story", setup_story, ["menus_contents2.js"], None),
     ("filters and order in the address: links, reload, Back, unknown ids left out, the story untouched", "story", setup_story, ["menus_address1.js"], None),
     ("Home's order in the address", "lib", setup_menus_lib, ["menus_address2.js"], None),
+    ("Site Settings, Page menus: each option on or off, Restore defaults, on Home", "lib", setup_menus_lib, ["menus_settings1.js"], None),
+    ("Site Settings, Page menus: a filter turned off is not offered and filters nothing", "story", setup_story, ["menus_settings2.js"], None),
     ("stories screen", "lib", setup_library, [f"stories{i}.js" for i in range(1, 7)], verify_library),
     ("new story and examples", "lib", setup_empty_library, [f"newstory{i}.js" for i in range(1, 5)], verify_new),
     ("tests for the 2026-12-24 review: deleted twice, Undo still brings the text back", "story", setup_pieces4, ["dec24_undo1.js"], None),

@@ -81,4 +81,22 @@ function load(addons) {   // the file in a page of its own: localStorage, window
   ck('address: written and read again comes to the same', JSON.stringify(back) === JSON.stringify(st));
 }
 
+// ---- item 10: Site Settings ▸ Page menus
+{
+  const M = load({ 'scene-board': true, storylines: true });
+  const all = M.menuSettingList();
+  ck('Page menus: every option of every page is listed, and on at first', all.length > 20 && all.every((o) => o.on) && all.some((o) => o.words === 'Home ▸ Sort ▸ Name Z–A') && all.some((o) => o.words === 'Scene Board ▸ Contents ▸ Status colour'));
+  M.sortChoice('home', 'za'); M.contentsSet('home', ['cover']);
+  M.menuOnSet('home', 'sort', 'za', false); M.menuOnSet('home', 'contents', 'cover', false); M.menuOnSet('chart', 'filters', 'custom', false);
+  ck('Page menus: an option turned off leaves its menu', !M.menuOptions('home', 'sort').some((o) => o[0] === 'za') && !M.filterShown('chart', 'custom') && M.filterShown('chart', 'groups'));
+  ck('Page menus: an order turned off is no longer used: the list goes back to its start', M.sortChoice('home') === 'changed');
+  ck('Page menus: a card part turned off shows again (nothing stays hidden where it cannot be unticked)', M.contentsHidden('home').length === 0 && M.contentsRules() === '');
+  ck('Page menus: the switch says it is off', M.menuSettingList().filter((o) => !o.on).map((o) => o.page + '.' + o.kind + '.' + o.id).sort().join() === 'chart.filters.custom,home.contents.cover,home.sort.za');
+  M.menuReset();
+  ck('Page menus: Restore defaults turns every option on again', M.menuSettingList().every((o) => o.on) && !M.store.has('scriptorium:pagemenus'));
+  const N = load({});
+  ck('Page menus: the options of an add-on that is turned off are not listed', !N.menuSettingList().some((o) => o.page === 'scenes' || o.id === 'storylines') && N.menuSettingList().some((o) => o.page === 'home'));
+  ck('Page menus: a filter of an add-on that is off is not offered on the page either', !N.filterShown('chart', 'storylines') && N.filterShown('chart', 'custom'));
+}
+
 process.stdout.write(JSON.stringify(checks));

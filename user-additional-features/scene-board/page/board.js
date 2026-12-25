@@ -30,6 +30,7 @@ function buildBoard() {
     buildBoard(); if (typeof scheduleViewUrl === 'function') scheduleViewUrl();
   });
   if (BOARD_F.s) fsS.classList.add('on'); if (BOARD_F.p) fsP.classList.add('on');
+  if (typeof filterShown === 'function') { fsS.hidden = !filterShown('scenes', 'status'); fsP.hidden = !filterShown('scenes', 'storyline'); }   // (Site Settings ▸ Page menus)
   bbar.appendChild(h('span', { 'class': 'bfilt' }, [fsS, fsP]));
   bbar.appendChild(h('span', { 'class': 'bzoom' }, [zoomBtn('−', 'Zoom the board out' + keyNote('zoomout'), function () { boardZoomBy(1 / 1.15); }), zl, zoomBtn('+', 'Zoom the board in' + keyNote('zoomin'), function () { boardZoomBy(1.15); }), zoomBtn('Fit', 'Fit every chapter in the window' + keyNote('zoomfit'), boardFit)]));
   if (typeof pageMenuButton === 'function') { var ctb = pageMenuButton('contents', 'scenes', function () {}); if (ctb) bbar.querySelector('.bfilt').appendChild(ctb); }   // Contents: the parts each card shows (hidden by a style sheet: nothing is drawn again, dragging works as before)

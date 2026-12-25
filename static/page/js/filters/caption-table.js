@@ -90,14 +90,14 @@ function buildTable() {
         else S.tableKinds.delete(k);
         buildTable(); scheduleViewUrl();
       });
-      bar.appendChild(h('label', { 'class': 'tog' }, [cb, KIND_WORDS[k]]));
+      if (filterShown('table', 'kinds')) bar.appendChild(h('label', { 'class': 'tog' }, [cb, KIND_WORDS[k]]));   // (turned off in Site Settings ▸ Page menus: not offered)
     });
     var ce = h('input', { type: 'checkbox', checked: S.tableEmpty });
     ce.addEventListener('change', function () {
       S.tableEmpty = ce.checked;
       buildTable(); scheduleViewUrl();
     });
-    bar.appendChild(h('label', { 'class': 'tog' }, [ce, 'also list items where it is empty']));
+    if (filterShown('table', 'empty')) bar.appendChild(h('label', { 'class': 'tog' }, [ce, 'also list items where it is empty']));
     var sb = pageMenuButton('sort', 'table', buildTable); if (sb) bar.appendChild(sb);   // (each kind's rows by name: only shown so, the story keeps its order)
   }
   wrap.appendChild(bar);

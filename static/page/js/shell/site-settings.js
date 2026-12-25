@@ -14,7 +14,7 @@ function siteChoice(key, value) {   // read or keep one choice in the browser ('
 }
 function showBoxes() { var b = siteChoice('boxes') || 'quiet', e = document.documentElement; if (/^(quiet|plain|bar)$/.test(b)) e.setAttribute('data-boxes', b); else e.removeAttribute('data-boxes'); }
 showBoxes(); document.documentElement.classList.toggle('hide-help', siteChoice('help') === 'off');
-var SETTINGS_GROUPS = [['appearance', '🎨', 'Appearance'], ['saving', '💾', 'Saving'], ['stories', '📖', 'Opening stories'], ['storage', '🗂', 'Storage'], ['shortcuts', '🎹', 'Shortcuts'], ['flags', '🚩', 'Feature flags']];
+var SETTINGS_GROUPS = [['appearance', '🎨', 'Appearance'], ['saving', '💾', 'Saving'], ['stories', '📖', 'Opening stories'], ['storage', '🗂', 'Storage'], ['menus', '☰', 'Page menus'], ['shortcuts', '🎹', 'Shortcuts'], ['flags', '🚩', 'Feature flags']];
 var SITE_SETTINGS = [
   { id: 'theme', group: 'appearance', title: 'Light or dark', tip: 'For every page: always light, always dark, or the same as your computer.',
     options: [['system', '◐ Auto', 'The same as your computer, and changes with it'], ['light', '☀ Light', 'Always light'], ['dark', '☾ Dark', 'Always dark']],
@@ -36,6 +36,8 @@ var SITE_SETTINGS = [
     options: [['', 'Timeline Chart'], ['scenes', 'Scene Board'], ['connections', 'Connections'], ['table', 'Table View'], ['writing', 'Writing Desk'], ['last', 'The view I left it on']],
     get: function () { return siteChoice('openview'); }, set: function (v) { siteChoice('openview', v); } },
   { id: 'root', group: 'storage', title: 'Your stories', tip: 'The folder they are kept in, each story in a folder of its own.', when: function () { return !!SITE.root; }, text: function () { return SITE.root; } },
+  { id: 'pagemenus', group: 'menus', heading: 'Page menus', tip: 'Which options the Filters, Sort and Contents menus of each page offer. Turn off the ones you never use.\n\nA filter you turn off stops filtering at once (nothing is filtered where you cannot see it); an order you turn off goes back to where the list starts; a card part you turn off shows again. Options of add-ons that are turned off are not listed.',
+    before: function () { return menuRestoreButton(); }, rows: function (redraw) { return menuSettingRows(redraw); } },
   { id: 'deleted', group: 'storage', title: 'Deleted stories', tip: 'Go to the Trash with their backups and pictures. You can put them back from there.', when: function () { return !!SITE.root; }, text: function () { return 'In the Trash'; } }
 ];
 var SETT = { group: 'appearance', q: '' };

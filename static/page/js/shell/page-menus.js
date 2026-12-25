@@ -34,6 +34,33 @@ function menuOnSet(page, kind, id, on) { var m = menuStore('pagemenus') || {}; i
 function menuReset() { menuStore('pagemenus', null); contentsStyle(); }
 function menuOptions(page, kind) { var p = PAGE_MENUS[page]; return ((p && p[kind]) || []).filter(function (o) { return menuOn(page, kind, o[0]) && menuAddonOn(kind === 'filters' ? o[2] : ''); }); }
 function filterShown(page, id) { return menuOptions(page, 'filters').some(function (o) { return o[0] === id; }); }
+/* ---------- Site Settings ▸ Page menus (SITE_SETTINGS, shell/site-settings.js): a switch for each option, and Restore defaults ---------- */
+function menuSettingList() {   // every page whose add-on is on, every option of its menus (an add-on's filter only while it is on): [{ page, kind, id, words, on }]
+  var out = [];
+  Object.keys(PAGE_MENUS).forEach(function (page) {
+    var p = PAGE_MENUS[page]; if (!menuAddonOn(p.addon)) return;
+    MENU_KINDS.forEach(function (k) {
+      (p[k[0]] || []).forEach(function (o) {
+        if (k[0] !== 'filters' || menuAddonOn(o[2])) out.push({ page: page, kind: k[0], id: o[0], words: p.name + ' ▸ ' + k[1] + ' ▸ ' + o[1], on: menuOn(page, k[0], o[0]), menu: k[1] });
+      });
+    });
+  });
+  return out;
+}
+function menuSettingRows(redraw) {   // [[words, switch], …]
+  return menuSettingList().map(function (o) {
+    var key = o.page + '.' + o.kind + '.' + o.id;
+    var b = h('button', { type: 'button', role: 'switch', 'class': 'ss-switch', 'aria-checked': String(o.on), 'aria-label': o.words, title: (o.on ? 'Shown in the ' : 'Hidden from the ') + o.menu + ' menu (click to change)', 'data-menu-opt': key }, [h('span', { 'class': 'ss-knob' })]);
+    b.addEventListener('click', function () { menuOnSet(o.page, o.kind, o.id, !o.on); menusChanged(); redraw(); var again = document.querySelector('[data-menu-opt="' + key + '"]'); if (again) again.focus({ preventScroll: true }); });
+    return [o.words, b];
+  });
+}
+function menuRestoreButton() {
+  var b = h('button', { type: 'button', 'class': 'btn', 'data-menu-restore': '1', text: 'Restore defaults', title: 'Show every option of every page menu again' });
+  b.addEventListener('click', function () { menuReset(); menusChanged(); drawSettings(); });
+  return h('p', {}, [b]);
+}
+function menusChanged() { if (typeof SITE === 'object' && SITE && SITE.menus) SITE.menus(); }   // the page behind a Site Settings window (a read-only copy) follows at once
 /* ---------- Sort ---------- */
 function sortChoice(page, id) {   // the order a page is shown in: the one picked, while it is still offered; else where its list starts
   var all = (PAGE_MENUS[page] || {}).sort || [], start = all.length ? all[0][0] : '';
