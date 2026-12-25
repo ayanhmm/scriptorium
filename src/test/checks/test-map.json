@@ -574,6 +574,19 @@
     ],
     "src/test/checks/log_checks.py": [
       "log"
+    ],
+    "src/test/checks/etag_checks.py": [
+      "etag"
+    ],
+    "src/main/java/scriptorium/http/Http.java": [
+      "@all"
+    ],
+    "user-additional-features/pictures/": [
+      "addons",
+      "server",
+      "review",
+      "review2",
+      "etag"
     ]
   }
 }

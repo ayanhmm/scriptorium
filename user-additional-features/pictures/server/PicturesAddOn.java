@@ -54,7 +54,7 @@ public final class PicturesAddOn implements AddOnServer {
             return;
         }
         String ext = name.contains(".") ? name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT) : "";
-        h.send(200, picture, MIMES.getOrDefault(ext, "application/octet-stream"), Map.of("Cache-Control", "private, max-age=3600"));
+        h.sendTagged(200, picture, null, MIMES.getOrDefault(ext, "application/octet-stream"), "private, no-cache", null);   // tagged: the browser keeps it and asks each time (a picture replaced under the same name shows at once)
     }
 
     /** A picture added to the story (png, jpg, gif, webp), saved in its images/ folder under a new name; answers the name, or null. */

@@ -1,5 +1,6 @@
 package scriptorium.http;
 
+import scriptorium.util.Fingerprints;
 import scriptorium.util.Json;
 import com.sun.net.httpserver.Headers;
 import com.sun.net.httpserver.HttpExchange;
@@ -129,6 +130,49 @@ public final class Http {
             }
         }
         ex.close();
+    }
+
+    /**
+     * Sends a file the browser may keep, tagged by its content (ETag, after Pixel Studios). When the browser already has this
+     * version (If-None-Match) the answer is 304 with no body. cache is the Cache-Control: "no-cache" (keep it, but ask each time)
+     * wherever an old copy would do harm. Never for an answer made fresh for each request (the secret, a story, unsaved edits):
+     * those keep send()'s "no-store". tag: the whole file's tag (a part of a clip carries its file's), or null to make it from body.
+     */
+    public void sendTagged(int code, byte[] body, String tag, String type, String cache, Map<String, String> extra) throws IOException {
+        String t = tag != null ? tag : tagOf(body);
+        Map<String, String> head = new LinkedHashMap<>();
+        if (extra != null) head.putAll(extra);
+        head.put("ETag", t);
+        head.put("Cache-Control", cache);
+        if (code == 200 && (method.equals("GET") || method.equals("HEAD")) && tagMatches(header("If-None-Match"), t)) {
+            drain();   // (nothing should be sent with a GET, but what is is read first)
+            send(304, new byte[0], type, head);
+            return;
+        }
+        send(code, body, type, head);
+    }
+
+    /** A file's tag: the fingerprint of its exact bytes, in quotes as HTTP wants it. */
+    public static String tagOf(byte[] body) { return "\"" + Fingerprints.of(body) + "\""; }
+
+    /** Does the browser's If-None-Match name this tag? (a list, a weak W/ tag, or *) */
+    public static boolean tagMatches(String ifNoneMatch, String tag) {
+        if (ifNoneMatch == null || ifNoneMatch.isBlank()) return false;
+        for (String one : ifNoneMatch.split(",")) {
+            String t = one.strip();
+            if (t.startsWith("W/")) t = t.substring(2);
+            if (t.equals("*") || t.equals(tag)) return true;
+        }
+        return false;
+    }
+
+    private void drain() {
+        try (InputStream in = ex.getRequestBody()) {
+            byte[] sink = new byte[8192];
+            while (in.read(sink) >= 0) { /* dropped */ }
+        } catch (IOException ignored) {
+            // (nothing to read)
+        }
     }
 
     public void html(int code, String body) throws IOException { send(code, body.getBytes(StandardCharsets.UTF_8), "text/html; charset=utf-8", null); }

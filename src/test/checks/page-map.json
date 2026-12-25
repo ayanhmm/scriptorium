@@ -955,6 +955,7 @@
       "@app"
     ],
     "src/main/java/scriptorium/util/Log.java": [],
-    "src/test/checks/log_checks.py": []
+    "src/test/checks/log_checks.py": [],
+    "src/test/checks/etag_checks.py": []
   }
 }
