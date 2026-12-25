@@ -48,4 +48,19 @@ function load(addons) {   // the file in a page of its own: localStorage, window
   ck('damaged storage is ignored', M.sortChoice('home') === 'changed');
 }
 
+// ---- item 3: Contents
+{
+  const M = load({ 'scene-board': true });
+  ck('Contents: nothing is hidden at first (the cards look as before)', M.contentsHidden('home').length === 0 && M.contentsRules() === '');
+  M.contentsSet('home', ['cover', 'buttons']);
+  ck('Contents: the parts unticked are kept per page', same(M.contentsHidden('home'), ['cover', 'buttons']) && M.contentsHidden('scenes').length === 0);
+  ck('Contents: a hidden part is display:none (it takes no space), on its own page only', M.contentsRules().split('\n').length === 2 && M.contentsRules().indexOf('[data-ct-page="home"] [data-ct="cover"] { display: none !important; }') >= 0);
+  M.contentsSet('scenes', ['status']);
+  ck('Contents: the status colour falls back to the plain edge', /\[data-ct-page="scenes"\] \.bcard \{ border-left-color/.test(M.contentsRules()));
+  M.store.set('scriptorium:contents', JSON.stringify({ home: ['cover', 'name', 'bogus'] }));
+  ck('Contents: a kept part that is not one of the page\'s (or the name) is not hidden', same(M.contentsHidden('home'), ['cover']));
+  M.contentsSet('home', []);
+  ck('Contents: Show everything keeps nothing', !M.store.has('scriptorium:contents'));
+}
+
 process.stdout.write(JSON.stringify(checks));

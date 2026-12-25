@@ -14,7 +14,7 @@ var PAGE_MENUS = {
   cast: { name: 'Cast list', sort: [['story', 'Story order'], ['az', 'Name A–Z'], ['za', 'Name Z–A']] },
   table: { name: 'Table View', sort: [['story', 'Story order'], ['az', 'Name A–Z'], ['za', 'Name Z–A']], filters: [['kinds', 'Kinds of item'], ['empty', 'Items where it is empty']] },
   scenes: { name: 'Scene Board', addon: 'scene-board', filters: [['status', 'Status'], ['storyline', 'Storyline']],
-    contents: [['place', 'Where it happens'], ['storylines', 'Storylines'], ['status', 'Status colour', '.bcard { border-left-color: var(--border) !important; }']] }
+    contents: [['place', 'Where it happens'], ['storylines', 'Storylines'], ['status', 'Status colour', '.bcard { border-left-color: var(--baseline) !important; }']] }
 };
 var MENU_KINDS = [['filters', 'Filters'], ['sort', 'Sort'], ['contents', 'Contents']];
 function menuStore(key, value) {   // one JSON value kept in the browser (nothing when it keeps nothing, or it is damaged)

@@ -139,7 +139,9 @@
     ],
     "menus": [
       "menus_sort1.js",
-      "menus_sort2.js"
+      "menus_sort2.js",
+      "menus_contents1.js",
+      "menus_contents2.js"
     ]
   },
   "files": {
@@ -390,7 +392,8 @@
       "split.js",
       "fix_page1.js",
       "dec24_scenes1.js",
-      "dec24_unread1.js"
+      "dec24_unread1.js",
+      "menus_contents2.js"
     ],
     "static/page/js/scenes/snapshots.js": [
       "snaps1.js",
@@ -544,7 +547,8 @@
       "errbox2.js",
       "access",
       "devtools1.js",
-      "menus_sort1.js"
+      "menus_sort1.js",
+      "menus_contents1.js"
     ],
     "src/main/resources/configs/demo-story.json": [
       "newstory1.js"
@@ -590,7 +594,8 @@
       "noaddon_board.js",
       "review_mac_web",
       "dec24_scenes1.js",
-      "ui25.js"
+      "ui25.js",
+      "menus_contents2.js"
     ],
     "static/page/js/views/switching.js": [
       "@all"
@@ -1068,13 +1073,29 @@
     ],
     "static/page/js/shell/page-menus.js": [
       "menus",
-      "shell"
+      "shell",
+      "chart"
     ],
     "static/page/css/page-menus.css": [
-      "menus"
+      "menus",
+      "chart",
+      "theme1.js",
+      "review_mac_web",
+      "maps",
+      "dec24_keys1.js",
+      "dec24_keys2.js",
+      "dec24_keys3.js",
+      "dec24_look1.js"
     ],
     "src/main/java/scriptorium/library/service/Cards.java": [
-      "menus_sort1.js"
+      "menus_sort1.js",
+      "save",
+      "lazy",
+      "library",
+      "found1.js",
+      "savebtn.js",
+      "presence1.js",
+      "stories1.js"
     ],
     "src/test/checks/page_menus_setups.py": [
       "menus"

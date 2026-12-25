@@ -8,3 +8,5 @@
 **Without it:** Scenes in the left menu, the Scenes button and ⌥J say *"The scene board cannot connect. Contact the app administrator to get it."*, and the app opens on the chart as usual. Nothing in your stories changes: the scenes, their order and their statuses are the story's, and every other view still shows them.
 
 Uses from the core: the shared scene helpers (`planTab`, `sceneSnippet`, `openChapterScene` in `static/page/js/scenes/helpers.js`) and the view switch (`setBoard`, which asks `needAddon('scene-board')` first).
+
+Its bar has the **Contents** button of the page menus (`static/page/js/shell/page-menus.js`, page `scenes`): the board is marked `data-ct-page="scenes"` and each card part `data-ct`, so an unticked part is hidden by one style sheet and nothing is drawn again.
