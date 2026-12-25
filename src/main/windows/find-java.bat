@@ -17,10 +17,11 @@ if defined SCRIPTORIUM_JAVA exit /b 0
 call :try "%~dp1.."
 exit /b 0
 
+rem No ^ before > and & here: they stand inside quotes, where a ^ would reach javac as part of its options.
 :try
 if defined SCRIPTORIUM_JAVA exit /b 0
 if not exist "%~1\bin\javac.exe" exit /b 0
-for /f "tokens=2" %%v in ('""%~1\bin\javac.exe" -version 2^>^&1"') do call :version "%~1" "%%v"
+for /f "tokens=2" %%v in ('""%~1\bin\javac.exe" -version 2>&1"') do call :version "%~1" "%%v"
 exit /b 0
 
 :version
