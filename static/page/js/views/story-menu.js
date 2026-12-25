@@ -10,9 +10,11 @@ function storyViews() {   // with those of the add-ons (addOnView in switching.j
   var known = STORY_VIEWS.map(function (v) { return v.key; }), others = PAGE ? Object.keys(VIEWS_OF).filter(function (k) { return known.indexOf(k) < 0; }).map(function (k) { return Object.assign({ key: k }, VIEWS_OF[k]); }) : ADDON_VIEWS;   // (on another page than its own, an add-on's view is only its name and icon)
   return STORY_VIEWS.concat(others.map(function (x) { return { key: x.key, go: x.key, title: x.name, name: x.name, icon: x.icon || 'view', tint: x.tint || 5, cmd: x.key }; }));
 }
+function toolAlone() { return SERVER && typeof SERVER.tool === 'string' ? SERVER.tool : ''; }   // (item 30) the one view when an add-on runs on its own (its start.sh), else ''
 function buildStoryMenu() {
-  var home = APP ? [{ key: 'home', id: 'homeBtn', name: 'Home', title: 'Home: all your stories', img: '/icon-192.png', icon: 'home', href: '/', go: function () { confirmLeave(function () { location.href = '/'; }); } }] : [];   // (a read-only copy has no stories screen)
-  buildSideMenu([home, storyViews().filter(function (v) { return !v.addon || !SERVER || (SERVER.off || []).indexOf(v.addon) < 0; }).map(function (v) {   // (one turned off in Feature flags is not in the menu)
+  var alone = toolAlone();
+  var home = APP && !alone ? [{ key: 'home', id: 'homeBtn', name: 'Home', title: 'Home: all your stories', img: '/icon-192.png', icon: 'home', href: '/', go: function () { confirmLeave(function () { location.href = '/'; }); } }] : [];   // (a read-only copy has no stories screen)
+  buildSideMenu([home, storyViews().filter(function (v) { return alone ? v.key === alone : !v.addon || !SERVER || (SERVER.off || []).indexOf(v.addon) < 0; }).map(function (v) {   // (one turned off in Feature flags is not in the menu)
     return { key: v.key, view: true, name: v.name, title: v.title, cmd: v.cmd, icon: v.icon, tint: v.tint, href: SERVER ? '/story/' + encodeURIComponent(SERVER.story) + '/' + v.key : '', go: function () { closePop(); goView(v.go); } };
   })]);
 }

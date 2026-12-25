@@ -86,6 +86,7 @@ public final class PagesService implements Pages {
         return settings.replace("<!--__BOOT__-->", ICON_LINKS + "<script>window.__LIB=" + Json.write(about) + ";</script>");
     }
 
+    /** (item 30) An add-on on its own has only its own view. */
     @Override
     public String guideWith(Map<String, Object> about) {
         return guide.replace("<!--__BOOT__-->", ICON_LINKS + "<script>window.__LIB=" + Json.write(about) + ";</script>");   // (every "<" in it is written \\u003c: a part's text can never end the script)
@@ -93,6 +94,7 @@ public final class PagesService implements Pages {
 
     @Override
     public Set<String> views() {
+        if (addOns.aloneView() != null) return Set.of(addOns.aloneView());
         Set<String> all = new LinkedHashSet<>(VIEWS);
         for (AddOnView v : addOns.views()) all.add(v.key());
         return all;
@@ -109,8 +111,12 @@ public final class PagesService implements Pages {
         }
         about.put("view", view);
         about.put("views", others);
+        if (addOns.aloneView() != null) about.put("tool", addOns.aloneView());   // (item 30: the left menu shows only this view, and Settings)
         return filled(page(view).replaceFirst("</head>", Matcher.quoteReplacement(ICON_LINKS + "</head>")), data, about);
     }
+
+    @Override
+    public String aloneView() { return addOns.aloneView(); }
 
     @Override
     public String copyWith(Object data) { return filled(page(ALL), data, null); }

@@ -17,6 +17,12 @@ public interface AddOnPage {
     /** The ids of the installed add-ons that are on now. */
     Set<String> ids();
 
+    /** (item 30) The add-on running on its own (an add-on's start.sh), or null for the whole app. */
+    String alone();
+
+    /** (item 30) The key of that add-on's view, the only one there is then, or null for the whole app. */
+    String aloneView();
+
     /** The ids of those installed but turned off. */
     java.util.List<String> off();
 }

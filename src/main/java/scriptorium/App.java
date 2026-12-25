@@ -58,6 +58,8 @@ import java.util.concurrent.CompletableFuture;
 /** Builds the app's parts and hands each what it needs. The one place that knows how they fit together. */
 final class App {
     final Routes.Parts parts;
+    /** (item 30) The view of the add-on running on its own (cfg.tool), or null: the whole app, or no such add-on. */
+    final String alone;
 
     App(Config cfg) throws IOException {
         CompletableFuture<String> writer = CompletableFuture.supplyAsync(ComputerUser::name);   // (Windows takes a second to say it: asked for while the rest is built)
@@ -89,6 +91,7 @@ final class App {
         restores.repairAll();   // a restore the program stopped in the middle of is undone or finished, before any story is listed or opened
         WholeBackupService wholeBackups = new WholeBackupService(rules, stories, files, turns, backups, restores, new WholeBackupDao(cfg.library));
         wholeBackups.repairAll();   // a backup read back part way leaves no half story: one moved aside comes back, or goes to the Trash once replaced
+        this.alone = cfg.tool.isEmpty() ? null : addOns.only(cfg.tool);
         addOns.start(new Host(rules, stories, files, addOns));
         flags.installed(addOns.installed());
         for (String n : addOns.notes()) Log.info("add-ons: " + n);

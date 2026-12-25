@@ -14,6 +14,10 @@ Bigger features that not every owner needs are **add-ons**: one folder each, dir
 | 🤖 **AI agents** | `ai-agents/` | Import Agent Suggestions… (every change to keep or leave), Legend and help ▸ For AI agents, Import a story…, and the server's suggestion requests (`server/AiAgentsAddOn.java`). Without it `agent-suggestions/` is left as it is. |
 | 📈 **Timeline chart** | `timeline-chart/` | The chart itself: who was where in every chapter, drawing it, and everything the pointer does on it. Without it the chart's place says so, and the Table view, the details panel and every other view still work. |
 
+## An add-on on its own
+
+**Maps**, **Connections**, the **scene board** and the **writing desk** can each run on their own: `start.sh` in the add-on's folder (`start.bat` on Windows) starts Scriptorium as only that tool, on a port of its own (7471 to 7474, or any free one), with its stories in that folder's `user-data/` (never put in git). The left menu then has only that tool and Settings. Scriptorium itself can run at the same time. The part they share is `addon-start.sh` and `addon-start.bat` here; they set `SCRIPTORIUM_TOOL` (the add-on's id; `./run.sh --tool <id>` does the same) and `SCRIPTORIUM_DATA_DIR`. The check: Java test group `addon_start`.
+
 ## What an add-on folder holds
 
 Everything of the add-on, including the code that puts it into the app:

@@ -22,6 +22,9 @@ public interface Pages {
     /** The names of a story's pages, one for each view, as in /story/&lt;name&gt;/&lt;view&gt;. */
     java.util.Set<String> views();
 
+    /** (item 30) The only view when one add-on runs on its own (its start.sh), else null. */
+    String aloneView();
+
     /** One page of a story with the story in it; server: what the page needs to talk to this server. */
     String storyPage(String view, Object data, Map<String, Object> server);
 

@@ -41,15 +41,30 @@ public final class Config {
     /** How many requests one caller may make in a minute, all and heavy (-1: not set, so the built-in number; 0: no limit). */
     public final long requestsPerMinute, heavyRequestsPerMinute;
     public final List<String> notes = new ArrayList<>();
+    /**
+     * (item 30, as in Pixel Studios) One add-on on its own: the id of the add-on whose view is the only one this server
+     * shows, as an add-on's start.sh asks (SCRIPTORIUM_TOOL, or --tool); "" for the whole app.
+     */
+    public final String tool;
+    private static final Pattern TOOL = Pattern.compile("[a-z][a-z0-9-]{0,40}");
 
     /** The app's folder is the one run.sh names; the stories are in its user-data/ unless another folder is given. */
-    public static Config load(String dataDir) throws IOException {
+    public static Config load(String dataDir) throws IOException { return load(dataDir, null); }
+
+    /** tool: the add-on asked for with --tool, or null for SCRIPTORIUM_TOOL's. */
+    public static Config load(String dataDir, String tool) throws IOException {
         Path home = Path.of(System.getProperty("scriptorium.home", ".")).toAbsolutePath().normalize();
         Path library = dataDir != null && !dataDir.isEmpty() ? Path.of(dataDir).toAbsolutePath().normalize() : home.resolve("user-data");
-        return new Config(home, library, home.resolve("settings.txt"));
+        String t = tool != null ? tool : System.getenv("SCRIPTORIUM_TOOL");
+        return new Config(home, library, home.resolve("settings.txt"), t == null ? "" : t.strip());
     }
 
-    public Config(Path home, Path library, Path settings) throws IOException {
+    public Config(Path home, Path library, Path settings) throws IOException { this(home, library, settings, ""); }
+
+    /** tool: one add-on's id, or "" for the whole app; anything else is refused (IllegalArgumentException), so the app does not start. */
+    public Config(Path home, Path library, Path settings, String tool) throws IOException {
+        if (toolProblem(tool) != null) throw new IllegalArgumentException(toolProblem(tool));
+        this.tool = tool;
         this.home = home;
         this.staticDir = home.resolve("static");
         this.defaults = home.resolve("src/main/resources/configs");
@@ -113,6 +128,12 @@ public final class Config {
         this.port = p;
         this.requestsPerMinute = all;
         this.heavyRequestsPerMinute = heavy;
+    }
+
+    /** Why this can't name an add-on to run on its own, or null when it can ("" is the whole app). */
+    public static String toolProblem(String tool) {
+        if (tool == null || tool.isEmpty() || TOOL.matcher(tool).matches()) return null;
+        return "SCRIPTORIUM_TOOL (or --tool) needs an add-on's id, lowercase letters, digits and dashes, like maps; not " + tool.substring(0, Math.min(41, tool.length()));
     }
 
     /** Why a value can't be used, or null when it can. */

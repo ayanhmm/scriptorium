@@ -10,3 +10,8 @@
 Uses from the core: the shared scene helpers (`planTab`, `sceneSnippet`, `openChapterScene` in `static/page/js/scenes/helpers.js`) and the view switch (`setBoard`, which asks `needAddon('scene-board')` first).
 
 Its bar has the **Contents** button of the page menus (`static/page/js/shell/page-menus.js`, page `scenes`): the board is marked `data-ct-page="scenes"` and each card part `data-ct`, so an unticked part is hidden by one style sheet and nothing is drawn again.
+## On its own
+To use the scene board without the rest of Scriptorium (Scriptorium itself can run at the same time):
+- **Mac or Linux:** `./start.sh` in this folder (in a terminal: `cd` here, then `./start.sh`; `./start.sh 8000` for another port).
+- **Windows:** double-click `start.bat`.
+It builds Scriptorium if needed and opens it in your browser on port 7473 (or a free one if that is busy; the link it prints says which), on the scene board with an example story. The left menu has only Scenes and Settings; Save, Undo and the story's files are the same as in Scriptorium. Its stories and settings are kept here, in `user-data/` (never put in git). To stop it, press Ctrl+C in its window or close it. `NO_OPEN=1 ./start.sh` starts it without opening the browser. Both scripts use the part every add-on shares: `../addon-start.sh` and `../addon-start.bat`.

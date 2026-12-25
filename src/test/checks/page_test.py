@@ -22,7 +22,7 @@ from testkit import map_entry   # noqa: E402
 import restore_page_checks   # noqa: E402  (File ▸ Restore a Previous Version… in a browser)
 from storyfixtures import FIXTURE, AREAS, detail_file, split3, split4, disk_stamp, write_layout4, save4, pieces, load_json, pt, story, write_json, write_layout3, write_layout2   # noqa: E402,F401  (one copy of the story helpers: review 2026-12-09 #33)
 from page_story_setups import (   # noqa: E402
-    setup_without, verify_saved_without, verify_saved_without_storylines,
+    setup_without, verify_saved_without, verify_saved_without_storylines, setup_alone, verify_alone,
     setup_story, setup_bad_colour, setup_maps_hand, setup_maps_without, verify_maps1, verify_maps3,
     verify_maps_without, setup_maps_realm, setup_maps_packs, verify_maps4, verify_maps5, setup_stale_copy,
     verify_viewcopy, setup_pieces, verify_pieces, setup_lazy, verify_lazy, verify_paras,
@@ -120,6 +120,7 @@ TESTS = [
     ("new story and examples", "lib", setup_empty_library, [f"newstory{i}.js" for i in range(1, 5)], verify_new),
     ("tests for the 2026-12-24 review: deleted twice, Undo still brings the text back", "story", setup_pieces4, ["dec24_undo1.js"], None),
     ("tests for the 2026-12-24 review: the map desk (double-click, cancelled drags, a traced picture's map, long lines)", "story", setup_story, ["dec24_maps1.js"], None),
+    ("item 30: the scene board on its own (its start.sh): only it and Settings in the left menu, Undo and Save work", "story", setup_alone("scene-board"), ["alone1.js"], verify_alone),
     ("tests for the 2026-12-24 review: the shortcuts shown are the ones that work", "story", setup_story, ["dec24_keys1.js"], None),
     ("tests for the 2026-12-24 review: away from a Mac the shortcuts are written with Alt (Linux)", "story", setup_story, ["dec24_keys2.js"], None),
     ("tests for the 2026-12-24 review: away from a Mac the shortcuts are written with Alt (Windows)", "story", setup_story, ["dec24_keys3.js"], None),
@@ -185,6 +186,8 @@ def run_java(tmp, kind, scripts):
     env = dict(os.environ, SCRIPTORIUM_DATA_DIR=data, SCRIPTORIUM_CLASSES=CLASSES, SCRIPTORIUM_WRITER="Tester", SCRIPTORIUM_CHECKS="1", HOME=f"{tmp}/_home")
     if os.path.isdir(f"{tmp}/_addons"):   # a test that lays out its own add-ons folder (one taken out, say) runs with it
         env["SCRIPTORIUM_ADDONS"] = f"{tmp}/_addons"
+    if os.path.isfile(f"{tmp}/_tool"):   # (item 30) one add-on on its own, as its start.sh starts it
+        env["SCRIPTORIUM_TOOL"] = open(f"{tmp}/_tool", encoding="utf-8").read().strip()
     proc = subprocess.Popen([f"{ROOT}/run.sh", "--port", str(port), "--no-open"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env)
     token = ""
     while True:

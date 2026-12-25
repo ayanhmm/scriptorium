@@ -14,7 +14,7 @@
 
 ## 22. For the curious: how it is built, and its checks
 
-Scriptorium in Java is a small Java 21 server with no libraries (`src/main/java/scriptorium/`: a package per feature) around the story page, which it puts together from its parts in `static/page/` when it starts, the stories screen (`static/home.html`) and the website's pages (`static/`). Seven features are add-ons (`user-additional-features/`). `./run.sh` compiles the Java (and each add-on's) whenever it changed, then starts the server; it never touches your stories.
+Scriptorium in Java is a small Java 21 server with no libraries (`src/main/java/scriptorium/`: a package per feature) around the story page, which it puts together from its parts in `static/page/` when it starts, the stories screen (`static/home.html`) and the website's pages (`static/`). Seven features are add-ons (`user-additional-features/`); Maps, Connections, the scene board and the writing desk can also run on their own with the `start.sh` (or `start.bat`) in their folder, keeping their stories in that folder's `user-data/`. `./run.sh` compiles the Java (and each add-on's) whenever it changed, then starts the server; it never touches your stories.
 
 **Checks.** From the Scriptorium folder: `python3 src/test/checks/api_test.py --changed` runs the server's checks for what changed, and `python3 src/test/checks/page_test.py --changed` the page's checks in a headless Chrome (each runs everything once in a while; see `src/test/checks/README.md`).
 

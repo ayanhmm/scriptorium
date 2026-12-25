@@ -432,7 +432,8 @@
       "dec24_look1.js",
       "restore",
       "shell",
-      "menus_address1.js"
+      "menus_address1.js",
+      "alone1.js"
     ],
     "static/page/js/views/plot-tab.js": [
       "writing",
@@ -606,7 +607,8 @@
       "dec24_scenes1.js",
       "ui25.js",
       "menus_contents2.js",
-      "menus_address1.js"
+      "menus_address1.js",
+      "alone1.js"
     ],
     "static/page/js/views/switching.js": [
       "@all"
@@ -687,7 +689,8 @@
       "noaddon_ai_lib.js",
       "noaddon_chart.js",
       "save",
-      "library"
+      "library",
+      "alone1.js"
     ],
     "src/main/java/scriptorium/store/dao/app/AddOnFolderDao.java": [
       "noaddon_board.js",
@@ -712,7 +715,8 @@
       "noaddon_chart.js",
       "save",
       "library",
-      "chart"
+      "chart",
+      "alone1.js"
     ],
     "src/main/java/scriptorium/store/dao/app/StaticFilesDao.java": [
       "noaddon_board.js",
@@ -888,7 +892,8 @@
       "shell",
       "writing.js",
       "maps1.js",
-      "guide"
+      "guide",
+      "alone1.js"
     ],
     "static/page/css/shell.css": [
       "shell",

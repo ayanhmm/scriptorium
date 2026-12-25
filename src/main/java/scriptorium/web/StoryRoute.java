@@ -50,7 +50,7 @@ final class StoryRoute implements Route {
             return true;
         }
         if (at.length < 2 || !view.equals(at[1]) || !pages.views().contains(view)) {
-            forward(h, "/story/" + Texts.quote(folder) + "/" + (pages.views().contains(view) ? view : "chart"));
+            forward(h, "/story/" + Texts.quote(folder) + "/" + (pages.views().contains(view) ? view : pages.aloneView() != null ? pages.aloneView() : "chart"));   // (an add-on on its own: its view, whatever was asked)
             return true;
         }
         Path p = stories.path(folder);

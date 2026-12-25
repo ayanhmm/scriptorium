@@ -20,6 +20,7 @@ function noDesk() {   // why the writing desk has nothing to show, or ''
 }
 function goesTo(view, o, say) {   // true: this view is not on this page, so its own page opens (or a message says why it can't). say: what is told there (saidBefore)
   if (!PAGE || view === PAGE) return false;
+  if (toolAlone() && view !== toolAlone()) { toast('Only ' + ((storyViews().filter(function (v) { return v.key === PAGE; })[0] || {}).title || PAGE) + ' runs here. Start Scriptorium itself for the rest.'); return true; }   // (item 30: an add-on on its own)
   var need = VIEW_NEEDS[view] || (VIEWS_OF[view] || {}).addon, why = view === 'writing' ? noDesk() : '';
   if (need && !needAddon(need)) return true;
   if (why) { toast(why); return true; }

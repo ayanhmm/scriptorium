@@ -312,6 +312,19 @@ def verify_autosave(tmp):
     return {"on disk: the saves wrote the changes": pt(mira["text"].get("premise")) in ("Autosave first change", "Autosave second change", "Autosave third change")}
 
 
+def setup_alone(tool):
+    """Item 30: a story, with the server started as one add-on on its own (SCRIPTORIUM_TOOL, as the add-on's start.sh does)."""
+    def setup(tmp):
+        setup_story(tmp)
+        with open(f"{tmp}/_tool", "w", encoding="utf-8") as f:
+            f.write(tool)
+    return setup
+
+
+def verify_alone(tmp):
+    return {"the save reached the story's own folder, in the same format": load_json(f"{tmp}/story/data.json", {}).get("meta", {}).get("title") == "Saved alone"}
+
+
 def setup_without(*ids, lib=False):
     """A story (or, lib, a stories folder), with every add-on of the app's own folder except these (they are taken out)."""
     def setup(tmp):
