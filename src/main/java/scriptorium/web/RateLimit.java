@@ -29,6 +29,7 @@ public final class RateLimit {
 
     /** Null lets the request through; else the refusal. */
     public synchronized Refusal check(String caller, String method, String path) {
+        if (givesDraftBack(method, path)) return null;
         long now = System.nanoTime() / 1_000_000;
         if (minutes.size() > 1000) minutes.values().removeIf(m -> now - m[0] >= MINUTE_MS);
         if (isHeavy(method, path)) {
@@ -37,6 +38,11 @@ public final class RateLimit {
         }
         long wait = over(caller, most, now);
         return wait > 0 ? refusal(most, "requests", wait) : null;
+    }
+
+    /** A page that opens asks for its unsaved edits once, and shows the story without them if it gets no answer: never refused. */
+    static boolean givesDraftBack(String method, String path) {
+        return method.equals("GET") && path.startsWith("/api/stories/") && path.contains("/drafts/");
     }
 
     /** The heavy work: whole-story reads, story pages, read-only copies, putting a version back and backups. */

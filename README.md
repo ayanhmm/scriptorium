@@ -16,7 +16,7 @@ An app for planning and writing a story, in one place, in your web browser: the 
 
 **On Windows** double-click **`start.bat`**, or in a Command Prompt in this folder run `run.bat --open`. If Java is missing it says how to install it.
 
-The first start builds the Java (a few seconds), then your browser opens on the stories screen at `http://scriptorium.localhost:7466/`. The link it prints carries a secret: only a browser that opened that link can use the app. The port is set in `settings.txt` (if it is busy, any free one is used and printed). To stop it, close the window or press `Ctrl+C`.
+The first start builds the Java (a few seconds), then your browser opens on the stories screen at `http://scriptorium.localhost:7466/`. The link it prints carries a secret: only a browser that opened that link can use the app. The port is set in `user-data/.settings/configs/server.json` (if it is busy, any free one is used and printed). To stop it, close the window or press `Ctrl+C`.
 
 On the command line: `./run.sh --list` lists the stories; `./run.sh --viewable DIR` writes a viewable copy of each story into `DIR` (`--story NAME` for one). On Windows write `run.bat` for `./run.sh`; the options are the same.
 
@@ -35,7 +35,7 @@ Notes for whoever builds on it (where things stand, rules, how it fits together,
 | `start.command`, `run.sh` | Start it (double-click), or build if needed and start (`./run.sh [--open] [--port N]`). |
 | `start.bat`, `run.bat` | The same two on Windows (`src/main/windows/` holds what they use). |
 | **`user-data/`** | **Your stories: one folder per story** (not in git). The same story format as the old Mac app's and web version's. |
-| `user-data/.settings/configs/` | This computer's own settings, as JSON with only the values that differ from the built-in ones: `server.json` (the port, the request limits) and `addresses.json` (the website's outside addresses). The built-in files, each with an `about` line, are in `src/main/resources/configs/`. An older `settings.txt` here is still read (the JSON comes first; `--port` comes before both); it is no longer made, and never changed. Not in git. |
+| `user-data/.settings/configs/` | This computer's own settings, as JSON with only the values that differ from the built-in ones: `server.json` (the port, the request limits) and `addresses.json` (the website's outside addresses). The built-in files, each with an `about` line, are in `src/main/resources/configs/`. An older `settings.txt` in the Scriptorium folder is still read (the JSON comes first; `--port` comes before both); it is no longer made, and never changed. Not in git. |
 | `src/main/java/scriptorium/` | The server, a folder per feature ([its map](src/main/java/scriptorium/README.md)). |
 | `src/test/` | All the checks; `src/test/run.sh` runs the Java groups (`java`) and then the Python ones. GitHub runs them on Linux for every pull request and every push to `main` (the badge above): every fifth PR the whole suite, the others only what the test maps give their changed files. |
 | `src/test/checks/` | The server and page checks: `python3 src/test/checks/api_test.py --changed` and `python3 src/test/checks/page_test.py --changed` (the page, in Chrome); see [src/test/checks/README.md](src/test/checks/README.md). |

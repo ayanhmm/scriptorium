@@ -40,6 +40,8 @@ public final class JsonSettingsTest {
             Files.writeString(lib.resolve(".settings/configs/server.json"), "{\"port\": 8200, \"heavyRequestsPerMinute\": 0}");
             Files.writeString(lib.resolve(".settings/configs/addresses.json"), "{\"feedbackUrl\": \"https://example.org/new\", \"contactEmail\": \"not an email\", \"somethingElse\": 1}");
             Config own = new Config(app, lib, app.resolve("settings.txt"));
+            Files.writeString(lib.resolve(".settings/configs/server.json"), "\uFEFF{\"port\": 8300}");
+            c.check("#14 a file a Windows editor saved with a mark in front is read", new Config(app, lib, app.resolve("settings.txt")).port == 8300);
             c.check("#14 the owner's JSON comes before settings.txt", own.port == 8200 && own.page.get("feedbackUrl").equals("https://example.org/new"), own.page);
             c.check("#14 what the owner's JSON leaves out still comes from settings.txt, then the built-in file", own.page.get("googleDriveUpload").startsWith("https://www.googleapis.com/") && own.heavyRequestsPerMinute == 0 && own.requestsPerMinute == 100_000);
             c.check("#14 a bad value in the owner's JSON is named and the next one used", own.page.get("contactEmail").equals("someone@example.org")

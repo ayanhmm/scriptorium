@@ -37,12 +37,13 @@ public final class JsonSettings {
         if (!Files.isRegularFile(file)) return out;
         Map<String, Object> o;
         try {
-            o = Json.object(Files.readString(file, StandardCharsets.UTF_8));
+            String text = Files.readString(file, StandardCharsets.UTF_8);
+            o = Json.object(text.startsWith("\uFEFF") ? text.substring(1) : text);   // (some Windows editors put a mark in front)
         } catch (IOException e) {
             o = null;
         }
         if (o == null) {
-            notes.add(notePrefix + " is not readable JSON, so its values were not used (the built-in ones are)");
+            notes.add(notePrefix + " is not readable JSON, so its values were not used (settings.txt or the built-in ones are)");
             return out;
         }
         List<String> known = FILES.get(name);

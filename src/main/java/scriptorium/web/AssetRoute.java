@@ -28,7 +28,8 @@ final class AssetRoute implements Route {
         byte[] all = asset.bytes();
         String type = asset.type();
         Matcher r = RANGE.matcher(String.valueOf(h.header("Range")));
-        if (r.matches() && (!r.group(1).isEmpty() || !r.group(2).isEmpty())) {
+        String part = h.header("If-Range");   // a part only of the file the browser already has: after an update it gets the whole new one
+        if (r.matches() && (part == null || part.equals(Http.tagOf(all))) && (!r.group(1).isEmpty() || !r.group(2).isEmpty())) {
             if (r.group(1).length() > 18 || r.group(2).length() > 18) {   // too big for a number: nothing of the file can be meant
                 h.send(416, new byte[0], type, Map.of("Content-Range", "bytes */" + all.length, "Accept-Ranges", "bytes"));
                 return true;

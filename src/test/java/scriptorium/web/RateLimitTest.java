@@ -26,6 +26,9 @@ public final class RateLimitTest {
         c.check("#13 heavy work has a lower limit", h.check("a", "POST", "/api/viewable/x") != null && h.check("a", "GET", "/api/stories") == null);
         c.check("#13 story pages, whole-story reads, copies, restores and backups are heavy", RateLimit.isHeavy("GET", "/story/x/scenes") && RateLimit.isHeavy("GET", "/api/stories/x")
                 && !RateLimit.isHeavy("GET", "/api/stories/x/chapters") && RateLimit.isHeavy("POST", "/api/stories/x/backups/b/restore") && RateLimit.isHeavy("POST", "/api/backup-all") && !RateLimit.isHeavy("POST", "/api/stories/x/draft"));
+        RateLimit draft = new RateLimit(1, 1);
+        for (int i = 0; i < 5; i++) draft.check("a", "GET", "/api/stories");
+        c.check("#13 a page that opens is always given its unsaved edits back", draft.check("a", "GET", "/api/stories/x/drafts/d1") == null && draft.check("a", "POST", "/api/stories/x/drafts/d1") != null);
         RateLimit off = new RateLimit(0, 0);
         boolean none = true;
         for (int i = 0; i < 500; i++) none &= off.check("a", "POST", "/api/viewable/x") == null;
