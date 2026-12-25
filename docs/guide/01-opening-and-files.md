@@ -4,7 +4,7 @@
 
 **On a Mac** double-click **`start.command`** in this folder (or run `./run.sh --open`). **On Windows** double-click **`start.bat`** (or run `run.bat --open`). The first time it builds the Java (a few seconds), then a window says Scriptorium is running and your browser opens on the stories screen, at **`http://scriptorium.localhost:7466/`** (any address ending in `.localhost` is your own computer). The link it prints carries a **secret**: only a browser that opened that link can use it. Close that window (or press Ctrl+C) to stop it.
 
-- The port is set in `settings.txt` (`port = 7466`; if it is busy, any free one is used and printed).
+- The port is set in `user-data/.settings/configs/server.json` (`{"port": 7466}`; an older `settings.txt` with `port = 7466` still works; if it is busy, any free one is used and printed).
 - Needs **Java 21** or later (a JDK). On Windows, if it is missing, the window says how to get it: `winget install EclipseAdoptium.Temurin.21.JDK`, then start again in a new window. Nothing else to install: no libraries, no Maven.
 
 *Everything is in (steps 1–14, [the plan](../creation-context/plan-2026-12-09-java-app.md)): the stories screen, the story page with saving file by file (several windows and writers take turns, a change made elsewhere is merged with yours, every earlier version is kept, lost saves and conflicted copies are offered back), presence, folder backups, the viewable copy, the website's pages (`/homepage`, `/privacy`, `/import`), and the **add-ons**.*
@@ -30,7 +30,7 @@ If you used an older version that kept one story directly in `user-data/`, it is
 | `start.command`, `run.sh` | Start it (double-click), or build if needed and start (`./run.sh [--open] [--port N]`). |
 | `start.bat`, `run.bat` | The same two on Windows. |
 | **`user-data/`** | **Your stories: one folder per story** (not in git). The same format as the old Mac app's and web version's, so a story folder opens in any of them. |
-| `settings.txt` | This computer's settings (the port, and the website's outside addresses). Made from `src/main/resources/configs/settings-template.txt` the first time; not in git. |
+| `user-data/.settings/configs/` | This computer's settings as JSON (`server.json`: the port and request limits; `addresses.json`: the website's outside addresses), only the values that differ from the built-in ones in `src/main/resources/configs/`. An older `settings.txt` is still read; it is no longer made. Not in git. |
 | `src/main/java/scriptorium/` | The server, in Java, a folder per feature ([its map](../../src/main/java/scriptorium/README.md)). |
 | `src/test/` | The checks; `src/test/run.sh` runs them all. |
 | `static/` | The pages: the story page in parts (`page/`), the stories screen (`home.html`), the website pages, icons, pictures and clips. |

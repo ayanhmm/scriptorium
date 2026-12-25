@@ -63,9 +63,6 @@
       "basics",
       "windows"
     ],
-    "src/main/resources/configs/settings-template.txt": [
-      "settings"
-    ],
     "src/main/resources/configs/storage-rules.json": [
       "@all"
     ],
@@ -587,6 +584,15 @@
       "review",
       "review2",
       "etag"
+    ],
+    "src/main/resources/configs/server.json": [
+      "settings"
+    ],
+    "src/main/resources/configs/addresses.json": [
+      "settings"
+    ],
+    "src/main/java/scriptorium/config/JsonSettings.java": [
+      "settings"
     ]
   }
 }

@@ -31,7 +31,7 @@ Made 2026-12-16 at the owner's request, after Pixel Studios' own `docs/creation-
   - a README in each code folder;
   - files at most 500 lines, aiming for 300;
   - add-ons independent: everything of an add-on lives in its folder, including its menu entries and views, and the core names no add-on, only general hooks such as `ADDONS.<id>` and `addOnView`;
-  - outside addresses in `settings.txt`;
+  - outside addresses in `addresses.json` (built-in in `src/main/resources/configs/`, the owner's in `user-data/.settings/configs/`);
   - no `//` comment in the middle of a one-line script;
   - changes go to the Java app only, with `archive/` left as it is.
 - **Tests:**

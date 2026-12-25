@@ -11,9 +11,10 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
- * Where things are, and this computer's settings (settings.txt: "name = value" per line, # for notes). Every address
- * outside this computer that the pages use is a setting, never written into the code. The file is made from
- * src/main/resources/configs/settings-template.txt the first time; it is not in git.
+ * Where things are, and this computer's settings. The built-in values are JSON files in src/main/resources/configs/
+ * (server.json, addresses.json); the owner's own values are JSON files of the same names in &lt;stories&gt;/.settings/configs/;
+ * an older settings.txt ("name = value" per line) is still read, between the two. Every address outside this computer that
+ * the pages use is a setting, never written into the code.
  */
 public final class Config {
     /** The settings the pages get (window.SCRIPTORIUM_CONFIG), in this order. */
@@ -30,6 +31,8 @@ public final class Config {
     public final Path home, staticDir, defaults, addOnsDir, library;
     /** Where the running server keeps its log: {@code <stories>/.settings/logs/}. A name starting with a dot is never listed as a story. */
     public final Path logs;
+    /** Where the owner's own settings are kept, one JSON file each with only the values that differ: {@code <stories>/.settings/configs/}. */
+    public final Path ownConfigs;
     /** The files in src/main/resources/configs/ the app reads. */
     public final Path storageRules, demoStory;
     /** The page settings (always every key of PAGE_KEYS, "" when off), the port asked for (-1: none, so the default; 0: any free one), and notes about lines that were ignored. */
@@ -56,12 +59,14 @@ public final class Config {
         this.addOnsDir = ad != null && !ad.isEmpty() ? Path.of(ad).toAbsolutePath().normalize() : home.resolve("user-additional-features");
         this.library = library;
         this.logs = library.resolve(".settings").resolve("logs");
+        this.ownConfigs = library.resolve(".settings").resolve("configs");
         for (String k : PAGE_KEYS) page.put(k, "");
-        if (!Files.exists(settings) && Files.exists(defaults.resolve("settings-template.txt"))) {
-            Files.copy(defaults.resolve("settings-template.txt"), settings);
+        // Each value comes from the first of: the owner's JSON in <stories>/.settings/configs/, settings.txt (still read, never
+        // rewritten or deleted, and no longer made), the built-in JSON in src/main/resources/configs/. (--port, given at start, comes before all.)
+        Map<String, List<String[]>> raw = new LinkedHashMap<>();   // name -> each {value, where it came from}, the first source last
+        for (String file : List.of(JsonSettings.SERVER, JsonSettings.ADDRESSES)) {
+            JsonSettings.read(defaults.resolve(file), file, notes, "built-in " + file).forEach((k, v) -> raw.computeIfAbsent(k, x -> new ArrayList<>()).add(new String[] {v, "built-in " + file}));
         }
-        int p = -1;
-        long all = -1, heavy = -1;
         List<String> lines = Files.exists(settings) ? Files.readAllLines(settings, StandardCharsets.UTF_8) : List.of();
         for (int n = 1; n <= lines.size(); n++) {
             String line = lines.get(n - 1).strip();
@@ -69,35 +74,54 @@ public final class Config {
             int eq = line.indexOf('=');
             String k = eq < 0 ? line : line.substring(0, eq).strip(), v = eq < 0 ? "" : line.substring(eq + 1).strip();
             if (eq < 0 || !(page.containsKey(k) || k.equals("port") || LIMIT_KEYS.contains(k))) {
-                notes.add("line " + n + " ignored (not a known setting: " + line.substring(0, Math.min(40, line.length())) + ")");
-            } else if (k.equals("port")) {
-                if (v.isEmpty()) continue;
-                try {
-                    p = Integer.parseInt(v);
-                    if (p < 0 || p > 65535) throw new NumberFormatException();
-                } catch (NumberFormatException e) {
-                    p = -1;
-                    notes.add("port ignored (not a port number)");
+                notes.add("settings.txt: line " + n + " ignored (not a known setting: " + line.substring(0, Math.min(40, line.length())) + ")");
+            } else if (!v.isEmpty() || page.containsKey(k)) {
+                raw.computeIfAbsent(k, x -> new ArrayList<>()).add(new String[] {v, "settings.txt"});
+            }
+        }
+        for (String file : List.of(JsonSettings.SERVER, JsonSettings.ADDRESSES)) {
+            String where = ".settings/configs/" + file;
+            JsonSettings.read(ownConfigs.resolve(file), file, notes, where).forEach((k, v) -> raw.computeIfAbsent(k, x -> new ArrayList<>()).add(new String[] {v, where}));
+        }
+        int p = -1;
+        long all = -1, heavy = -1;
+        for (Map.Entry<String, List<String[]>> e : raw.entrySet()) {   // for each setting, the first source whose value is good (a bad one is named, and the next source used)
+            String k = e.getKey();
+            List<String[]> from = e.getValue();
+            for (int i = from.size() - 1; i >= 0; i--) {
+                String v = from.get(i)[0], where = from.get(i)[1];
+                String why = problem(k, v);
+                if (why != null) {
+                    notes.add(where + ": " + k + " ignored (" + why + ")");
+                    continue;
                 }
-            } else if (LIMIT_KEYS.contains(k)) {
-                if (v.isEmpty()) continue;
-                long w = wholeNumber(v);
-                if (w < 0) notes.add(k + " ignored (not a whole number; 0 means no limit)");
-                else if (k.equals("requestsPerMinute")) all = w;
-                else heavy = w;
-            } else if (URL_KEYS.contains(k) && !v.isEmpty() && !HTTPS.matcher(v).matches()) {
-                notes.add(k + " ignored (it must be an https:// address)");
-            } else if (k.equals("contactEmail") && !v.isEmpty() && !EMAIL.matcher(v).matches()) {
-                notes.add("contactEmail ignored (not an email address)");
-            } else if (k.equals("googleClientId") && !v.isEmpty() && !CLIENT_ID.matcher(v).matches()) {
-                notes.add("googleClientId ignored (it should look like 123-abc.apps.googleusercontent.com)");
-            } else {
-                page.put(k, v);
+                if (k.equals("port")) {
+                    if (v.isEmpty()) continue;
+                    p = Integer.parseInt(v);
+                } else if (LIMIT_KEYS.contains(k)) {
+                    if (v.isEmpty()) continue;
+                    if (k.equals("requestsPerMinute")) all = wholeNumber(v);
+                    else heavy = wholeNumber(v);
+                } else {
+                    page.put(k, v);
+                }
+                break;
             }
         }
         this.port = p;
         this.requestsPerMinute = all;
         this.heavyRequestsPerMinute = heavy;
+    }
+
+    /** Why a value can't be used, or null when it can. */
+    private static String problem(String k, String v) {
+        if (v.isEmpty()) return null;
+        if (k.equals("port")) return wholeNumber(v) < 0 || wholeNumber(v) > 65535 ? "not a port number" : null;
+        if (LIMIT_KEYS.contains(k)) return wholeNumber(v) < 0 ? "not a whole number; 0 means no limit" : null;
+        if (URL_KEYS.contains(k) && !HTTPS.matcher(v).matches()) return "it must be an https:// address";
+        if (k.equals("contactEmail") && !EMAIL.matcher(v).matches()) return "not an email address";
+        if (k.equals("googleClientId") && !CLIENT_ID.matcher(v).matches()) return "it should look like 123-abc.apps.googleusercontent.com";
+        return null;
     }
 
     /** A whole number of 0 or more, or -1 when the text is not one. */

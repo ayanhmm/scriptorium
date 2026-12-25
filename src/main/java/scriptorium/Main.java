@@ -54,7 +54,7 @@ public final class Main {
         Config cfg = Config.load(dataDir);
         Files.createDirectories(cfg.library);
         if (!list && viewable == null) Log.toFolder(cfg.logs);   // the running server also keeps a log (the command line answers in the terminal only)
-        for (String n : cfg.notes) Log.info("settings.txt: " + n);
+        for (String n : cfg.notes) Log.info(n);   // (each note names its file: settings.txt, .settings/configs/..., or the built-in one)
         App app = new App(cfg);
         if (list || viewable != null) {   // the command-line side: no server
             System.exit(CommandLine.run(app.parts, list, viewable, only));

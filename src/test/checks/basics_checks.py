@@ -53,7 +53,7 @@ def group_basics():
 
 def group_settings():
     ck = {}
-    # settings.txt (checked in a copy of the app's folder, so the real settings.txt is never touched): read with notes for lines that are ignored, made from the template when missing
+    # settings.txt (checked in a copy of the app's folder, so the real settings.txt is never touched): still read, with notes for lines that are ignored; no longer made when missing
     app = tempfile.mkdtemp(prefix=TMP_PREFIX)
     for d in ("static", "src/main/resources/configs"):
         shutil.copytree(f"{HOME}/{d}", f"{app}/{d}")
@@ -76,7 +76,7 @@ def group_settings():
         if "?t=" in line or not line:
             break
     stop(p)
-    ck["a missing settings.txt is made from the template"] = os.path.exists(f"{app}/settings.txt") and open(f"{app}/settings.txt").read() == open(f"{HOME}/src/main/resources/configs/settings-template.txt").read()
+    ck["a missing settings.txt is no longer made (item 14: the settings are JSON now), and the app still starts"] = not os.path.exists(f"{app}/settings.txt") and "?t=" in line
     ck["settings.txt is not in git (the ignore rules say so; no git is run: review 2026-12-09 #15)"] = "settings.txt" in ignore_rules()
     for d in (app, lib):
         shutil.rmtree(d, ignore_errors=True)

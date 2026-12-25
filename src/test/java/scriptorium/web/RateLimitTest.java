@@ -35,7 +35,7 @@ public final class RateLimitTest {
         Files.writeString(settings, "requestsPerMinute = 500\nheavyRequestsPerMinute = lots\n");
         Config cfg = new Config(dir, dir.resolve("user-data"), settings);
         c.check("#13 the limits are settings", cfg.requestsPerMinute == 500 && cfg.heavyRequestsPerMinute == -1);
-        c.check("#13 a limit that is not a whole number is ignored with a note", cfg.notes.stream().anyMatch(n -> n.startsWith("heavyRequestsPerMinute ignored")), cfg.notes);
+        c.check("#13 a limit that is not a whole number is ignored with a note", cfg.notes.stream().anyMatch(n -> n.contains("heavyRequestsPerMinute ignored")), cfg.notes);
         String page = Files.readString(Path.of("static/page/js/core/opening.js"));
         c.check("#13 the page waits and asks again on 429, keeping what was typed", page.contains("r.status !== 429") && page.contains("fetchKept(STORY_AT"));
     }

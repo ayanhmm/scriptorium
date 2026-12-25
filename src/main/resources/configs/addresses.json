@@ -1,0 +1,9 @@
+{
+  "about": "Every address outside this computer that the pages use. Nothing here is secret: the pages see it all. Change it in user-data/.settings/configs/addresses.json (only the values that differ). An empty value switches that feature off.",
+  "googleClientId": "",
+  "feedbackUrl": "",
+  "contactEmail": "",
+  "googleSignInScript": "https://accounts.google.com/gsi/client",
+  "googleDriveApi": "https://www.googleapis.com/drive/v3/",
+  "googleDriveUpload": "https://www.googleapis.com/upload/drive/v3/"
+}

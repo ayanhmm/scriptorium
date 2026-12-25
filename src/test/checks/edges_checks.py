@@ -155,7 +155,7 @@ def group_website():
     st, hd, body = page("/AI-IMPORT-SKILL.md")
     ck["the guide is also a ready-made skill file (/AI-IMPORT-SKILL.md)"] = st == 200 and body.decode().startswith("---") and "name: scriptorium-import" in body.decode()
     cfg = text("/config.js")
-    ck["config.js is written from settings.txt (every page setting) and says so"] = "settings.txt" in cfg and all(k in cfg for k in ("googleClientId", "feedbackUrl", "contactEmail", "googleSignInScript", "googleDriveApi", "googleDriveUpload")) and "feedback: function" in cfg
+    ck["config.js is written from the settings (every page setting) and says where they are"] = "addresses.json" in cfg and all(k in cfg for k in ("googleClientId", "feedbackUrl", "contactEmail", "googleSignInScript", "googleDriveApi", "googleDriveUpload")) and "feedback: function" in cfg
     ck["site.js (the section addresses) is there"] = "function siteRoutes(PAGE)" in text("/site.js")
     imgs = re.findall(r'src="/(img/[^"]+)"', landing)
     ck["the front page has its pictures: each there, light, with alt text and a size"] = len(imgs) >= 5 and all(page("/" + i)[0] == 200 and page("/" + i)[1].get("content-type") == "image/webp" and len(page("/" + i)[2]) < 250_000 for i in imgs) and all(re.search(r'alt="[^"]{10,}"', t) and 'width="1500"' in t for t in re.findall(r'<img src="/img/[^>]*>', landing))
