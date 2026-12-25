@@ -141,7 +141,9 @@
       "menus_sort1.js",
       "menus_sort2.js",
       "menus_contents1.js",
-      "menus_contents2.js"
+      "menus_contents2.js",
+      "menus_address1.js",
+      "menus_address2.js"
     ]
   },
   "files": {
@@ -168,7 +170,8 @@
       "@all"
     ],
     "static/page/js/core/state.js": [
-      "@all"
+      "@all",
+      "menus_address1.js"
     ],
     "static/page/js/core/derived-data.js": [
       "chart",
@@ -314,7 +317,8 @@
       "legend.js",
       "fix_page1.js",
       "old_fix1.js",
-      "menus_sort2.js"
+      "menus_sort2.js",
+      "menus_address1.js"
     ],
     "static/page/js/dialogs/chapters-places.js": [
       "topbar.js",
@@ -424,7 +428,8 @@
       "dec24_keys3.js",
       "dec24_look1.js",
       "restore",
-      "shell"
+      "shell",
+      "menus_address1.js"
     ],
     "static/page/js/views/plot-tab.js": [
       "writing",
@@ -517,7 +522,8 @@
       "ui25.js"
     ],
     "static/page/js/start.js": [
-      "@all"
+      "@all",
+      "menus_address1.js"
     ],
     "static/page/page.html": [
       "chart",
@@ -548,7 +554,8 @@
       "access",
       "devtools1.js",
       "menus_sort1.js",
-      "menus_contents1.js"
+      "menus_contents1.js",
+      "menus_address2.js"
     ],
     "src/main/resources/configs/demo-story.json": [
       "newstory1.js"
@@ -595,7 +602,8 @@
       "review_mac_web",
       "dec24_scenes1.js",
       "ui25.js",
-      "menus_contents2.js"
+      "menus_contents2.js",
+      "menus_address1.js"
     ],
     "static/page/js/views/switching.js": [
       "@all"
@@ -1099,6 +1107,11 @@
     ],
     "src/test/checks/page_menus_setups.py": [
       "menus"
+    ],
+    "static/page/js/views/menu-addresses.js": [
+      "menus_address1.js",
+      "menus",
+      "chart"
     ]
   }
 }

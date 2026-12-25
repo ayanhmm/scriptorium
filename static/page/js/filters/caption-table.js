@@ -88,14 +88,14 @@ function buildTable() {
       cb.addEventListener('change', function () {
         if (cb.checked) S.tableKinds.add(k);
         else S.tableKinds.delete(k);
-        buildTable();
+        buildTable(); scheduleViewUrl();
       });
       bar.appendChild(h('label', { 'class': 'tog' }, [cb, KIND_WORDS[k]]));
     });
     var ce = h('input', { type: 'checkbox', checked: S.tableEmpty });
     ce.addEventListener('change', function () {
       S.tableEmpty = ce.checked;
-      buildTable();
+      buildTable(); scheduleViewUrl();
     });
     bar.appendChild(h('label', { 'class': 'tog' }, [ce, 'also list items where it is empty']));
     var sb = pageMenuButton('sort', 'table', buildTable); if (sb) bar.appendChild(sb);   // (each kind's rows by name: only shown so, the story keeps its order)

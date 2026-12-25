@@ -16,6 +16,6 @@ One script in one function: `../page.html` includes the parts in the order they 
 | `text/` | written text: markup, the editor and its toolbar, a tab's text |
 | `scenes/` | foreshadowing, scene status and storylines, snapshots, small scene helpers |
 | `shell/` | what every page wears, the stories screen too: the left menu, Site Settings, pop-ups in the address, line pictures ([shell/README.md](shell/README.md)) |
-| `views/` | the story's left menu, view addresses and menus, the plot tab, switching views, zoom, the top bar's buttons, the words behind each view's "?" (`view-help.js`), what is wired up at start |
+| `views/` | the story's left menu, view addresses and menus, filters and order in the address (`menu-addresses.js`), the plot tab, switching views, zoom, the top bar's buttons, the words behind each view's "?" (`view-help.js`), what is wired up at start |
 | `export/` | copies, the story bible, script export and help, search |
 | `start.js` | the last part: starts the page and closes the function |

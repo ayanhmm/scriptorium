@@ -111,6 +111,8 @@ TESTS = [
     ("Sort in a story: the cast list and the table by name, the story's own order unchanged", "story", setup_story, ["menus_sort2.js"], None),
     ("Contents on Home: the parts a story card shows, kept, hidden parts take no space", "lib", setup_menus_lib, ["menus_contents1.js"], None),
     ("Contents on the scene board: places, storylines, status colour; dragging still works", "story", setup_story, ["menus_contents2.js"], None),
+    ("filters and order in the address: links, reload, Back, unknown ids left out, the story untouched", "story", setup_story, ["menus_address1.js"], None),
+    ("Home's order in the address", "lib", setup_menus_lib, ["menus_address2.js"], None),
     ("stories screen", "lib", setup_library, [f"stories{i}.js" for i in range(1, 7)], verify_library),
     ("new story and examples", "lib", setup_empty_library, [f"newstory{i}.js" for i in range(1, 5)], verify_new),
     ("tests for the 2026-12-24 review: deleted twice, Undo still brings the text back", "story", setup_pieces4, ["dec24_undo1.js"], None),

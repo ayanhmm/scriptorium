@@ -12,7 +12,7 @@ function inAddress(name) { return new URLSearchParams(location.search).get(name)
 function viewHref(k, o) {   // the address of a view with what is open now, or with o: { open: 'char.Mira', tab, scene: '<chapter>.<scene>' }
   var q = [], put = function (n, v) { if (v) q.push(n + '=' + encodeURIComponent(v).replace(/%3A/g, ':')); };
   if (!o) o = { open: DT.kind && (!WR || k !== 'writing') ? DT.kind + '.' + DT.id : '', tab: DT.kind && (!WR || k !== 'writing') ? DT.tab : '', scene: WR && k === 'writing' ? WR.mid + '.' + WR.sid : '' };
-  put('open', o.open); put('tab', o.tab); put('scene', o.scene); if (k === viewKey()) put('popup', popupNow());
+  put('open', o.open); put('tab', o.tab); put('scene', o.scene); if (k === viewKey()) { put('popup', popupNow()); menuAddressParams(k).forEach(function (x) { put(x[0], x[1]); }); }   // (and its filters and order: views/menu-addresses.js)
   return '/story/' + encodeURIComponent(SERVER.story) + '/' + k + (q.length ? '?' + q.join('&') : '') + location.hash;
 }
 function noDesk() {   // why the writing desk has nothing to show, or ''

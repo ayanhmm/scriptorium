@@ -217,13 +217,14 @@
   POPUPS.new_story = { el: 'dlg', open: startNew };
   POPUPS.rename = { el: 'dlg', open: function (folder) { LIB.stories.forEach(function (s) { if (s.folder === folder) askRename(s); }); } };
   POPUPS.import = { el: 'dlgImport', open: openImport };
-  function addressNow() {   // ?popup=…, and ?q=… for what is typed in Find a story
+  function addressNow() {   // ?popup=…, ?q=… for what is typed in Find a story, ?sort=… the order (az, za, newest, oldest)
     var u = new URL(location.href), put = function (n, v) { if (v) u.searchParams.set(n, v); else u.searchParams.delete(n); };
-    put('popup', popupNow()); put('q', $('#find').hidden ? '' : $('#find').value.trim());
+    put('popup', popupNow()); put('q', $('#find').hidden ? '' : $('#find').value.trim()); put('sort', (LIB.stories || []).length >= 2 && sortChoice('home') !== 'changed' ? sortChoice('home') : '');   // (the order: an id, left out at its start)
     if (u.href !== location.href) history.replaceState(history.state, '', u.pathname + u.search + u.hash);
   }
   var asked = new URLSearchParams(location.search);
   $('#find').value = asked.get('q') || '';
+  if (menuOptions('home', 'sort').some(function (o) { return o[0] === asked.get('sort'); })) sortChoice('home', asked.get('sort'));   // (an order that isn't one is left out)
   render();
   watchPopups(addressNow); openPopup(asked.get('popup')); addressNow();
 })();

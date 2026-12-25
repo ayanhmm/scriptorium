@@ -23,11 +23,11 @@ function buildBoard() {
   }
   fsS.addEventListener('change', function () {
     BOARD_F.s = fsS.value;
-    buildBoard();
+    buildBoard(); if (typeof scheduleViewUrl === 'function') scheduleViewUrl();
   });
   fsP.addEventListener('change', function () {
     BOARD_F.p = fsP.value;
-    buildBoard();
+    buildBoard(); if (typeof scheduleViewUrl === 'function') scheduleViewUrl();
   });
   if (BOARD_F.s) fsS.classList.add('on'); if (BOARD_F.p) fsP.classList.add('on');
   bbar.appendChild(h('span', { 'class': 'bfilt' }, [fsS, fsP]));

@@ -99,7 +99,7 @@ function pageMenuButton(kind, page, done) {   // a small menu that drops down un
       opts.forEach(function (o) {
         var on = o[0] === cur, b = h('button', { type: 'button', 'class': 'pm-opt' + (on ? ' on' : ''), role: 'menuitemradio', 'aria-checked': String(on), 'data-id': o[0], title: 'Show them by ' + o[1].toLowerCase() });
         b.appendChild(h('span', { 'class': 'pm-tick', text: on ? '✓' : '' })); b.appendChild(document.createTextNode(o[1]));
-        b.addEventListener('click', function () { sortChoice(page, o[0]); d.open = false; fill(); done(o[0]); });
+        b.addEventListener('click', function () { sortChoice(page, o[0]); d.open = false; fill(); done(o[0]); if (typeof scheduleViewUrl === 'function') scheduleViewUrl(); });
         pop.appendChild(b);
       });
       sum.classList.toggle('on', cur !== PAGE_MENUS[page].sort[0][0]);

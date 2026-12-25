@@ -63,4 +63,22 @@ function load(addons) {   // the file in a page of its own: localStorage, window
   ck('Contents: Show everything keeps nothing', !M.store.has('scriptorium:contents'));
 }
 
+// ---- item 7: filters and order in the address
+{
+  const M = load({});
+  const spec = [['filter', 'many', []], ['focus', 'one', ''], ['kinds', 'many', ['char', 'place']], ['empty', 'flag', false], ['sort', 'one', 'story']];
+  const w = (st) => JSON.stringify(M.menuAddressWrite(spec, st));
+  ck('address: what is at its start is left out', w({ filter: [], focus: '', kinds: ['place', 'char'], empty: false, sort: 'story' }) === '[]');
+  ck('address: ids, sorted, one name each', w({ filter: ['f2', 'f1'], focus: 'm3', kinds: ['char'], empty: true, sort: 'za' }) === '[["filter","f1,f2"],["focus","m3"],["kinds","char"],["empty","1"],["sort","za"]]');
+  ck('address: a list emptied from a start that is not empty is written as -', w({ kinds: [] }) === '[["kinds","-"]]');
+  const known = { filter: ['f1', 'f2'], focus: ['m1', 'm3'], kinds: ['char', 'place'], sort: ['story', 'az', 'za'] };
+  const r = (q) => { const u = new URLSearchParams(q); return M.menuAddressRead(spec, (n) => u.get(n), (n) => known[n]); };
+  ck('address: read back the same', JSON.stringify(r('filter=f1,f2&focus=m3&kinds=char&empty=1&sort=za')) === '{"filter":["f1","f2"],"focus":"m3","kinds":["char"],"empty":true,"sort":"za"}');
+  ck('address: an id that is not known is left out, the rest is kept', JSON.stringify(r('filter=f1,zz,%3Cb%3E&focus=nope&sort=bogus&empty=yes')) === '{"filter":["f1"]}');
+  ck('address: what it does not name is not answered (the page keeps what it had)', JSON.stringify(r('')) === '{}');
+  ck('address: - is an emptied list', JSON.stringify(r('kinds=-')) === '{"kinds":[]}');
+  const st = { filter: ['f2'], focus: 'm1', kinds: ['place'], empty: true, sort: 'az' }, back = r(M.menuAddressWrite(spec, st).map((x) => x[0] + '=' + encodeURIComponent(x[1])).join('&'));
+  ck('address: written and read again comes to the same', JSON.stringify(back) === JSON.stringify(st));
+}
+
 process.stdout.write(JSON.stringify(checks));
