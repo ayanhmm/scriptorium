@@ -29,7 +29,6 @@ from page_story_setups import (   # noqa: E402
     setup_turns, setup_found, verify_found, setup_pieces4, verify_merge4, setup_presence,
     verify_presence, setup_guide, setup_snaps, verify_snaps, setup_suggest, verify_suggest,
     verify_autosave, setup_crowd)
-    verify_autosave)
 from page_menus_setups import setup_menus_lib   # noqa: E402
 from page_review_setups import (   # noqa: E402
     setup_review, verify_review, DAMAGED_M3, setup_review2, verify_review2, verify_review3,
