@@ -180,7 +180,7 @@
     $('#tag').textContent = ((LIB.stories || []).length ? plural(LIB.stories.length, 'story', 'stories') : 'Welcome.');
   }
   $('#find').addEventListener('input', function () { render(); addressNow(); });
-  var cfg = window.SCRIPTORIUM_CONFIG, fbu = cfg && cfg.feedback ? cfg.feedback() : '';   // a feedback form, if this copy's owner set one in settings.txt
+  var cfg = window.SCRIPTORIUM_CONFIG, fbu = cfg && cfg.feedback ? cfg.feedback() : '';   // a feedback form, if this copy's owner set one in addresses.json
   if (fbu) { $('#feedback').href = fbu; $('#feedback').hidden = false; }
   wireShortcuts('home', function (cmd) {
     if (cmd === 'helpbuttons') { showHelpButtons(siteChoice('help') === 'off'); return; }

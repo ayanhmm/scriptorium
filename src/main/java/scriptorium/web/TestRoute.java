@@ -27,6 +27,7 @@ final class TestRoute implements Route {
 
     @Override
     public boolean answer(Http h, String body) throws IOException {
+        if (ON && h.path.equals("/api/test/fail")) throw new IllegalStateException("the checks asked for an unexpected error");   // (the log's checks: an error the server didn't expect)
         if (!ON || !h.path.startsWith(AT)) return false;
         String folder = Named.story(stories, h, AT);
         Map<String, Object> m = Json.object(body);

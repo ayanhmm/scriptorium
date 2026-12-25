@@ -25,9 +25,9 @@ final class WebsiteRoute implements Route {
             case "/privacy.html" -> redirect(h, "/privacy" + q);
             case "/import.html" -> redirect(h, "/import" + q);
             case "/choose-story", "/choose-story.html" -> redirect(h, "/" + q);   // (the website's app is this server's stories screen)
-            case "/homepage" -> h.html(200, website.landing());
-            case "/privacy" -> h.html(200, website.privacy());
-            case "/import" -> h.html(200, website.importGuide());
+            case "/homepage" -> page(h, website.landing());
+            case "/privacy" -> page(h, website.privacy());
+            case "/import" -> page(h, website.importGuide());
             case "/404.html" -> h.html(200, website.notFound());
             case "/config.js" -> file(h, website.configJs(), "text/javascript; charset=utf-8");
             case "/site.js" -> file(h, website.siteJs(), "text/javascript; charset=utf-8");
@@ -51,12 +51,17 @@ final class WebsiteRoute implements Route {
         }
         String page = website.section(p);
         if (page == null) return false;
-        h.html(200, page.replace("<meta charset=\"utf-8\">", "<meta charset=\"utf-8\">\n<meta name=\"robots\" content=\"noindex\">"));
+        page(h, page.replace("<meta charset=\"utf-8\">", "<meta charset=\"utf-8\">\n<meta name=\"robots\" content=\"noindex\">"));
         return true;
     }
 
+    /** The website's files are the same for everyone and every request: tagged, and the browser asks each time (no-cache) so an update shows at once. */
     private static void file(Http h, String text, String type) throws IOException {
-        h.send(200, text.getBytes(StandardCharsets.UTF_8), type, null);
+        h.sendTagged(200, text.getBytes(StandardCharsets.UTF_8), null, type, "no-cache", null);
+    }
+
+    private static void page(Http h, String html) throws IOException {
+        file(h, html, "text/html; charset=utf-8");
     }
 
     private static void redirect(Http h, String to) throws IOException {

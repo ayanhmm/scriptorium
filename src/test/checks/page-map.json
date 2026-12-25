@@ -938,6 +938,24 @@
       "shell",
       "chart",
       "ui25.js"
-    ]
+    ],
+    "src/test/checks/server_kit.py": [],
+    "src/test/checks/basics_checks.py": [],
+    "src/test/checks/scenario_checks.py": [],
+    "src/test/checks/edges_checks.py": [],
+    "src/test/checks/review_checks.py": [],
+    "src/test/checks/older_checks.py": [],
+    "src/test/checks/page_kit.py": [
+      "@all"
+    ],
+    "src/test/checks/page_story_setups.py": [
+      "@app"
+    ],
+    "src/test/checks/page_review_setups.py": [
+      "@app"
+    ],
+    "src/main/java/scriptorium/util/Log.java": [],
+    "src/test/checks/log_checks.py": [],
+    "src/test/checks/etag_checks.py": []
   }
 }

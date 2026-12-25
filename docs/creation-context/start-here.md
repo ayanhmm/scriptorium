@@ -14,7 +14,7 @@
 - **Add-ons are independent:** everything of an add-on is in `user-additional-features/<id>/`, and the core works without it (`ADDONS.<id>`, `needAddon(id)`).
 - **Shortcuts are in one table**, `static/page/js/core/shortcuts.js`: the keys, the menus and the hover texts all read it. The guide's list is `docs/guide/10-shortcuts.md`.
 - **Nothing about a particular story in the code**, and nothing personal in any file (the repository is public).
-- **Outside addresses and IDs** live in `settings.txt` (gitignored; made from the template in `src/main/resources/configs/`), never in code.
+- **Outside addresses and IDs** live in `src/main/resources/configs/addresses.json`, with the owner's values in `user-data/.settings/configs/addresses.json` (an older `settings.txt` is still read), never in code.
 - **Never touch the real stories in `user-data/`.** Checks and tries by hand use a scratch folder and a free port: `SCRIPTORIUM_DATA_DIR=<scratch> SCRIPTORIUM_CLASSES=<scratch> ./run.sh --port <free> --no-open`.
 - **Never quit, restart or kill the owner's running app.** It shows a change only after they restart it: say so.
 - **Saving only when asked** (Save button; autosave only if turned on). **Nothing is lost**: versions, backups, undo, questions before leaving.
