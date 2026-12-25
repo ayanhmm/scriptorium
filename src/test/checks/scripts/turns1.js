@@ -6,7 +6,7 @@ await wait(300); await T.load(['char:Mira']);
 // 1. someone else holds the turn (the story's lock file says Priya is saving): this save waits, then goes through
 T.data().details['char:Mira'].text.premise = 'Waited my turn'; T.edit(); T.save();
 ck('while someone else is saving, Save waits its turn and says who it is waiting for', await until(() => /Waiting: Priya is saving/.test(state()), 3000));
-ck('when their turn ends, the save goes through', await until(() => /^Saved /.test(state()), 16000));
+ck('when their turn ends, the save goes through', await until(() => /^Saved /.test(state()), 28000));
 // 2. a save of ours is replaced a moment later by one that never saw it: noticed, merged back, saved again
 const before = await host({ op: 'read', path: MIRA });
 T.data().details['char:Mira'].text.premise = 'My premise, saved'; T.edit(); T.save();

@@ -1,0 +1,8 @@
+/* A phone, or a window as narrow as one: a story's side panels don't fit beside its view, so they lie over it. The left menu and the top bar stay. (core/state.js folds Cast, Formatting and Scene settings there at first.) */
+@media (max-width: 640px) {
+  #work { position: relative; }
+  body:not(.writing) #detail:not([hidden]) { position: absolute; inset: 0; z-index: 12; width: auto; max-width: none; border-left: 0; }
+  body:not(.writing) #side:not(.collapsed) { position: absolute; inset: 0 auto 0 0; z-index: 11; width: min(var(--sideW, 262px), 100%); box-shadow: 8px 0 24px rgba(0, 0, 0, .25); }
+  #detailResize, #side:not(.collapsed) + #sideResize { display: none; }
+  #chartTools { left: 8px; right: 8px; flex-wrap: wrap; justify-content: center; }
+}

@@ -123,6 +123,7 @@ TESTS = [
     ("tests for the 2026-12-24 review: the map desk (double-click, cancelled drags, a traced picture's map, long lines)", "story", setup_story, ["dec24_maps1.js"], None),
     ("item 30: the scene board on its own (its start.sh): only it and Settings in the left menu, Undo and Save work", "story", setup_alone("scene-board"), ["alone1.js"], verify_alone),
     ("the writing desk on its own with a story that has no scenes: it says so and starts the first one", "story", setup_alone("writing-desk", scenes=False), ["alone2.js"], None),
+    ("a phone: panels lie over the view, nothing runs out of the window, the writing desk can be read", "story", setup_story, ["narrow1.js"], None),
     ("tests for the 2026-12-24 review: the shortcuts shown are the ones that work", "story", setup_story, ["dec24_keys1.js"], None),
     ("tests for the 2026-12-24 review: away from a Mac the shortcuts are written with Alt (Linux)", "story", setup_story, ["dec24_keys2.js"], None),
     ("tests for the 2026-12-24 review: away from a Mac the shortcuts are written with Alt (Windows)", "story", setup_story, ["dec24_keys3.js"], None),
@@ -176,6 +177,7 @@ def with_prelude(tmp, name):
 # Checks of the keys the page shows, which differ with the kind of computer: each says which one the page takes this one for (navigator.platform),
 # so it finds the same on a Mac, on Linux (GitHub) and on Windows.
 PLATFORM = {"dec24_keys1.js": "MacIntel", "dec24_keys2.js": "Linux x86_64", "dec24_keys3.js": "Win32"}
+SIZE = {"narrow1.js": [375, 812]}   # a phone
 
 
 def run_java(tmp, kind, scripts):
@@ -203,7 +205,7 @@ def run_java(tmp, kind, scripts):
     try:
         os.makedirs(f"{tmp}/_downloads", exist_ok=True)
         job = {"chrome": CHROME, "origin": f"http://127.0.0.1:{port}", "token": token, "start": "/story/story" if kind == "story" else "/",
-               "scripts": [p for s in scripts for p in with_prelude(tmp, s)], "downloads": f"{tmp}/_downloads", "platform": PLATFORM.get(scripts[0]), "timeout": 120}
+               "scripts": [p for s in scripts for p in with_prelude(tmp, s)], "downloads": f"{tmp}/_downloads", "platform": PLATFORM.get(scripts[0]), "size": SIZE.get(scripts[0]), "timeout": 120}
         if os.environ.get("SCRIPTORIUM_PAGE_TRACE"):   # make_map.py: which page files had a function run (map_trace.py)
             job.update(trace=os.path.join(os.environ["SCRIPTORIUM_PAGE_TRACE"], f"{os.path.basename(tmp)}.json"), trace_scripts=list(scripts))
         write_json(f"{tmp}/_job.json", job)

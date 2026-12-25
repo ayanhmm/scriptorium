@@ -1171,6 +1171,9 @@
     "static/page/js/views/quick-open-story.js": [
       "quick1.js"
     ],
+    "static/page/css/narrow.css": [
+      "narrow1.js"
+    ],
     "static/page/css/quick-open.css": [
       "quick1.js",
       "quick2.js"

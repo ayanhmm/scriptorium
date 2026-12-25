@@ -62,3 +62,13 @@ body.writing #writeBar #wrZoomLbl { min-width: 46px; }
 #colPop .mi.wjh { display: flex; align-items: center; gap: 6px; font-weight: 600; width: 100%; }
 #colPop .wjh .wjarrow { width: 12px; opacity: .6; font-size: 11px; flex: none; } #colPop .wjh .wjt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; } #colPop .wjh .wjn { opacity: .55; font-weight: 400; font-size: 11.5px; }
 #colPop .wjl { padding-left: 18px; } #colPop .wje { cursor: default; }
+/* a phone, or a window as narrow (the core's own rules for it: static/page/css/narrow.css): Scene settings and the notes lie over the page, the bar is one line that slides sideways with Exit always in reach */
+@media (max-width: 640px) {
+  body.writing #detail { max-width: none; min-width: 0; }
+  body.writing #dBody { padding-inline: 12px; }
+  body.writing #pScene:not(.collapsed) { position: absolute; inset: 0 auto 0 0; z-index: 11; width: min(var(--sideW, 262px), 100%); box-shadow: 8px 0 24px rgba(0, 0, 0, .25); }
+  body.writing #wrSide:not([hidden]) { position: absolute; inset: 0; z-index: 12; width: auto; border-left: 0; }
+  body.writing #writeBar { overflow-x: auto; scrollbar-width: none; justify-content: flex-start; }
+  body.writing #writeBar .wrL { order: 2; flex: none; max-width: 70vw; }
+  body.writing #wrExit { position: sticky; right: -14px; background: var(--surface-1); }
+}

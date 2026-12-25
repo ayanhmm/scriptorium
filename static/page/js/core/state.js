@@ -29,6 +29,7 @@ UI.sideW = 262; UI.detailW = 410;
   if (p.split === true) S.split = true;
   if (Array.isArray(p.plotOn)) S.plotOn = new Set(p.plotOn);
   if (p.cfold && typeof p.cfold === 'object') Object.keys(p.cfold).forEach(function (k) { if (typeof p.cfold[k] === 'boolean') UI.cfold[k] = p.cfold[k]; });
+  if (innerWidth <= 640) UI.collapsed.side = UI.collapsed.format = UI.collapsed.scene = true;   // a phone: folded until someone opens them (css/narrow.css)
   if (p.collapsed && typeof p.collapsed === 'object') Object.keys(UI.collapsed).forEach(function (k) { if (typeof p.collapsed[k] === 'boolean') UI.collapsed[k] = p.collapsed[k]; });
   if (typeof p.colW === 'number' && typeof p.slotH === 'number' && !(p.colW === 64 && p.slotH === 11)) G.auto = false;   // (64 and 11: the sizes a chart that was never zoomed used to be saved with)
   if (typeof p.colW === 'number') G.colW = clamp(p.colW, 18, 200);

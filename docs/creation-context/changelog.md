@@ -2,6 +2,10 @@
 
 Every step of building it, dated, with what it gives you. The plan is [docs/creation-context/plan-2026-12-09-java-app.md](docs/creation-context/plan-2026-12-09-java-app.md). The changelog moved here from the Scriptorium folder's top on 2026-12-24 (as Pixel Studios keeps its notes in `docs/creation-context/`). Entries before 2026-12-16 say `web-java/` for the folder that is now the Scriptorium folder itself.
 
+## 2026-12-25 · A story on a phone
+- In a window 640 or less wide, the **details panel, Cast, Scene settings and the writing desk's notes lie over the view** instead of squeezing it, and Cast, Formatting and Scene settings start folded. The chart's buttons, the error box and the details panel no longer run out of the window; the writing desk showed one letter to a line and can now be read and written in (`css/narrow.css`, `core/state.js`, the writing desk's own CSS).
+- Checks: `narrow1` runs in a window of 375 by 812 (`SIZE` in `page_test.py`).
+
 ## 2026-12-25 · Fourteen more things from Pixel Studios
 - **⌘K goes to anything** (Ctrl+K on Windows), on every page: pages, stories, chapters, scenes, characters, belongings, locations, settings, the guide's parts and commands, with their keys. It reads the same lists as the menus and leaves out what can't be done now (`js/shell/quick-open.js`, `views/quick-open-story.js`).
 - **Sort** on Home, in the cast list and in the table; **Contents** menus say which parts a card shows; **Site Settings ▸ Page menus** turns each of their options on or off.

@@ -200,9 +200,9 @@ def verify_paras(tmp):
     }
 
 
-def setup_turns(tmp):   # a story kept in pieces whose lock file says Priya is saving for a few more seconds
+def setup_turns(tmp):   # a story kept in pieces whose lock file says Priya is saving for 20 more seconds (Chrome may need 10 to open on a busy computer)
     write_layout4(f"{tmp}/story", story())
-    write_json(f"{tmp}/story/.saving", {"token": "priyas-turn", "by": "Priya", "until": time.time() * 1000 + 10000, "at": "2026-11-23T12:00:00"})
+    write_json(f"{tmp}/story/.saving", {"token": "priyas-turn", "by": "Priya", "until": time.time() * 1000 + 20000, "at": "2026-11-23T12:00:00"})
 
 
 def setup_found(tmp):   # a save that another save replaced, and an iCloud-style conflicted copy, next to a story kept in pieces

@@ -1,8 +1,9 @@
 // Runs page checks in Scriptorium in Java, in a headless Chrome, as the Mac app's test mode runs them in its window.
 // Used by src/test/checks/page_test.py:  node src/test/checks/browser-run.js <job.json>
-// The job: { chrome, origin, token, start, scripts: [path, ...], downloads, platform, timeout }
+// The job: { chrome, origin, token, start, scripts: [path, ...], downloads, platform, size, timeout }
 //   origin, token  the Java server (started by page_test.py on a scratch stories folder) and the secret from its link
 //   start          the address to open once the browser holds the secret (/story/<folder>, or / for the stories screen)
+//   size           the window's [width, height]; [1300, 800] when it is left out
 //   platform       the kind of computer the page takes this one for (MacIntel, Win32); this computer's own when it is left out
 //   downloads      where what the page downloads (exports, copies) is kept, for the checks on disk
 // The stories are real folders behind the server, so the checks read them on disk afterwards; nothing is read back from the browser.
@@ -75,7 +76,7 @@ function connect(url) {
   });
   if (job.downloads) await cdp.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: job.downloads });   // exports download as files: kept, for the checks on disk
   await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: true });   // the page has the keyboard, as on screen (a Chrome out of sight on a Mac says it has not, and then :focus never shows)
-  await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1300, height: 800, deviceScaleFactor: 1, mobile: false });
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width: (job.size || [])[0] || 1300, height: (job.size || [])[1] || 800, deviceScaleFactor: 1, mobile: false });
   if (job.platform) await cdp.send('Emulation.setUserAgentOverride', { userAgent: (await cdp.send('Browser.getVersion')).userAgent, platform: job.platform });   // the kind of computer the page takes this one for
   await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.__TL_TEST = true;' });
   const covered = new Map();   // job.trace (make_map.py): where a function ran, in each page script, kept before a page goes
