@@ -9,28 +9,28 @@ ck('a story opens with no filters in its address', at('filter') === null && at('
 await go('/story/story/chart?filter=f1,zzz&hide=allies&focus=nope&castsort=za');
 // ==== next page
 await wait(600);
-ck('the link’s custom filter is on, its unknown id left out', !!qa('#filters .frow.on').find(r => /The crew/.test(r.textContent)) && at('filter') === 'f1');
+ck('the link’s custom filter is on, its unknown id left out', !!qa('#filters .frow.on').find(r => r.querySelector('.pen') && /The crew/.test(r.textContent)) && at('filter') === 'f1');
 ck('the group it hides is hidden', qa('#filters .frow').find(r => /Allies/.test(r.textContent)).getAttribute('aria-checked') === 'false' && at('hide') === 'allies');
 ck('a chapter focus that is not in the story is left out of the address', at('focus') === null);
 ck('the cast list follows its order (Z–A)', qa('#cast .crow').map(r => r.getAttribute('data-id')).slice(0, 3).join() === 'Tomas,Pip,Mira' && at('castsort') === 'za');
 ck('opening the link changed nothing in the story: nothing is unsaved', !T.dirty());
 const n0 = history.length;
-qa('#filters .frow').find(r => /The crew/.test(r.textContent)).click(); await wait(200);
+qa('#filters .frow').find(r => r.querySelector('.pen') && /The crew/.test(r.textContent)).click(); await wait(200);
 ck('turning a filter off takes it out of the address at once', at('filter') === null && at('hide') === 'allies');
 ck('without adding a Back step', history.length === n0);
-qa('#filters .frow').find(r => /The crew/.test(r.textContent)).click(); await wait(200);
+qa('#filters .frow').find(r => r.querySelector('.pen') && /The crew/.test(r.textContent)).click(); await wait(200);
 ck('and on again puts it back', at('filter') === 'f1');
 await leave(() => location.reload());
 // ==== next page
 await wait(500);
-ck('a reload comes back with the same filters', at('filter') === 'f1' && at('hide') === 'allies' && !!qa('#filters .frow.on').find(r => /The crew/.test(r.textContent)));
+ck('a reload comes back with the same filters', at('filter') === 'f1' && at('hide') === 'allies' && !!qa('#filters .frow.on').find(r => r.querySelector('.pen') && /The crew/.test(r.textContent)));
 await goTo('table');
 // ==== next page
 await wait(300);
 history.back(); await wait(9000);
 // ==== next page
 await wait(500);
-ck('Back from another view comes to the chart with the same filters', /\/chart/.test(location.pathname) && at('filter') === 'f1' && !!qa('#filters .frow.on').find(r => /The crew/.test(r.textContent)));
+ck('Back from another view comes to the chart with the same filters', /\/chart/.test(location.pathname) && at('filter') === 'f1' && !!qa('#filters .frow.on').find(r => r.querySelector('.pen') && /The crew/.test(r.textContent)));
 qa('#filters .frow.act').find(r => /Show everyone/.test(r.textContent)).click(); await wait(200);
 ck('Show everyone empties the address', at('filter') === null && at('hide') === null);
 keep('col', '');
