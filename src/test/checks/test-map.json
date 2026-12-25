@@ -625,7 +625,8 @@
     "src/main/java/scriptorium/restore/": [
       "restore",
       "restore_repair",
-      "read_api"
+      "read_api",
+      "backup"
     ],
     "src/main/java/scriptorium/store/dao/RestoreDao.java": [
       "restore",
@@ -2982,6 +2983,24 @@
     ],
     "static/page/js/shell/page-menus.js": [
       "menus"
+    ],
+    "src/main/java/scriptorium/wholebackup/": [
+      "backup"
+    ],
+    "src/main/java/scriptorium/web/backup/": [
+      "backup"
+    ],
+    "src/main/java/scriptorium/store/dao/backup/": [
+      "backup"
+    ],
+    "src/test/checks/backup_checks.py": [
+      "backup"
+    ],
+    "src/test/checks/backup_hostile_checks.py": [
+      "backup"
+    ],
+    "src/test/checks/backup_kit.py": [
+      "backup"
     ]
   }
 }

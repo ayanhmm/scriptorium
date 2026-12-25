@@ -972,7 +972,8 @@
       "autosave1.js",
       "viewcopy.js",
       "errbox2.js",
-      "guide"
+      "guide",
+      "backup_page1.js"
     ],
     "static/settings.html": [
       "shell",
@@ -981,7 +982,8 @@
       "errbox2.js",
       "access",
       "devtools1.js",
-      "menus_settings1.js"
+      "menus_settings1.js",
+      "backup_page1.js"
     ],
     "src/main/java/scriptorium/web/SettingsRoute.java": [
       "shell"
@@ -1118,6 +1120,21 @@
       "menus_address1.js",
       "menus",
       "chart"
-    ]
+    ],
+    "static/page/settings/backup.js": [
+      "backup_page1.js"
+    ],
+    "src/test/checks/scripts/backup_page1.js": [
+      "backup_page1.js"
+    ],
+    "src/main/java/scriptorium/wholebackup/": [
+      "backup_page1.js"
+    ],
+    "src/main/java/scriptorium/web/backup/": [
+      "backup_page1.js"
+    ],
+    "src/test/checks/backup_checks.py": [],
+    "src/test/checks/backup_hostile_checks.py": [],
+    "src/test/checks/backup_kit.py": []
   }
 }

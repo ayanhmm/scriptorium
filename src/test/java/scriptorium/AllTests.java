@@ -32,6 +32,7 @@ public final class AllTests {
         groups.put("windows_start", WindowsStartTest::run);
         groups.put("windows_words", WindowsWordsTest::run);
         groups.put("windows_files", WindowsFilesTest::run);
+        groups.put("zip_rules", scriptorium.wholebackup.service.ZipRulesTest::run);
         Runner.run(groups, List.of(args));
     }
 }

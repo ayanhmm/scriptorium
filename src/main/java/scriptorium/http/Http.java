@@ -175,6 +175,40 @@ public final class Http {
         }
     }
 
+    /**
+     * Sends a file a little at a time (a backup of a whole library is never held in memory), with the usual headers. length:
+     * its size in bytes.
+     */
+    public void sendStream(int code, InputStream body, long length, String type, Map<String, String> extra) throws IOException {
+        Headers h = ex.getResponseHeaders();
+        h.set("Content-Type", type);
+        h.set("Cache-Control", "no-store");
+        h.set("X-Content-Type-Options", "nosniff");
+        h.set("Referrer-Policy", "no-referrer");
+        h.set("X-Frame-Options", "DENY");
+        if (extra != null) extra.forEach(h::set);
+        boolean head = method.equals("HEAD");
+        ex.sendResponseHeaders(code, head || length == 0 ? -1 : length);
+        try (InputStream in = body) {
+            if (!head && length > 0) {
+                try (OutputStream o = ex.getResponseBody()) {
+                    in.transferTo(o);
+                }
+            }
+        }
+        ex.close();
+    }
+
+    /** The size the request says its body has (Content-Length), or -1 when it doesn't say. */
+    public long bodyLength() {
+        String n = header("Content-Length");
+        try {
+            return n == null ? -1 : Long.parseLong(n.strip());
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
     public void html(int code, String body) throws IOException { send(code, body.getBytes(StandardCharsets.UTF_8), "text/html; charset=utf-8", null); }
 
     public void text(int code, String body) throws IOException { send(code, body.getBytes(StandardCharsets.UTF_8), "text/plain", null); }

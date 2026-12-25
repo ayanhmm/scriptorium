@@ -88,6 +88,7 @@ TESTS = [
     ("without the timeline chart add-on: its place says to contact the app administrator, the rest works", "story", setup_without("timeline-chart"), ["noaddon_chart.js"], verify_saved_without),
     ("locations reorder only when asked (toolbar button)", "story", setup_story, ["rowsbtn.js"], None),
     ("light or dark from Site Settings", "story", setup_story, ["theme1.js"], None),
+    ("Site Settings > Storage: Back up everything, and Read a backup back with its preview", "story", setup_story, ["backup_page1.js"], None),
     ("legend and help only on the chart", "story", setup_story, ["legend.js"], None),
     ("viewable application copy (File menu), no automatic story.html", "story", setup_stale_copy, ["viewcopy.js"], verify_viewcopy),
     ("pictures: captions first, fetched on Fetch image", "story", setup_story, ["pictures.js"], None),

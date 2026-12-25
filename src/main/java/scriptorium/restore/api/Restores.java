@@ -27,6 +27,9 @@ public interface Restores {
         return r;
     }
 
+    /** Gives a story a new restore mark (one read back from a backup in place of another): pages that opened the one before may not save over it. */
+    void markPutBack(Path story) throws java.io.IOException;
+
     /** At start, before the stories are listed: restores that stopped part way are undone, or finished. */
     void repairAll();
 }

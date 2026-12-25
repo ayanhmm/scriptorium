@@ -11,6 +11,7 @@ The story page (the chart, the board, the writing desk… everything inside a st
 | `home/` | What only the stories screen (`static/home.html`) uses; `basics.js`, `home.css` and `threads.html` are Site Settings' too |
 | `settings/` | What only Site Settings (`static/settings.html`) uses: the page itself, Shortcuts, Feature flags |
 | `guide/` | What only the user's guide (`static/guide.html`, `/guide`) uses: `markdown.js`, its own small Markdown reader (a .md is shown as text, never as HTML), `guide.js` (the parts, search, links, Back), `guide.css` |
+| `settings/` | What only Site Settings (`static/settings.html`) uses: the page itself, Shortcuts, Feature flags, Storage's Back up everything and Read a backup back (`backup.js`) |
 | `js/` | The script, in folders by job (see [js/README.md](js/README.md)). Together they are one script (one function scope, opened in `js/core/opening.js` and closed in `js/start.js`), so a part can use anything defined in another |
 
 The server joins them when it starts.

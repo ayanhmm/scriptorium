@@ -47,7 +47,9 @@ import scriptorium.story.check.StoryCheck;
 import scriptorium.story.service.StoryReadingService;
 import scriptorium.turns.service.LockTurns;
 import scriptorium.util.ComputerUser;
+import scriptorium.store.dao.backup.WholeBackupDao;
 import scriptorium.web.Routes;
+import scriptorium.wholebackup.service.WholeBackupService;
 import scriptorium.website.service.WebsiteService;
 
 import java.io.IOException;
@@ -85,12 +87,14 @@ final class App {
 
         stories.migrateOldest();   // one story kept directly in the stories folder (the layout before there were several) gets a folder of its own
         restores.repairAll();   // a restore the program stopped in the middle of is undone or finished, before any story is listed or opened
+        WholeBackupService wholeBackups = new WholeBackupService(rules, stories, files, turns, backups, restores, new WholeBackupDao(cfg.library));
+        wholeBackups.repairAll();   // a backup read back part way leaves no half story: one moved aside comes back, or goes to the Trash once replaced
         addOns.start(new Host(rules, stories, files, addOns));
         flags.installed(addOns.installed());
         for (String n : addOns.notes()) Log.info("add-ons: " + n);
         PagesService pages = new PagesService(new StaticFilesDao(cfg.staticDir), addOns);
         WebsiteService website = new WebsiteService(new SiteFilesDao(cfg.staticDir), cfg.page, pages.aiGuide());
 
-        this.parts = new Routes.Parts(flags, stories, files, new ShelfService(stories, files, turns), saving, history, pages, website, addOns, writer.join(), cfg.library.toString(), restores, new StoryReadingService(files, limits), drafts, new GuideService(new GuideFilesDao(cfg.guideDir)));
+        this.parts = new Routes.Parts(flags, stories, files, new ShelfService(stories, files, turns), saving, history, pages, website, addOns, writer.join(), cfg.library.toString(), restores, new StoryReadingService(files, limits), drafts, new GuideService(new GuideFilesDao(cfg.guideDir)), wholeBackups);
     }
 }
