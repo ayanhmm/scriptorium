@@ -827,7 +827,9 @@
       "shell"
     ],
     "static/page/js/shell/site-settings.js": [
-      "shell"
+      "autosave1.js",
+      "shell",
+      "theme1.js"
     ],
     "static/page/js/views/story-menu.js": [
       "shell",
@@ -854,14 +856,6 @@
     "src/test/checks/rules/": [],
     "src/test/checks/rules_checks.py": [],
     "static/page/js/shell/help-button.js": [
-      "shell",
-      "chart"
-    ],
-    "static/page/js/shell/shortcut-settings.js": [
-      "shell",
-      "chart"
-    ],
-    "static/page/js/shell/feature-flags.js": [
       "shell",
       "chart"
     ],
@@ -913,6 +907,20 @@
     "src/main/resources/configs/features/": [
       "shell"
     ],
-    "static/page/js/shell/README.md": []
+    "static/page/js/shell/README.md": [],
+    "static/page/settings/": [
+      "shell",
+      "theme1.js",
+      "autosave1.js",
+      "viewcopy.js"
+    ],
+    "static/settings.html": [
+      "shell",
+      "theme1.js",
+      "autosave1.js"
+    ],
+    "src/main/java/scriptorium/web/SettingsRoute.java": [
+      "shell"
+    ]
   }
 }

@@ -14,8 +14,9 @@ The owner: "earlier when I had created this website, I had wanted it to be a sin
 | 1 | Reading: `GET /api/stories/…` (`story/`, `web/stories/StoriesApi`) | **Done 2026-12-25** |
 | 2 | The saving rules in Java (`validateData`, `toPieces`, paragraph ids, merging), compared with the page's results on the same stories | **Done 2026-12-25** (`story/check`, `story/pieces`) |
 | 3 | Drafts, Undo, and the addresses that change things | **Done 2026-12-25** (`draft/`, `web/stories/DraftsApi`) |
-| 4 | Split the pages, one at a time: Table, Connections, Scenes, Map, Writing, Chart | **Done 2026-12-25** (`goesTo` in `views/addresses-menus.js`, `pages/`, `web/StoryRoute`); `/settings` is still a window |
+| 4 | Split the pages, one at a time: Table, Connections, Scenes, Map, Writing, Chart | **Done 2026-12-25** (`goesTo` in `views/addresses-menus.js`, `pages/`, `web/StoryRoute`) |
 | 5 | Take out the old single page, `/api/call`, `/api/library`, `/api/versions/`, `/api/version/`, and what is left of the Mac app and website (`NATIVE`, `SERVER.web`) | **Done 2026-12-25** (`web/stories/WindowApi`, `ShelfApi`) |
+| 6 | Site Settings, `/settings?part=<category>&back=<where it was opened>` | **Done 2026-12-25** (`static/settings.html`, `page/settings/`, `web/SettingsRoute`) |
 
 ## The reading addresses (step 1)
 All `GET`, all under `/api/stories`, all need the secret (401 in JSON without it). Not there: 404 `{error}`. Damaged or too old: 500 `{error}` saying which file. Ids are percent-encoded, a character's or belonging's id is its name.

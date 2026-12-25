@@ -33,6 +33,9 @@ final class PageAssembler {
     /** The stories screen: it wears the same shell (page/js/shell/) as a story. */
     String home() throws IOException { return fill("home.html", files.read("home.html"), new TreeSet<>()); }
 
+    /** Site Settings, in the same shell. */
+    String settings() throws IOException { return fill("settings.html", files.read("settings.html"), new TreeSet<>()); }
+
     private String fill(String name, String html, TreeSet<String> listed) throws IOException {
         Matcher m = INCLUDE.matcher(html);
         StringBuilder out = new StringBuilder(), styles = new StringBuilder();

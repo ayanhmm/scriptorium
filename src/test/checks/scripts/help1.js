@@ -33,28 +33,33 @@ q('#toolsBtn').click(); await wait(100); qa('#colPop .mi').find(b => /Characters
 const dh = q('#dlgChars .dlg-h .help-i'); dh.click(); await wait(50); ck('a window has its instructions behind the ? by its title, shown above the window', !!pop() && q('#dlgChars').contains(pop()) && q('#dlgChars p.muted') === null); dh.click(); q('#dlgChars').close();
 ck('every ? on the page is the same button', qa('.help-i').length > 1 && qa('button, summary').filter(b => b.textContent.trim() === '?').every(b => b.classList.contains('help-i')));
 // text boxes
-await openSite('appearance');
+await openSite();
+// ==== next page
+await sitePart('appearance');
 const boxes = () => document.documentElement.getAttribute('data-boxes');
 ck('the text boxes start as Quiet mix', boxes() === 'quiet');
 for (const [w, v] of [['Classic', null], ['Plain until hover', 'plain'], ['Side bar', 'bar'], ['Quiet mix', 'quiet']]) { siteButton('boxes', w).click(); await wait(30); ck('Text boxes: ' + w, boxes() === v); }
-siteButton('help', 'Hide').click(); await wait(30); ck('the ? buttons can be hidden', getComputedStyle(q('#capBtn')).display === 'none'); siteButton('help', 'Show').click(); await wait(30); ck('and shown again', q('#capBtn').offsetWidth > 0);
+siteButton('help', 'Hide').click(); await wait(30); ck('the ? buttons can be hidden', qa('.help-i').every(b => getComputedStyle(b).display === 'none')); siteButton('help', 'Show').click(); await wait(30); ck('and shown again', q('#siteSettings .help-i').offsetWidth > 0);
 // keys
-q('#dlgSettings [data-group="shortcuts"]').click(); await wait(50);
-const row = c => q('#dlgSettings [data-keys="' + c + '"]');
+await sitePart('shortcuts');
+const row = c => q('#siteSettings [data-keys="' + c + '"]');
 row('table').querySelector('.ss-addkey').click(); press('KeyJ', { altKey: true }); await wait(50); ck('a key that another shortcut has is refused, and says whose it is', /taken: Scene Board/.test(row('table').textContent));
 row('table').querySelector('.ss-addkey').click(); press('KeyG', { altKey: true }); await wait(50); ck('a key can be added', row('table').querySelectorAll('kbd').length === 2);
 row('table').querySelector('.ss-keyx').click(); await wait(50); ck('and one taken away', row('table').querySelectorAll('kbd').length === 1);
-q('#dlgSettings').close(); await wait(50); document.activeElement.blur();
+await fromSite();
+// ==== next page
 press('KeyT', { altKey: true }); await wait(200); ck('the old key does nothing', T.viewKey() === 'chart');
 await leave(() => press('KeyG', { altKey: true }));
 // ==== next page
 ck('the new one works', T.viewKey() === 'table'); ck('and the left menu names it', /G\)/.test(q('#rail [data-view="table"]').title));
-await openSite('shortcuts');
-const row = c => q('#dlgSettings [data-keys="' + c + '"]');
+await openSite();
+// ==== next page
+await sitePart('shortcuts');
+const row = c => q('#siteSettings [data-keys="' + c + '"]');
 row('table').querySelector('.ss-keyback').click(); await wait(50); ck('its own key can be given back', /T/.test(row('table').querySelector('kbd').textContent) && !row('table').querySelector('.ss-keyback'));
 // feature flags
-q('#dlgSettings [data-group="flags"]').click(); await until(() => q('[data-flag="scene-board"]'));
-ck('every part has a switch', qa('#dlgSettings [data-flag]').length === 8 && qa('#dlgSettings [data-flag]').every(b => b.getAttribute('aria-checked') === 'true'));
-q('[data-flag="scene-board"]').click(); await until(() => q('#flagsBar')); ck('a switch turns a part off and offers to load the page again', q('[data-flag="scene-board"]').getAttribute('aria-checked') === 'false' && /Reload now/.test(q('#flagsBar').textContent));
-note(); location.href = location.pathname.replace(/[^/]*$/, 'chart'); await wait(2000);
+await sitePart('flags'); await until(() => q('[data-flag="scene-board"]'));
+ck('every part has a switch', qa('#siteSettings [data-flag]').length === 8 && qa('#siteSettings [data-flag]').every(b => b.getAttribute('aria-checked') === 'true'));
+q('[data-flag="scene-board"]').click(); await until(() => q('[data-flag="scene-board"]').getAttribute('aria-checked') === 'false'); ck('a switch turns a part off, and says so', /Turned off by you/.test(q('#siteSettings').textContent));
+note(); location.href = q('#backLink').href.replace(/[^/]*$/, 'chart'); await wait(2000);
 return 'navigated';

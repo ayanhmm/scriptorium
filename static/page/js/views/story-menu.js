@@ -16,8 +16,12 @@ function buildStoryMenu() {
     return { key: v.key, view: true, name: v.name, title: v.title, cmd: v.cmd, icon: v.icon, tint: v.tint, href: SERVER ? '/story/' + encodeURIComponent(SERVER.story) + '/' + v.key : '', go: function () { closePop(); goView(v.go); } };
   })]);
 }
-SITE = { server: !!SERVER, root: SERVER && SERVER.root, writer: SERVER && SERVER.writer, addons: SERVER && Object.keys(VIEWS_OF).reduce(function (o, k) { o[VIEWS_OF[k].addon] = true; return o; }, Object.assign({}, ADDONS)), setTheme: setTheme,
-  autosave: function () { return AUTO.min; }, setAutosave: APP ? setAutosave : null };
+SITE = { server: !!SERVER, setTheme: setTheme, here: function () { return viewHref(PAGE); },
+  leave: function (to) {   // to Site Settings: the unsaved edits stay with this tab, and that page asks before the tab is closed on them
+    closePop(); blurActive();
+    try { sessionStorage.setItem('scriptorium:unsaved', dirty ? '1' : ''); } catch (e) {}
+    goPage(to);
+  } };
 $('#settingsBtn').addEventListener('click', function () {
   var items = [['settings', 'Site Settings…', openSettings]];
   if (SERVER) items.push(['keyboard', 'Shortcuts…', function () { openSettings('shortcuts'); }]);

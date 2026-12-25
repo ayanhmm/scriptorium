@@ -520,6 +520,14 @@
     ],
     "src/test/checks/pages_checks.py": [
       "pages"
+    ],
+    "static/settings.html": [
+      "basics",
+      "windows",
+      "pages"
+    ],
+    "src/main/java/scriptorium/web/SettingsRoute.java": [
+      "pages"
     ]
   }
 }

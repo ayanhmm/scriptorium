@@ -15,14 +15,7 @@
 </style>
 </head>
 <body>
-<svg class="bgthreads" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
-  <path d="M-20 140 C 300 140, 420 380, 720 380 S 1150 100, 1460 100" stroke="#3987e5"/>
-  <path d="M-20 230 C 330 230, 430 360, 720 400 S 1130 280, 1460 240" stroke="#e0642e" style="animation-delay:.15s"/>
-  <path d="M-20 330 C 340 330, 450 430, 720 420 S 1100 520, 1460 420" stroke="#1fae7e" style="animation-delay:.3s"/>
-  <path d="M-20 420 C 320 420, 440 450, 720 440 S 1120 330, 1460 560" stroke="#d99a00" style="animation-delay:.45s"/>
-  <path d="M-20 510 C 330 510, 430 470, 720 460 S 1130 650, 1460 700" stroke="#dd5b8c" style="animation-delay:.6s"/>
-  <path d="M-20 600 C 320 600, 440 490, 720 480 S 1110 760, 1460 380" stroke="#9a8ff2" style="animation-delay:.75s"/>
-</svg>
+<!--#include home/threads.html-->
 <nav id="rail" aria-label="Pages"><div id="railNav"></div><div id="railFoot"><button class="rail-btn" id="saveBtn" type="button" title="Everything is saved" disabled><span class="rail-ic"></span><span class="rail-word save-txt">Saved</span></button><button class="rail-btn" id="settingsBtn" type="button" aria-haspopup="menu" aria-expanded="false" title="Settings"><span class="rail-ic"></span><span class="rail-word">Settings</span></button></div></nav>
 <div id="topbar" role="banner"><span class="here"><img src="/icon-192.png" alt="">Home</span><span id="homeHelp"></span><span class="sp"></span><input id="find" type="search" placeholder="Find a story…" aria-label="Find a story" hidden></div>
 <main>
@@ -61,12 +54,10 @@
 <!--#include js/shell/side-menu.js-->
 <!--#include js/shell/popup-addresses.js-->
 <!--#include js/shell/site-settings.js-->
-<!--#include js/shell/shortcut-settings.js-->
-<!--#include js/shell/feature-flags.js-->
+<!--#include home/basics.js-->
 <!--#include home/help-and-covers.js-->
   var LIB = window.__LIB || { root: '', stories: [], name: 'Scriptorium' };
   var SRV = true, SERVER = SRV;   // (the shell's scripts ask whether a server is behind the page)
-  function $(s) { return document.querySelector(s); }
   // a request about one story (or a new one), then the page shows what came of it
   function change(method, path, body) {
     fetch('/api/stories' + path, { method: method, credentials: 'same-origin', headers: { 'X-TL': '1', 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body || {}) })
@@ -82,14 +73,6 @@
   function moveToTrash(s) {
     if (confirm('Move “' + s.title + '” to the Trash?\n\nThe story, its backups and its pictures go to the Trash. You can put them back from there.')) change('DELETE', at(s));
   }
-  function h(tag, attrs, kids) {
-    var n = document.createElement(tag);
-    for (var k in (attrs || {})) {
-      if (k === 'text') n.textContent = attrs[k];
-      else n.setAttribute(k, attrs[k]);
-    } (kids || []).forEach(function (c) { n.appendChild(c); });
-    return n;
-  }
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')); }
   function ago(ms) {
     if (!ms) return '';
@@ -103,10 +86,6 @@
     if (d < 2 * day) return 'edited yesterday'; if (d < 30 * day) return 'edited ' + Math.floor(d / day) + ' days ago';
     return 'edited ' + new Date(ms).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
   }
-  // a browser: the choice made in Site Settings
-  var TH = LIB.theme;
-  try { TH = localStorage.getItem('scriptorium:theme') || TH; } catch (e) {}
-  if (TH === 'light' || TH === 'dark') document.documentElement.setAttribute('data-theme', TH);
   $('#appName').textContent = LIB.name || 'Scriptorium'; $('#where').textContent = LIB.root || ''; document.title = 'Home · ' + (LIB.name || 'Scriptorium');
   var dlg = $('#dlg'), mode = null;   // 'new' | { rename: folder }
   function ask(title, text, value, ok, then) {
@@ -198,13 +177,6 @@
     $('#find').hidden = (LIB.stories || []).length < 7;
     $('#tag').textContent = ((LIB.stories || []).length ? plural(LIB.stories.length, 'story', 'stories') : 'Welcome.');
   }
-  // the threads end drawn even where the browser held the drawing back (a window out of sight)
-  setTimeout(function () {
-    Array.prototype.forEach.call(document.querySelectorAll('.bgthreads path'), function (p) {
-      p.style.animation = 'none';
-      p.style.strokeDashoffset = '0';
-    });
-  }, 4400);
   $('#find').addEventListener('input', function () { render(); addressNow(); });
   var cfg = window.SCRIPTORIUM_CONFIG, fbu = cfg && cfg.feedback ? cfg.feedback() : '';   // a feedback form, if this copy's owner set one in settings.txt
   if (fbu) { $('#feedback').href = fbu; $('#feedback').hidden = false; }
@@ -214,18 +186,14 @@
     if (cmd === 'settings') openSettings(); else startNew();
   });
   window.__tlHome = { stories: function () { return LIB.stories; } };
-  /* ---------- the shell (page/js/shell/): the left menu, Site Settings, and pop-ups in the address ---------- */
-  function keepMode(mode) { siteChoice('theme', mode); if (mode === 'system') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', mode); }
-  function threads() { document.documentElement.setAttribute('data-threads', siteChoice('threads')); }
-  SITE = { server: SRV, root: LIB.root, writer: LIB.writer, addons: window.__ADDONS, threads: threads, setTheme: keepMode,
-    autosave: function () { return Number(siteChoice('autosave')) || 0; }, setAutosave: function (n) { siteChoice('autosave', String(n)); } };
-  threads();
+  /* ---------- the shell (page/js/shell/): the left menu, and pop-ups in the address ---------- */
+  SITE = { server: true, here: function () { return '/'; }, leave: function (to) { location.href = to; } };
   buildSideMenu([[{ key: 'home', name: 'Home', title: 'Home: all your stories', img: '/icon-192.png', href: '/' }],
     [{ key: 'new', name: 'New story', title: 'Start a new story', cmd: 'newstory', icon: 'plus', tint: 1, go: startNew }, { key: 'import', name: 'Import', title: $('#importLink').title, icon: 'importing', tint: 5, go: openImport }, { key: 'tour', name: 'Tour', title: 'What Scriptorium does', icon: 'tour', tint: 2, href: '/homepage' }]]);
   homeHelp();
   sideMenuAt('home'); showSaveButton('saved');
   $('#settingsBtn').addEventListener('click', function () {
-    openRailMenu(this, 'Settings', [['settings', 'Site Settings…', openSettings], ['keyboard', 'Shortcuts…', function () { openSettings('shortcuts'); }], null, ['tour', 'Take the tour', '/homepage']]);
+    openRailMenu(this, 'Settings', settingsMenu());
   });
   POPUPS.new_story = { el: 'dlg', open: startNew };
   POPUPS.rename = { el: 'dlg', open: function (folder) { LIB.stories.forEach(function (s) { if (s.folder === folder) askRename(s); }); } };

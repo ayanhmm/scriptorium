@@ -34,6 +34,6 @@ function shortcutKeys(s, redraw) {
   box.appendChild(said);
   return box;
 }
-SITE_SETTINGS.push({ id: 'shortcuts', group: 'shortcuts', when: function () { return !!SITE.server; }, heading: 'Shortcuts',
+SITE_SETTINGS.push({ id: 'shortcuts', group: 'shortcuts', heading: 'Shortcuts',
   tip: 'Every shortcut can have other keys, or several. Press ＋ Add key, then the keys you want (Esc cancels); ✕ takes one away, ↺ gives the first ones back.\n\nA browser keeps a few keys for itself, such as those for a new tab or a new window: those never reach the page. A single letter without ' + (ON_MAC ? '⌘ or ⌥' : 'Ctrl or Alt') + ' works too, except while you type in a box.\n\nThey are kept in this browser, for every story.',
   rows: function (redraw) { return shortcutLines(redraw); } });

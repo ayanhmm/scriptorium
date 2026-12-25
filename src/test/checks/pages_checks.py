@@ -42,6 +42,10 @@ def pages_group(Server, prefix):
         ck["also with accents, and words that need writing out"] = get(f"/story/{q}?view=table&open=char.{odd}")[:2] == (302, f"/story/{q}/table?open=char.{odd}")
         ck["a view there is not goes to the chart"] = all(get("/story/tale" + x)[:2] == chart for x in ("/nowhere", "?view=nowhere", "/table/more"))
         ck["a story there is not has no pages"] = get("/story/nope/chart")[0] == 404 and get("/story/nope")[0] == 404
+        st, _, t = get("/settings?part=saving&back=/story/tale/chart")
+        ck["Site Settings is a page of its own, told where the stories are and whose saves they will be, and nothing of a story"] = st == 200 and "SITE_SETTINGS" in t and '"root":' in t.replace(": ", ":") and '"writer":' in t.replace(": ", ":") and "The Salt Road" not in t and not any(f"function {f}(" in t for f in OWN.values())
+        ck["a story's page no longer holds the settings' own code"] = "function flagsCall(" in t and not any("function flagsCall(" in x for _, _, x in pages.values())
+        ck["Site Settings needs the secret"] = s.get("/settings", cookie=False)[0] == 401
         ck["the pages need the secret"] = s.get("/story/tale/chart", cookie=False)[0] == 401 and s.get("/story/tale", cookie=False)[0] == 401
         st, _, copy = s.req("POST", "/api/viewable/tale", story())
         ck["the read-only copy is one file with every view"] = st == 200 and all(f"function {f}(" in copy.decode("utf-8") for f in OWN.values()) and "var SERVER = null" in copy.decode("utf-8")

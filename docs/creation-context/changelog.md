@@ -2,6 +2,13 @@
 
 Every step of building it, dated, with what it gives you. The plan is [docs/creation-context/plan-2026-12-09-java-app.md](docs/creation-context/plan-2026-12-09-java-app.md). The changelog moved here from the Scriptorium folder's top on 2026-12-24 (as Pixel Studios keeps its notes in `docs/creation-context/`). Entries before 2026-12-16 say `web-java/` for the folder that is now the Scriptorium folder itself.
 
+## 2026-12-25 · Site Settings is a page of its own (pages and APIs, the last step)
+- **`/settings`**, with the open category in its address, in place of a window over every page. *← Back to your story* (or the browser's Back) returns to the same place, with your unsaved edits and Undo; closing the tab there while a story has unsaved edits asks first.
+- What you choose counts the moment you are back. A feature flag needs no "Reload now" any more: the story's page is made anew.
+- Old links with `?popup=settings.…` go on to it. The read-only copy, which has no server, still opens it as a window.
+- A story's pages no longer hold the code of the shortcuts' keys and the feature flags.
+- Checks: `shell1`, `shell2`, `help1`–`help3`, `theme1`, `autosave1`, server group `pages`.
+
 ## 2026-12-25 · "?" buttons, text boxes, your own shortcuts, feature flags, and a new look for every page
 - **Instructions are behind a "?"**, one button for the whole site, as in Pixel Studios: point at it, or click it to keep it open. Every view, window and empty page has one; the old ? buttons are gone. They can be hidden (Site Settings ▸ Appearance, or ⇧⌘K). Warnings and errors still stand on the page.
 - **Text boxes in four styles** (Site Settings ▸ Appearance): Quiet mix, Classic, Plain until hover, Side bar.

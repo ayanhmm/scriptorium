@@ -1,4 +1,4 @@
-/* ---------- shortcuts, all of them in this one list, as in Pixel Studios. Each can be given other keys, or several, in Site Settings ▸ Shortcuts (shell/shortcut-settings.js); the choice is
+/* ---------- shortcuts, all of them in this one list, as in Pixel Studios. Each can be given other keys, or several, in Site Settings ▸ Shortcuts (page/settings/shortcut-settings.js); the choice is
    this browser's. The one listener (wireShortcuts), the menus, the buttons' hover texts and the hints all read this list, so a shortcut shown is a shortcut that works.
    A combination is written "mod+shift+z": mod is ⌘ on a Mac and Ctrl elsewhere, alt is ⌥ or Alt; then the key itself. ---------- */
 var SHORTCUTS = [   // cmd: what it runs (MENU_CMDS; on Home, its own list); what: in words; keys: before anyone changes them; text: in a text box these keys type a character (é, –), so they are left alone there; notInBox: a box has its own; on: only on that page

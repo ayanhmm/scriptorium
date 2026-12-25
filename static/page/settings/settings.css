@@ -1,0 +1,7 @@
+/* the page /settings (static/settings.html), on top of Home's look (home/home.css) */
+#backLink { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px 6px 9px; border: 1px solid var(--card-ring); border-radius: 9px; color: inherit; font-size: 14px; font-weight: 550; text-decoration: none; } #backLink:hover { background: var(--grid); }
+main#siteSettings { display: flex; flex-direction: column; gap: 18px; max-width: 1020px; }
+main#siteSettings .ss-q { max-width: 420px; }
+main#siteSettings .ss-wrap { flex: none; min-height: 420px; grid-template-columns: 200px 1fr; gap: 24px; padding: 20px 22px; border: 1px solid var(--card-ring); border-radius: 16px; background: var(--card); }
+main#siteSettings .ss-row { padding-block: 15px; }
+@media (max-width: 640px) { main#siteSettings .ss-wrap { grid-template-columns: 1fr; } }

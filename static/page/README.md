@@ -8,7 +8,8 @@ The story page (the chart, the board, the writing desk… everything inside a st
 | `open-story.html` | What `/story/<name>` answers: it goes on to the view chosen in Site Settings |
 | `css/` | The stylesheet, one file per screen or part, in the order `page.html` includes them (the order matters) |
 | `ai-guide.md` | The guide for AI agents (shown under Legend and help, and written out as SKILL.md, AI-IMPORT-SKILL.md and the website's /import) |
-| `home/` | What only the stories screen (`static/home.html`) uses |
+| `home/` | What only the stories screen (`static/home.html`) uses; `basics.js`, `home.css` and `threads.html` are Site Settings' too |
+| `settings/` | What only Site Settings (`static/settings.html`) uses: the page itself, Shortcuts, Feature flags |
 | `js/` | The script, in folders by job (see [js/README.md](js/README.md)). Together they are one script (one function scope, opened in `js/core/opening.js` and closed in `js/start.js`), so a part can use anything defined in another |
 
 The server joins them when it starts.

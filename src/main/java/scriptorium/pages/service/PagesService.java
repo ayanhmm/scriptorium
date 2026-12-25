@@ -30,8 +30,8 @@ public final class PagesService implements Pages {
     /** A page as made for these add-ons. */
     private record Made(Set<String> addOns, String page) {}
 
-    /** The story page's own parts, before the add-ons'; the page with them (with __SERVER__ and __DATA__ still to fill), the stories screen (with <!--__BOOT__--> to fill), the guide for AI agents, the product's name. */
-    private final String parts, home, aiGuide, product, open;
+    /** The story page's own parts, before the add-ons'; the page with them (with __SERVER__ and __DATA__ still to fill), the stories screen and Site Settings (with <!--__BOOT__--> to fill), the guide for AI agents, the product's name. */
+    private final String parts, home, settings, aiGuide, product, open;
     private final Map<String, Made> made = new ConcurrentHashMap<>();
     private final AddOnPage addOns;
     private final StaticFilesDao files;
@@ -51,6 +51,7 @@ public final class PagesService implements Pages {
         if (h.split("<!--__AIGUIDE__-->", -1).length != 2 || aiGuide.toLowerCase(Locale.ROOT).contains("</script")) throw new IOException("home.html needs one <!--__AIGUIDE__--> slot, and the guide may not hold </script");
         open = files.page("open-story.html");
         home = h.replace("<!--__AIGUIDE__-->", aiGuide);
+        settings = Computer.words(assembler.settings());
     }
 
     /** Each add-on's parts in their places; made again only when one was turned on or off. */
@@ -77,6 +78,11 @@ public final class PagesService implements Pages {
         for (String id : addOns.ids()) on.put(id, true);
         String boot = ICON_LINKS + "<script>window.__LIB=" + Json.write(library) + ";window.__TL_SERVER={};window.__ADDONS=" + Json.write(on) + ";window.__ADDONS_OFF=" + Json.write(addOns.off()) + ";</script>";   // (the add-ons that are on: the stories screen asks before a place of theirs)
         return home.replace("<!--__BOOT__-->", boot);
+    }
+
+    @Override
+    public String settingsWith(Map<String, Object> about) {
+        return settings.replace("<!--__BOOT__-->", ICON_LINKS + "<script>window.__LIB=" + Json.write(about) + ";</script>");
     }
 
     @Override

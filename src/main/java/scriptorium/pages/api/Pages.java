@@ -13,6 +13,9 @@ public interface Pages {
     /** The stories screen with its data. */
     String homeWith(Map<String, Object> library);
 
+    /** Site Settings; about: the product's name, the stories folder and this computer's user, which it tells. */
+    String settingsWith(Map<String, Object> about);
+
     /** The names of a story's pages, one for each view, as in /story/&lt;name&gt;/&lt;view&gt;. */
     java.util.Set<String> views();
 
