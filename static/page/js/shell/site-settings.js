@@ -110,4 +110,10 @@ function openSettings(group) {
   drawSettings(); if (d.showModal && !d.open) d.showModal();
   d.querySelector('.ss-cat.on').focus();
 }
+function openGuide(part) {   // the user's guide, a page of its own: /guide (static/guide.html, page/guide/); its Back returns here, and a story's unsaved edits wait, as for Site Settings
+  if (!SITE.server) return;   // (a read-only copy has no server, so no guide)
+  if (SITE.guide) { SITE.guide(part); return; }   // (on the guide's own page: that part)
+  var to = '/guide' + (part ? '/' + encodeURIComponent(part) : '');
+  SITE.leave(to + '?back=' + encodeURIComponent(SITE.here()));
+}
 POPUPS.settings = { el: 'siteSettings', open: openSettings };   // (?popup=settings.saving was its address while it was a window: it goes on to the page)

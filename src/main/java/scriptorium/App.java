@@ -6,6 +6,7 @@ import scriptorium.config.Config;
 import scriptorium.config.StorageRules;
 import scriptorium.draft.service.DraftService;
 import scriptorium.flags.service.FlagsService;
+import scriptorium.guide.service.GuideService;
 import scriptorium.history.service.BackupCopies;
 import scriptorium.history.service.HistoryService;
 import scriptorium.library.service.Cards;
@@ -34,6 +35,7 @@ import scriptorium.store.dao.PieceDao;
 import scriptorium.store.dao.PresenceDao;
 import scriptorium.store.dao.RestoreDao;
 import scriptorium.store.dao.app.FlagsDao;
+import scriptorium.store.dao.app.GuideFilesDao;
 import scriptorium.store.dao.app.SeedDao;
 import scriptorium.store.dao.app.SiteFilesDao;
 import scriptorium.store.dao.app.StaticFilesDao;
@@ -89,6 +91,6 @@ final class App {
         PagesService pages = new PagesService(new StaticFilesDao(cfg.staticDir), addOns);
         WebsiteService website = new WebsiteService(new SiteFilesDao(cfg.staticDir), cfg.page, pages.aiGuide());
 
-        this.parts = new Routes.Parts(flags, stories, files, new ShelfService(stories, files, turns), saving, history, pages, website, addOns, writer.join(), cfg.library.toString(), restores, new StoryReadingService(files, limits), drafts);
+        this.parts = new Routes.Parts(flags, stories, files, new ShelfService(stories, files, turns), saving, history, pages, website, addOns, writer.join(), cfg.library.toString(), restores, new StoryReadingService(files, limits), drafts, new GuideService(new GuideFilesDao(cfg.guideDir)));
     }
 }

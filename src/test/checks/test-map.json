@@ -2937,6 +2937,40 @@
     ],
     "src/main/resources/configs/features/feature-flags.json": [
       "flags"
+    ],
+    "src/test/checks/guide_checks.py": [
+      "guide",
+      "guide_reader"
+    ],
+    "src/test/checks/markdown_check.js": [
+      "guide_reader"
+    ],
+    "static/guide.html": [
+      "basics",
+      "guide"
+    ],
+    "static/page/guide/markdown.js": [
+      "basics",
+      "guide",
+      "guide_reader"
+    ],
+    "static/page/guide/": [
+      "basics",
+      "guide"
+    ],
+    "src/main/java/scriptorium/guide/": [
+      "guide"
+    ],
+    "docs/guide/": [
+      "guide",
+      "guide_reader"
+    ],
+    "src/main/java/scriptorium/store/dao/app/GuideFilesDao.java": [
+      "guide"
+    ],
+    "src/main/java/scriptorium/web/guide/": [
+      "guide",
+      "access"
     ]
   }
 }

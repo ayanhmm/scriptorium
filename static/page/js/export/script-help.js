@@ -117,6 +117,11 @@ function openHelp(tab) {   // Legend and help, and a guide for AI agents (how a 
     tabs.appendChild(b);
   });
   sh.body.appendChild(tabs);
+  if (SERVER) {   // the user's guide, the page /guide
+    var gb = h('button', { 'class': 'btn small', type: 'button', id: 'helpGuide', title: 'The whole guide to Scriptorium, part by part, on a page of its own', text: 'Open the guide →' });
+    gb.addEventListener('click', function () { d.close(); openGuide(guideForView()); });
+    sh.body.appendChild(gb);
+  }
   if (HELP_TAB === 'ai' && !ADDONS['ai-agents']) sh.body.appendChild(h('p', { 'class': 'muted', text: missingAddon('ai-agents') }));   // (the guide for AI agents is the AI agents add-on's place here)
   else if (HELP_TAB === 'ai') {
     var g = aiGuideText(), st = h('span', { 'class': 'muted small' });

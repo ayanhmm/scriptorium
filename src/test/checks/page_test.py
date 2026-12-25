@@ -137,6 +137,7 @@ TESTS = [
     ("the error box on the stories screen and in Site Settings (item 6)", "lib", setup_library, ["errbox2.js"], None),
     ("item 8: the skip link and named windows on the stories screen", "lib", setup_library, ["access2.js"], None),
     ("Site Settings > Developer tools: Alt+Shift+click names what you click, Copy page state, errors on screen (item 29)", "story", setup_story, ["devtools1.js"], None),
+    ("item 9: the guide page: from Settings and a ?, its parts, search, links and pictures, Back keeps unsaved edits", "story", setup_story, ["guide_page1.js"] * 4, None),
 ] + restore_page_checks.TESTS
 
 

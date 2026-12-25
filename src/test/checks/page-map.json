@@ -130,6 +130,10 @@
     "access": [
       "access1.js",
       "access2.js"
+    ],
+    "guide": [
+      "guide_page1.js",
+      "shell1.js"
     ]
   },
   "files": {
@@ -478,7 +482,8 @@
     "static/page/js/export/script-help.js": [
       "review1.js",
       "old_fix2.js",
-      "dec24_small1.js"
+      "dec24_small1.js",
+      "guide"
     ],
     "static/page/js/export/search.js": [
       "review3.js",
@@ -847,12 +852,14 @@
     "static/page/js/shell/site-settings.js": [
       "autosave1.js",
       "shell",
-      "theme1.js"
+      "theme1.js",
+      "guide"
     ],
     "static/page/js/views/story-menu.js": [
       "shell",
       "writing.js",
-      "maps1.js"
+      "maps1.js",
+      "guide"
     ],
     "static/page/css/shell.css": [
       "shell",
@@ -876,7 +883,8 @@
     "src/test/checks/rules_checks.py": [],
     "static/page/js/shell/help-button.js": [
       "shell",
-      "chart"
+      "chart",
+      "guide"
     ],
     "static/page/css/help-button.css": [
       "shell",
@@ -897,7 +905,8 @@
     ],
     "static/page/home/": [
       "library",
-      "shell"
+      "shell",
+      "guide"
     ],
     "static/page/js/saving/draft.js": [
       "@all"
@@ -933,7 +942,8 @@
       "theme1.js",
       "autosave1.js",
       "viewcopy.js",
-      "errbox2.js"
+      "errbox2.js",
+      "guide"
     ],
     "static/settings.html": [
       "shell",
@@ -1004,6 +1014,21 @@
     ],
     "static/page/css/dev-tools.css": [
       "devtools1.js"
-    ]
+    ],
+    "static/guide.html": [
+      "guide"
+    ],
+    "static/page/guide/": [
+      "guide"
+    ],
+    "src/test/checks/scripts/guide_page1.js": [
+      "guide"
+    ],
+    "docs/guide/": [
+      "guide"
+    ],
+    "src/test/checks/access_checks.py": [],
+    "src/test/checks/guide_checks.py": [],
+    "src/test/checks/markdown_check.js": []
   }
 }

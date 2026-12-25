@@ -42,6 +42,11 @@ function openHelpPop(b, words, links, keep) {
     a.addEventListener('click', function () { closeHelpPop(); l[1](); });
     el.appendChild(a);
   });
+  if (typeof SITE !== 'undefined' && SITE && SITE.server && !SITE.guide) {   // every "?" leads on to the guide (not on the guide's own page)
+    var g = h('button', { type: 'button', 'class': 'help-go help-guide', text: 'Open the guide →' });
+    g.addEventListener('click', function () { closeHelpPop(); openGuide(SITE.guidePart ? SITE.guidePart() : ''); });
+    el.appendChild(g);
+  }
   el.addEventListener('mouseleave', helpLeft);
   (b.closest('dialog') || document.body).appendChild(el);   // (behind an open window nothing can be pointed at, so it goes inside)
   var r = b.getBoundingClientRect(), w = el.offsetWidth, tall = el.offsetHeight, below = r.bottom + 8 + tall < innerHeight - 8;

@@ -28,7 +28,7 @@ public final class Config {
     public static final List<String> LIMIT_KEYS = List.of("requestsPerMinute", "heavyRequestsPerMinute");
 
     /** The app's folder (the Scriptorium folder), its parts, and where the stories live. */
-    public final Path home, staticDir, defaults, addOnsDir, library;
+    public final Path home, staticDir, defaults, addOnsDir, library, guideDir;
     /** Where the running server keeps its log: {@code <stories>/.settings/logs/}. A name starting with a dot is never listed as a story. */
     public final Path logs;
     /** Where the owner's own settings are kept, one JSON file each with only the values that differ: {@code <stories>/.settings/configs/}. */
@@ -57,6 +57,8 @@ public final class Config {
         this.demoStory = defaults.resolve("demo-story.json");
         String ad = System.getenv("SCRIPTORIUM_ADDONS");   // (the checks use a folder of their own)
         this.addOnsDir = ad != null && !ad.isEmpty() ? Path.of(ad).toAbsolutePath().normalize() : home.resolve("user-additional-features");
+        String gd = System.getenv("SCRIPTORIUM_GUIDE");   // the user's guide, /guide (the checks use a folder of their own)
+        this.guideDir = gd != null && !gd.isEmpty() ? Path.of(gd).toAbsolutePath().normalize() : home.resolve("docs").resolve("guide");
         this.library = library;
         this.logs = library.resolve(".settings").resolve("logs");
         this.ownConfigs = library.resolve(".settings").resolve("configs");

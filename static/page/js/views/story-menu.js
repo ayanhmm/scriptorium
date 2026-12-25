@@ -16,7 +16,10 @@ function buildStoryMenu() {
     return { key: v.key, view: true, name: v.name, title: v.title, cmd: v.cmd, icon: v.icon, tint: v.tint, href: SERVER ? '/story/' + encodeURIComponent(SERVER.story) + '/' + v.key : '', go: function () { closePop(); goView(v.go); } };
   })]);
 }
-SITE = { server: !!SERVER, setTheme: setTheme, here: function () { return viewHref(PAGE); },
+function guideForView() {   // the part of the guide about the view on screen (docs/guide/)
+  return { chart: '02-the-chart', scenes: '07-scenes-board-and-maps', connections: '07-scenes-board-and-maps', map: '07-scenes-board-and-maps', table: '05-finding-your-way', writing: '06-details-panel' }[viewKey()] || '';
+}
+SITE = { server: !!SERVER, setTheme: setTheme, here: function () { return viewHref(PAGE); }, guidePart: guideForView,
   leave: function (to) {   // to Site Settings: the unsaved edits stay with this tab, and that page asks before the tab is closed on them
     closePop(); blurActive();
     try { sessionStorage.setItem('scriptorium:unsaved', dirty ? '1' : ''); } catch (e) {}
@@ -24,7 +27,7 @@ SITE = { server: !!SERVER, setTheme: setTheme, here: function () { return viewHr
   } };
 $('#settingsBtn').addEventListener('click', function () {
   var items = [['settings', 'Site Settings…', openSettings]];
-  if (SERVER) items.push(['keyboard', 'Shortcuts…', function () { openSettings('shortcuts'); }]);
+  if (SERVER) items.push(['keyboard', 'Shortcuts…', function () { openSettings('shortcuts'); }], ['help', 'Guide', function () { openGuide(guideForView()); }]);
   items.push(['help', 'Legend and help…', function () { openHelp(); }]);
   if (SERVER) items.push(null, ['tour', 'Take the tour', '/homepage']);
   openRailMenu(this, 'Settings', items);

@@ -15,6 +15,7 @@ The server, a package per feature. A request goes: `web` â†’ a feature's `api` â
 | `sharing/` | Who else has a story open, syncing services' copies |
 | `pages/` | The story page and the stories screen |
 | `website/` | The front page, privacy and import pages |
+| `guide/` | The user's guide, the page `/guide` (docs/guide/) |
 | `flags/` | Feature flags: which add-ons are switched on |
 | `addons/` | Loading add-ons; `plugin/` is what an add-on's Java uses |
 | `store/` | Files on disk; `dao/` knows where everything lives |

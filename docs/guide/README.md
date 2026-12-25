@@ -14,4 +14,4 @@ How to use Scriptorium, one file per part. Start with the front page, [../../REA
 - [All shortcuts](10-shortcuts.md)
 - [If something looks wrong, and how it is built](11-problems-and-how-it-is-built.md)
 
-The app does not read these files; they are for people. Section numbers inside them are the old guide's, so "section 10" still means the colours and icons part.
+The app shows these files on its **Guide** page (`/guide`, from **Settings ▸ Guide** in the left menu, or *Open the guide →* under any **?**). Pictures go in `pictures/` (PNG, JPEG, WebP or GIF). Any HTML written in a file is shown as text there, never run. Section numbers inside them are the old guide's, so "section 10" still means the colours and icons part.

@@ -9,6 +9,8 @@
 
 *Everything is in (steps 1–14, [the plan](../creation-context/plan-2026-12-09-java-app.md)): the stories screen, the story page with saving file by file (several windows and writers take turns, a change made elsewhere is merged with yours, every earlier version is kept, lost saves and conflicted copies are offered back), presence, folder backups, the viewable copy, the website's pages (`/homepage`, `/privacy`, `/import`), and the **add-ons**.*
 
+**This guide in the app.** Its parts are on the **Guide** page (`/guide`): open it from **Settings ▸ Guide** in the left menu, or with *Open the guide →* under any **?**. Pick a part on the left or search them all; links go from part to part, and **Back** returns to where you were, a story's unsaved changes still waiting there.
+
 **The Home page** lists your stories, with the same left menu as a story: **Home**, **New story**, **Import** and **Tour**, and **Saved** and **Settings** at the bottom. **Take the tour →** under the title opens the intro page, whose *Start writing* button leads back here.
 
 **Add-ons.** Seven features are add-ons, one folder each in `user-additional-features/`: the **timeline chart**, the **writing desk**, the **scene board**, **storylines**, the **connections page**, **AI agents** and **pictures**. Take a folder out (stop Scriptorium first) and restart with `./run.sh`: that feature's buttons and menu entries then say *"… cannot connect. Contact the app administrator to get it."*, and nothing in your stories changes. Put it back and restart to have it again. See `user-additional-features/README.md`.

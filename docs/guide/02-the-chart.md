@@ -2,6 +2,8 @@
 
 ## 3. The chart in one minute
 
+![The timeline chart: locations down the left, chapters across the top, a coloured line for every character](pictures/chart.webp)
+
 - **Rows are locations**, in the order you set. The bottom row, *gone / not in the story*, means "not around any more".
 - **Columns are chapters** (points in time), in the order you list them. They do not have to match chronological order.
 - **A line is one character.** Belongings are dashed lines in their group's colour.

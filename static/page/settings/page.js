@@ -2,6 +2,7 @@
 var SERVER = true, LIB = window.__LIB, asked = new URLSearchParams(location.search);
 var back = /^\/story\/[^\\]*$/.test(asked.get('back') || '') ? asked.get('back') : '/';   // only ever a page of a story here, or Home
 SITE = { server: true, root: LIB.root, writer: LIB.writer, threads: showThreads, setTheme: keepMode,
+  here: function () { return location.pathname + location.search; }, leave: function (to) { SITE.going = true; location.href = to; },
   autosave: function () { return Number(siteChoice('autosave')) || 0; }, setAutosave: function (n) { siteChoice('autosave', String(n)); },
   part: function (group) {
     var u = new URL(location.href); u.searchParams.set('part', group);
@@ -20,7 +21,7 @@ openSettings(asked.get('part'));
   var wait = false, going = false; try { wait = back !== '/' && sessionStorage.getItem('scriptorium:unsaved') === '1'; } catch (e) {}
   if (!wait) return;
   $('#backLink').addEventListener('click', function (ev) { going = plainClick(ev); });
-  window.addEventListener('beforeunload', function (ev) { if (!going) { ev.preventDefault(); ev.returnValue = ''; } });
+  window.addEventListener('beforeunload', function (ev) { if (!going && !SITE.going) { ev.preventDefault(); ev.returnValue = ''; } });
   if (!history.state) history.pushState({ settings: true }, '');   // the browser's own Back comes here first, so that it need not ask either
   window.addEventListener('popstate', function () { going = true; location.replace(back); });
 })();
