@@ -95,7 +95,8 @@
     ],
     "static/home.html": [
       "basics",
-      "windows"
+      "windows",
+      "access"
     ],
     "static/": [
       "basics",
@@ -524,19 +525,24 @@
       "windows"
     ],
     "static/landing.html": [
-      "website"
+      "website",
+      "access"
     ],
     "static/privacy.html": [
-      "website"
+      "website",
+      "access"
     ],
     "static/import.html": [
-      "website"
+      "website",
+      "access"
     ],
     "static/404.html": [
-      "website"
+      "website",
+      "access"
     ],
     "static/doc.css": [
-      "website"
+      "website",
+      "access"
     ],
     "static/site.js": [
       "website"
@@ -883,7 +889,8 @@
     "static/settings.html": [
       "basics",
       "windows",
-      "pages"
+      "pages",
+      "access"
     ],
     "src/main/java/scriptorium/web/SettingsRoute.java": [
       "pages",
@@ -2915,6 +2922,15 @@
     ],
     "src/test/checks/page_logic_checks.py": [
       "page_logic"
+    ],
+    "src/test/checks/access_checks.py": [
+      "access"
+    ],
+    "static/page/js/shell/page-access.js": [
+      "basics",
+      "sources",
+      "pages",
+      "access"
     ]
   }
 }

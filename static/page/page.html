@@ -35,6 +35,7 @@
 </style>
 </head>
 <body class="viz-root">
+<a class="skip-link" href="#app">Skip to the page</a>
 <nav id="rail" aria-label="Pages"><div id="railNav"></div><button class="rail-text" id="toolsBtn" type="button" aria-haspopup="menu" aria-expanded="false" title="Add chapters, and manage chapters, locations, storylines, characters, belongings and groups">Elements</button><div id="railFoot"><button class="rail-btn" id="saveBtn" type="button" data-key="save" title="Save your changes. Nothing is saved until you press this." disabled hidden><span class="rail-ic"></span><span class="rail-word save-txt">Saved</span></button><button class="rail-btn" id="settingsBtn" type="button" aria-haspopup="menu" aria-expanded="false" title="Settings"><span class="rail-ic"></span><span class="rail-word">Settings</span></button></div></nav>
 <div id="app">
   <header id="bar">
@@ -73,10 +74,10 @@
     <main id="boardView" hidden aria-label="All scenes, chapter by chapter"></main>
     <main id="relView" hidden aria-label="Character relationships"></main>
     <div id="detailResize" hidden role="separator" aria-orientation="vertical" aria-label="Drag to resize the details panel" title="Drag to resize the details panel (double-click: back to normal)"></div>
-    <aside id="detail" hidden aria-label="Details"><div id="dHead"></div><div id="dTabs" role="tablist" aria-label="Columns"></div><div id="dBody"></div></aside>
+    <aside id="detail" data-skip-to hidden aria-label="Details"><div id="dHead"></div><div id="dTabs" role="tablist" aria-label="Columns"></div><div id="dBody"></div></aside>
     <aside id="wrSide" hidden aria-label="Notes and links for this scene"><div id="wrSideHead"><span class="wrSideNav"><button class="btn small" id="wrSideBack" type="button" title="Back to what you were looking at on this tab" aria-label="Back" disabled>◀</button><button class="btn small" id="wrSideFwd" type="button" title="Forward again, after going back" aria-label="Forward" disabled>▶</button></span><strong id="wrSideTitle">Notes and links</strong><button class="btn small" id="wrSideClose" type="button" aria-label="Close this panel" title="Close">✕</button></div><div id="wrSideTabs" role="tablist"></div><div id="wrSideBody"></div></aside>
   </div>
-  <section id="tableView" hidden aria-label="Table view"></section>
+  <section id="tableView" data-skip-to hidden aria-label="Table view"></section>
 </div>
 <dialog id="dlgHelp" aria-label="Legend and help"></dialog>
 <dialog id="dlgMoments" aria-label="Chapters"></dialog>
@@ -120,6 +121,7 @@
 <!--#include js/core/shortcuts.js-->
 <!--#include js/shell/icons.js-->
 <!--#include js/shell/help-button.js-->
+<!--#include js/shell/page-access.js-->
 <!--#include js/shell/hover-names.js-->
 <!--#include js/shell/side-menu.js-->
 <!--#include js/shell/popup-addresses.js-->

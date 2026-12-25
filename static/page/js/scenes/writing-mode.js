@@ -6,6 +6,7 @@ function updateViewBtn() {
   var v = storyViews().filter(function (x) { return x.key === viewKey(); })[0];
   sideMenuAt(viewKey());
   $('#viewTitle').textContent = v.title;
+  updateTitle();   // (the tab's title names the view too)
   $('#viewPic').className = 'rail-pic tint' + v.tint; $('#viewPic').replaceChildren(lineIcon(v.icon, 16));
   closeHelpPop(); showBarFor(v.key);
   scheduleViewUrl();

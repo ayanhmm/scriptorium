@@ -133,7 +133,9 @@ TESTS = [
     ("tests for the 2026-12-09 mac/web review #37: names for screen readers (icon buttons, search, cast rows)", "story", setup_story, ["review_a11y1.js"], None),
     ("tests for the 2026-12-09 mac/web review #30, #33, #34, #36: long links refused, Esc in Search, the desk without its chapter, long messages", "story", setup_story, ["review_page_low1.js"], None),
     ("the error box: a red box under the top bar for failures, counted, copied without secrets, until the server answers again (item 6)", "story", setup_story, ["errbox1.js"], None),
+    ("item 8: the skip link, windows named by their headings, the tab's title (<page> · <story>) in a story and Site Settings", "story", setup_story, ["access1.js"] * 3, None),
     ("the error box on the stories screen and in Site Settings (item 6)", "lib", setup_library, ["errbox2.js"], None),
+    ("item 8: the skip link and named windows on the stories screen", "lib", setup_library, ["access2.js"], None),
 ] + restore_page_checks.TESTS
 
 

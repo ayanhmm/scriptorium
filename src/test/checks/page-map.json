@@ -126,6 +126,10 @@
       "help2.js",
       "help3.js",
       "pages1.js"
+    ],
+    "access": [
+      "access1.js",
+      "access2.js"
     ]
   },
   "files": {
@@ -390,7 +394,8 @@
       "dec24_look1.js",
       "dec24_scenes1.js",
       "dec24_unread1.js",
-      "shell"
+      "shell",
+      "access"
     ],
     "static/page/js/views/addresses-menus.js": [
       "writing",
@@ -501,7 +506,8 @@
       "theme1.js",
       "review_mac_web",
       "maps",
-      "restore"
+      "restore",
+      "access"
     ],
     "static/page/css/": [
       "chart",
@@ -520,7 +526,8 @@
     "static/home.html": [
       "library",
       "shell",
-      "errbox2.js"
+      "errbox2.js",
+      "access"
     ],
     "src/main/resources/configs/demo-story.json": [
       "newstory1.js"
@@ -847,7 +854,8 @@
     ],
     "static/page/css/shell.css": [
       "shell",
-      "dec24_look1.js"
+      "dec24_look1.js",
+      "access"
     ],
     "static/page/css/site-settings.css": [
       "shell"
@@ -929,7 +937,8 @@
       "shell",
       "theme1.js",
       "autosave1.js",
-      "errbox2.js"
+      "errbox2.js",
+      "access"
     ],
     "src/main/java/scriptorium/web/SettingsRoute.java": [
       "shell"
@@ -974,6 +983,16 @@
     "static/page/css/error-box.css": [
       "errbox1.js",
       "errbox2.js"
+    ],
+    "static/page/js/shell/page-access.js": [
+      "access",
+      "shell"
+    ],
+    "src/test/checks/scripts/access1.js": [
+      "access"
+    ],
+    "src/test/checks/scripts/access2.js": [
+      "access"
     ]
   }
 }

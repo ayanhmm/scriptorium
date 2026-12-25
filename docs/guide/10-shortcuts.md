@@ -4,6 +4,8 @@
 
 ⌥ is the Option key. **On Windows** use **Alt** for ⌥, **Ctrl** for ⌘ and **Shift** for ⇧: Edit is Alt+E, Undo is Ctrl+Z, Redo is Ctrl+Shift+Z. Site Settings ▸ Shortcuts and the buttons' hover texts show the keys of the computer you are on.
 
+**Without a mouse.** On every page the first press of **Tab** shows **Skip to the page**: press Enter and the keys go straight to the page itself, past the left menu and the top bar. A window that opens is read out by its heading, and the browser's tab names the page and the story (*Scenes · The Salt Road*).
+
 **These are the keys each shortcut starts with. You can change them** in **Site Settings ▸ Shortcuts**: *＋ Add key*, then press the keys you want; **✕** takes one away; **↺** gives the first ones back. A shortcut can have several keys, or none.
 
 | Keys | Does |

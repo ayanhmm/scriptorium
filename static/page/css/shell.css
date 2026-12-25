@@ -31,3 +31,6 @@
 .rm-item:hover, .rm-item:focus-visible { background: var(--grid); } .rm-item .line-ic { color: var(--text-secondary); }
 @media (max-width: 760px) { :root { --rail: 72px; } #rail { padding-inline: 3px; } .rail-item { font-size: 11px; } }
 @media (max-height: 560px) { .rail-item { padding: 4px 2px; gap: 2px; } }
+/* the skip link (js/shell/page-access.js): out of sight until Tab reaches it, the first stop on every page */
+.skip-link { position: fixed; left: 8px; top: -60px; z-index: 100; padding: 8px 14px; border-radius: 8px; background: #2453b8; color: #fff; box-shadow: 0 0 0 2px #fff; font: 600 14px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; text-decoration: none; }
+.skip-link:focus { top: 8px; }
