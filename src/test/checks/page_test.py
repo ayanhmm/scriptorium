@@ -122,6 +122,7 @@ TESTS = [
     ("tests for the 2026-12-24 review: smaller ones (a cancelled card drag, a filter that is gone, a pin after an undo)", "story", setup_story, ["dec24_small1.js"], None),
     ("tests for the 2026-12-24 review: seen by hand (the map fits its window, menu lines, the Editing strip, a narrow window)", "story", setup_story, ["dec24_look1.js"], None),
     ("item 4: long lists show 10 rows with a thin scroll bar (cast groups, filter lists, menus), the keyboard and dragging scroll them", "story", setup_crowd, ["lists1.js"], None),
+    ("item 5: drop-downs with more than 12 choices are searchable (keys, é matches e, the real select underneath, dialogs, window edges)", "story", setup_story, ["select1.js"], None),
     ("tests for the 2026-12-24 review: see-through pictures, and closing the large picture", "story", setup_story, ["dec24_pictures1.js"], None),
     ("tests for the 2026-12-09 mac/web review #2: a merge window keeps a text read while it was open", "story", setup_pieces4, ["review_merge_now1.js"], None),
     ("tests for the 2026-12-09 mac/web review #5: Apply refuses when the story changed while the suggestions were open", "story", setup_suggest, ["review_sugg_now1.js"], None),

@@ -16,7 +16,8 @@
       "dec24_small1.js",
       "dec24_scenes1.js",
       "dec24_look1.js",
-      "lists1.js"
+      "lists1.js",
+      "select1.js"
     ],
     "save": [
       "pieces1.js",
@@ -1045,6 +1046,18 @@
     "src/test/checks/logic/": [],
     "src/test/checks/scripts/lists1.js": [
       "lists1.js"
+    ],
+    "static/page/js/shell/select-search.js": [
+      "select1.js",
+      "filters_cast.js",
+      "old_fix1.js",
+      "dec24_look1.js"
+    ],
+    "static/page/css/select-search.css": [
+      "select1.js"
+    ],
+    "src/test/checks/scripts/select1.js": [
+      "select1.js"
     ]
   }
 }

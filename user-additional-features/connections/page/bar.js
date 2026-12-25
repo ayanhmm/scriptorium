@@ -9,7 +9,7 @@ function relAddMenu(anchor) {   // characters by group (or a whole group at once
     var fill = function () {
       var q = find.value.trim().toLowerCase(); box.replaceChildren();
       groups.forEach(function (g) {
-        var list = g.list.filter(function (e) { return !q || e.name.toLowerCase().indexOf(q) >= 0; }); if (!list.length) return;
+        var list = g.list.filter(function (e) { return !q || (typeof textMatches === 'function' ? textMatches(q, e.name) : e.name.toLowerCase().indexOf(q) >= 0); }); if (!list.length) return;   // the page's search (é finds e), when it has one
         var head = h('div', { 'class': 'radd-head' }, [h('span', { text: g.label })]);
         if (g.all && !q && list.length > 1) {
           var all = h('button', { type: 'button', 'class': 'radd-all', title: 'Put every character of this group on the page', text: 'Add all ' + list.length });
