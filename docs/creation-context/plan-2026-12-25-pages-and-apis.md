@@ -54,6 +54,7 @@ All under `/api/stories/<story>/drafts`, with the secret and the page's `X-TL: 1
 | `POST /<id>/undo`, `redo` | `files` that are different now |
 | `POST /<id>/save` `{by, merge?, merged?, force?, backup?, fresh?}` | `files` written, `changed` (files the page must take over: merged or tidied), `from` (whose changes), `lost`; or `conflicts`, `busy`, `error` |
 | `POST /<id>/discard` | Throws it away |
+| `POST /<id>/take` | The same draft under a new id, for a window that takes over a closed one's; the old id is gone |
 | `POST /<id>/chapters`, `PUT` or `DELETE /<id>/chapters/<id>` | Adds, changes (only the fields given; `null` takes one away; `after`: where in the order) or takes away. The same for `scenes/<chapter>[/<scene>]`, `characters`, `belongings`, `locations`, `storylines`, `relationships`, `callbacks`, `arcs`, `subarcs` |
 | `PUT /<id>/chapters/<id>/texts/<column>` `{text}` | One text of a chapter, character, belonging or location |
 | `POST`, `DELETE /<id>/positions` `{character or belonging, chapter, scene?, place or holder}` | Who is where from there on |

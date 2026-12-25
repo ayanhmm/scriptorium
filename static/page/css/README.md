@@ -24,6 +24,7 @@ One file per screen or part. `../page.html` includes them in order, and the orde
 | `dialogs.css` | pop-up windows |
 | `error-box.css` | the red error box under the top bar (js/shell/error-box.js), on every page |
 | `dev-tools.css` | the name pop-up of Developer tools (js/shell/dev-tools.js), on every page |
+| `left-behind.css` | the offer of unsaved edits a closed window left |
 | `narrow.css` | a phone, or a window as narrow: the details panel and Cast lie over the view |
 | `quick-open.css` | the ⌘K box (`js/shell/quick-open.js`) |
 | `select-search.css` | the searchable list of long drop-downs (`js/shell/select-search.js`) |

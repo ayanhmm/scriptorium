@@ -7,5 +7,7 @@
   #tableView { padding-inline: 12px; }
   #tableView .tbar select { min-width: 0; max-width: 100%; margin-left: 0; }
   table.view td:last-child { min-width: 250px; }   /* the table slides sideways instead of breaking its words */
+  #toast { left: calc(var(--rail) + 12px); right: 12px; transform: none; border-radius: 16px; }   /* (centred, it had half the window at most) */
+  #leftEdits { left: calc(var(--rail) + 12px); right: 12px; bottom: 150px; }
   #chartTools { left: 8px; right: 8px; flex-wrap: wrap; justify-content: center; }
 }

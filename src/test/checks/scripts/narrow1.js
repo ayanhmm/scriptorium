@@ -8,6 +8,8 @@ ck('the chart\'s buttons are all inside the window', qa('#chartTools > *').every
 const w = box('#chartArea').width; q('#side .ph').click(); await wait(200);
 ck('opened, Cast lies over the chart and stays in the window', !q('#side').classList.contains('collapsed') && box('#side').width >= 200 && box('#side').right <= 375 && box('#chartArea').width >= w && fits());
 q('#side .ph').click(); await wait(100);
+T.toast('A notice long enough to need more than one line on a phone, as many of them do.'); await wait(50);
+ck('a passing notice has the width it needs', box('#toast').width > 250 && box('#toast').left >= 72 && box('#toast').right <= 375);
 await leave(() => { location.href = here('chart') + '?open=' + encodeURIComponent(who()); });
 // ==== next page
 await until(() => on('#detail'));

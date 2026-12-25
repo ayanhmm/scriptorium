@@ -19,7 +19,7 @@ public interface Drafts {
     /** Where a draft stands: {id, unsaved, undo, redo, files: what differs from the disk's, as {path: text or null}, bases, steps and built (the whole history, for a page that opens), stale}. */
     Reply state(String folder, String id);
 
-    /** One request: step, all, undo, redo, save or discard. */
+    /** One request: step, all, undo, redo, save, discard or take (the same draft under a new id, for the tab that takes it over). */
     Reply ask(String folder, String id, String what, Map<String, Object> request);
 
     /**

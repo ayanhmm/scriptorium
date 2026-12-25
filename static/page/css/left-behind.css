@@ -1,0 +1,3 @@
+/* the offer of edits a closed window left (js/saving/left-behind.js): it stays until it is answered, above where the passing notices show */
+#leftEdits { position: fixed; left: calc(var(--rail) + 16px); right: 16px; bottom: 116px; max-width: 440px; z-index: 40; padding: 12px 14px; border: 2px solid var(--s1); border-radius: 12px; background: var(--pop); color: var(--text-primary); box-shadow: 0 6px 24px rgba(0, 0, 0, .3); font-size: 13px; line-height: 1.45; }
+#leftEdits .le-b { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }

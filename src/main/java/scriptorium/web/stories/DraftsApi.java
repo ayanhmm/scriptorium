@@ -13,11 +13,11 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Changing a story: /api/stories/&lt;story&gt;/drafts. POST there begins one; under a draft's id, POST step, all, undo, redo, save and discard,
+ * Changing a story: /api/stories/&lt;story&gt;/drafts. POST there begins one; under a draft's id, POST step, all, undo, redo, save, discard and take,
  * and POST, PUT or DELETE a thing by the same address it is read at (chapters, chapters/m1, scenes/m1/s2, characters/Mira …).
  */
 public final class DraftsApi implements Route {
-    private static final Set<String> REQUESTS = Set.of("step", "all", "undo", "redo", "save", "discard");
+    private static final Set<String> REQUESTS = Set.of("step", "all", "undo", "redo", "save", "discard", "take");
 
     private final Stories stories;
     private final Drafts drafts;

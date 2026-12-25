@@ -5108,6 +5108,12 @@
     "static/page/js/views/quick-open-story.js": [
       "quick1.js"
     ],
+    "static/page/js/saving/left-behind.js": [
+      "left1.js"
+    ],
+    "static/page/css/left-behind.css": [
+      "left1.js"
+    ],
     "static/page/css/narrow.css": [
       "narrow1.js"
     ],

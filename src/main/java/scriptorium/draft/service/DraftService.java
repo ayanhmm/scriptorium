@@ -117,6 +117,7 @@ public final class DraftService implements Drafts {
                     case "undo", "redo" -> back(folder, id, d, what);
                     case "save" -> save(folder, id, d, request);
                     case "discard" -> discard(folder, id);
+                    case "take" -> take(folder, id, d);
                     default -> Reply.error(404, "Not found.");
                 };
             } catch (IOException e) {
@@ -216,6 +217,15 @@ public final class DraftService implements Drafts {
         dao.delete(folder, id);
         open.remove(folder + "/" + id);
         return Reply.ok(Map.of("ok", true));
+    }
+
+    /** For a tab that takes over a closed one's edits: the same draft under a new id. A tab that still had the old one is told it is gone, and sends its edits again as its own. */
+    private Reply take(String folder, String id, Draft d) throws IOException {
+        if (!ofThisStory(folder, d)) return NONE;
+        String now = Ids.hex(8);
+        dao.replace(folder, now, dao.lines(folder, id));
+        discard(folder, id);
+        return Reply.ok(told(now, d));
     }
 
     private static Map<String, Object> stepLine(Map<String, String> files, Map<String, String> bases) {

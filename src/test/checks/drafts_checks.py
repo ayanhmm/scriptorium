@@ -68,6 +68,7 @@ def drafts_group(Server, prefix):
         chapters(ck, s, lib, d)
         for_a_page(ck, s, lib)
         s = again(ck, s, lib, Server)
+        taken(ck, s)
         refusals(ck, s, lib)
     finally:
         s.stop()
@@ -214,6 +215,20 @@ def again(ck, s, lib, Server):
     s = t.s = Server(lib)
     ck["a last line cut short costs nothing that comes after it"] = t.state()[1]["undo"] == 2 and t.save()["ok"] and told(s, "/four/chapters")["chapters"][0]["title"] == "After"
     return s
+
+
+def taken(ck, s):
+    """A closed tab's edits, taken over by another: the same draft under a new id."""
+    t = Tab(s, "four")
+    t.thing("PUT", "chapters/m2", title="Left")
+    t.thing("PUT", "chapters/m2", title="Left again")
+    old, was = t.id, t.state()[1]
+    st, r = t.do("take")
+    ck["a draft can be taken over under a new id, whole"] = st == 200 and r["id"] != old and (r["unsaved"], r["undo"]) == (was["unsaved"], was["undo"])
+    ck["the old id is gone, for a tab that still had it"] = t.state()[0] == 404 and t.do("take")[0] == 404
+    t.id = r["id"]
+    ck["the steps came along"] = t.state()[1]["files"] == was["files"] and t.state()[1]["steps"] == was["steps"] and [x["id"] for x in told(s, "/four/drafts")["drafts"]] == [t.id]
+    ck["thrown away, it is gone"] = t.do("discard")[0] == 200 and told(s, "/four/drafts")["drafts"] == []
 
 
 def for_a_page(ck, s, lib):
