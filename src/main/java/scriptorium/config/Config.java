@@ -23,6 +23,8 @@ public final class Config {
     private static final Pattern EMAIL = Pattern.compile("[^@\\s]+@[^@\\s]+\\.[^@\\s]+");
     private static final Pattern CLIENT_ID = Pattern.compile("[\\w.-]+");
     public static final int DEFAULT_PORT = 7466;
+    /** The request limits (per caller, per minute). */
+    public static final List<String> LIMIT_KEYS = List.of("requestsPerMinute", "heavyRequestsPerMinute");
 
     /** The app's folder (the Scriptorium folder), its parts, and where the stories live. */
     public final Path home, staticDir, defaults, addOnsDir, library;
@@ -33,6 +35,8 @@ public final class Config {
     /** The page settings (always every key of PAGE_KEYS, "" when off), the port asked for (-1: none, so the default; 0: any free one), and notes about lines that were ignored. */
     public final Map<String, String> page = new LinkedHashMap<>();
     public final int port;
+    /** How many requests one caller may make in a minute, all and heavy (-1: not set, so the built-in number; 0: no limit). */
+    public final long requestsPerMinute, heavyRequestsPerMinute;
     public final List<String> notes = new ArrayList<>();
 
     /** The app's folder is the one run.sh names; the stories are in its user-data/ unless another folder is given. */
@@ -57,13 +61,14 @@ public final class Config {
             Files.copy(defaults.resolve("settings-template.txt"), settings);
         }
         int p = -1;
+        long all = -1, heavy = -1;
         List<String> lines = Files.exists(settings) ? Files.readAllLines(settings, StandardCharsets.UTF_8) : List.of();
         for (int n = 1; n <= lines.size(); n++) {
             String line = lines.get(n - 1).strip();
             if (line.isEmpty() || line.startsWith("#")) continue;
             int eq = line.indexOf('=');
             String k = eq < 0 ? line : line.substring(0, eq).strip(), v = eq < 0 ? "" : line.substring(eq + 1).strip();
-            if (eq < 0 || !(page.containsKey(k) || k.equals("port"))) {
+            if (eq < 0 || !(page.containsKey(k) || k.equals("port") || LIMIT_KEYS.contains(k))) {
                 notes.add("line " + n + " ignored (not a known setting: " + line.substring(0, Math.min(40, line.length())) + ")");
             } else if (k.equals("port")) {
                 if (v.isEmpty()) continue;
@@ -74,6 +79,12 @@ public final class Config {
                     p = -1;
                     notes.add("port ignored (not a port number)");
                 }
+            } else if (LIMIT_KEYS.contains(k)) {
+                if (v.isEmpty()) continue;
+                long w = wholeNumber(v);
+                if (w < 0) notes.add(k + " ignored (not a whole number; 0 means no limit)");
+                else if (k.equals("requestsPerMinute")) all = w;
+                else heavy = w;
             } else if (URL_KEYS.contains(k) && !v.isEmpty() && !HTTPS.matcher(v).matches()) {
                 notes.add(k + " ignored (it must be an https:// address)");
             } else if (k.equals("contactEmail") && !v.isEmpty() && !EMAIL.matcher(v).matches()) {
@@ -85,5 +96,13 @@ public final class Config {
             }
         }
         this.port = p;
+        this.requestsPerMinute = all;
+        this.heavyRequestsPerMinute = heavy;
+    }
+
+    /** A whole number of 0 or more, or -1 when the text is not one. */
+    static long wholeNumber(String v) {
+        if (!v.matches("\\d{1,12}")) return -1;
+        return Long.parseLong(v);
     }
 }

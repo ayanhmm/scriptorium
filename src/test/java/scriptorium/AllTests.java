@@ -24,6 +24,7 @@ public final class AllTests {
         groups.put("flags", FlagsTest::run);
         groups.put("layout_guard", LayoutGuardTest::run);
         groups.put("log", LogTest::run);
+        groups.put("ratelimit", scriptorium.web.RateLimitTest::run);
         groups.put("read_counts", ReadCountsTest::run);
         groups.put("run_script", RunScriptTest::run);
         groups.put("story_rules", StoryRulesTest::run);

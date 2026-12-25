@@ -2,6 +2,7 @@ package scriptorium;
 
 import scriptorium.config.Config;
 import scriptorium.http.Http;
+import scriptorium.web.RateLimit;
 import scriptorium.web.RequestExecutor;
 import scriptorium.web.Routes;
 import scriptorium.util.Computer;
@@ -76,7 +77,9 @@ public final class Main {
         byte[] secret = new byte[24];
         new SecureRandom().nextBytes(secret);
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(secret);
-        RequestExecutor requests = new RequestExecutor(Routes.router(app.parts, token));
+        RequestExecutor requests = new RequestExecutor(Routes.router(app.parts, token), new RateLimit(
+                cfg.requestsPerMinute >= 0 ? cfg.requestsPerMinute : RateLimit.DEFAULT_ALL,
+                cfg.heavyRequestsPerMinute >= 0 ? cfg.heavyRequestsPerMinute : RateLimit.DEFAULT_HEAVY));
         server.createContext("/", ex -> requests.handle(new Http(ex)));
         server.setExecutor(Executors.newFixedThreadPool(8));
         server.start();
