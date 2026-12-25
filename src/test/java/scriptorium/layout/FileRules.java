@@ -17,6 +17,13 @@ final class FileRules {
     private static final int MOST_LINES = 500;
     private static final List<String> LOOKED_IN = List.of("src", "static", "user-additional-features", "tools");
 
+    /** The test files the length rule reads (the runners and group files in src/test/checks, the page scripts, the Java groups): never none. */
+    static int testFilesRead() throws IOException {
+        int n = 0;
+        for (Path f : AppFolder.files(AppFolder.HOME.resolve("src/test"))) if (f.toString().matches(".*\\.(java|js|py|sh|bat|ps1)")) n++;
+        return n;
+    }
+
     static List<String> check(List<Source> core, List<Source> addOns) throws IOException {
         List<String> out = new ArrayList<>();
         for (String top : LOOKED_IN) {

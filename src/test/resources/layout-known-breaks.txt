@@ -1,3 +1,1 @@
 # Breaks of the layout that are still to be mended. This list only gets shorter.
-longer than 500 lines: src/test/checks/api_test.py
-longer than 500 lines: src/test/checks/page_test.py

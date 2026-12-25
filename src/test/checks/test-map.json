@@ -528,6 +528,45 @@
     ],
     "src/main/java/scriptorium/web/SettingsRoute.java": [
       "pages"
+    ],
+    "src/test/checks/server_kit.py": [
+      "@all"
+    ],
+    "src/test/checks/basics_checks.py": [
+      "basics",
+      "settings",
+      "sources",
+      "library"
+    ],
+    "src/test/checks/scenario_checks.py": [
+      "server"
+    ],
+    "src/test/checks/edges_checks.py": [
+      "edges",
+      "cli",
+      "website",
+      "addons"
+    ],
+    "src/test/checks/review_checks.py": [
+      "review",
+      "review2"
+    ],
+    "src/test/checks/older_checks.py": [
+      "mac_web",
+      "maps",
+      "dec24"
+    ],
+    "src/test/checks/page_kit.py": [
+      "sources",
+      "runner"
+    ],
+    "src/test/checks/page_story_setups.py": [
+      "sources",
+      "runner"
+    ],
+    "src/test/checks/page_review_setups.py": [
+      "sources",
+      "runner"
     ]
   }
 }

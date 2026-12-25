@@ -28,6 +28,8 @@ public final class LayoutGuardTest {
                         // import scriptorium.commented.Out;
                         class A { String s = "scriptorium.quoted.Text"; Object o = scriptorium.http.Req.class; }
                         """).uses().equals(Set.of("scriptorium.http", "scriptorium.util")));
+        c.check("the length rule covers the test files too (the runners, their group files, the page scripts)", FileRules.testFilesRead() >= 50
+                && Files.exists(AppFolder.HOME.resolve("src/test/checks/api_test.py")) && Files.exists(AppFolder.HOME.resolve("src/test/checks/page_test.py")), FileRules.testFilesRead() + " test files");
         List<String> broken = new ArrayList<>(JavaRules.check(core, addOns));
         broken.addAll(FileRules.check(core, addOns));
         Set<String> now = new TreeSet<>(broken);
