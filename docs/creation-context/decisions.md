@@ -68,3 +68,4 @@ Why Scriptorium is the way it is. Newest last. Quotes are his words.
 
 ## 2026-12-25: pages and APIs
 - "earlier when I had created this website, I had wanted it to be a single page JavaScript only website, we no longer want that, we already have that sit in the archive, so make sure this Java website is properly divided into pages and APIs". Plan approved the same day ("start with the plan"): [plan-2026-12-25-pages-and-apis.md](plan-2026-12-25-pages-and-apis.md). It replaces the earlier rule of one page for everything.
+- How step 2 was done: the rules are not rewritten from memory but held to the page's own answers, case by case, so nothing about an existing story changes when the saving moves to Java.

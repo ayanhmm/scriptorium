@@ -87,6 +87,26 @@ def read_group(Server, prefix):
         st, r = ask(s, "/old")
         ck["a story from an older version says so"] = st == 500 and "older version" in r["error"]
 
+        # written by hand, or by an agent: told as the page shows it once open, with what every story has filled in
+        bare = {"data.json": {"version": 4, "meta": {"layout": 4, "title": "By hand"}}, "index/chapters.json": {"moments": [{"id": "m1", "title": "Episode 1"}, {"id": "m2"}]}, "index/cast.json": {"entities": [{"id": "Mira", "group": "nowhere"}]},
+                "entries/episode--m1.json": {"key": "episode:m1", "scenes": {"plot": [{"id": "s1", "title": "First"}, {"id": "s2", "title": "Second"}]}}, "bodies/episode--m1.json": {"key": "episode:m1", "scenes": {"plot": {"s1": "One two three", "s2": [{"id": "a", "t": "Four"}]}}}}
+        for p, o in bare.items():
+            write_json(f"{lib}/bare/{p}", o)
+        kept = files_of(f"{lib}/bare")
+        b = {p: ask(s, "/bare" + p)[1] for p in ("", "/chapters", "/scenes", "/characters", "/locations", "/settings")}
+        ck["a story written by hand has the usual groups, columns and locations"] = b["/characters"]["items"][0]["group"] == "main" and [c["id"] for c in b["/settings"]["columns"]["char"]][:2] == ["premise", "aliases"] and [p["name"] for p in b["/locations"]["items"]] == ["Not born", "Dead"]
+        ck["… its scenes a time in the story, in reading order, and their words counted"] = [(x["t"], x["words"]) for x in b["/scenes"]["scenes"]] == [(1, 3), (2, 1)] and b[""]["words"] == 4
+        ck["… its chapters today's name"] = [c["title"] for c in b["/chapters"]["chapters"]] == ["Chapter 1", ""]
+        ck["… and it is still as it was on disk"] = kept == files_of(f"{lib}/bare")
+        write_json(f"{lib}/bare/chart/m1.json", {"keys": [{"e": "Nobody", "m": "m1", "p": ""}], "wkeys": []})
+        st, r = ask(s, "/bare")
+        ck["a story that can't be opened says why"] = st == 500 and "a position points at something that does not exist" in r["error"]
+        os.remove(f"{lib}/bare/chart/m1.json")
+        write_json(f"{lib}/bare/index/chapters.json", {"moments": [{"id": "m1"}], "arcs": []})
+        write_json(f"{lib}/bare/entries/episode--m1.json", {"key": "episode:m1", "scenes": {"plot": [{"id": f"s{i}", "title": ""} for i in range(61)]}})
+        r = ask(s, "/bare")[1]
+        ck["what is past a limit is said to be left out"] = r["scenes"] == 60 and r["leftOut"] == ["there are 61 scenes in chapter 1 (at most 60)"] and "leftOut" not in t[""]
+
         rel = "bodies/" + detail_file("episode:m1")
         kept = open(f"{lib}/four/{rel}", encoding="utf-8").read()
         open(f"{lib}/four/{rel}", "w", encoding="utf-8").write(kept[:40])

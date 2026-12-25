@@ -7,7 +7,7 @@
 ## The whole-story shape (version 4)
 What the page works on (`D`) and what backups, exports and imports use:
 `version: 4`, `meta {title, id, ...}`, `moments` (chapters, in reading order), `arcs`, `subarcs` (`{id, name, from, to}`), `groups` (`{id, label, kind: char|weapon|place, slot, color, icon}`), `entities` (characters: `{id = name, group, role, aliases, arms}`), `places` (`{id, name, group, aliases}`), `weapons` (belongings), `keys` (`{e, m, p, s?}`: from chapter m on, character e is at place p; `p: ""` = gone), `wkeys` (`{w, m, p | h}`), `filters`, `tabs` (columns per kind), `plotlines` (storylines), `links` (callbacks `{a:{m,s?}, b:{m,s?}, note}`), `relations` (`{a, b, label, dir?}`), `relpos`, `details` (per `kind:id`: `text` columns, `scenes.<tab>` = `[{id, title, text, status, place, plotlines, t, snaps}]`, `notes`, `images`, `appears`).
-Rules live in `validateData` (`page/js/01-validation.js`); the storage rules all three hosts share are in `app-src/storage-rules.json`; the AI guide (section 7) documents them for agents.
+Rules live in `validateData` (now `static/page/js/checks/story-checks.js`) and, since 2026-12-25, the same in Java (`story/check`, `story/pieces`; change both); the storage rules all three hosts share are in `app-src/storage-rules.json`; the AI guide (section 7) documents them for agents.
 
 ## Layout 4: a story as small files (since 2026-11-22)
 | File | Holds |

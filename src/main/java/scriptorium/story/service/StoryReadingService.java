@@ -2,6 +2,7 @@ package scriptorium.story.service;
 
 import scriptorium.library.api.StoryFiles;
 import scriptorium.story.api.StoryReading;
+import scriptorium.story.check.StoryCheck;
 import scriptorium.util.Json;
 
 import java.nio.file.Path;
@@ -16,13 +17,13 @@ public final class StoryReadingService implements StoryReading {
 
     private final BookFiles files;
 
-    public StoryReadingService(StoryFiles files) { this.files = new BookFiles(files); }
+    public StoryReadingService(StoryFiles files, StoryCheck.Limits limits) { this.files = new BookFiles(files, new StoryCheck(limits)); }
 
     @Override
     public Map<String, Object> overview(Path story) {
         Book b = files.open(story);
-        Map<String, Object> out = new LinkedHashMap<>(), meta = Json.map(b.doc().get("meta"));
-        out.put("title", meta != null && meta.get("title") instanceof String t ? t : "");
+        Map<String, Object> out = new LinkedHashMap<>(), meta = Json.map(b.story().get("meta"));
+        out.put("title", meta.get("title"));
         out.put("chapters", b.list("moments").size());
         out.put("scenes", sceneCards(b).size());
         out.put("words", b.list("moments").stream().mapToLong(m -> Scenes.words(b.scenesOf(id(m)))).sum());
@@ -31,6 +32,7 @@ public final class StoryReadingService implements StoryReading {
         out.put("locations", b.list("places").size());
         out.put("storylines", b.list("plotlines").size());
         out.put("maps", b.list("maps").size());
+        if (!b.leftOut().isEmpty()) out.put("leftOut", b.leftOut());   // (past a limit: the page keeps saving off for such a story)
         return out;
     }
 
@@ -41,17 +43,18 @@ public final class StoryReadingService implements StoryReading {
         for (Map<String, Object> m : b.list("moments")) out.add(chapterLine(b, m, out.size() + 1));
         Map<String, Object> r = new LinkedHashMap<>();
         r.put("chapters", out);
-        r.putAll(b.only("arcs", "subarcs"));
+        r.put("arcs", b.list("arcs"));
+        r.put("subarcs", b.list("subarcs"));
         return r;
     }
 
     @Override
     public Map<String, Object> chapter(Path story, String id) {
-        Book b = files.open(story);
+        Book b = files.open(story, CHAPTER + id);
         Map<String, Object> m = b.byId("moments", id);
         if (m == null) return null;
         Map<String, Object> out = chapterLine(b, m, b.list("moments").indexOf(m) + 1);
-        out.put("details", details(story, b, CHAPTER + id));
+        out.put("details", details(b, CHAPTER + id));
         out.put("positions", b.list("keys").stream().filter(k -> id.equals(k.get("m"))).toList());
         out.put("belongingPositions", b.list("wkeys").stream().filter(k -> id.equals(k.get("m"))).toList());
         return out;
@@ -62,10 +65,7 @@ public final class StoryReadingService implements StoryReading {
 
     @Override
     public Map<String, Object> scene(Path story, String chapter, String id) {
-        Book b = files.open(story);
-        if (b.byId("moments", chapter) == null || b.scenesOf(chapter).stream().noneMatch(s -> id.equals(s.get("id")))) return null;
-        files.entry(story, b, CHAPTER + chapter);
-        List<Map<String, Object>> scenes = b.scenesOf(chapter);
+        List<Map<String, Object>> scenes = files.open(story, CHAPTER + chapter).scenesOf(chapter);
         for (int i = 0; i < scenes.size(); i++) if (id.equals(scenes.get(i).get("id"))) return Scenes.whole(scenes.get(i), chapter, i + 1);
         return null;
     }
@@ -81,11 +81,11 @@ public final class StoryReadingService implements StoryReading {
 
     @Override
     public Map<String, Object> thing(Path story, Kind kind, String id) {
-        Book b = files.open(story);
+        Book b = files.open(story, kind.key + ":" + id);
         Map<String, Object> m = b.byId(kind.list, id);
         if (m == null) return null;
         Map<String, Object> out = new LinkedHashMap<>(m);
-        out.put("details", details(story, b, kind.key + ":" + id));
+        out.put("details", details(b, kind.key + ":" + id));
         return out;
     }
 
@@ -101,10 +101,10 @@ public final class StoryReadingService implements StoryReading {
     @Override
     public Map<String, Object> connections(Path story) {
         Book b = files.open(story);
-        Map<String, Object> out = new LinkedHashMap<>(), at = Json.map(b.doc().get("relpos"));
+        Map<String, Object> out = new LinkedHashMap<>();
         out.put("callbacks", b.list("links"));
         out.put("relationships", b.list("relations"));
-        out.put("places", at == null ? Map.of() : at);
+        out.put("places", b.story().get("relpos"));
         return out;
     }
 
@@ -113,18 +113,19 @@ public final class StoryReadingService implements StoryReading {
 
     @Override
     public Map<String, Object> maps(Path story) {
-        Map<String, Object> b = files.open(story).only("maps", "mapPieces"), out = new LinkedHashMap<>();
-        out.put("maps", b.get("maps"));
-        out.put("pieces", b.get("mapPieces"));
+        Book b = files.open(story);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("maps", b.list("maps"));
+        out.put("pieces", b.list("mapPieces"));
         return out;
     }
 
     @Override
     public Map<String, Object> settings(Path story) {
         Book b = files.open(story);
-        Map<String, Object> out = new LinkedHashMap<>(), columns = Json.map(b.doc().get("tabs"));
+        Map<String, Object> out = new LinkedHashMap<>();
         out.put("filters", b.list("filters"));
-        out.put("columns", columns == null ? Map.of() : columns);
+        out.put("columns", b.columns());
         return out;
     }
 
@@ -147,10 +148,11 @@ public final class StoryReadingService implements StoryReading {
     }
 
     /** What is written on it; empty when nothing is. The counts and previews kept beside each scene are left out: its whole text is there. */
-    private Map<String, Object> details(Path story, Book b, String key) {
-        Map<String, Object> e = files.entry(story, b, key), scenes = e == null ? null : Json.map(e.get("scenes"));
-        if (scenes != null) for (Object list : scenes.values()) for (Object s : Json.listOrEmpty(list)) if (Json.map(s) != null) Json.map(s).keySet().removeAll(List.of("words", "preview"));
-        return e == null ? Map.of() : e;
+    private static Map<String, Object> details(Book b, String key) {
+        Map<String, Object> e = b.entry(key);
+        if (e == null) return Map.of();
+        for (Object list : Json.map(e.get("scenes")).values()) for (Object s : Json.listOrEmpty(list)) Json.map(s).keySet().removeAll(List.of("words", "preview"));
+        return e;
     }
 
     private static String id(Map<String, Object> m) { return String.valueOf(m.get("id")); }

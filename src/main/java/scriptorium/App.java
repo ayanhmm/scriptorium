@@ -36,6 +36,7 @@ import scriptorium.store.dao.StoryDao;
 import scriptorium.store.dao.StoryFolderDao;
 import scriptorium.store.dao.SyncCopyDao;
 import scriptorium.store.dao.VersionDao;
+import scriptorium.story.check.StoryCheck;
 import scriptorium.story.service.StoryReadingService;
 import scriptorium.turns.service.LockTurns;
 import scriptorium.util.ComputerUser;
@@ -78,6 +79,6 @@ final class App {
         PagesService pages = new PagesService(new StaticFilesDao(cfg.staticDir), addOns);
         WebsiteService website = new WebsiteService(new SiteFilesDao(cfg.staticDir), cfg.page, pages.aiGuide());
 
-        this.parts = new Routes.Parts(stories, files, new ShelfService(stories, files, turns), saving, history, pages, website, addOns, writer.join(), cfg.library.toString(), restores, new StoryReadingService(files));
+        this.parts = new Routes.Parts(stories, files, new ShelfService(stories, files, turns), saving, history, pages, website, addOns, writer.join(), cfg.library.toString(), restores, new StoryReadingService(files, new StoryCheck.Limits(rules.maxScenes, rules.maxText, rules.maxNotes, rules.maxNoteText)));
     }
 }

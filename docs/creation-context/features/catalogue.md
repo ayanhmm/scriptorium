@@ -63,6 +63,7 @@ Every feature, where its code is, and the test that covers it. The user's descri
 | Feature | Code | Test |
 |---|---|---|
 | Reading a story thing by thing, `GET /api/stories/…` (2026-12-25) | `story/`, `web/stories/StoriesApi` | server group read_api; api_read1 |
+| The story's rules in Java: checking, splitting, paragraph ids, merging (2026-12-25) | `story/check/`, `story/pieces/`, `util/Js` | Java group story_rules; server group rules |
 
 ## Look, menus, help (see [menus-and-ui.md](menus-and-ui.md))
 | Feature | Code | Test |

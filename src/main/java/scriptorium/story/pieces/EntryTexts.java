@@ -1,4 +1,4 @@
-package scriptorium.story.service;
+package scriptorium.story.pieces;
 
 import scriptorium.util.Json;
 
@@ -7,10 +7,10 @@ import java.util.List;
 import java.util.Map;
 
 /** Puts a thing's texts and snapshots (its bodies/ and snaps/ files) back into its description, as plain text. */
-final class EntryTexts {
+public final class EntryTexts {
     private EntryTexts() {}
 
-    static void putIn(Map<String, Object> entry, Map<String, Object> body, Map<String, Object> snaps) {
+    public static void putIn(Map<String, Object> entry, Map<String, Object> body, Map<String, Object> snaps) {
         Map<String, Object> columns = new LinkedHashMap<>(), kept = Json.map(body.get("text"));
         if (kept != null) kept.forEach((column, t) -> columns.put(column, Paragraphs.text(t)));
         entry.put("text", columns);
@@ -29,6 +29,8 @@ final class EntryTexts {
         for (Object o : list) {
             Map<String, Object> s = Json.map(o);
             if (s == null) continue;
+            s.remove("words");   // (counted when they are asked for, or written)
+            s.remove("preview");
             s.put("text", Paragraphs.text(texts.get(String.valueOf(s.get("id")))));
             Object kept = snaps.get(String.valueOf(s.get("id")));
             if (kept != null) s.put("snaps", kept);

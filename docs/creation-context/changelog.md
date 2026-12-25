@@ -2,6 +2,11 @@
 
 Every step of building it, dated, with what it gives you. The plan is [docs/creation-context/plan-2026-12-09-java-app.md](docs/creation-context/plan-2026-12-09-java-app.md). The changelog moved here from the Scriptorium folder's top on 2026-12-24 (as Pixel Studios keeps its notes in `docs/creation-context/`). Entries before 2026-12-16 say `web-java/` for the folder that is now the Scriptorium folder itself.
 
+## 2026-12-25 · The saving rules in Java (pages and APIs, step 2)
+- **Java can now check a story, split it into its small files, keep its paragraphs' ids and merge two writers' changes**, exactly as the page does. The page still does the saving; the next step moves it to the server.
+- **The reading addresses use the checking:** a story written by hand, by an agent or by an older version is told with everything the page fills in, one that can't be opened says why, and what is past a limit is listed (`leftOut`).
+- Checks: Java group `story_rules` (106 kept cases of what the page's rules answer), server group `rules` (the kept cases are still what the page answers), 6 more in `read_api`.
+
 ## 2026-12-25 · Reading a story by its addresses (pages and APIs, step 1)
 - **An address for each thing in a story**, under `/api/stories/<story>/`: chapters, scenes, characters, belongings, locations, positions, connections, storylines, maps, settings, history and backups. Nothing on screen has changed: the page starts using them as it is split into pages. The [plan](plan-2026-12-25-pages-and-apis.md) has the steps and every address.
 - Reading only, whichever layout the story is kept in, and nothing on disk changes. A damaged file is said to be damaged, never told as empty.

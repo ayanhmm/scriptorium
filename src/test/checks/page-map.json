@@ -858,6 +858,8 @@
     "src/test/checks/read_checks.py": [],
     "src/test/checks/scripts/api_read1.js": [
       "api_read1.js"
-    ]
+    ],
+    "src/test/checks/rules/": [],
+    "src/test/checks/rules_checks.py": []
   }
 }

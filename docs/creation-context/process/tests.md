@@ -72,3 +72,5 @@ The website's store against an in-memory folder and against `src/test/checks/fak
 Write `src/test/checks/scripts/<name>.js` (the helpers come from `src/test/checks/prelude.js`; start with `const T = window.__tlTest;`), add a `TESTS` entry with a setup on scratch data (never `user-data/`), run it with `-k`, then the full suite. When an old test expected behaviour that changed on purpose, update it and say why.
 
 **Reading addresses (2026-12-25):** server group `read_api` (`read_checks.py`: one story in every layout, told the same; damaged, missing, shortcuts, history, backups) and `scripts/api_read1.js` (each answer against what the page itself has, before and after a save).
+
+**The story's rules (2026-12-25):** Java group `story_rules` compares Java's checking, splitting, joining and merging with what the page's own functions answered (`src/test/resources/rules/cases.jsonl`); server group `rules` makes those cases again from the page and fails if they changed. How to make many more: `src/test/checks/rules/README.md`.

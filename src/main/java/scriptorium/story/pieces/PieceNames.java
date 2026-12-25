@@ -1,16 +1,16 @@
-package scriptorium.story.service;
+package scriptorium.story.pieces;
 
 import java.nio.charset.StandardCharsets;
 import java.util.regex.Pattern;
 
 /** The name of the file one thing is kept in: "char:Mira" is char--Mira.json. The same names as the page's pieceName makes. */
-final class PieceNames {
+public final class PieceNames {
     private static final Pattern PLAIN = Pattern.compile("[A-Za-z0-9_-]{1,20}");
     private static final int LONGEST = 180;
 
     private PieceNames() {}
 
-    static String of(String key) {
+    public static String of(String key) {
         int at = key.indexOf(':');
         String id = key.substring(at + 1), name = PLAIN.matcher(id).matches() ? id : encoded(id);
         return key.substring(0, at) + "--" + (name.length() > LONGEST ? "x." + mark(id) : name) + ".json";

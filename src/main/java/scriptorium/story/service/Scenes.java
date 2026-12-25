@@ -16,8 +16,6 @@ final class Scenes {
         out.putAll(scene);
         out.remove("text");
         out.remove("snaps");
-        out.put("words", words(scene));
-        if (!(scene.get("preview") instanceof String)) out.put("preview", Paragraphs.preview(text(scene)));
         out.put("snapshots", Json.listOrEmpty(scene.get("snaps")).size());
         return out;
     }
@@ -25,20 +23,12 @@ final class Scenes {
     static Map<String, Object> whole(Map<String, Object> scene, String chapter, int number) {
         Map<String, Object> out = named(chapter, number);
         out.putAll(scene);
-        String text = text(scene);
-        out.put("text", text);
-        out.put("words", Paragraphs.words(text));
         out.remove("preview");
         out.put("snaps", Json.listOrEmpty(scene.get("snaps")));
         return out;
     }
 
-    /** As counted when it was saved, or now (a story in one file has no counts). */
-    static long words(Map<String, Object> scene) { return scene.get("words") instanceof Number n ? n.longValue() : Paragraphs.words(text(scene)); }
-
-    static long words(List<Map<String, Object>> scenes) { return scenes.stream().mapToLong(Scenes::words).sum(); }
-
-    private static String text(Map<String, Object> scene) { return Paragraphs.text(scene.get("text")); }
+    static long words(List<Map<String, Object>> scenes) { return scenes.stream().mapToLong(s -> ((Number) s.get("words")).longValue()).sum(); }
 
     private static Map<String, Object> named(String chapter, int number) {
         Map<String, Object> out = new LinkedHashMap<>();
