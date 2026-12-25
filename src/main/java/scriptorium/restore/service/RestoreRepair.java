@@ -1,5 +1,6 @@
 package scriptorium.restore.service;
 
+import scriptorium.util.Log;
 import java.nio.file.Path;
 
 import scriptorium.library.api.Stories;
@@ -38,7 +39,7 @@ final class RestoreRepair {
             try {
                 repair(folder, stories.path(folder));
             } catch (Exception e) {
-                System.err.println("Scriptorium: a restore of " + folder + " that stopped part way could not be put right yet (" + e.getMessage() + "); it is tried again at the next start.");
+                Log.warn("Scriptorium: a restore of " + folder + " that stopped part way could not be put right yet (" + e.getMessage() + "); it is tried again at the next start.");
             }
         }
     }
@@ -49,12 +50,12 @@ final class RestoreRepair {
         Object until = turn.taken() || turn.busy() == null ? null : turn.busy().get("until");
         long wait = until instanceof Number ? ((Number) until).longValue() - System.currentTimeMillis() + 200 : -1;
         if (!turn.taken() && wait > 0 && wait <= turnMs + 1000) {   // most likely the stopped restore's own turn: it lapses soon
-            System.out.println("Finishing a restore of " + folder + " that stopped part way: waiting for its save turn to lapse…");
+            Log.info("Finishing a restore of " + folder + " that stopped part way: waiting for its save turn to lapse…");
             Thread.sleep(wait);
             turn = turns.take(story, "Restore (finishing)");
         }
         if (!turn.taken()) {
-            System.err.println("Scriptorium: a restore of " + folder + " that stopped part way is left for now: someone else holds its save turn. It is put right at the next start.");
+            Log.warn("Scriptorium: a restore of " + folder + " that stopped part way is left for now: someone else holds its save turn. It is put right at the next start.");
             return;
         }
         try {

@@ -567,6 +567,13 @@
     "src/test/checks/page_review_setups.py": [
       "sources",
       "runner"
+    ],
+    "src/main/java/scriptorium/util/Log.java": [
+      "log",
+      "basics"
+    ],
+    "src/test/checks/log_checks.py": [
+      "log"
     ]
   }
 }

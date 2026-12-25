@@ -1,6 +1,7 @@
 package scriptorium.web;
 
 import scriptorium.http.Http;
+import scriptorium.util.Log;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -17,8 +18,10 @@ public final class RequestExecutor {
             if (!h.hostOk()) h.text(403, "Forbidden");
             else router.route(h);
         } catch (OutOfMemoryError e) {   // review 2026-12-09 #6: a story too large for the memory this server may use gets an answer, never a request left hanging
+            Log.warn("Out of memory answering " + h.method + " " + h.path);
             answerOrClose(h, 507, "This story is too large for the memory Scriptorium may use on this computer. Nothing was changed.");
         } catch (Exception | StackOverflowError e) {
+            Log.error("Unexpected error answering " + h.method + " " + h.path, e);   // the path only (h.path has no query: the secret can be in one), never the body
             answerOrClose(h, 500, "Something went wrong on this computer: " + e.getClass().getSimpleName());
         }
     }

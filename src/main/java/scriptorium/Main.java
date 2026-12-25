@@ -5,6 +5,7 @@ import scriptorium.http.Http;
 import scriptorium.web.RequestExecutor;
 import scriptorium.web.Routes;
 import scriptorium.util.Computer;
+import scriptorium.util.Log;
 import com.sun.net.httpserver.HttpServer;
 
 import java.io.IOException;
@@ -50,8 +51,9 @@ public final class Main {
             }
         }
         Config cfg = Config.load(dataDir);
-        for (String n : cfg.notes) System.out.println("settings.txt: " + n);
         Files.createDirectories(cfg.library);
+        if (!list && viewable == null) Log.toFolder(cfg.logs);   // the running server also keeps a log (the command line answers in the terminal only)
+        for (String n : cfg.notes) Log.info("settings.txt: " + n);
         App app = new App(cfg);
         if (list || viewable != null) {   // the command-line side: no server
             System.exit(CommandLine.run(app.parts, list, viewable, only));
@@ -68,7 +70,7 @@ public final class Main {
             }
         }
         if (server == null) {
-            System.err.println("Could not start the server (the port is busy).");
+            Log.error("Could not start the server (the port is busy).");
             System.exit(1);
         }
         byte[] secret = new byte[24];
@@ -79,6 +81,7 @@ public final class Main {
         server.setExecutor(Executors.newFixedThreadPool(8));
         server.start();
         String url = "http://" + Http.SITE_HOST + ":" + server.getAddress().getPort() + "/?t=" + token;
+        Log.fileOnly("Scriptorium started on port " + server.getAddress().getPort() + ".");   // (the log never holds the secret link: it is printed below, to the terminal only)
         System.out.println("Scriptorium is running in your browser: " + url);
         System.out.println("It only answers this computer. Press Ctrl+C here (or close this window) to stop it.");
         System.out.flush();

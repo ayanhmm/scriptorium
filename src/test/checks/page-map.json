@@ -953,6 +953,8 @@
     ],
     "src/test/checks/page_review_setups.py": [
       "@app"
-    ]
+    ],
+    "src/main/java/scriptorium/util/Log.java": [],
+    "src/test/checks/log_checks.py": []
   }
 }

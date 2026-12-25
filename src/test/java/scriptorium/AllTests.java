@@ -6,6 +6,7 @@ import scriptorium.start.RunScriptTest;
 import scriptorium.start.WindowsStartTest;
 import scriptorium.store.WindowsFilesTest;
 import scriptorium.story.StoryRulesTest;
+import scriptorium.util.LogTest;
 import scriptorium.util.WindowsWordsTest;
 import scriptorium.web.ReadCountsTest;
 import testsupport.Group;
@@ -22,6 +23,7 @@ public final class AllTests {
         LinkedHashMap<String, Group> groups = new LinkedHashMap<>();
         groups.put("flags", FlagsTest::run);
         groups.put("layout_guard", LayoutGuardTest::run);
+        groups.put("log", LogTest::run);
         groups.put("read_counts", ReadCountsTest::run);
         groups.put("run_script", RunScriptTest::run);
         groups.put("story_rules", StoryRulesTest::run);

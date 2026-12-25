@@ -1,5 +1,6 @@
 package scriptorium;
 
+import scriptorium.util.Log;
 import scriptorium.addons.service.AddOnRegistry;
 import scriptorium.config.Config;
 import scriptorium.config.StorageRules;
@@ -84,7 +85,7 @@ final class App {
         restores.repairAll();   // a restore the program stopped in the middle of is undone or finished, before any story is listed or opened
         addOns.start(new Host(rules, stories, files, addOns));
         flags.installed(addOns.installed());
-        for (String n : addOns.notes()) System.out.println("add-ons: " + n);
+        for (String n : addOns.notes()) Log.info("add-ons: " + n);
         PagesService pages = new PagesService(new StaticFilesDao(cfg.staticDir), addOns);
         WebsiteService website = new WebsiteService(new SiteFilesDao(cfg.staticDir), cfg.page, pages.aiGuide());
 

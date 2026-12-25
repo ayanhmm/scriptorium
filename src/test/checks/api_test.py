@@ -38,6 +38,7 @@ from restore_checks import restore_group   # noqa: E402
 from restore_repair_checks import restore_repair_group   # noqa: E402
 from rules_checks import rules_group   # noqa: E402
 from window_checks import window_group   # noqa: E402
+from log_checks import log_group   # noqa: E402
 from basics_checks import group_basics, group_settings, group_sources, group_library   # noqa: E402
 from scenario_checks import group_server   # noqa: E402
 from edges_checks import group_edges, group_cli, group_website, group_addons   # noqa: E402
@@ -97,7 +98,7 @@ def group_runner():
     return ck
 
 
-GROUPS = {"basics": group_basics, "settings": group_settings, "sources": group_sources, "library": group_library, "server": group_server, "edges": group_edges, "cli": group_cli, "website": group_website, "addons": group_addons, "review": group_review, "runner": group_runner, "review2": group_review2, "mac_web": group_mac_web, "maps": group_maps, "dec24": group_dec24, "windows": lambda: windows_group(Server, TMP_PREFIX), "restore": lambda: restore_group(Server, TMP_PREFIX), "restore_repair": lambda: restore_repair_group(Server, TMP_PREFIX), "read_api": lambda: read_group(Server, TMP_PREFIX), "pages": lambda: pages_group(Server, TMP_PREFIX), "flags": lambda: flags_group(Server, TMP_PREFIX), "rules": lambda: rules_group(TMP_PREFIX), "drafts": lambda: drafts_group(Server, TMP_PREFIX), "window": lambda: window_group(Server, TMP_PREFIX)}
+GROUPS = {"basics": group_basics, "settings": group_settings, "sources": group_sources, "library": group_library, "server": group_server, "edges": group_edges, "cli": group_cli, "website": group_website, "addons": group_addons, "review": group_review, "runner": group_runner, "review2": group_review2, "mac_web": group_mac_web, "maps": group_maps, "dec24": group_dec24, "windows": lambda: windows_group(Server, TMP_PREFIX), "restore": lambda: restore_group(Server, TMP_PREFIX), "restore_repair": lambda: restore_repair_group(Server, TMP_PREFIX), "read_api": lambda: read_group(Server, TMP_PREFIX), "pages": lambda: pages_group(Server, TMP_PREFIX), "flags": lambda: flags_group(Server, TMP_PREFIX), "rules": lambda: rules_group(TMP_PREFIX), "drafts": lambda: drafts_group(Server, TMP_PREFIX), "window": lambda: window_group(Server, TMP_PREFIX), "log": lambda: log_group(Server, TMP_PREFIX)}
 
 
 

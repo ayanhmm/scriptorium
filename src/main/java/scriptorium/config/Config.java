@@ -26,6 +26,8 @@ public final class Config {
 
     /** The app's folder (the Scriptorium folder), its parts, and where the stories live. */
     public final Path home, staticDir, defaults, addOnsDir, library;
+    /** Where the running server keeps its log: {@code <stories>/.settings/logs/}. A name starting with a dot is never listed as a story. */
+    public final Path logs;
     /** The files in src/main/resources/configs/ the app reads. */
     public final Path storageRules, demoStory;
     /** The page settings (always every key of PAGE_KEYS, "" when off), the port asked for (-1: none, so the default; 0: any free one), and notes about lines that were ignored. */
@@ -49,6 +51,7 @@ public final class Config {
         String ad = System.getenv("SCRIPTORIUM_ADDONS");   // (the checks use a folder of their own)
         this.addOnsDir = ad != null && !ad.isEmpty() ? Path.of(ad).toAbsolutePath().normalize() : home.resolve("user-additional-features");
         this.library = library;
+        this.logs = library.resolve(".settings").resolve("logs");
         for (String k : PAGE_KEYS) page.put(k, "");
         if (!Files.exists(settings) && Files.exists(defaults.resolve("settings-template.txt"))) {
             Files.copy(defaults.resolve("settings-template.txt"), settings);
