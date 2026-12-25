@@ -2,6 +2,7 @@ package scriptorium.web;
 
 import scriptorium.addons.api.AddOnRoutes;
 import scriptorium.http.Http;
+import scriptorium.http.Route;
 import scriptorium.store.ReadCounter;
 import scriptorium.website.api.Website;
 
@@ -41,7 +42,8 @@ public final class Router {
     private void get(Http h) throws IOException {
         if (first(open, h, null)) return;
         if (!h.authed(token)) {
-            h.html(401, NEEDS_LINK);
+            if (h.path.startsWith("/api/")) h.json(401, Map.of("error", "Open the link that was printed in the terminal when Scriptorium started."));
+            else h.html(401, NEEDS_LINK);
             return;
         }
         if (ReadCounter.SHOWN && h.path.equals("/api/test/reads")) {

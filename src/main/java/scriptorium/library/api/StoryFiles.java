@@ -21,6 +21,12 @@ public interface StoryFiles {
     /** Every file of a story kept in pieces, as {path: text}. */
     Map<String, String> allPieces(Path story);
 
+    /** The same without the text and snapshots (they are only the larger part of a story): {path: text}. */
+    Map<String, String> descriptions(Path story);
+
+    /** One file of a story kept in pieces, or null when it isn't there (or isn't text, or is behind a shortcut). */
+    String piece(Path story, String rel);
+
     /** A story in layout 4 as it goes to the page: its files and their stamps. lazy: without the text and snapshots. */
     Map<String, Object> piecesForPage(Path story, boolean lazy);
 

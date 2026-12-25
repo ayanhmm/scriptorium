@@ -65,3 +65,6 @@ Why Scriptorium is the way it is. Newest last. Quotes are his words.
 ## 2026-12-24: the look of Pixel Studios
 - "similar to pixel studios, i want the ui to be of form side menu bar + top menu bar": Home on top, the views in the middle as symbol and caption, Saved and Settings at the bottom, Site Settings, a link to the intro page from the Home page, and "all pages have their own url with popups/etc also reflecting there". One set of files (`static/page/js/shell/`) serves both pages.
 - Light or dark became one choice for the whole site, because it is a site setting now (it was remembered per story).
+
+## 2026-12-25: pages and APIs
+- "earlier when I had created this website, I had wanted it to be a single page JavaScript only website, we no longer want that, we already have that sit in the archive, so make sure this Java website is properly divided into pages and APIs". Plan approved the same day ("start with the plan"): [plan-2026-12-25-pages-and-apis.md](plan-2026-12-25-pages-and-apis.md). It replaces the earlier rule of one page for everything.

@@ -89,7 +89,8 @@
       "review",
       "review2",
       "mac_web",
-      "dec24"
+      "dec24",
+      "read_api"
     ],
     "src/main/java/scriptorium/store/dao/StoryDao.java": [
       "library",
@@ -97,7 +98,8 @@
       "edges",
       "review",
       "review2",
-      "mac_web"
+      "mac_web",
+      "read_api"
     ],
     "src/main/java/scriptorium/store/dao/StoryFolderDao.java": [
       "library",
@@ -154,7 +156,8 @@
       "edges",
       "review",
       "review2",
-      "mac_web"
+      "mac_web",
+      "read_api"
     ],
     "src/main/java/scriptorium/store/dao/VersionDao.java": [
       "library",
@@ -181,7 +184,8 @@
       "cli",
       "addons",
       "review",
-      "review2"
+      "review2",
+      "read_api"
     ],
     "src/test/checks/fixtures/salt-road.json": [
       "library",
@@ -348,7 +352,8 @@
     ],
     "src/main/java/scriptorium/restore/": [
       "restore",
-      "restore_repair"
+      "restore_repair",
+      "read_api"
     ],
     "src/main/java/scriptorium/store/dao/RestoreDao.java": [
       "restore",
@@ -387,6 +392,12 @@
     "src/main/java/scriptorium/config/README.md": [],
     "src/main/resources/configs/README.md": [],
     "src/test/run.sh": [],
-    "start.command": []
+    "start.command": [],
+    "src/main/java/scriptorium/story/": [
+      "read_api"
+    ],
+    "src/test/checks/read_checks.py": [
+      "read_api"
+    ]
   }
 }

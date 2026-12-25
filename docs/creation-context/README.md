@@ -10,11 +10,12 @@ Everything about how Scriptorium was built, why, and how to keep working on it: 
 - **The Java app is the Scriptorium folder itself** (`Scriptorium/`: `run.sh`, `src/`, `static/`, `user-additional-features/`, `src/test/checks/`). Before 2026-12-16 it was in `web-java/`. The Mac app and the Python website are in `archive/mac-app/` and `archive/web/` (frozen); the old three-version README and CHANGELOG are `archive/README.md` and `archive/CHANGELOG.md`. This handover is `docs/creation-context/` (it was `handover/`); the user's guide is `docs/guide/`.
 - Older notes below and in the other files name `web-java/`, `handover/`, `docs/PLAN.md` (now [plan-2026-12-09-java-app.md](plan-2026-12-09-java-app.md)), `mac-app/` and `web/`: read them as the places above.
 
-## Status (2026-12-24)
+## Status (2026-12-25)
+- **Under way: the single page becomes separate pages and APIs**, in five steps; step 1 (reading) is done: [plan-2026-12-25-pages-and-apis.md](plan-2026-12-25-pages-and-apis.md).
 - **Only the Java app (the Scriptorium folder) is maintained.** `archive/mac-app/` and `archive/web/` are frozen since 2026-12-09.
 - **Git:** `main` is on GitHub, in a **public** repository, so nothing personal goes into a file here (no names, no local paths, nothing of the owner's story). **No git command, and never a push, unless the owner asks for it in that message.** Commits go straight to `main`, without pull requests.
-- **Checks:** `src/test/run.sh` runs all of them (Java 46 of 46, server 281 of 281, page 744 of 744); after a change `src/test/run.sh --changed` runs what it touches. See [process/tests.md](process/tests.md).
-- **Review of 2026-12-24** ([log/code-review-2026-12-24.md](log/code-review-2026-12-24.md)): the whole of the Java app; 36 findings (4 High), all fixed, each checked where a check was possible. Open from it: there is no Restore command; the page still holds code for the Mac app and the website.
+- **Checks:** `src/test/run.sh` runs all of them (Java 46 of 46, server 359 of 359, page 788 of 788 on 2026-12-25); after a change `src/test/run.sh --changed` runs what it touches. See [process/tests.md](process/tests.md).
+- **Review of 2026-12-24** ([log/code-review-2026-12-24.md](log/code-review-2026-12-24.md)): the whole of the Java app; 36 findings (4 High), all fixed, each checked where a check was possible. Restore came the same day. Open from it: the page still holds code for the Mac app and the website.
 
 - **Windows (2026-12-24):** everything is written for Windows too (`run.bat`, `start.bat`), **not yet seen on a real Windows**: read the first run of `.github/workflows/windows.yml` after the next push. See [architecture/windows.md](architecture/windows.md).
 

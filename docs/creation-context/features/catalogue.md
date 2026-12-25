@@ -59,6 +59,11 @@ Every feature, where its code is, and the test that covers it. The user's descri
 
 | On Windows: start, words, Recycle Bin, junctions, held files (2026-12-24) | `run.bat`, `util/Computer`, `store/Links`, `Busy`, `Trash`: [../architecture/windows.md](../architecture/windows.md) | Java `windows_*`, server `windows` |
 
+## Addresses for programs (see [../plan-2026-12-25-pages-and-apis.md](../plan-2026-12-25-pages-and-apis.md))
+| Feature | Code | Test |
+|---|---|---|
+| Reading a story thing by thing, `GET /api/stories/…` (2026-12-25) | `story/`, `web/stories/StoriesApi` | server group read_api; api_read1 |
+
 ## Look, menus, help (see [menus-and-ui.md](menus-and-ui.md))
 | Feature | Code | Test |
 |---|---|---|

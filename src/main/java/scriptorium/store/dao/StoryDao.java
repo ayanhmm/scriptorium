@@ -16,6 +16,8 @@ import java.util.Map;
 
 /** What is inside one story's folder: data.json and the folders beside it. */
 public final class StoryDao {
+    private static final List<String> TEXTS = List.of("bodies", "snaps");
+
     private final StorageRules rules;
 
     public StoryDao(StorageRules rules) { this.rules = rules; }
@@ -42,10 +44,21 @@ public final class StoryDao {
     public String stamp(Path story, String rel) { return Disk.stamp(story.resolve(rel)); }
 
     /** data.json and the JSON files in the piece folders, as {path: text}. A syncing service's "x 2.json" is not a story file; unreadable files are skipped. */
-    public Map<String, String> allPieces(Path story) {
+    public Map<String, String> allPieces(Path story) { return pieces(story, rules.pieceDirs); }
+
+    /** The same without the texts and snapshots (bodies/ and snaps/). */
+    public Map<String, String> descriptions(Path story) { return pieces(story, rules.pieceDirs.stream().filter(d -> !TEXTS.contains(d)).toList()); }
+
+    /** One of the story's files, by its path inside it; null when it isn't there, or a folder on the way is a shortcut. */
+    public String piece(Path story, String rel) {
+        Path p = story.resolve(rel);
+        return !rules.isPiece(rel) || Links.isShortcut(p.getParent()) ? null : Disk.readText(p);
+    }
+
+    private Map<String, String> pieces(Path story, List<String> folders) {
         Map<String, String> out = new LinkedHashMap<>();
         List<String> rels = new ArrayList<>(List.of("data.json"));
-        for (String d : rules.pieceDirs) for (String n : Disk.names(story.resolve(d))) if (rules.piecePath.matcher(d + "/" + n).matches()) rels.add(d + "/" + n);
+        for (String d : folders) for (String n : Disk.names(story.resolve(d))) if (rules.piecePath.matcher(d + "/" + n).matches()) rels.add(d + "/" + n);
         for (String rel : rels) {
             String t = Disk.readText(story.resolve(rel));
             if (t != null) out.put(rel, t);

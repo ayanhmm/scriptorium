@@ -802,6 +802,7 @@ TESTS = [
     ("tests for the 2026-12-24 review: away from a Mac the shortcuts are written with Alt (Windows)", "story", setup_story, ["dec24_keys3.js"], None),
     ("tests for the 2026-12-24 review: what is removed leaves nothing pointing at it", "story", setup_story, ["dec24_removed1.js"], None),
     ("tests for the 2026-12-24 review: storylines, scenes moved between chapters, ＋ Scene on an unread chapter", "story", setup_pieces4, ["dec24_scenes1.js"], None),
+    ("reading a story by its addresses (/api/stories/…) tells it as the page has it", "story", setup_pieces4, ["api_read1.js"], None),
     ("tests for the 2026-12-24 review: removing a column counts unread texts, Save pressed twice", "story", setup_pieces4, ["dec24_unread1.js"], None),
     ("tests for the 2026-12-24 review: smaller ones (a cancelled card drag, a filter that is gone, a pin after an undo)", "story", setup_story, ["dec24_small1.js"], None),
     ("tests for the 2026-12-24 review: seen by hand (the map fits its window, menu lines, the Editing strip, a narrow window)", "story", setup_story, ["dec24_look1.js"], None),

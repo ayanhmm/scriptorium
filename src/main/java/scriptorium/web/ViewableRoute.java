@@ -1,6 +1,7 @@
 package scriptorium.web;
 
 import scriptorium.http.Http;
+import scriptorium.http.Route;
 import scriptorium.library.api.Stories;
 import scriptorium.pages.api.Pages;
 import scriptorium.util.Json;

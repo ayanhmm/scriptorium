@@ -2,6 +2,7 @@ package scriptorium.web;
 
 import scriptorium.history.api.History;
 import scriptorium.http.Http;
+import scriptorium.http.Route;
 import scriptorium.library.api.Stories;
 import scriptorium.util.Json;
 

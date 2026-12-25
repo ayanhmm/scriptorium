@@ -1,6 +1,7 @@
 package scriptorium.web;
 
 import scriptorium.http.Http;
+import scriptorium.http.Route;
 import scriptorium.pages.api.Pages;
 
 import java.io.IOException;

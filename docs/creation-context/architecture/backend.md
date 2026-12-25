@@ -40,7 +40,7 @@ Stories screen messages (`home.html`): `open`, `new`, `rename`, `duplicate`, `de
 
 ## Local server: `app-src/scriptorium.src.py` → `scriptorium.py`
 - `python3 scriptorium.py --serve [--port N] [--no-open]`: `ThreadingHTTPServer` on `127.0.0.1`, address `http://scriptorium.localhost:<port>/` (default 8765). The printed link carries a secret (`?t=`), stored in an HttpOnly cookie; every request checks the cookie, the `Host` (127.0.0.1, localhost, scriptorium.localhost) and the `Origin`; POSTs need the `X-TL: 1` header.
-- Routes: `GET /` (stories screen), `/story/<folder>` (story page), `/img/...`, icons; `POST /api/save/`, `/api/call/<story>` (the ops), `/api/versions/`, `/api/version/`, `/api/image/`, `/api/viewable/`, `/api/library` (stories screen actions).
+- Routes: `GET /` (stories screen), `/story/<folder>` (story page), `/img/...`, icons; `POST /api/save/`, `/api/call/<story>` (the ops), `/api/versions/`, `/api/version/`, `/api/image/`, `/api/viewable/`, `/api/library` (stories screen actions). Since 2026-12-25 `GET /api/stories/…` reads a story thing by thing (`story/`, `web/stories/`): every address is in [../plan-2026-12-25-pages-and-apis.md](../plan-2026-12-25-pages-and-apis.md).
 - `Library.call(folder, m)` implements the ops (same rules as Swift: `take_lock`, `hold_lock`, `log_version`, `lost_saves`, `sync_copies`, `presence`, `suggestion_sets`, `suggestion_files`).
 - The build embeds the page (`PAGE`), the stories screen (`HOME`, with the icon inlined and the AI guide), the demo story (`DEMO`) and the icon (`ICON`) into `scriptorium.py`.
 - Data folder: `user-data/` (override with `TIMELINE_DATA_DIR`).

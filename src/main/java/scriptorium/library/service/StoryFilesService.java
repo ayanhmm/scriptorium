@@ -60,6 +60,12 @@ public final class StoryFilesService implements StoryFiles {
     @Override
     public Map<String, String> allPieces(Path story) { return stories.allPieces(story); }
 
+    @Override
+    public Map<String, String> descriptions(Path story) { return stories.descriptions(story); }
+
+    @Override
+    public String piece(Path story, String rel) { return stories.piece(story, rel); }
+
     /** The page puts the story together. With lazy, bodies/ and snaps/ aren't sent (their stamps say they are there): the page reads each when it is needed. */
     @Override
     public Map<String, Object> piecesForPage(Path story, boolean lazy) {

@@ -848,6 +848,16 @@
     ],
     "static/page/css/site-settings.css": [
       "shell"
+    ],
+    "src/main/java/scriptorium/story/": [
+      "api_read1.js"
+    ],
+    "src/main/java/scriptorium/web/stories/": [
+      "api_read1.js"
+    ],
+    "src/test/checks/read_checks.py": [],
+    "src/test/checks/scripts/api_read1.js": [
+      "api_read1.js"
     ]
   }
 }

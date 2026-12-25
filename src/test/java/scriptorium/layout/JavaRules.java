@@ -51,7 +51,7 @@ final class JavaRules {
             }
             boolean knowsFolders = s.addOn() != null ? s.name().endsWith("Dao") : s.declared().startsWith("scriptorium.store") || s.declared().equals("scriptorium.config");
             if (!knowsFolders && PATH_BUILT.matcher(bare).find()) out.add("a storage path is built outside the DAOs: " + s.path());
-            if (s.addOn() == null && !s.declared().equals("scriptorium.web") && ROUTE.matcher(s.code()).find()) out.add("a route is outside web: " + s.path());
+            if (s.addOn() == null && !s.declared().equals("scriptorium.web") && !s.declared().startsWith("scriptorium.web.") && ROUTE.matcher(s.code()).find()) out.add("a route is outside web: " + s.path());
             daoRules(s, bare, out);
             Matcher f = STATIC_FIELD.matcher(bare);
             while (f.find()) {

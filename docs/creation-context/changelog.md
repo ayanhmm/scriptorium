@@ -2,6 +2,12 @@
 
 Every step of building it, dated, with what it gives you. The plan is [docs/creation-context/plan-2026-12-09-java-app.md](docs/creation-context/plan-2026-12-09-java-app.md). The changelog moved here from the Scriptorium folder's top on 2026-12-24 (as Pixel Studios keeps its notes in `docs/creation-context/`). Entries before 2026-12-16 say `web-java/` for the folder that is now the Scriptorium folder itself.
 
+## 2026-12-25 · Reading a story by its addresses (pages and APIs, step 1)
+- **An address for each thing in a story**, under `/api/stories/<story>/`: chapters, scenes, characters, belongings, locations, positions, connections, storylines, maps, settings, history and backups. Nothing on screen has changed: the page starts using them as it is split into pages. The [plan](plan-2026-12-25-pages-and-apis.md) has the steps and every address.
+- Reading only, whichever layout the story is kept in, and nothing on disk changes. A damaged file is said to be damaged, never told as empty.
+- Without the secret, an `/api/` address now answers 401 in JSON (it answered with a web page).
+- Checks: server group `read_api`, page check `api_read1` (each answer compared with what the page itself has, before and after a save).
+
 ## 2026-12-24 · A left menu, Site Settings, and an address for every place
 Laid out like Pixel Studios, on the Home page and in every story.
 - **Left menu:** Home (your stories), then the views as a picture above a name: Chart, Scenes, Connections, Table, Writing, Map. **Saved** and **Settings** are at the bottom; Saved is a small cloud that turns into the word *Save* while something is not saved. The View menu, the ‹ Stories button and the *Legend and help* strip are gone (**?** in the top bar and Settings open the help).
