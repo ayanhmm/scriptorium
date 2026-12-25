@@ -204,7 +204,8 @@
       "review2",
       "mac_web",
       "restore",
-      "restore_repair"
+      "restore_repair",
+      "drafts"
     ],
     "src/main/java/scriptorium/turns/": [
       "server",
@@ -212,7 +213,8 @@
       "addons",
       "review",
       "review2",
-      "mac_web"
+      "mac_web",
+      "drafts"
     ],
     "src/main/java/scriptorium/sharing/": [
       "server",
@@ -228,7 +230,8 @@
       "addons",
       "review",
       "review2",
-      "mac_web"
+      "mac_web",
+      "drafts"
     ],
     "src/main/java/scriptorium/store/dao/LockDao.java": [
       "server",
@@ -394,7 +397,8 @@
     "src/test/run.sh": [],
     "start.command": [],
     "src/main/java/scriptorium/story/": [
-      "read_api"
+      "read_api",
+      "drafts"
     ],
     "src/test/checks/read_checks.py": [
       "read_api"
@@ -467,6 +471,18 @@
     ],
     "src/test/resources/rules/": [
       "rules"
+    ],
+    "src/main/java/scriptorium/draft/": [
+      "drafts"
+    ],
+    "src/main/java/scriptorium/store/dao/DraftDao.java": [
+      "drafts"
+    ],
+    "src/main/java/scriptorium/web/stories/DraftsApi.java": [
+      "drafts"
+    ],
+    "src/test/checks/drafts_checks.py": [
+      "drafts"
     ]
   }
 }

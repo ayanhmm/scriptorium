@@ -7,6 +7,7 @@ The server, a package per feature. A request goes: `web` â†’ a feature's `api` â
 | `web/` | Which address does what; `web/stories/` the addresses under `/api/stories/` |
 | `library/` | The stories and the stories screen's requests |
 | `story/` | What is in a story, one thing at a time (reading) |
+| `draft/` | Edits not saved yet, with Undo; one thing changed at a time; saving them |
 | `saving/` | What the page asks while it saves, file by file |
 | `turns/` | One save at a time for each story |
 | `history/` | Kept versions, lost saves, backups |

@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Which part answers which request. Everything needs the secret except the icons and the website's pages (nothing
@@ -18,24 +19,27 @@ import java.util.Map;
 public final class Router {
     private static final String NEEDS_LINK = "<p style='font:16px system-ui;margin:40px'>Open the link that was printed in the terminal when Scriptorium started (it carries a secret, so only you can use it). <a href='/homepage'>What is Scriptorium?</a></p>";
 
+    private static final Set<String> EDITS = Set.of("PUT", "DELETE");
+
     private final String token;
-    private final List<Route> open, reading, writing;
+    private final List<Route> open, reading, writing, editing;
     private final AddOnRoutes addOns;
     private final Website website;
 
-    /** open: needs no secret (GET); reading: GET with it; writing: POST with it. */
-    Router(String token, List<Route> open, List<Route> reading, List<Route> writing, AddOnRoutes addOns, Website website) {
+    /** open: needs no secret (GET); reading: GET with it; writing: POST with it; editing: PUT and DELETE with it. */
+    Router(String token, List<Route> open, List<Route> reading, List<Route> writing, List<Route> editing, AddOnRoutes addOns, Website website) {
         this.token = token;
         this.open = open;
         this.reading = reading;
         this.writing = writing;
+        this.editing = editing;
         this.addOns = addOns;
         this.website = website;
     }
 
     void route(Http h) throws IOException {
         if (h.method.equals("GET") || h.method.equals("HEAD")) get(h);
-        else if (h.method.equals("POST")) post(h);
+        else if (h.method.equals("POST") || (EDITS.contains(h.method) && h.path.startsWith("/api/stories/"))) change(h);
         else h.text(405, "Not allowed");
     }
 
@@ -55,7 +59,7 @@ public final class Router {
         h.html(404, website.notFound());
     }
 
-    private void post(Http h) throws IOException {
+    private void change(Http h) throws IOException {
         if (!"1".equals(h.header("X-TL")) || !h.authed(token)) {
             h.json(403, Map.of("error", "Not allowed."));
             return;
@@ -66,8 +70,8 @@ public final class Router {
             return;
         }
         String body = new String(raw, StandardCharsets.UTF_8);
-        if (first(writing, h, body)) return;
-        if (addOns.route(h, body)) return;   // an add-on's own requests
+        if (first(h.method.equals("POST") ? writing : editing, h, body)) return;
+        if (h.method.equals("POST") && addOns.route(h, body)) return;   // an add-on's own requests
         h.json(404, Map.of("error", "Not found."));
     }
 

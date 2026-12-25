@@ -3,6 +3,7 @@ package scriptorium;
 import scriptorium.addons.service.AddOnRegistry;
 import scriptorium.config.Config;
 import scriptorium.config.StorageRules;
+import scriptorium.draft.service.DraftService;
 import scriptorium.history.service.BackupCopies;
 import scriptorium.history.service.HistoryService;
 import scriptorium.library.service.Cards;
@@ -24,6 +25,7 @@ import scriptorium.store.dao.app.AddOnFolderDao;
 import scriptorium.store.dao.BackupDao;
 import scriptorium.store.dao.BackupReadDao;
 import scriptorium.store.dao.CardDao;
+import scriptorium.store.dao.DraftDao;
 import scriptorium.store.dao.LockDao;
 import scriptorium.store.dao.OldLayoutDao;
 import scriptorium.store.dao.PieceDao;
@@ -72,6 +74,9 @@ final class App {
         SavingService saving = new SavingService(stories, turns, new SaveTurn(rules, stories, files, turns, backups, pieces, restores),
                 new PieceWrites(rules, history, pieces), new PieceReads(rules, pieces), new SharedRequests(files, history, sharing), addOns, restores);
 
+        StoryCheck.Limits limits = new StoryCheck.Limits(rules.maxScenes, rules.maxText, rules.maxNotes, rules.maxNoteText);
+        DraftService drafts = new DraftService(stories, files, rules, restores, saving, new DraftDao(cfg.library), new StoryCheck(limits));
+
         stories.migrateOldest();   // one story kept directly in the stories folder (the layout before there were several) gets a folder of its own
         restores.repairAll();   // a restore the program stopped in the middle of is undone or finished, before any story is listed or opened
         addOns.start(new Host(rules, stories, files, addOns));
@@ -79,6 +84,6 @@ final class App {
         PagesService pages = new PagesService(new StaticFilesDao(cfg.staticDir), addOns);
         WebsiteService website = new WebsiteService(new SiteFilesDao(cfg.staticDir), cfg.page, pages.aiGuide());
 
-        this.parts = new Routes.Parts(stories, files, new ShelfService(stories, files, turns), saving, history, pages, website, addOns, writer.join(), cfg.library.toString(), restores, new StoryReadingService(files, new StoryCheck.Limits(rules.maxScenes, rules.maxText, rules.maxNotes, rules.maxNoteText)));
+        this.parts = new Routes.Parts(stories, files, new ShelfService(stories, files, turns), saving, history, pages, website, addOns, writer.join(), cfg.library.toString(), restores, new StoryReadingService(files, limits), drafts);
     }
 }

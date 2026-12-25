@@ -13,8 +13,8 @@ The owner: "earlier when I had created this website, I had wanted it to be a sin
 |---|---|---|
 | 1 | Reading: `GET /api/stories/…` (`story/`, `web/stories/StoriesApi`) | **Done 2026-12-25** |
 | 2 | The saving rules in Java (`validateData`, `toPieces`, paragraph ids, merging), compared with the page's results on the same stories | **Done 2026-12-25** (`story/check`, `story/pieces`) |
-| 3 | Drafts, Undo, and the addresses that change things | Next |
-| 4 | Split the pages, one at a time: Table, Connections, Scenes, Map, Writing, Chart | |
+| 3 | Drafts, Undo, and the addresses that change things | **Done 2026-12-25** (`draft/`, `web/stories/DraftsApi`) |
+| 4 | Split the pages, one at a time: Table, Connections, Scenes, Map, Writing, Chart | Next |
 | 5 | Take out the old single page, `/api/call`, `/api/library`, `/api/versions/`, `/api/version/`, and what is left of the Mac app and website (`NATIVE`, `SERVER.web`) | |
 
 ## The reading addresses (step 1)
@@ -38,4 +38,24 @@ Since step 2 what is read is checked and brought up to date as the page does whe
 - **How they were compared:** `src/test/checks/rules/` runs the page's own functions in Node on invented stories (good, old, spoiled, past every limit) and Java must answer the same to the letter. About 85,000 cases were the same on 2026-12-25; 106 are kept in `src/test/resources/rules/cases.jsonl` for every run.
 - **Until step 5 a rule is in two places.** Change both and make the cases again (`src/test/checks/rules/README.md`); server group `rules` fails when the page's changed alone.
 - **Different on purpose, only for nonsense no story has:** a symbol part called `__proto__` is dropped (the page keeps it), and an empty text where a character or chapter should be is refused with another reason.
-- Left for step 3: which files a save writes and in what order, whose change it was (`_by`, `_at`, `_parent`, `_merged`), and merging into the Undo history. `Split` always has every text at hand: a caller must read a thing's texts before splitting it, or leave its `bodies/` and `snaps/` files alone.
+- Done in step 3: which files a save writes and in what order, whose change it was (`_by`, `_at`, `_parent`, `_merged`), and merging into the Undo history. `Split` always has every text at hand: a caller must read a thing's texts before splitting it, or leave its `bodies/` and `snaps/` files alone.
+
+## The changing addresses (step 3)
+All under `/api/stories/<story>/drafts`, with the secret and the page's `X-TL: 1` header. Every answer of a draft has `unsaved` (files), `undo` and `redo` (steps).
+
+| Request | What it does |
+|---|---|
+| `GET` (itself) | `drafts` with something unsaved: `id`, `by`, `at`, `files` |
+| `POST` (itself) `{by}` | A new draft: `id` |
+| `GET /<id>` | `files` that differ from the disk's (`null`: taken away) and `bases`, what each was built on |
+| `POST /<id>/step` `{files, bases}` | One Undo step of changed files, as the page splits them |
+| `POST /<id>/undo`, `redo` | `files` that are different now |
+| `POST /<id>/save` `{by, merged?, force?, backup?}` | `files` written, `changed` (files the page must take over: merged or tidied), `from` (whose changes), `lost`; or `conflicts`, `busy`, `error` |
+| `POST /<id>/discard` | Throws it away |
+| `POST /<id>/chapters`, `PUT` or `DELETE /<id>/chapters/<id>` | Adds, changes (only the fields given; `null` takes one away; `after`: where in the order) or takes away. The same for `scenes/<chapter>[/<scene>]`, `characters`, `belongings`, `locations`, `storylines`, `relationships`, `callbacks`, `arcs`, `subarcs` |
+| `PUT /<id>/chapters/<id>/texts/<column>` `{text}` | One text of a chapter, character, belonging or location |
+| `POST`, `DELETE /<id>/positions` `{character or belonging, chapter, scene?, place or holder}` | Who is where from there on |
+| `PUT /<id>/title` `{title}` | The story's title |
+
+- A draft is a log in `.drafts/<story>/<id>.log` beside the stories, one line per change. One with nothing unsaved is tidied away after a day; one from before a restore, or of another story that had the folder's name, is not offered.
+- To settle a conflict: a `step` with the merged file and `bases` = the other writer's file as `conflicts` gave it, then `save` again.

@@ -2,6 +2,12 @@
 
 Every step of building it, dated, with what it gives you. The plan is [docs/creation-context/plan-2026-12-09-java-app.md](docs/creation-context/plan-2026-12-09-java-app.md). The changelog moved here from the Scriptorium folder's top on 2026-12-24 (as Pixel Studios keeps its notes in `docs/creation-context/`). Entries before 2026-12-16 say `web-java/` for the folder that is now the Scriptorium folder itself.
 
+## 2026-12-25 · Drafts, Undo and changing a story by its addresses (pages and APIs, step 3)
+- **The server can now keep what is not saved yet**, with every Undo step, under `/api/stories/<story>/drafts/…`. It outlives a restart and going from page to page. Nothing on screen has changed: the pages start using it as they are split.
+- **Save is still the only thing that changes the story.** It reads the story again, merges in what others changed, checks it, and writes only the files that changed, with the turn, history and backups there were. What two writers both changed is asked, and nothing is written until it is settled.
+- **An address changes each thing:** add, change or take away a chapter, scene, character, belonging, location, position, storyline, relationship, callback or arc. A new name is changed everywhere; a chapter that goes takes its positions and callbacks along and its arcs shrink. What a story can't keep is refused, never dropped in silence.
+- Checks: server group `drafts`.
+
 ## 2026-12-25 · The saving rules in Java (pages and APIs, step 2)
 - **Java can now check a story, split it into its small files, keep its paragraphs' ids and merge two writers' changes**, exactly as the page does. The page still does the saving; the next step moves it to the server.
 - **The reading addresses use the checking:** a story written by hand, by an agent or by an older version is told with everything the page fills in, one that can't be opened says why, and what is past a limit is listed (`leftOut`).

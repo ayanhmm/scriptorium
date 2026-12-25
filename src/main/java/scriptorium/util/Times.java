@@ -23,4 +23,7 @@ public final class Times {
 
     /** Now, as yyyy-MM-ddTHH:mm:ss (local time). */
     public static String isoNow() { return LocalDateTime.now().format(ISO); }
+
+    /** The same, this many days ago. */
+    public static String isoDaysAgo(int days) { return LocalDateTime.now().minusDays(days).format(ISO); }
 }
