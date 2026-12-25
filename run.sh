@@ -61,5 +61,7 @@ fi
 
 # Memory: it starts small and may grow to 768 MB, enough for the largest request it takes (30 MB of story, held several times while it is
 # read and written); review 2026-12-09 #6 (192 MB ran out at about 20 MB). SCRIPTORIUM_HEAP sets another ceiling (the checks use a small one).
+# SCRIPTORIUM_CLASS_LOG (the test maps' tracing, src/test/checks/make_map.py): the classes loaded are logged to that file.
 exec "$JAVA" -Xms16m -Xmx"${SCRIPTORIUM_HEAP:-768m}" -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k \
+  ${SCRIPTORIUM_CLASS_LOG:+"-Xlog:class+load=info:file=$SCRIPTORIUM_CLASS_LOG"} \
   -Dscriptorium.home="$PWD" -cp "$CLASSES" scriptorium.Main "$@"

@@ -956,6 +956,10 @@
     ],
     "src/main/java/scriptorium/util/Log.java": [],
     "src/test/checks/log_checks.py": [],
-    "src/test/checks/etag_checks.py": []
+    "src/test/checks/etag_checks.py": [],
+    "src/test/checks/make_map.py": [],
+    "src/test/checks/map_trace.py": [],
+    "src/test/checks/map_checks.py": [],
+    "src/test/checks/map-trace.json": []
   }
 }

@@ -4,7 +4,7 @@
     python3 src/test/checks/map_check.py            what the maps don't know, and names in them that no longer exist
     python3 src/test/checks/map_check.py --strict   the same, and exit 1 when anything is found
 
-The maps are written by hand: test-map.json (the server's groups in api_test.py) and page-map.json (the page's scripts).
+The maps: test-map.json (the server's groups in api_test.py) and page-map.json (the page's scripts).
 A file a map doesn't know is never skipped: it runs everything. So an unknown file only costs time, and this says which
 ones to add. On GitHub it is a warning on the run's page. Standard library only; never runs a check.
 """

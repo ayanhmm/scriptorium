@@ -180,6 +180,8 @@ def run_java(tmp, kind, scripts):
         os.makedirs(f"{tmp}/_downloads", exist_ok=True)
         job = {"chrome": CHROME, "origin": f"http://127.0.0.1:{port}", "token": token, "start": "/story/story" if kind == "story" else "/",
                "scripts": [p for s in scripts for p in with_prelude(tmp, s)], "downloads": f"{tmp}/_downloads", "platform": PLATFORM.get(scripts[0]), "timeout": 120}
+        if os.environ.get("SCRIPTORIUM_PAGE_TRACE"):   # make_map.py: which page files had a function run (map_trace.py)
+            job.update(trace=os.path.join(os.environ["SCRIPTORIUM_PAGE_TRACE"], f"{os.path.basename(tmp)}.json"), trace_scripts=list(scripts))
         write_json(f"{tmp}/_job.json", job)
         try:
             out = subprocess.run(["node", f"{ROOT}/src/test/checks/browser-run.js", f"{tmp}/_job.json"], capture_output=True, text=True, timeout=150).stdout
