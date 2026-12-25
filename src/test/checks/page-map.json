@@ -136,6 +136,10 @@
     "guide": [
       "guide_page1.js",
       "shell1.js"
+    ],
+    "menus": [
+      "menus_sort1.js",
+      "menus_sort2.js"
     ]
   },
   "files": {
@@ -293,7 +297,8 @@
       "review2.js",
       "old_fix1.js",
       "review_mac_web",
-      "lists1.js"
+      "lists1.js",
+      "menus_sort2.js"
     ],
     "static/page/js/filters/filters.js": [
       "filters_cast.js",
@@ -306,7 +311,8 @@
       "filters_cast.js",
       "legend.js",
       "fix_page1.js",
-      "old_fix1.js"
+      "old_fix1.js",
+      "menus_sort2.js"
     ],
     "static/page/js/dialogs/chapters-places.js": [
       "topbar.js",
@@ -537,7 +543,8 @@
       "shell",
       "errbox2.js",
       "access",
-      "devtools1.js"
+      "devtools1.js",
+      "menus_sort1.js"
     ],
     "src/main/resources/configs/demo-story.json": [
       "newstory1.js"
@@ -1058,6 +1065,19 @@
     ],
     "src/test/checks/scripts/select1.js": [
       "select1.js"
+    ],
+    "static/page/js/shell/page-menus.js": [
+      "menus",
+      "shell"
+    ],
+    "static/page/css/page-menus.css": [
+      "menus"
+    ],
+    "src/main/java/scriptorium/library/service/Cards.java": [
+      "menus_sort1.js"
+    ],
+    "src/test/checks/page_menus_setups.py": [
+      "menus"
     ]
   }
 }

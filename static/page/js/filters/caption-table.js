@@ -98,6 +98,7 @@ function buildTable() {
       buildTable();
     });
     bar.appendChild(h('label', { 'class': 'tog' }, [ce, 'also list items where it is empty']));
+    var sb = pageMenuButton('sort', 'table', buildTable); if (sb) bar.appendChild(sb);   // (each kind's rows by name: only shown so, the story keeps its order)
   }
   wrap.appendChild(bar);
   var tb = h('table', { 'class': 'view' });
@@ -124,7 +125,7 @@ function buildTable() {
   var tbody = h('tbody'), n = 0, total = 0, kindWord = { char: 'Character', weapon: 'Belonging', place: 'Location', episode: 'Chapter' };
   col.kinds.forEach(function (k) {
     if (!S.tableKinds.has(k)) return;
-    colItems(k).forEach(function (it) {
+    sortNamed(colItems(k), sortChoice('table'), function (it) { return it.name; }).forEach(function (it) {
       total++;
       var en = D.details && D.details[k + ':' + it.id], val = col.type === 'images' ? '' : colValue(k, it.id, col, true), pics = col.type === 'images' && en ? en.images : [];
       if (!stripLinks(val).trim() && !pics.length && !S.tableEmpty) return;

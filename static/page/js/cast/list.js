@@ -112,7 +112,7 @@ function buildCast() {
     return r;
   }
   function section(g, kind, gid, label, iconEl) {
-    var all = membersOf(kind, gid), members = all.filter(function (e) { return !f || e.name.toLowerCase().indexOf(f) >= 0; });
+    var all = membersOf(kind, gid), members = sortNamed(all.filter(function (e) { return !f || e.name.toLowerCase().indexOf(f) >= 0; }), sortChoice('cast'), function (e) { return e.name; });   // (Sort shows them in another order; the story keeps its own)
     if (f && !members.length) return;
     // each group is a dropdown: fold it shut with its heading (a search opens every group that matches)
     var key = kind + ':' + gid, folded = !f && !!UI.cfold[key];
@@ -154,6 +154,8 @@ function buildCast() {
   var wi = sv('svg', { width: 11, height: 11, viewBox: '0 0 11 11', 'aria-hidden': 'true' }); marker('diamond', 5.5, 5.5, 3, wi, 'mk w');
   WGROUPS.forEach(function (g) { var ic = keyIcon(g.icon, gcolor(g), 11); section(g, 'weapon', g.id, g.label, ic); });
   if (!WGROUPS.length || membersOf('weapon', '').length) section(null, 'weapon', '', WGROUPS.length ? 'Belongings (no group)' : 'Belongings', wi);
+  var ct = $('#castTools'), sb = ct && !ct.querySelector('.pm-menu[open]') ? pageMenuButton('sort', 'cast', buildCast) : null;   // Sort, beside Close all
+  if (ct && !ct.querySelector('.pm-menu[open]')) { var was = ct.querySelector('.pm-menu'); if (was) was.remove(); if (sb) ct.appendChild(sb); }
   var fb = $('#castFoldAll');
   if (fb) {
     var allShut = foldKeys.length > 0 && foldKeys.every(function (k) { return UI.cfold[k]; });

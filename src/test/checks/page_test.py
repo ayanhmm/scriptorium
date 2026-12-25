@@ -29,6 +29,8 @@ from page_story_setups import (   # noqa: E402
     setup_turns, setup_found, verify_found, setup_pieces4, verify_merge4, setup_presence,
     verify_presence, setup_guide, setup_snaps, verify_snaps, setup_suggest, verify_suggest,
     verify_autosave, setup_crowd)
+    verify_autosave)
+from page_menus_setups import setup_menus_lib   # noqa: E402
 from page_review_setups import (   # noqa: E402
     setup_review, verify_review, DAMAGED_M3, setup_review2, verify_review2, verify_review3,
     setup_review5, verify_review5, DAMAGED_CHART, setup_review6, verify_review6, verify_fix_merge,
@@ -105,6 +107,8 @@ TESTS = [
     ("the left menu, Site Settings and the addresses on the stories screen", "lib", setup_library, ["shell2.js"], None),
     ("without the maps add-on: the left menu has no Map, and the story keeps its maps when it saves", "story", setup_maps_without, ["noaddon_maps.js"], verify_maps_without),
     ("stories screen cards come from card.json", "lib", setup_cards, ["cards.js"], verify_cards),
+    ("Sort on Home: by last change, newest, oldest, name; remembered; only from two stories; unknown dates last", "lib", setup_menus_lib, ["menus_sort1.js"], None),
+    ("Sort in a story: the cast list and the table by name, the story's own order unchanged", "story", setup_story, ["menus_sort2.js"], None),
     ("stories screen", "lib", setup_library, [f"stories{i}.js" for i in range(1, 7)], verify_library),
     ("new story and examples", "lib", setup_empty_library, [f"newstory{i}.js" for i in range(1, 5)], verify_new),
     ("tests for the 2026-12-24 review: deleted twice, Undo still brings the text back", "story", setup_pieces4, ["dec24_undo1.js"], None),

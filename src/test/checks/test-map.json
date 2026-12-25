@@ -128,7 +128,8 @@
       "review2",
       "mac_web",
       "dec24",
-      "read_api"
+      "read_api",
+      "menus"
     ],
     "src/main/java/scriptorium/store/dao/StoryDao.java": [
       "library",
@@ -2972,6 +2973,15 @@
       "guide",
       "access"
     ],
-    "src/test/checks/logic/": []
+    "src/test/checks/logic/": [],
+    "src/test/checks/menus_checks.py": [
+      "menus"
+    ],
+    "src/test/checks/menus/": [
+      "menus"
+    ],
+    "static/page/js/shell/page-menus.js": [
+      "menus"
+    ]
   }
 }

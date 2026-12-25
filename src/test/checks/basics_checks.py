@@ -128,7 +128,7 @@ def group_library():
     ck["listing writes a small card.json: version, folder, title, number of chapters, when last saved, and nothing else"] = isinstance(card.pop("saved", None), int) and card == {"v": 1, "folder": "the-salt-road", "title": "The Salt Road", "chapters": 8}
     ck["a story kept in pieces gets its chapters from its own chapters file"] = load_json(f"{lib}/in-pieces/card.json", {}).get("chapters") == 8
     ck["each card says when the story was changed"] = all(isinstance(x.get("modified"), int) and x["modified"] > 1.7e12 for x in L["stories"])
-    ck["the list carries no counts of characters, scenes or words"] = all(sorted(x) == ["chapters", "folder", "modified", "title"] for x in L["stories"])
+    ck["the list carries no counts of characters, scenes or words"] = all(sorted(x) in (["chapters", "folder", "modified", "title"], ["chapters", "created", "folder", "modified", "title"]) for x in L["stories"])
     cp = f"{lib}/the-salt-road/card.json"
     write_json(cp, dict(card, title="From the card"))
     ck["the card is trusted: the stories screen does not open the story to draw its card"] = any(x["title"] == "From the card" for x in stories_listed(s)["stories"])
@@ -142,7 +142,7 @@ def group_library():
     # new
     st, a = api({"type": "new", "title": "  Fresh One  "})
     d = load_json(f"{lib}/fresh-one/data.json", {})
-    ck["New story makes a folder named from the title, with an empty story and its card, and says to open it"] = st == 200 and a == {"open": "fresh-one"} and d.get("version") == 4 and d["meta"]["title"] == "Fresh One" and d["moments"] == [] and d["entities"] == [] and {k: v for k, v in load_json(f"{lib}/fresh-one/card.json", {}).items() if k != "saved"} == {"v": 1, "folder": "fresh-one", "title": "Fresh One", "chapters": 0}
+    ck["New story makes a folder named from the title, with an empty story and its card, and says to open it"] = st == 200 and a == {"open": "fresh-one"} and d.get("version") == 4 and d["meta"]["title"] == "Fresh One" and d["moments"] == [] and d["entities"] == [] and {k: v for k, v in load_json(f"{lib}/fresh-one/card.json", {}).items() if k not in ("saved", "created")} == {"v": 1, "folder": "fresh-one", "title": "Fresh One", "chapters": 0}
     ck["a new story's meta has its title, a fresh id and no saved time"] = all(d["meta"].get(k) == "" for k in ("saved", "id", "rev", "source")) and d["meta"].get("nextId") == 1
     st, a = api({"type": "new", "title": "Fresh One"})
     ck["a second story of the same name gets a folder of its own (fresh-one-2)"] = a == {"open": "fresh-one-2"}
