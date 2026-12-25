@@ -36,7 +36,9 @@
       "fix_links1.js",
       "old_fix1.js",
       "dec24_undo1.js",
-      "dec24_unread1.js"
+      "dec24_unread1.js",
+      "draft_page1.js",
+      "draft_page2.js"
     ],
     "lazy": [
       "lazy1.js",
@@ -860,6 +862,22 @@
       "api_read1.js"
     ],
     "src/test/checks/rules/": [],
-    "src/test/checks/rules_checks.py": []
+    "src/test/checks/rules_checks.py": [],
+    "static/page/js/saving/draft.js": [
+      "@all"
+    ],
+    "src/main/java/scriptorium/draft/": [
+      "draft_page1.js",
+      "draft_page2.js"
+    ],
+    "src/main/java/scriptorium/web/stories/DraftsApi.java": [
+      "draft_page1.js",
+      "draft_page2.js"
+    ],
+    "src/main/java/scriptorium/store/dao/DraftDao.java": [
+      "draft_page1.js",
+      "draft_page2.js"
+    ],
+    "src/test/checks/drafts_checks.py": []
   }
 }

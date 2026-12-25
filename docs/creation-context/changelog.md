@@ -2,6 +2,12 @@
 
 Every step of building it, dated, with what it gives you. The plan is [docs/creation-context/plan-2026-12-09-java-app.md](docs/creation-context/plan-2026-12-09-java-app.md). The changelog moved here from the Scriptorium folder's top on 2026-12-24 (as Pixel Studios keeps its notes in `docs/creation-context/`). Entries before 2026-12-16 say `web-java/` for the folder that is now the Scriptorium folder itself.
 
+## 2026-12-25 · Unsaved edits and Undo go from page to page (pages and APIs, step 4, first part)
+- **Reload a story, or open another page of it in the same tab, and your unsaved edits are still there**, with every Undo and Redo step, past the last save too. Each step is sent to the server a moment after you make it (`static/page/js/saving/draft.js`).
+- Save is as it was. If someone else saved the same part meanwhile, the save merges it, as before. *Don't Save* throws the draft away. A copied tab gets a draft of its own.
+- The first save no longer adds an empty Undo step (it gives the story its hidden id), nor does a file whose fields are only in another order.
+- Checks: `draft_page1.js` (seven pages in a row), `draft_page2.js` (a story still in one file), 4 more in server group `drafts`.
+
 ## 2026-12-25 · Drafts, Undo and changing a story by its addresses (pages and APIs, step 3)
 - **The server can now keep what is not saved yet**, with every Undo step, under `/api/stories/<story>/drafts/…`. It outlives a restart and going from page to page. Nothing on screen has changed: the pages start using it as they are split.
 - **Save is still the only thing that changes the story.** It reads the story again, merges in what others changed, checks it, and writes only the files that changed, with the turn, history and backups there were. What two writers both changed is asked, and nothing is written until it is settled.

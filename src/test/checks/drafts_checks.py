@@ -57,7 +57,7 @@ def changed(before, folder):
 def drafts_group(Server, prefix):
     ck, lib = {}, tempfile.mkdtemp(prefix=prefix)
     d = story(mutate=rich)
-    for f in ("one", "two", "three", "four", "five", "six"):
+    for f in ("one", "two", "three", "four", "five", "six", "seven"):
         write_layout4(f"{lib}/{f}", d)
     write_layout3(f"{lib}/older", d)
     s = Server(lib)
@@ -66,6 +66,7 @@ def drafts_group(Server, prefix):
         others(ck, s, lib)
         things(ck, s, lib, d)
         chapters(ck, s, lib, d)
+        for_a_page(ck, s, lib)
         s = again(ck, s, lib, Server)
         refusals(ck, s, lib)
     finally:
@@ -213,6 +214,28 @@ def again(ck, s, lib, Server):
     s = t.s = Server(lib)
     ck["a last line cut short costs nothing that comes after it"] = t.state()[1]["undo"] == 2 and t.save()["ok"] and told(s, "/four/chapters")["chapters"][0]["title"] == "After"
     return s
+
+
+def for_a_page(ck, s, lib):
+    """What a page needs when it opens with a draft, and after it saved or merged by itself."""
+    t, m = Tab(s, "seven"), "index/chapters.json"
+    base = load(f"{lib}/seven/{m}")
+    base = json.dumps({k: v for k, v in base.items() if k[0] != "_"})
+    one, two = base.replace("The harbour at dusk", "One"), base.replace("The harbour at dusk", "Two")
+    t.do("step", files={m: one}, bases={m: base})
+    t.do("step", files={m: two}, bases={m: base})
+    t.do("undo")
+    r = t.state()[1]
+    titles = [json.loads(x[m])["moments"][0]["title"] for x in r["steps"]]
+    ck["a page that opens gets every step, the redone ones too"] = titles == ["The harbour at dusk", "One", "Two"] and (r["undo"], r["redo"]) == (1, 1) and r["stale"] == []
+    o = Tab(s, "seven", "Other")
+    o.thing("PUT", "chapters/m2", title="By another")
+    o.save()
+    ck["and is told which files someone else has changed since"] = t.state()[1]["stale"] == [m]
+    r = t.do("all", steps=[{m: base}, {m: one}], now=1, bases={m: one})
+    log = open(f"{lib}/.drafts/seven/{t.id}.log", encoding="utf-8").read().splitlines()
+    ck["the page's own copy can replace it, and its log begins again"] = r[0] == 200 and (r[1]["unsaved"], r[1]["undo"], r[1]["redo"]) == (0, 1, 0) and len(log) == 2 and t.state()[0] == 200
+    ck["(only story files are taken)"] = t.do("all", steps=[{"../x.json": "{}"}], now=0, bases={})[0] == 400 and t.do("all")[0] == 400
 
 
 def refusals(ck, s, lib):

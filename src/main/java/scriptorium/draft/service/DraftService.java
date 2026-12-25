@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
@@ -97,6 +98,9 @@ public final class DraftService implements Drafts {
             d.changes().keySet().forEach(p -> bases.put(p, d.base(p)));
             m.put("files", d.changes());
             m.put("bases", bases);
+            m.put("steps", d.steps());
+            m.put("built", d.bases());
+            m.put("stale", d.bases().keySet().stream().filter(p -> !Objects.equals(d.base(p), Plain.text(p, Json.object(files.piece(stories.path(folder), p))))).toList());   // changed on disk since: a save merges them
             return Reply.ok(m);
         }
     }
@@ -109,6 +113,7 @@ public final class DraftService implements Drafts {
             try {
                 return switch (what) {
                     case "step" -> step(folder, id, d, request);
+                    case "all" -> afresh(folder, id, d, request);
                     case "undo", "redo" -> back(folder, id, d, what);
                     case "save" -> save(folder, id, d, request);
                     case "discard" -> discard(folder, id);
@@ -159,6 +164,28 @@ public final class DraftService implements Drafts {
         return Reply.ok(told(id, d));
     }
 
+    /** {steps, now, bases}: the whole draft as the page has it, after a save or a merge. Its log begins again, so it never grows without end. */
+    private Reply afresh(String folder, String id, Draft d, Map<String, Object> request) throws IOException {
+        Map<String, Object> line = new LinkedHashMap<>(), b = Json.map(request.get("bases"));
+        Map<String, String> bases = new LinkedHashMap<>();
+        List<Object> steps = new ArrayList<>();
+        if (b == null || !read(b, bases)) return Reply.error(400, "That is not a story file.");
+        for (Object files : Json.listOrEmpty(request.get("steps"))) {
+            Map<String, String> one = new LinkedHashMap<>();
+            if (Json.map(files) == null || !read(Json.map(files), one)) return Reply.error(400, "That is not a story file.");
+            steps.add(one);
+        }
+        line.put("op", "all");
+        line.put("bases", bases);
+        line.put("steps", steps);
+        line.put("now", request.get("now"));
+        line.put("at", Times.isoNow());
+        String text = Json.write(line, false);
+        dao.replace(folder, id, List.of(Json.write(opened(d), false), text));
+        d.apply(Json.object(text));
+        return Reply.ok(told(id, d));
+    }
+
     private boolean read(Map<String, Object> from, Map<String, String> to) {
         for (Map.Entry<String, Object> e : from.entrySet()) {
             Map<String, Object> o = e.getValue() instanceof String t ? Json.object(t) : null;
@@ -204,6 +231,13 @@ public final class DraftService implements Drafts {
         line.put("at", Times.isoNow());
         dao.add(folder, id, Json.write(line, false));
         d.apply(Json.object(Json.write(line, false)));
+    }
+
+    private static Map<String, Object> opened(Draft d) {
+        Map<String, Object> line = new LinkedHashMap<>();
+        line.put("op", "open");
+        line.put("about", d.about);
+        return line;
     }
 
     private static Map<String, Object> told(String id, Draft d) {

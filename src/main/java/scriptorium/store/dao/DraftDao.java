@@ -37,5 +37,11 @@ public final class DraftDao {
         Files.write(file(folder, id), ("\n" + line).getBytes(StandardCharsets.UTF_8), StandardOpenOption.CREATE, StandardOpenOption.APPEND);
     }
 
+    /** Its lines are these now. */
+    public void replace(String folder, String id, List<String> lines) throws IOException {
+        if (Links.isShortcut(root) || Links.isShortcut(dir(folder)) || Links.isShortcut(file(folder, id))) throw new IOException("the drafts folder is a shortcut");
+        Disk.writeAtomic(file(folder, id), String.join("\n", lines));
+    }
+
     public void delete(String folder, String id) throws IOException { Disk.delete(file(folder, id)); }
 }

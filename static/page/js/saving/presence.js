@@ -190,7 +190,7 @@ function confirmLeave(go) {   // a browser leaving the story by the page's own b
   var sv = h('button', { 'class': 'btn primary', type: 'button', id: 'leaveSave', text: 'Save' }), ds = h('button', { 'class': 'btn', type: 'button', id: 'leaveDiscard', text: 'Don’t Save' }), cn = h('button', { 'class': 'btn', type: 'button', id: 'leaveCancel', text: 'Cancel' });
   var close = function () { dropDlg(d); };
   sv.addEventListener('click', function () { close(); afterSaved.push(function () { leaveAllowed = true; go(); }); saveToApp(); });
-  ds.addEventListener('click', function () { close(); leaveAllowed = true; go(); });
+  ds.addEventListener('click', function () { close(); leaveAllowed = true; draftDrop().then(go); });
   cn.addEventListener('click', close); d.addEventListener('cancel', function (ev) { ev.preventDefault(); close(); });
   d.appendChild(h('div', { 'class': 'row', style: 'margin-top:12px;gap:8px;display:flex;justify-content:flex-end' }, [cn, ds, sv]));
   document.body.appendChild(d); d.showModal(); sv.focus();

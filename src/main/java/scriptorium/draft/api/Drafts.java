@@ -16,10 +16,10 @@ public interface Drafts {
     /** A new draft: {id, …state}. by: who is writing. */
     Reply open(String folder, Object by);
 
-    /** Where a draft stands: {id, unsaved, undo, redo, files: what differs from the disk's, as {path: text or null}, bases}. */
+    /** Where a draft stands: {id, unsaved, undo, redo, files: what differs from the disk's, as {path: text or null}, bases, steps and built (the whole history, for a page that opens), stale}. */
     Reply state(String folder, String id);
 
-    /** One request: step, undo, redo, save or discard. */
+    /** One request: step, all, undo, redo, save or discard. */
     Reply ask(String folder, String id, String what, Map<String, Object> request);
 
     /**

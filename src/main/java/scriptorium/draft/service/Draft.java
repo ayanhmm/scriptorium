@@ -24,13 +24,14 @@ final class Draft {
     private int at;
     private boolean backedUp;
 
-    /** One line: open, step, undo, redo or saved. */
+    /** One line: open, step, undo, redo, all or saved. */
     void apply(Map<String, Object> line) {
         switch (String.valueOf(line.get("op"))) {
             case "open" -> about.putAll(Json.map(line.get("about")));
             case "step" -> step(texts(line.get("files")), texts(line.get("bases")));
             case "undo" -> { if (at > 0) at--; }
             case "redo" -> { if (at < steps.size() - 1) at++; }
+            case "all" -> all(Json.listOrEmpty(line.get("steps")), line.get("now") instanceof Long n ? n.intValue() : 0, texts(line.get("bases")));
             case "saved" -> saved(texts(line.get("theirs")), texts(line.get("now")));
             default -> { }   // (a line from a later version)
         }
@@ -51,6 +52,31 @@ final class Draft {
             at--;
         }
     }
+
+    /** Everything afresh, as the page has it (after a merge the page did): the first step's files whole, then what each next one changed. */
+    private void all(List<Object> all, int now, Map<String, String> bases) {
+        base.clear();
+        base.putAll(bases);
+        steps.clear();
+        Map<String, String> last = new LinkedHashMap<>(bases);
+        for (Object files : all) {
+            last = new LinkedHashMap<>(last);
+            last.putAll(texts(files));
+            steps.add(last);
+        }
+        if (steps.isEmpty()) steps.add(last);
+        at = Math.max(0, Math.min(now, steps.size() - 1));
+    }
+
+    /** The same, to give a page that opens: every touched file at the first step, then what each next step changed. */
+    List<Map<String, String>> steps() {
+        List<Map<String, String>> out = new ArrayList<>(List.of(steps.get(0)));
+        for (int i = 1; i < steps.size(); i++) out.add(Plain.between(steps.get(i - 1), steps.get(i)));
+        return out;
+    }
+
+    /** What every touched file was built on. */
+    Map<String, String> bases() { return base; }
 
     /** What a file was on disk when it was read. When someone else has changed it since, their change goes into every step, so Undo takes back only this writer's own. */
     private void builtOn(String path, String text) {

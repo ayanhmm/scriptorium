@@ -12,7 +12,7 @@ function saveToApp() {
   var clean, cuts = [];   // never a save that quietly leaves out the end of a text, a scene, a comment or a link
   try { clean = validateData(D, cuts); } catch (e) { saveFailed(e.message); return; }
   if (cuts.length) { saveFailed(cuts[0] + (cuts.length > 1 ? ' (and ' + (cuts.length - 1) + ' more)' : '') + '. Nothing was saved; shorten or split it, then save'); return; }
-  clean.meta.id = clean.meta.id || EMBEDDED.meta.id || rand(16); D.meta.id = clean.meta.id;   // the story's identity is made once, not again on every save
+  clean.meta.id = clean.meta.id || EMBEDDED.meta.id || rand(16); if (D.meta.id !== clean.meta.id) { D.meta.id = clean.meta.id; idIntoSteps(clean.meta.id); }   // the story's identity is made once, not again on every save
   var pf = pendingFiles(clean), pcs = pf.pcs, texts = pf.texts, writes = pf.writes, removed = pf.removed, by = writerName(), at = localISO(), fresh = FRESH, bases = {};
   // an entry deleted before its text was read: its files go too, but first its text is read into the undo steps that still hold the entry, so Undo after this save brings it back whole
   var gone = pf.gone.filter(function (p) { return GONE_KEPT[p] !== 'keep'; }), toRead = gone.filter(function (p) { return !GONE_KEPT[p]; });
@@ -142,6 +142,7 @@ function savedDone(time) {
   } else setStatus('Unsaved changes', 'warn');
   AUTO.saving = false;
   if ($('#autoWarn')) $('#autoWarn').hidden = true;
+  draftAfresh(); draftSend();
   updateSaveBtn(); if (DT.kind) buildWhoLine(); setTimeout(trimTexts, 0);
   if (!dirty) { var l = afterSaved; afterSaved = []; l.forEach(function (cb) { cb(); }); } else if (afterSaved.length && !saveAgainAfter) saveToApp();   // changed while saving, with a leave waiting (the person chose Save): that is saved too, then it leaves
 }

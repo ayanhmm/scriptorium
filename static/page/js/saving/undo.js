@@ -1,7 +1,9 @@
 var snapN = 0;
+function sorted(v) { return JSON.stringify(v, function (k, x) { return isObj(x) ? Object.keys(x).sort().reduce(function (o, f) { o[f] = x[f]; return o; }, {}) : x; }); }
+function sameText(a, b) { return a === b || (a !== undefined && a.length === b.length && sorted(JSON.parse(a)) === sorted(JSON.parse(b))); }   // (fields only in another order are no change)
 function snap(prev) {   // the story now as pieces (text); a piece that did not change shares the previous snapshot's text, so history costs only what changed
   var pcs = toPieces(D, false), sn = { files: {}, n: ++snapN }; Object.keys(pcs).forEach(function (p) { if (p.indexOf('bodies/') === 0) recordParas(pcs[p]); });
-  Object.keys(pcs).forEach(function (p) { var t = JSON.stringify(pcs[p], null, 1); sn.files[p] = prev && prev.files[p] === t ? prev.files[p] : t; });
+  Object.keys(pcs).forEach(function (p) { var t = JSON.stringify(pcs[p], null, 1); sn.files[p] = prev && sameText(prev.files[p], t) ? prev.files[p] : t; });
   return sn;
 }
 function snapDoc(sn) { return fromPieces(parsePieces(sn.files)); }
@@ -47,7 +49,13 @@ function pushHistory() {
     future.length = 0;
   } updateUndo();
 }
-function updateUndo() { var u = $('#undoBtn'), r = $('#redoBtn'); if (u) u.disabled = hist.length < 2; if (r) r.disabled = !future.length; }
+function idIntoSteps(id) {   // the first save gives the story its identity: that is not a change to undo
+  hist.concat(future).forEach(function (sn) {
+    var o = JSON.parse(sn.files['data.json']), m = o.meta || {};
+    o.meta = Object.assign({ layout: 4, id: id }, m, { id: id }); sn.files['data.json'] = JSON.stringify(o, null, 1);
+  });
+}
+function updateUndo() { if (dirty || DRAFT.id) draftSend(); var u = $('#undoBtn'), r = $('#redoBtn'); if (u) u.disabled = hist.length < 2; if (r) r.disabled = !future.length; }
 function touch(o) {
   o = o || {};
   var sps = cleanSpans(D.moments, D.arcs, D.subarcs);

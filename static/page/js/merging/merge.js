@@ -122,6 +122,7 @@ function issueText(v) {
   return s.length > 140 ? s.slice(0, 140) + '…' : (s || '(empty)');
 }
 function rebaseHistory(p, base, theirs) {   // so undo takes back only your own changes: their change is merged into every step of the history too
+  draftAfresh();
   [hist, future].forEach(function (list) { list.forEach(function (sn) {
     var mine = sn.files[p] === undefined ? null : JSON.parse(sn.files[p]), r = mergePiece(p, base, theirs, mine, [], '');
     if (r === null) delete sn.files[p]; else sn.files[p] = JSON.stringify(r, null, 1);
