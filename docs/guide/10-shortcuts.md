@@ -4,6 +4,8 @@
 
 ⌥ is the Option key. **On Windows** use **Alt** for ⌥, **Ctrl** for ⌘ and **Shift** for ⇧: Edit is Alt+E, Undo is Ctrl+Z, Redo is Ctrl+Shift+Z. Site Settings ▸ Shortcuts and the buttons' hover texts show the keys of the computer you are on.
 
+**These are the keys each shortcut starts with. You can change them** in **Site Settings ▸ Shortcuts**: *＋ Add key*, then press the keys you want; **✕** takes one away; **↺** gives the first ones back. A shortcut can have several keys, or none.
+
 | Keys | Does |
 |---|---|
 | **⌘S** | Save the story (the same as the Save button) |
@@ -15,6 +17,8 @@
 | **⌥W** | Writing Desk / leave it |
 | **⌥F** | Focus Chart: hide or show all panels |
 | **⌥,** | Site Settings, where all of these are listed too (Shortcuts) |
+| **⇧⌘K** | Hide or show the **?** buttons |
+| **⌘N** (on Home) | New story (some browsers keep this key for a new window) |
 | **⌥B** | Selected character: black out / restore colour |
 | **⌥H** | Selected character: hide / show |
 | **⌥+ / ⌥− / ⌥0** | Zoom the view you are in (chart, scenes board, connections, map or writing desk) in / out / fit; not while typing |

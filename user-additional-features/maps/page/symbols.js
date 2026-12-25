@@ -62,8 +62,7 @@ function mapSymbolsSection(m) {
     cats.forEach(function (c, i) { cs.appendChild(h('option', { value: String(i), text: c.label + ' (' + c.items.length + ')' })); });
     var ci = clamp(Number(mapPrefs().symCat) || 0, 0, cats.length - 1); cs.value = String(ci);
     cs.addEventListener('change', function () { mapPrefs().symCat = Number(cs.value); persistPrefs(); fill(); });
-    var hq = h('button', { 'class': 'btn small icon', type: 'button', 'aria-label': 'About symbol packs', title: 'Symbols come from the packs in the add-on’s user-map-symbols/ folder (one .json file per pack, as Pixel Studios’ drawing desk keeps its ready-made shapes). Drop in a pack, then open the map desk again. ★ Your pieces are shapes you kept with ★.', text: '?' });
-    hq.addEventListener('click', function () { openPop(hq, 'Symbol packs', function (pop) { pop.appendChild(h('div', { 'class': 'mhelptext', text: hq.title })); }); });
+    var hq = helpButton('Symbols come from the packs in the add-on’s user-map-symbols/ folder (one .json file per pack, as Pixel Studios’ drawing desk keeps its ready-made shapes). Drop in a pack, then open the map desk again. ★ Your pieces are shapes you kept with ★.', { label: 'About symbol packs' });
     body.appendChild(h('div', { 'class': 'mrow' }, [cs, hq]));
     var grid = h('div', { 'class': 'msymgrid' });
     (cats[ci] ? cats[ci].items : []).forEach(function (it) {
@@ -73,7 +72,7 @@ function mapSymbolsSection(m) {
       b.addEventListener('click', function () { MAPV.stamp = it.sym ? { sym: it.sym } : { piece: it.piece }; MAPV.pinArm = ''; if (it.sym) MAPV.layer = 'symbols'; MAPV.sel = ''; MAPV.more = []; buildMap(); toast('Click the map where it goes (Esc stops).'); });
       grid.appendChild(b);
       if (it.piece) {
-        var x = h('button', { 'class': 'btn small icon', type: 'button', 'aria-label': 'Forget the piece ' + it.piece.name, title: 'Forget this piece (⌘Z brings it back)', text: '✕' });
+        var x = h('button', { 'class': 'btn small icon', type: 'button', 'aria-label': 'Forget the piece ' + it.piece.name, title: 'Forget this piece (' + undoKey() + ' brings it back)', text: '✕' });
         x.addEventListener('click', function () { D.mapPieces = D.mapPieces.filter(function (q) { return q !== it.piece; }); if (MAPV.stamp && MAPV.stamp.piece === it.piece) MAPV.stamp = null; touch({ noRender: true, now: true }); buildMap(); });
         grid.appendChild(x);
       }

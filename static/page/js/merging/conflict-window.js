@@ -232,7 +232,7 @@ function openConflicts(issues, merged, finish, trio, opts) {   // what both of y
   };
   var cancel = function () { dropDlg(d); if (typeof opts.cancel === 'function') opts.cancel(); };
   done.addEventListener('click', close); d.addEventListener('cancel', function (ev) { ev.preventDefault(); if (opts.cancel) cancel(); else close(); });
-  var foot = [h('span', { 'class': 'muted small', style: 'flex:1;align-self:center', text: '» or « puts that side’s line in the result; + adds it as well. Click a result line to edit it.' })];
+  var foot = [h('span', { style: 'flex:1;align-self:center' }, [helpButton('» or « puts that side’s line in the result; + adds it as well. Click a result line to edit it.', { label: 'How to merge' })])];
   if (opts.cancel) {
     var cb = h('button', { 'class': 'btn', type: 'button', id: 'confCancel', text: 'Close without changes' });
     cb.addEventListener('click', cancel);

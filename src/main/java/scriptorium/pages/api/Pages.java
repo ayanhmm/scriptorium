@@ -2,7 +2,7 @@ package scriptorium.pages.api;
 
 import java.util.Map;
 
-/** The pages of the app, put together once when the server starts. */
+/** The pages of the app, put together when the server starts, and again after an add-on is turned on or off. */
 public interface Pages {
     /** The product's name, as the page says it. */
     String product();

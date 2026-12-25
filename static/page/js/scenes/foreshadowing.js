@@ -76,7 +76,7 @@ function bodyForeshadow(body, tb, info) {
     return;
   }
   var mid = DT.id, redo = function () { touch({ noRender: true }); buildDetailBody(); };
-  body.appendChild(h('div', { 'class': 'hintline', style: 'margin:0 0 8px', text: 'Link a setup (a hint, a promise, a planted object) to its payoff in another chapter, optionally down to the scenes. One link shows on both chapters: add it from either, change or remove it from either.' }));
+  body.appendChild(withHelp(h('strong', { text: 'Callbacks' }), 'Link a setup (a hint, a promise, a planted object) to its payoff in another chapter, optionally down to the scenes. One link shows on both chapters: add it from either, change or remove it from either.'));
   var sets = D.links.filter(function (l) { return l.a.m === mid; }), pays = D.links.filter(function (l) { return l.b.m === mid; });
   var row = function (l, side) {   // side 'out': this chapter holds the setup (a end); 'in': this chapter holds the payoff (b end)
     var me = side === 'out' ? l.a : l.b, ot = side === 'out' ? l.b : l.a, card = h('div', { 'class': 'ncard lk', 'data-lid': l.id });

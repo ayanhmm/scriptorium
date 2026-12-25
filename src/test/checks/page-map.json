@@ -122,6 +122,9 @@
       "dec24_keys1.js",
       "dec24_keys2.js",
       "dec24_keys3.js",
+      "help1.js",
+      "help2.js",
+      "help3.js",
       "pages1.js"
     ]
   },
@@ -742,8 +745,10 @@
       "dec24_keys1.js",
       "dec24_keys2.js",
       "dec24_keys3.js",
-      "topbar.js",
-      "review1.js"
+      "help1.js",
+      "help3.js",
+      "review1.js",
+      "topbar.js"
     ],
     "run.bat": [],
     "start.bat": [],
@@ -848,6 +853,38 @@
     ],
     "src/test/checks/rules/": [],
     "src/test/checks/rules_checks.py": [],
+    "static/page/js/shell/help-button.js": [
+      "shell",
+      "chart"
+    ],
+    "static/page/js/shell/shortcut-settings.js": [
+      "shell",
+      "chart"
+    ],
+    "static/page/js/shell/feature-flags.js": [
+      "shell",
+      "chart"
+    ],
+    "static/page/css/help-button.css": [
+      "shell",
+      "chart"
+    ],
+    "static/page/css/text-boxes.css": [
+      "shell",
+      "chart"
+    ],
+    "static/page/js/views/view-help.js": [
+      "shell",
+      "chart"
+    ],
+    "static/page/js/views/top-bar.js": [
+      "shell",
+      "chart"
+    ],
+    "static/page/home/": [
+      "library",
+      "shell"
+    ],
     "static/page/js/saving/draft.js": [
       "@all"
     ],
@@ -864,14 +901,18 @@
       "draft_page2.js"
     ],
     "src/test/checks/drafts_checks.py": [],
+    "src/test/checks/window_checks.py": [],
     "src/main/java/scriptorium/web/StoryRoute.java": [
       "@shell"
     ],
     "static/page/open-story.html": [
       "@shell"
     ],
+    "src/test/checks/flags_checks.py": [],
     "src/test/checks/pages_checks.py": [],
-    "static/page/js/shell/README.md": [],
-    "src/test/checks/window_checks.py": []
+    "src/main/resources/configs/features/": [
+      "shell"
+    ],
+    "static/page/js/shell/README.md": []
   }
 }

@@ -20,8 +20,7 @@ function removePlotline(id) {
   touch({ now: true }); return true;
 }
 function fillPlotlines() {
-  var dlg = $('#dlgPlotlines'), sh = dlgShell(dlg, 'Storylines'), body = sh.body;
-  body.appendChild(h('p', { 'class': 'muted', text: 'A storyline is a thread that runs through the story (“The main plot”, “A rivalry”…). Put a scene on one or several from the scene’s “＋ Storyline” button; the scenes board names them on each card and can show just one storyline.' }));
+  var dlg = $('#dlgPlotlines'), sh = dlgShell(dlg, 'Storylines', 'A storyline is a thread that runs through the story (“The main plot”, “A rivalry”…). Put a scene on one or several from the scene’s “＋ Storyline” button; the scenes board names them on each card and can show just one storyline.'), body = sh.body;
   var tb = h('table', { 'class': 'ed' }); tableHead(tb, ['Colour', 'Name', 'Description (shown when you hover the storyline)', '', 'Scenes', '']);
   var tbody = h('tbody');
   D.plotlines.forEach(function (pl, i) {

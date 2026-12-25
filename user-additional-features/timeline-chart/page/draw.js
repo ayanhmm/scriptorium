@@ -80,7 +80,7 @@ function renderChart() {
     });
     order.forEach(function (nm) {
       var list = byName[nm], start = hashOf(e.id + nm) % list.length, done = false;
-      function boxOf(c) { var w = textW(nm, 10.5) + 6, x0 = c.side ? c.x : c.x - w / 2; return { x0: x0, x1: x0 + w, y0: c.y - 8, y1: c.y + 8 }; }
+      function boxOf(c) { var w = textW(nm, 11.5) + 6, x0 = c.side ? c.x : c.x - w / 2; return { x0: x0, x1: x0 + w, y0: c.y - 8, y1: c.y + 8 }; }
       function fits(bx, onlyVisible) {
         if (bx.x0 < LEFT + 4 || bx.x1 > W - 4) return false;
         if (onlyVisible && (bx.x0 < vis0 || bx.x1 > vis1)) return false;
@@ -89,7 +89,7 @@ function renderChart() {
       function put(c, bx) {
         placed.push(bx);
         var tx = sv('text', { x: bx.x0 + 3, y: c.y + 3.6, 'text-anchor': 'start', 'class': 'halo', 'data-ent': e.id }, gLab); tx.textContent = nm;
-        tx.setAttribute('style', 'fill:' + (S.blackEnt.has(e.id) ? 'var(--text-muted)' : 'var(--text-primary)') + ';font-size:10.5px'); done = true;
+        tx.setAttribute('style', 'fill:' + (S.blackEnt.has(e.id) ? 'var(--text-muted)' : 'var(--text-primary)') + ';font-size:11.5px;font-weight:500'); done = true;
       }
       for (var pass = 0; pass < 2 && !done; pass++)
         for (var k = 0; k < list.length && !done; k++) { var c = list[(start + k) % list.length], bx = boxOf(c); if (fits(bx, pass === 0)) put(c, bx); }
@@ -219,6 +219,11 @@ function renderChart() {
       var tx3 = sv('text', Object.assign({ x: x - 1, y: y + 8, 'class': 'ttl', style: 'fill:var(--text-secondary)', transform: rot }, ca), gTop);
       tx3.textContent = fitText(m.title, maxW, 12) || String(t3 + 1);
       sv('title', {}, tx3).textContent = m.full; sv('title', {}, tx2).textContent = m.full;
+    } else if (FLATT) {   // room enough: the chapter's number, and its name written straight under it
+      sv('text', Object.assign({ x: x, y: ARCH + 19, 'text-anchor': 'middle', 'class': 'muted', style: 'font-size:11px;font-weight:600' }, ca), gTop).textContent = String(t3 + 1);
+      tx2 = sv('text', Object.assign({ x: x, y: ARCH + 35, 'text-anchor': 'middle', 'class': 'ttl flat' }, ca), gTop);
+      wrapText(m.title || 'Untitled', G.colW - 16, 12, Math.max(1, Math.floor((TOP - ARCH - 34) / 15))).forEach(function (l, li) { sv('tspan', { x: x, y: ARCH + 35 + li * 15 }, tx2).textContent = l; });
+      sv('title', {}, tx2).textContent = (t3 + 1) + ' · ' + (m.title || '');
     } else {
       tx2 = sv('text', Object.assign({ x: x - 1, y: y, 'class': 'ttl', transform: 'rotate(-55 ' + (x - 1) + ' ' + y + ')' }, ca), gTop);
       tx2.textContent = fitText(m.title || ('Chapter ' + (t3 + 1)), maxW, 12) || String(t3 + 1);
@@ -254,7 +259,7 @@ function renderChart() {
     sv('line', { x1: 0, x2: LEFT, y1: (r + 1) * ARC_H, y2: (r + 1) * ARC_H, stroke: 'var(--grid)', 'stroke-width': 1 }, gCorner);
   });
   var ct = sv('text', { x: LEFT - 10, y: TOP - 10, 'text-anchor': 'end', 'class': 'muted', style: 'font-size:10.5px' }, gCorner);
-  ct.textContent = 'location  \\  chapter';
+  ct.textContent = 'Locations';
   dragG = sv('g', { 'pointer-events': 'none' }, svg);
   applySticky(); applyFocus();
 }
@@ -274,35 +279,3 @@ plot.addEventListener('scroll', function () {
     applySticky();
   });
 });
-function updateEmpty() {
-  var e = $('#empty'); e.replaceChildren();
-  if (M && PLACES.length) { e.hidden = true; return; }
-  e.hidden = false;
-  if (PLACES.length && NCH && SCENEV && !M && !plotsOn()) {
-    e.appendChild(h('h2', { text: 'No scenes yet' }));
-    e.appendChild(h('div', { text: (SPLITV ? 'Split scene wise shows only scenes. Add scenes to your chapters (a chapter’s Plot tab), or untick it.' : 'Chronological order shows only scenes. Add scenes to your chapters (a chapter’s Plot tab), or switch back to Reading order.') }));
-    return;
-  }
-  if (PLACES.length && NCH && plotsOn() && !M) {
-    e.appendChild(h('h2', { text: 'Nothing is on those storylines' }));
-    e.appendChild(h('div', { text: 'No scene is on the storylines switched on in Filters. Switch them off, or put scenes on them.' }));
-    return;
-  }
-  if (!PLACES.length) {
-    e.appendChild(h('h2', { text: 'No locations yet' }));
-    e.appendChild(h('div', { text: 'Locations are the rows of the chart. Choose Locations… in the Elements menu (top bar).' }));
-    return;
-  }
-  e.appendChild(h('h2', { text: 'The chart is empty' }));
-  e.appendChild(h('div', { text: S.edit ? 'Add a chapter: it becomes a column. Then pick someone in the Cast list on the left and click where they were.' : 'Turn on Edit to add chapters and say where everyone was.' }));
-  if (S.edit) {
-    var b = h('button', { 'class': 'btn', type: 'button', text: '＋ Add the first chapter' });
-    b.addEventListener('click', function () { addMoment(); });
-    e.appendChild(b);
-  }
-  else if (APP) {
-    var b2 = h('button', { 'class': 'btn', type: 'button', text: 'Turn on Edit' });
-    b2.addEventListener('click', function () { setEdit(true); });
-    e.appendChild(b2);
-  }
-}

@@ -9,12 +9,12 @@ const reading = T.reading();
 ck('reading order to start with', !T.story() && same(T.order(), reading) && reading.length === 6);
 await goMenu('board');
 // ==== next page
-ck('reading order: the board has a column per chapter, no flow', qa('#boardView .bcol').length === 8 && !q('#boardView .bflow') && q('#bOrder').textContent === 'Reading order');
+ck('reading order: the board has a column per chapter, no flow', qa('#boardView .bcol').length === 8 && !q('#boardView .bflow') && q('#storyBtn').textContent === 'Reading order');
 
-q('#bOrder').click(); await wait(500);
+q('#storyBtn').click(); await wait(500);
 const reading = T.reading(), chrono = T.order();
 ck('this story really differs between the two orders', !same(chrono, reading));
-ck('chronological order on the board: one flow of cards, no chapter columns', !!q('#boardView .bflow') && qa('#boardView .bcol').length === 0 && q('#bOrder').textContent === 'Chronological order' && q('#bOrder').getAttribute('aria-pressed') === 'true');
+ck('chronological order on the board: one flow of cards, no chapter columns', !!q('#boardView .bflow') && qa('#boardView .bcol').length === 0 && q('#storyBtn').textContent === 'Chronological order' && q('#storyBtn').getAttribute('aria-pressed') === 'true');
 ck('the board shows the scenes in chronological order', same(boardOrder(), chrono));
 ck('every card is numbered 1, 2, 3… in order, and says which chapter it is in', same(qa('#boardView .bflow .bnum').map(e => e.textContent), ['1', '2', '3', '4', '5', '6']) && qa('#boardView .bflow .bcw').length === 6 && qa('#boardView .bflow .bcw').every(e => /^Chapter \d+/.test(e.textContent)));
 ck('every card shows when it happens, and the times never go down along the flow', (ts => ts.length === 6 && ts.every(Number.isFinite) && ts.every((t, i) => i === 0 || t >= ts[i - 1]))(qa('#boardView .bflow .btime').map(e => parseFloat(e.textContent))));
@@ -35,7 +35,7 @@ await goMenu('board');
 // ==== next page
 ck('and the scenes board is back to chapter columns', qa('#boardView .bcol').length === 8 && !q('#boardView .bflow'));
 
-q('#bOrder').click(); await wait(500);
+q('#storyBtn').click(); await wait(500);
 const before = boardOrder(), cs = qa('#boardView .bflow .bcard'), a = cs[0], z = cs[cs.length - 1];
 const r0 = a.getBoundingClientRect(), r1 = z.getBoundingClientRect(), pe = (t, x, y) => new PointerEvent(t, { bubbles: true, clientX: x, clientY: y, button: 0, pointerId: 1 });
 a.dispatchEvent(pe('pointerdown', r0.left + 10, r0.top + 10)); a.dispatchEvent(pe('pointermove', r0.left + 40, r0.top + 40)); a.dispatchEvent(pe('pointermove', r1.right + 6, r1.bottom + 6)); a.dispatchEvent(pe('pointerup', r1.right + 6, r1.bottom + 6)); await wait(600);
@@ -54,6 +54,6 @@ ck('the order everywhere follows that change', same(T.order(), after) && same(T.
   ck('an opened card shows only the first few lines of the scene, cut off with …, not the whole scene', !!t && /…$/.test(t.textContent) && t.textContent.length < long.length / 4 && t.clientHeight <= lh * 5 + 6 && getComputedStyle(t).webkitLineClamp === '5');
   ck('an opened card still says how many words the whole scene has, and offers to open it in the panel', /\d{2,} words/.test(q('#boardView .bflow .bcard.open .bcf').textContent) && !!Array.from(qa('#boardView .bflow .bcard.open button')).find(b => /Open in the panel/.test(b.textContent)));
 }
-q('#bOrder').click(); await wait(400);
+q('#storyBtn').click(); await wait(400);
 ck('switching back to reading order brings the chapter columns back', qa('#boardView .bcol').length === 8 && !T.story());
 note();

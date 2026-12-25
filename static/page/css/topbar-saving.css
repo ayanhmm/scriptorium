@@ -1,20 +1,25 @@
 #app { height: 100vh; display: flex; flex-direction: column; }
 
-#bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 7px 12px; background: var(--surface-1); border-bottom: 1px solid var(--ring); }
+#bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-height: 50px; padding: 7px 14px; background: var(--surface-1); border-bottom: 1px solid var(--ring); }
 #app { margin-left: var(--rail); }
-#bar .rail-pic { width: 26px; height: 26px; flex: none; }
-#barTitle { display: flex; align-items: baseline; gap: 8px; margin: 0; min-width: 0; max-width: 38vw; font-size: 16px; font-weight: 650; letter-spacing: -.01em; white-space: nowrap; }
+#bar .rail-pic { width: 28px; height: 28px; flex: none; }
+#barTitle { display: flex; flex-direction: column; margin: 0; min-width: 0; max-width: 34vw; font-size: 15px; font-weight: 680; line-height: 1.25; letter-spacing: -.01em; white-space: nowrap; }
 #projTitle { overflow: hidden; text-overflow: ellipsis; }
-#viewTitle { flex: none; color: var(--text-muted); font-size: 13px; font-weight: 500; }
-@media (max-width: 1100px) { #barTitle { max-width: 30vw; } #viewTitle { display: none; } }
-#capBtn { flex: none; width: 20px; height: 20px; padding: 0; margin-right: 6px; border: 1px solid var(--card-ring); border-radius: 50%; background: none; color: var(--text-secondary); font-size: 12px; line-height: 1; cursor: pointer; } #capBtn:hover { border-color: var(--s1); color: var(--link); }
+#viewTitle { color: var(--text-muted); font-size: 12px; font-weight: 500; letter-spacing: 0; }
+@media (max-width: 1100px) { #barTitle { max-width: 26vw; } }
+#capBtn { margin-right: 4px; }
 .spacer { flex: 1; }
-.btn { background: var(--surface-1); border: 1px solid var(--ring); border-radius: 8px; padding: 5px 11px; cursor: pointer; white-space: nowrap; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--card-ring); border-radius: 9px; background: var(--surface-1); font-weight: 500; white-space: nowrap; cursor: pointer; transition: background-color .12s, border-color .12s; }
 .btn:hover:not(:disabled) { background: var(--grid); }
-.btn[aria-pressed="true"] { background: var(--grid); font-weight: 600; }
+.btn[aria-pressed="true"] { border-color: color-mix(in srgb, var(--s1) 55%, var(--card-ring)); background: color-mix(in srgb, var(--s1) 14%, var(--surface-1)); font-weight: 600; }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
-.btn.small { padding: 3px 9px; font-size: 12.5px; }
+.btn.small { padding: 4px 10px; border-radius: 8px; font-size: 12.5px; }
 .btn.danger { color: var(--critical); }
+.btn.primary { border-color: transparent; background: var(--action); color: #fff; font-weight: 600; } .btn.primary:hover:not(:disabled) { background: var(--action); filter: brightness(1.12); }
+#bar .btn { border-color: transparent; background: none; color: var(--text-secondary); } #bar .btn:hover:not(:disabled), #bar .btn[aria-expanded="true"] { background: var(--grid); color: var(--text-primary); }
+#bar .btn .line-ic { opacity: .85; }
+#bar .btn.sym { width: 34px; height: 34px; padding: 0; }   /* only a symbol */
+#bar #filtersBtn.on { background: color-mix(in srgb, var(--s1) 14%, transparent); color: var(--text-primary); font-weight: 600; } #filtersBtn .n { min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--action); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; }
 .status { font-size: 12.5px; color: var(--text-muted); }
 #saveState { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: min(34vw, 260px); flex: 0 0 auto; }
 #saveState.canReview { cursor: pointer; border-radius: 6px; padding: 3px 6px; margin: 0 -6px; }

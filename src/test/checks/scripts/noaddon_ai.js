@@ -5,7 +5,7 @@ ck('the page is told AI agents are not installed (and the others are)', addonsLi
 const msgOK = () => /AI agents cannot connect\. Contact the app administrator to get it\./.test((q('#toast') || {}).textContent || '');
 window.__tlMenu('suggestions'); await wait(300);
 ck('File ▸ Import ▸ Import Agent Suggestions… says AI agents cannot connect, and to contact the app administrator', msgOK() && !q('dialog[open]'));
-q('#capBtn').click(); await wait(200);
+q('#capBtn').click(); await wait(100); qa('#helpPop .help-go')[0].click(); await wait(200);
 const aiTab = qa('#dlgHelp .helptabs button').find(b => /For AI agents/.test(b.textContent));
 if (aiTab) aiTab.click(); await wait(200);
 ck('Legend and help ▸ For AI agents says so too, with no guide to copy', /AI agents cannot connect\. Contact the app administrator to get it\./.test(q('#dlgHelp').textContent) && !q('#aiCopy'));

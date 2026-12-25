@@ -4,7 +4,7 @@ const D = T.data(), e1 = D.details['episode:m1'] || {}, pl = ((e1.scenes || {}).
 ck('the guide\'s example story opens: its title and both chapters, in order', D.meta.title === 'The Salt Road' && D.moments.map(m => m.title).join('|') === 'The harbour at dusk|A map without a sea');
 ck('its scenes keep every word and paragraph exactly as written', pl.length === 2 && pl[0].text === 'First paragraph exactly as written.\nSecond paragraph exactly as written.' && pl[1].text === 'The scene after the scene break.');
 ck('its side note is there word for word', (e1.notes || [])[0] && e1.notes[0].text === 'A footnote, word for word.');
-q('#capBtn').click(); await wait(300);
+q('#capBtn').click(); await wait(100); qa('#helpPop .help-go')[0].click(); await wait(300);
 let tabs = qa('#dlgHelp .helptabs button');
 const ai = tabs.find(b => /For AI agents/.test(b.textContent));
 if (ai) ai.click(); await wait(200);

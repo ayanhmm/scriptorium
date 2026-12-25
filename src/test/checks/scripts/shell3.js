@@ -7,7 +7,7 @@ const VISITS = [
   ['/writing?scene=m1.s2', () => at('scene') === 'm1.s2' && document.body.classList.contains('writing')],
   ['/chart?open=char.Nobody&popup=nothing', () => view() === 'chart' && !at('open') && !at('popup') && q('#detail').hidden],
   win('chapters', 'dlgMoments'), win('locations', 'dlgPlaces'), win('characters', 'dlgChars'), win('belongings', 'dlgWeap'), win('groups', 'dlgGroups'), win('columns', 'dlgTabs'), win('storylines', 'dlgPlotlines'),
-  win('help.ai', 'dlgHelp'), win('export', 'dlgBible'), win('names.Mira', 'dlgAlias'), win('settings.addons', 'dlgSettings'),
+  win('help.ai', 'dlgHelp'), win('export', 'dlgBible'), win('names.Mira', 'dlgAlias'), win('settings.flags', 'dlgSettings'),
   ['/chart?popup=search', () => !q('#search').hidden && at('popup') === 'search']
 ];
 await until(() => VISITS[n][1](), 4000);

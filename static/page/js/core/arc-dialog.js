@@ -75,7 +75,7 @@ function openSpan(key, anchor) {
     });
     pop.appendChild(auto);
     var del = h('button', { 'class': 'btn small danger', type: 'button', style: 'margin:10px 0 0 6px', text: 'Remove this ' + spanWord(row).toLowerCase() });
-    del.title = 'The chapters stay; only the grouping goes. ⌘Z brings it back.';
+    del.title = 'The chapters stay; only the grouping goes. ' + undoKey() + ' brings it back.';
     del.addEventListener('click', function () {
       if (row) D.subarcs = D.subarcs.filter(function (x) { return x.id !== id; });
       else D.arcs = D.arcs.filter(function (x) { return x.id !== id; });

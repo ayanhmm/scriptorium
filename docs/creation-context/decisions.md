@@ -69,3 +69,9 @@ Why Scriptorium is the way it is. Newest last. Quotes are his words.
 ## 2026-12-25: pages and APIs
 - "earlier when I had created this website, I had wanted it to be a single page JavaScript only website, we no longer want that, we already have that sit in the archive, so make sure this Java website is properly divided into pages and APIs". Plan approved the same day ("start with the plan"): [plan-2026-12-25-pages-and-apis.md](plan-2026-12-25-pages-and-apis.md). It replaces the earlier rule of one page for everything.
 - How step 2 was done: the rules are not rewritten from memory but held to the page's own answers, case by case, so nothing about an existing story changes when the saving moves to Java.
+
+## 2026-12-25: after Pixel Studios, part two
+- "wherever we have instructions written change them to a '?' symbol based pop-up … make sure the same question mark button is used throughout the website. Dispose of your current question mark button." → `helpButton` is the only one; words that tell how something is used never stand on a page. Warnings, errors and what state something is in do.
+- "pick … multiple options to select text boxes in Pixel Studios", "the shortcuts … should also be editable", "add a feature flag thing as well" → all in Site Settings. The flags are per add-on, the parts the app already works without.
+- "The elements option we have in the top bar, move it to the sidebar in text form above the save and settings button", like Pixel Studios' Connections and Workshop; "the search button and the file dropdown can be collapsed into a symbol button."
+- "Improve the UI in whole of each page." → one palette, fewer lines and boxes, wider use of the window.

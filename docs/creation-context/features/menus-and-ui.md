@@ -7,17 +7,24 @@ The owner's taste for this app (general version: preferences folder `design/ui-a
 - **Site Settings** is one list, `SITE_SETTINGS`: a new site-wide choice is one entry there, never a line in a menu.
 - **Every place has an address**: `/story/<name>/<view>`, then `open=<kind>.<id>`, `tab=`, `scene=<chapter>.<scene>`, `popup=<name>[.<part>]`; on the stories screen `popup=` and `q=`. A new window adds itself to `POPUPS`. Each view is a page, so a change of view is a step in the browser's history; the rest is written over the step it belongs to.
 
+## Conventions since 2026-12-25
+- **How to use something is never written on the page**: it goes behind the "?" (`helpButton`), beside the heading or box it is about. What stands there: a few words on the state of things, warnings, errors.
+- **A shortcut is never written as fixed text**: `undoKey()`, `keyHint(cmd)`, `keyNote(cmd)`, because it can be changed.
+- **No rule but `css/text-boxes.css` paints a text box or a list** (size and place are fine anywhere).
+- Colours: `css/theme.css` for a story, `home/home.css` for Home; the same values. `--action` for filled buttons, `--link` for links, `--lift` for a card's shadow.
+- An empty page: `.bigempty` (picture, a few words, one main button, a "?").
+
 ## Menus
 - **Grouped, not long**: submenus that open to the side. The page's File menu (browser) and the Mac menu bar have the same structure:
-  - **File**: Save (Mac), Review Unsaved Changes…, Rename Story…, Restore a Previous Version…, then **Export ▸** (a Copy, a Viewable Application Copy, Story Bible or Script), **Import ▸** (a Copy, Agent Suggestions), **Compile ▸** (Reading / Chronological Order), then the folder commands (Mac). **No "All Stories"**: Home in the left menu does it.
+  - **File** (a symbol in the top bar, as Search is): Save (Mac), Review Unsaved Changes…, Rename Story…, Restore a Previous Version…, then **Export ▸** (a Copy, a Viewable Application Copy, Story Bible or Script), **Import ▸** (a Copy, Agent Suggestions), **Compile ▸** (Reading / Chronological Order), then the folder commands (Mac). **No "All Stories"**: Home in the left menu does it.
   - **View**: no menu since 2026-12-24; the views are in the left menu, light or dark in Site Settings.
-  - **Elements**: add chapters, manage chapters, locations, storylines, characters, belongings, groups.
+  - **Elements** (a caption in the left menu, above Saved and Settings, since 2026-12-25): add chapters, manage chapters, locations, storylines, characters, belongings, groups.
 - Page flyouts: `subMenuItem(label, list)` (hover, click or → opens; ← goes back; touches its line with a 220 ms grace so the pointer can cross; flips left near the edge). One separator style (`.msep`).
 - Mac menu commands reach the page as `window.__tlMenu(cmd)` → `MENU_CMDS`; ticks come back through the `state` message.
 
 ## Folding
 - **Collapsible sections start collapsed** (2026-11-27): details panel scenes and side notes (each time an entry opens), the entire script on the writing desk (the first time), Jump to… chapters, scene-board cards. Anything opened on purpose (a jump, a search result, writing, a new scene) opens.
-- Side panels (Filters, Cast, Formatting, Scene settings) and Cast groups keep the user's last choice (suggested to start collapsed too; not answered).
+- Side panels (Filters, opened from the top bar, Cast, Formatting, Scene settings) and Cast groups keep the user's last choice (suggested to start collapsed too; not answered).
 
 ## Look
 - CSS variables per theme; dark is chosen, not just inverted; `data-theme` when the user picks light/dark, `prefers-color-scheme` otherwise. Colour tokens: `--critical`, `--good`, `--warn`, `--s1`… (use them, not hex).

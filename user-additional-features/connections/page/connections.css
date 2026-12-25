@@ -1,7 +1,9 @@
 /* The connections page add-on's look (the server puts this into the page's styles). */
 .rnode rect.wp { stroke-dasharray: 5 3; }
-.rbar { position: sticky; top: 0; left: 0; z-index: 3; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; background: var(--page); border-bottom: 1px solid var(--grid); }
-.rbar select { background: var(--surface-1); border: 1px solid var(--ring); border-radius: 8px; padding: 3px 6px; font-size: 12px; }
-.rnode { cursor: grab; } .rnode rect.rb { fill: var(--card); stroke-width: 2; } .rnode text { font-size: 12px; fill: var(--text-primary); pointer-events: none; }
-.rport { fill: var(--surface-1); stroke: var(--text-muted); stroke-width: 1.5; cursor: crosshair; opacity: .5; } .rnode:hover .rport { opacity: 1; }
-.redge { stroke: var(--text-muted); stroke-width: 1.6; fill: none; } .rlabel { font-size: 11px; fill: var(--text-secondary); cursor: pointer; paint-order: stroke; stroke: var(--page); stroke-width: 4px; } .rlabel:hover { fill: var(--text-primary); }
+.rbar { position: sticky; top: 0; left: 0; z-index: 3; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 16px; background: var(--page); }
+.rbar select { max-width: 190px; font-size: 12.5px; } .rbar .bzoom { margin-left: auto; }
+#relView { background-color: var(--page); background-image: radial-gradient(var(--card-ring) 1px, transparent 1.2px); background-size: 22px 22px; background-attachment: local; }
+.rnode { cursor: grab; } .rnode rect.rb { fill: var(--card); stroke-width: 2; filter: drop-shadow(0 2px 5px rgba(20,20,60,.16)); } .rnode:hover rect.rb { stroke-width: 2.8; } .rnode text { font-size: 13px; font-weight: 600; fill: var(--text-primary); pointer-events: none; }
+.rport { fill: var(--surface-1); stroke: var(--text-muted); stroke-width: 1.5; cursor: crosshair; opacity: .55; } .rnode:hover .rport, .rnode:focus-visible .rport { opacity: 1; stroke: var(--s1); }
+.redge { stroke-width: 2; fill: none; } .rpill { fill: var(--surface-1); stroke-width: 1; stroke-opacity: .55; pointer-events: none; }
+.rlabel { font-size: 11.5px; font-weight: 550; fill: var(--text-secondary); cursor: pointer; } .rlabel:hover { fill: var(--text-primary); text-decoration: underline; }

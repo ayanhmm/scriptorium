@@ -8,7 +8,7 @@ const line = q('#colPop .msep').getBoundingClientRect(); ck('the line between me
 q('#fileBtn').click(); await wait(100); if (q('#colPop .mi')) { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(100); }
 window.__tlMenu('edit'); await wait(200); ck('(Edit is on, and its strip shows on the chart)', !q('#pEdit').hidden);
 for (const v of ['Scene Board', 'Connections', 'Table View', 'Map']) { await view(v); ck('the chart\'s Editing strip does not show on: ' + v, q('#pEdit').hidden); }
-window.prompt = () => 'Realm'; const pk = q('#mapView .mpick'); pk.value = '__new'; pk.dispatchEvent(new Event('change')); await until(() => q('#mapView .msvg'), 3000);
+window.prompt = () => 'Realm'; q('#mapView .bigempty .btn').click(); await until(() => q('#mapView .msvg'), 3000);
 const side = q('#mapView .mside').getBoundingClientRect(); ck('a new map shows whole, with its side panel in the window', side.right <= innerWidth && q('#mapView .msvg').getBoundingClientRect().right <= side.left);
 T.data().maps[0].shapes.push({ id: 's1', l: 'land', k: 'path', p: [[100, 100], [400, 300], [100, 600]], fill: '#a8c98a', stroke: '#3f7fbf', sw: 4, st: 'river' }); T.edit(); T.flush(); await wait(200);
 const names = Array.from(qa('#mapView .mshape[data-id="s1"] path')).map(p => p.getAttribute('class')).filter(Boolean);

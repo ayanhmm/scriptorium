@@ -10,7 +10,6 @@ function afterTabsChange(kind) {
 }
 function tabsSection(kind, body, refresh) {   // the columns of one kind (tabs of its details panel) in `body`
   var words = { episode: 'chapters', char: 'characters', weapon: 'belongings', place: 'locations' }, tabs = D.tabs[kind];
-  body.appendChild(h('p', { 'class': 'muted', text: 'These are the tabs of the details panel for ' + words[kind] + '. Rename them, put them in a different order, remove the ones you do not need, or add your own.' }));
   var tb = h('table', { 'class': 'ed' }); tableHead(tb, ['Column', 'Kind', 'Also used for', '', '']);
   var tbody = h('tbody'), cat = allColumns();
   tabs.forEach(function (tab, i) {
@@ -69,7 +68,6 @@ function tabsSection(kind, body, refresh) {   // the columns of one kind (tabs o
     });
   });
   body.appendChild(h('div', { 'class': 'addrow' }, [addb]));
-  body.appendChild(h('p', { 'class': 'muted', style: 'font-size:12px;margin-top:8px', text: 'A column has the same name everywhere it is used, so renaming it here renames it for every kind. Removing it only removes it from ' + words[kind] + '.' }));
   var rs = h('button', { 'class': 'btn small', type: 'button', style: 'margin-top:12px', text: 'Back to the default columns' });
   rs.addEventListener('click', function () {
     if (!confirm('Put the default columns back? Text written in columns that are not in the default set stays saved but is hidden.')) return;
@@ -80,13 +78,12 @@ function tabsSection(kind, body, refresh) {   // the columns of one kind (tabs o
   body.appendChild(rs);
 }
 function fillTabs(kind) {
-  var words = { episode: 'chapters', char: 'characters', weapon: 'belongings', place: 'locations' }, dlg = $('#dlgTabs'), sh = dlgShell(dlg, 'Columns for ' + words[kind]);
+  var words = { episode: 'chapters', char: 'characters', weapon: 'belongings', place: 'locations' }, dlg = $('#dlgTabs'), sh = dlgShell(dlg, 'Columns for ' + words[kind], 'These are the tabs of the details panel for ' + words[kind] + '. Rename them, put them in a different order, remove the ones you do not need, or add your own.' + '\n\n' + 'A column has the same name everywhere it is used, so renaming it here renames it for every kind. Removing it only removes it from ' + words[kind] + '.');
   tabsSection(kind, sh.body, function () { fillTabs(kind); }); sh.restore();
 }
 var CL_OPEN = {};   // which sections of the all-kinds Columns dialog are open
 function fillAllTabs() {   // Elements ▸ Columns…: every kind's columns, one dropdown section each (like Groups)
-  var dlg = $('#dlgTabs'), sh = dlgShell(dlg, 'Columns'), body = sh.body;
-  body.appendChild(h('p', { 'class': 'muted', text: 'The columns (tabs) of the details panel, for each kind of thing. Open a section to rename its columns, reorder them, add or remove them.' }));
+  var dlg = $('#dlgTabs'), sh = dlgShell(dlg, 'Columns', 'The columns (tabs) of the details panel, for each kind of thing. Open a section to rename its columns, reorder them, add or remove them.'), body = sh.body;
   [['episode', 'Chapters'], ['char', 'Characters'], ['weapon', 'Belongings'], ['place', 'Locations']].forEach(function (k) {
     var det = h('details', { 'class': 'gsec' }, [h('summary', { text: k[1] + ' · ' + D.tabs[k[0]].length + ' columns' })]);
     if (CL_OPEN[k[0]]) det.open = true;

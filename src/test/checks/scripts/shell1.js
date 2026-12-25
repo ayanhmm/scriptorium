@@ -50,7 +50,7 @@ await openSite('saving'); ck('Site Settings and its category are in the address'
 const qIn = q('#dlgSettings .ss-q'); qIn.value = 'undo'; qIn.dispatchEvent(new Event('input')); await wait(50);
 ck('its search looks through every category', /Undo/.test(q('.ss-pane').textContent) && !q('.ss-pane [data-setting="autosave"]'));
 qIn.value = 'zzz'; qIn.dispatchEvent(new Event('input')); ck('and says when nothing is found', /Nothing is called that/.test(q('.ss-pane').textContent));
-q('#dlgSettings [data-group="shortcuts"]').click(); await wait(50); ck('Shortcuts lists the keys', qa('.ss-pane kbd').length > 12 && qa('.ss-pane .ss-line').every(l => !/undefined/.test(l.textContent) && l.querySelector('kbd').textContent));
+q('#dlgSettings [data-group="shortcuts"]').click(); await wait(50); ck('Shortcuts lists the keys', qa('.ss-pane kbd').length > 12 && qa('.ss-pane .ss-line').every(l => !/undefined/.test(l.textContent) && ((l.querySelector('kbd') || {}).textContent || /Add key/.test(l.textContent))));
 q('#dlgSettings [data-group="stories"]').click(); await wait(50); const pick = q('[data-setting="openview"] select'); pick.value = 'table'; pick.dispatchEvent(new Event('change')); q('#dlgSettings').close(); await wait(100);
 ck('closed, it leaves the address', at('popup') === null);
 document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'Comma', key: '≤', altKey: true, bubbles: true, cancelable: true })); await wait(150); ck('⌥, opens Site Settings', !!q('#dlgSettings').open); q('#dlgSettings').close();

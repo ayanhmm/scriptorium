@@ -31,7 +31,7 @@ function openRestore() {
   var picked = function () { var r = list.querySelector('input:checked'); return r ? backups[+r.value] : null; };
   var showList = function () {
     asking = false; state.className = said[0]; state.textContent = said[1];
-    body.replaceChildren(h('p', { text: 'Pick a version to go back to. The one you have now is kept first, so you can come back to it from here.' }), state, list);
+    body.replaceChildren(withHelp(h('span', { text: 'Pick a version to go back to.' }), 'The version you have now is kept first, so you can come back to it from here.'), state, list);
     go.textContent = dirty ? 'Save and go back' : 'Restore…'; go.disabled = !picked(); cancel.textContent = 'Cancel';
     go.onclick = function () { if (picked()) confirmStep(picked()); };
     var r = list.querySelector('input:checked'); if (r) r.focus();

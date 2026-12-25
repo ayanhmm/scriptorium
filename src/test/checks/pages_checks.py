@@ -45,6 +45,8 @@ def pages_group(Server, prefix):
         ck["the pages need the secret"] = s.get("/story/tale/chart", cookie=False)[0] == 401 and s.get("/story/tale", cookie=False)[0] == 401
         st, _, copy = s.req("POST", "/api/viewable/tale", story())
         ck["the read-only copy is one file with every view"] = st == 200 and all(f"function {f}(" in copy.decode("utf-8") for f in OWN.values()) and "var SERVER = null" in copy.decode("utf-8")
+        s.post("/api/feature-flags", {"id": "maps", "on": False})
+        ck["a view turned off has no page, and the others no longer name it"] = get("/story/tale/map")[:2] == chart and "map" not in told(get("/story/tale/chart")[2])["views"]
     finally:
         s.stop()
         shutil.rmtree(lib, ignore_errors=True)

@@ -10,7 +10,7 @@ function bodyNotes(body, tb, info) {
     });
     body.appendChild(h('div', { 'class': 'bar' }, [co]));
   }
-  if (!notes.length) body.appendChild(h('div', { 'class': 'muted', style: 'margin-bottom:8px', text: 'No side notes yet. Add one here, or select words in any text column or scene and link them to a new note.' }));
+  if (!notes.length) body.appendChild(emptyNote('No side notes yet.', 'Add one here, or select words in any text column or scene and link them to a new note.'));
   notes.forEach(function (n, i) {
     var card = h('div', { 'class': 'ncard', 'data-nid': n.id }), refs = h('div', { 'class': 'refs' });
     var head = h('div', { 'class': 'nh' }), closedN = DT.closed.has(n.id);

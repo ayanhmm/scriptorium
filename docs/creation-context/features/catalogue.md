@@ -69,6 +69,9 @@ Every feature, where its code is, and the test that covers it. The user's descri
 ## Look, menus, help (see [menus-and-ui.md](menus-and-ui.md))
 | Feature | Code | Test |
 |---|---|---|
+| "?" buttons with every instruction; text box styles (2026-12-25) | `js/shell/help-button.js`, `views/view-help.js`, `css/text-boxes.css` | help1, help3 |
+| Shortcuts that can be changed (2026-12-25) | `js/core/shortcuts.js`, `js/shell/shortcut-settings.js` | help1, dec24_keys1–3 |
+| Feature flags (2026-12-25) | `flags/`, `web/FlagsRoute`, `js/shell/feature-flags.js` | Java `flags`, server `flags`, help1, help2 |
 | Left menu, Site Settings, addresses for views, items, scenes and pop-ups (2026-12-24) | `js/shell/`, `views/story-menu.js`, `openFromAddress` | shell1, shell2 |
 | Menus: File (Export ▸, Import ▸, Compile ▸), Elements | `openFileMenu`, `subMenuItem`, `openToolsMenu`, `MENU_CMDS` | topbar, autosave1 |
 | Light / dark / match system (Mac app and browser), remembered | `setTheme`, `scriptorium:theme` (one choice for every page) | theme1 |

@@ -5,7 +5,7 @@
   "view": {"key": "chart"},
   "page": {
     "js": [
-      "page/draw.js", "page/drag-marks.js", "page/clicks.js", "page/drag-arcs-chapters.js", "page/resize-rows.js", "page/tips-focus.js"
+      "page/draw.js", "page/drag-marks.js", "page/clicks.js", "page/drag-arcs-chapters.js", "page/resize-rows.js", "page/tips-focus.js", "page/empty.js"
     ],
     "css": [
       "page/timeline-chart.css"

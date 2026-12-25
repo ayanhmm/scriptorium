@@ -22,15 +22,8 @@ $('#presence').addEventListener('click', function () { openPresence(this); });
 window.addEventListener('pagehide', function () { if (PRES.timer) presenceTick(true); });
 $('#saveState').addEventListener('click', function () { if (this.classList.contains('canReview')) openReview(); });
 $('#saveState').addEventListener('keydown', function (ev) { if ((ev.key === 'Enter' || ev.key === ' ') && this.classList.contains('canReview')) { ev.preventDefault(); openReview(); } });
-if (SERVER) {   // the browser version: the File menu button, shortcuts that do not clash with the browser's own, and a warning before leaving unsaved work
+if (SERVER) {   // the browser version: the File menu button, and a warning before leaving unsaved work
   $('#fileBtn').hidden = false; $('#fileBtn').addEventListener('click', function () { openFileMenu($('#fileBtn')); });
-  document.addEventListener('keydown', function (ev) {
-    var cmd = shortcutOf(ev);
-    if (!cmd) return;
-    ev.preventDefault();
-    window.__tlMenu(cmd);
-  });
-  document.querySelectorAll('[data-key]').forEach(function (b) { b.title += keyNote(b.getAttribute('data-key')); });   // a button's hover text ends with its shortcut
   // the browser asks before leaving with unsaved changes; nothing is written on its own
   window.addEventListener('beforeunload', function (ev) {
     if (dirty && !leaveAllowed) {
@@ -38,14 +31,11 @@ if (SERVER) {   // the browser version: the File menu button, shortcuts that do 
       ev.returnValue = '';
     }
   });
-  // ⌘S / Ctrl+S saves (instead of the browser's Save Page)
-  document.addEventListener('keydown', function (ev) {
-    if ((ev.metaKey || ev.ctrlKey) && !ev.altKey && !ev.shiftKey && String(ev.key).toLowerCase() === 's') {
-      ev.preventDefault();
-      saveNow();
-    }
-  });
 }
+wireShortcuts('story', function (cmd) {   // (a read-only copy has only those that change nothing)
+  if (!SERVER && ['search', 'helpbuttons'].indexOf(cmd) < 0 && !(APP && /^(undo|redo)$/.test(cmd))) return false;
+  window.__tlMenu(cmd);
+});
 function viewZoom(f) {   // zoom in (f > 1), out (f < 1) or back to fit (f = 0), on whatever view is showing
   if (WR) { if (f) wrZoomBy(f > 1 ? 1.1 : 1 / 1.1); else { S.wrZoom = 1; applyWrZoom(); persistPrefs(); } }
   else if (addonView() && addonView().zoom) addonView().zoom(f);
@@ -73,6 +63,8 @@ var MENU_CMDS = {   // what each menu command does (the keys and the page's own 
   export: function () { exportCopy(); }, exportview: function () { exportViewable(); }, import: function () { $('#fileIn').click(); },
   undo: function () { undoOrRedo('undo'); }, redo: function () { undoOrRedo('redo'); },
   focus: function () { setFocus(!UI.focus); }, settings: function () { if (!document.querySelector('dialog[open]')) openSettings(); },
+  chart: function () { goView('chart'); }, connections: function () { goView('rel'); }, map: function () { if (needAddon('maps')) goView('map'); },
+  helpbuttons: function () { showHelpButtons(siteChoice('help') === 'off'); toast(siteChoice('help') === 'off' ? 'The ? buttons are hidden.' : 'The ? buttons are shown.'); },
   zoomin: function () { viewZoom(1.15); }, zoomout: function () { viewZoom(1 / 1.15); }, zoomfit: function () { viewZoom(0); }
 };
 window.__tlMenu = function (cmd) {

@@ -88,7 +88,7 @@ function showPresence(list, now) {
 function openPresence(anchor) {
   openPop(anchor, 'Who else has this story open', function (pop) {
     PRES.people.forEach(function (p) { pop.appendChild(h('div', { 'class': 'prow' }, [h('span', { 'class': 'pface', style: 'background:' + presColor(p.name), text: presInitials(p.name) }), h('span', { text: presLine(p) + '.' })])); });
-    pop.appendChild(h('p', { 'class': 'muted small', style: 'margin:8px 0 0', text: 'Checked about every 45 seconds. Saves take turns, and if two of you change the same text, the merge window lets you choose line by line.' }));
+    var ph = pop.querySelector('h3'); (ph || pop).appendChild(helpButton('Checked about every 45 seconds. Saves take turns, and if two of you change the same text, the merge window lets you choose line by line.', { label: 'How working together works' }));
   }, true, false);
 }
 function runChecks() {

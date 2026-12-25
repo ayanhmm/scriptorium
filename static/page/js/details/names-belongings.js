@@ -45,8 +45,8 @@ function bodyAliases(body, tb, info) {   // other names of a character, weapon o
   var al = rec.aliases || [], redo = function () { touch({ now: true }); buildDetailBody(); };
   var note = kind === 'place' ? 'Other names this location goes by, and in which chapters. The chart’s row keeps the main name “' + info.name + '”.'
     : 'Other names for ' + info.name + ', and in which chapters. On the chart, the name shown at a chapter is the alias whose chapters cover it; outside every stretch the main name “' + info.name + '” is shown. If two stretches overlap, the one that starts later wins.';
-  body.appendChild(h('div', { 'class': 'hintline', style: 'margin:0 0 8px', text: note }));
-  if (!NCH) { body.appendChild(h('div', { 'class': 'muted', text: 'Add chapters first, then a name can apply to a stretch of them.' })); return; }
+  body.appendChild(withHelp(h('strong', { text: 'Names' }), note));
+  if (!NCH) { body.appendChild(emptyNote('No chapters yet.', 'Add chapters first, then a name can apply to a stretch of them.')); return; }
   var tbl = h('table', { 'class': 'ed alias' }); tableHead(tbl, ['Name', 'Chapters', '']);
   var tbody = h('tbody');
   tbody.appendChild(h('tr', {}, [h('td', {}, [h('strong', { text: info.name })]), h('td', { 'class': 'muted', text: 'main name, at any other time' }), h('td')]));
@@ -108,14 +108,14 @@ function bodyWeapons(body, tb, info) {   // weapons a character carries, each fo
   var kind = DT.kind, id = DT.id, rec = aliasRec(kind, id);
   if (kind !== 'char' || !rec) { bodyText(body, tb, info); return; }
   var arms = rec.arms || [], redo = function () { touch({ now: true }); buildDetailBody(); };
-  body.appendChild(h('div', { 'class': 'hintline', style: 'margin:0 0 8px', text: 'The belongings ' + info.name + ' has carried, and in which chapters. Pick from the belongings you have added (Belongings… in Edit mode); a character can carry several at the same time.' }));
+  body.appendChild(withHelp(h('strong', { text: 'Belongings carried' }), 'The belongings ' + info.name + ' has carried, and in which chapters. Pick from the belongings you have added (Elements ▸ Belongings…); a character can carry several at the same time.'));
   var wopt = function (sel, cur) {
     sel.replaceChildren();
     D.weapons.forEach(function (w) { sel.appendChild(h('option', { value: w.id, text: w.id })); });
     sel.value = cur || (D.weapons[0] && D.weapons[0].id) || '';
   };
-  if (!D.weapons.length) body.appendChild(h('div', { 'class': 'muted', text: 'No belongings yet. Add some with Belongings… in the Edit bar, then give them to a character here.' }));
-  else if (!NCH) body.appendChild(h('div', { 'class': 'muted', text: 'Add chapters first, then a belonging can be carried for a stretch of them.' }));
+  if (!D.weapons.length) body.appendChild(emptyNote('No belongings yet.', 'Add some with Elements ▸ Belongings…, then give them to a character here.'));
+  else if (!NCH) body.appendChild(emptyNote('No chapters yet.', 'Add chapters first, then a belonging can be carried for a stretch of them.'));
   else {
     var tbl = h('table', { 'class': 'ed alias' }); tableHead(tbl, ['Belonging, and the chapters it was carried in', '']);
     var tbody = h('tbody');
@@ -155,7 +155,7 @@ function bodyOwners(body, tb, info) {   // the characters who carried this weapo
   var kind = DT.kind, id = DT.id;
   if (kind !== 'weapon') { bodyText(body, tb, info); return; }
   var redo = function () { touch({ now: true }); buildDetailBody(); };
-  body.appendChild(h('div', { 'class': 'hintline', style: 'margin:0 0 8px', text: 'Who has carried ' + info.name + ', and in which chapters. This is the same list as each character’s Belongings column: change it here or there and both stay in step.' }));
+  body.appendChild(withHelp(h('strong', { text: 'Owners' }), 'Who has carried ' + info.name + ', and in which chapters. This is the same list as each character’s Belongings column: change it here or there and both stay in step.'));
   var rows = []; D.entities.forEach(function (e) { (e.arms || []).forEach(function (a) { if (a.w === id) rows.push({ e: e, a: a }); }); });
   var chars = D.entities.slice().sort(function (x, y) { var a = x.id.toLowerCase(), b = y.id.toLowerCase(); return a < b ? -1 : a > b ? 1 : 0; });
   var copt = function (sel, cur) {
@@ -164,7 +164,7 @@ function bodyOwners(body, tb, info) {   // the characters who carried this weapo
     sel.value = cur || (chars[0] && chars[0].id) || '';
   };
   if (!chars.length) body.appendChild(h('div', { 'class': 'muted', text: 'No characters yet.' }));
-  else if (!NCH) body.appendChild(h('div', { 'class': 'muted', text: 'Add chapters first, then a character can carry it for a stretch of them.' }));
+  else if (!NCH) body.appendChild(emptyNote('No chapters yet.', 'Add chapters first, then a character can carry it for a stretch of them.'));
   else {
     var tbl = h('table', { 'class': 'ed alias' }); tableHead(tbl, ['Owner, and the chapters they carried it in', '']);
     var tbody = h('tbody');

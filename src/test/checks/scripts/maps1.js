@@ -19,7 +19,7 @@ await leave(() => item.click());
 await until(() => q('#mapView') && !q('#mapView').hidden, 3000);
 ck('View ▸ Map shows the map desk, and the chart is out of the way', !q('#mapView').hidden && getComputedStyle(q('#chartArea')).display === 'none');
 ck('the address says /map', /\/map$/.test(location.pathname));
-ck('a story with no maps says how to start one', /New map/.test(q('#mapView .mempty').textContent));
+ck('a story with no maps says how to start one', /New map/.test(q('#mapView .bigempty').textContent));
 window.prompt = () => 'Kingdom of Salt';
 const pick = q('#mapView .mpick'); pick.value = '__new'; pick.dispatchEvent(new Event('change')); await until(() => board(), 3000);
 ck('＋ New map makes a map with its name, and the desk opens on it', T.data().maps.length === 1 && T.data().maps[0].name === 'Kingdom of Salt' && !!board());

@@ -3,11 +3,13 @@
 var EMBEDDED = JSON.parse(document.getElementById('data').textContent), PIECES_IN = null;
 var ADDONS = __ADDONS__;   // the add-ons whose parts the server put into this page (user-additional-features/)
 var ADDON_VIEWS = [];   // main views an add-on brings (the Maps add-on's map desk): each says itself what it is, so the View menu, the address, undo and redrawing need no add-on named in the core (addOnView in views/switching.js)
+var ADDON_NAMES = { 'timeline-chart': 'The timeline chart', 'writing-desk': 'The writing desk', 'scene-board': 'The scene board', storylines: 'Storylines', connections: 'The connections page', 'ai-agents': 'AI agents', pictures: 'Pictures', maps: 'Maps' };
 function onOtherPage(id) { return Object.keys(VIEWS_OF).some(function (k) { return VIEWS_OF[k].addon === id && k !== PAGE; }); }   // installed, but its view is another page
 function missingAddon(id) {   // why a place that needs this add-on is empty, or ''
   var what = ADDON_NAMES[id] || 'This feature', low = what.charAt(0).toLowerCase() + what.slice(1);
   if (ADDONS[id] || onOtherPage(id)) return '';
   if (SERVER === null) return 'This copy was made without ' + (id === 'ai-agents' ? what : low) + '.';   // (a viewable copy has no administrator of its own: review 2026-12-09 #27)
+  if (SERVER && (SERVER.off || []).indexOf(id) >= 0) return what + (/s$/.test(what) ? ' are' : ' is') + ' turned off here. Turn it on in Site Settings ▸ Feature flags.';
   return what + ' cannot connect. Contact the app administrator to get it.';
 }
 function needAddon(id) {   // a place that needs an add-on that isn't installed: says so, as Pixel Studios does ("Contact the app administrator to get it.")

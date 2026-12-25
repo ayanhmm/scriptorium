@@ -13,17 +13,17 @@ function tempDialog(id, label) {
 }
 function dropDlg(d) { d.close(); d.remove(); }
 // a dialog shell whose Close is in its footer, not its header
-function footShell(d, title) {
-  var sh = dlgShell(d, title), hb = d.querySelector('.dlg-h .btn');
+function footShell(d, title, help) {
+  var sh = dlgShell(d, title, help), hb = d.querySelector('.dlg-h .btn');
   if (hb) hb.remove();
   sh.box = d.querySelector('.dlg');
   return sh;
 }
-function dlgShell(dlg, title) {
+function dlgShell(dlg, title, help) {   // help: how it works, behind the "?" beside the title
   var keep = dlg.querySelector('.dlg-b') ? dlg.querySelector('.dlg-b').scrollTop : 0;
   dlg.replaceChildren();
   var box = h('div', { 'class': 'dlg' }), body = h('div', { 'class': 'dlg-b' });
-  box.appendChild(h('div', { 'class': 'dlg-h' }, [h('h2', { text: title }), closeBtn(dlg)])); box.appendChild(body); dlg.appendChild(box);
+  box.appendChild(h('div', { 'class': 'dlg-h' }, [h('div', { 'class': 'help-line' }, [h('h2', { text: title })].concat(help ? [helpButton(help)] : [])), closeBtn(dlg)])); box.appendChild(body); dlg.appendChild(box);
   return { body: body, restore: function () { body.scrollTop = keep; } };
 }
 function moveButtons(arr, i, again, move) {   // move(i, -1 | 1), when given, does the moving itself (chapters: the arc-safe moveChapter, review 2026-12-09 mac/web #6)
@@ -44,8 +44,7 @@ function bulkAdd(label, placeholder, onAdd) {
   return [h('h4', { text: label }), ta, h('div', { 'class': 'addrow' }, [b])];
 }
 function fillMoments() {
-  var dlg = $('#dlgMoments'), sh = dlgShell(dlg, 'Chapters (the columns)'), body = sh.body;
-  body.appendChild(h('p', { 'class': 'muted', text: 'Each chapter is a point in time: a column of the chart. Drag nothing: use the arrows to reorder.' }));
+  var dlg = $('#dlgMoments'), sh = dlgShell(dlg, 'Chapters', 'Each chapter is a point in time: a column of the chart. ▲ and ▼ change the order.'), body = sh.body;
   var tb = h('table', { 'class': 'ed' }); tableHead(tb, ['#', 'Name', '', '', '']);
   var tbody = h('tbody');
   D.moments.forEach(function (m, i) {
@@ -86,8 +85,7 @@ function groupSelect(kind, current, onChange, noneLabel) {
   sel.value = current || ''; sel.addEventListener('change', function () { onChange(sel.value); }); return sel;
 }
 function fillPlaces() {
-  var dlg = $('#dlgPlaces'), sh = dlgShell(dlg, 'Locations (the rows)'), body = sh.body;
-  body.appendChild(h('p', { 'class': 'muted', text: 'The order here is the order of the rows, top to bottom (you can also drag a location by its name on the chart). Groups (Groups…) give locations an icon and a colour.' }));
+  var dlg = $('#dlgPlaces'), sh = dlgShell(dlg, 'Locations', 'The order here is the order of the rows, top to bottom (you can also drag a location by its name on the chart). Groups (Groups…) give locations an icon and a colour.'), body = sh.body;
   var tb = h('table', { 'class': 'ed' }); tableHead(tb, ['Name', 'Group', '', 'Used', '']);
   var tbody = h('tbody');
   D.places.forEach(function (p, i) {

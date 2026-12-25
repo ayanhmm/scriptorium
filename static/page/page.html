@@ -6,6 +6,8 @@
 <title>Scriptorium</title>
 <style>
 <!--#include css/theme.css-->
+<!--#include css/text-boxes.css-->
+<!--#include css/help-button.css-->
 <!--#include css/shell.css-->
 <!--#include css/site-settings.css-->
 <!--#include css/topbar-saving.css-->
@@ -31,20 +33,19 @@
 </style>
 </head>
 <body class="viz-root">
-<nav id="rail" aria-label="Pages"><div id="railNav"></div><div id="railFoot"><button class="rail-btn" id="saveBtn" type="button" title="Save your changes (⌘S). Nothing is saved until you press this." disabled hidden><span class="rail-ic"></span><span class="rail-word save-txt">Saved</span></button><button class="rail-btn" id="settingsBtn" type="button" aria-haspopup="menu" aria-expanded="false" title="Settings"><span class="rail-ic"></span><span class="rail-word">Settings</span></button></div></nav>
+<nav id="rail" aria-label="Pages"><div id="railNav"></div><button class="rail-text" id="toolsBtn" type="button" aria-haspopup="menu" aria-expanded="false" title="Add chapters, and manage chapters, locations, storylines, characters, belongings and groups">Elements</button><div id="railFoot"><button class="rail-btn" id="saveBtn" type="button" data-key="save" title="Save your changes. Nothing is saved until you press this." disabled hidden><span class="rail-ic"></span><span class="rail-word save-txt">Saved</span></button><button class="rail-btn" id="settingsBtn" type="button" aria-haspopup="menu" aria-expanded="false" title="Settings"><span class="rail-ic"></span><span class="rail-word">Settings</span></button></div></nav>
 <div id="app">
   <header id="bar">
     <span id="viewPic" class="rail-pic" aria-hidden="true"></span>
     <h1 id="barTitle"><span id="projTitle">Untitled story</span><span id="viewTitle">Timeline Chart</span></h1>
-    <button id="capBtn" type="button" title="Legend and help: what the lines and marks mean, and how to use the chart" aria-label="Legend and help">?</button>
     <span id="saveState" class="status" aria-live="polite"></span>
     <button id="presence" class="presence" type="button" hidden></button>
     <span class="spacer"></span>
     <span id="armedChip" class="chip" hidden></span>
-    <button class="btn" id="searchBtn" title="Find anything in the story: names, premises, scenes, dialogue, side notes, comments (⌘F)">Search</button>
-    <button class="btn" id="fileBtn" aria-haspopup="menu" title="Copies, the story bible and manuscript, rename" hidden>File ▾</button>
-    <button class="btn" id="toolsBtn" aria-haspopup="menu" title="Add chapters, and manage chapters, locations, storylines, characters, belongings and groups">Elements ▾</button>
-    <button class="btn" id="storyBtn" aria-pressed="false" style="min-width:170px">Reading order</button>
+    <button class="btn sym" id="searchBtn" type="button" aria-label="Search" title="Search: find anything in the story: names, premises, scenes, dialogue, side notes, comments" data-key="search"></button>
+    <button class="btn" id="filtersBtn" type="button" aria-expanded="false" title="Show only some characters, storylines or a chapter">Filters</button>
+    <button class="btn" id="storyBtn" aria-pressed="false">Reading order</button>
+    <button class="btn sym" id="fileBtn" type="button" aria-label="File" aria-haspopup="menu" title="File: copies, the story bible and manuscript, rename" hidden></button>
     <button class="btn" id="scenesBtn" hidden aria-pressed="false">Scenes</button><button class="btn" id="relBtn" hidden aria-pressed="false">Relationships</button><button class="btn" id="tableBtn" hidden aria-pressed="false">Table</button>
   </header>
   <section class="panel" id="pEdit" hidden data-name="edit"><button class="ph" type="button"><span class="chev">▾</span><span class="t">Editing</span></button><div class="pb" id="editbar"></div></section>
@@ -62,7 +63,7 @@
         <button class="btn small" id="zIn" data-key="zoomin" title="Zoom the chart in" aria-label="Zoom in">+</button>
         <button class="btn small" id="zFit" data-key="zoomfit" title="Fit the whole chart in the window">Fit</button>
         <label class="btn small chk" id="splitLbl" title="Reading order, but every scene gets its own column. The scenes of a chapter stay together, in the chapter’s place."><input type="checkbox" id="splitChk"> Split scene wise</label>
-        <button class="btn small" id="rowsBtn" type="button" title="Move the locations of the chapter in focus (or the chapter open in the details panel) to the top of the chart, keeping their order. ⌘Z undoes it.">↕ Sort places</button>
+        <button class="btn small" id="rowsBtn" type="button" title="Move the locations of the chapter in focus (or the chapter open in the details panel) to the top of the chart, keeping their order.">↕ Sort places</button>
         <button class="btn small" id="editBtn2" data-key="edit" aria-pressed="false" title="Turn editing on or off">✎ Edit</button>
         <button class="btn small" id="focusBtn2" data-key="focus" title="Show or hide the panels" aria-label="Show or hide the panels">⤢</button>
       </div>
@@ -88,7 +89,7 @@
 <dialog id="dlgTabs" aria-label="Columns"></dialog>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 <div id="tip" role="tooltip" hidden></div>
-<div id="search" hidden><div class="sbox" role="dialog" aria-label="Search the story"><input id="searchIn" type="search" placeholder="Search names, premises, scenes, dialogue, side notes, comments…" aria-label="Search the story" autocomplete="off" aria-controls="searchRes" aria-autocomplete="list"><div id="searchRes" role="listbox" aria-label="What was found"></div><div class="shint">↑ ↓ to choose · Enter to open · Esc to close</div></div></div>
+<div id="search" hidden><div class="sbox" role="dialog" aria-label="Search the story"><input id="searchIn" type="search" placeholder="Search the story…" aria-label="Search the story" autocomplete="off" aria-controls="searchRes" aria-autocomplete="list"><div id="searchRes" role="listbox" aria-label="What was found"></div></div></div>
 <div id="toast" role="status" hidden></div>
 <div id="undoNote" role="status" aria-live="polite" hidden></div>
 <div id="autoWarn" role="alert" hidden></div>
@@ -116,9 +117,13 @@
 <!--#include js/core/state.js-->
 <!--#include js/core/shortcuts.js-->
 <!--#include js/shell/icons.js-->
+<!--#include js/shell/help-button.js-->
 <!--#include js/shell/side-menu.js-->
 <!--#include js/shell/popup-addresses.js-->
 <!--#include js/shell/site-settings.js-->
+<!--#include js/shell/shortcut-settings.js-->
+<!--#include js/shell/feature-flags.js-->
+<!--#include js/views/view-help.js-->
 <!--#include js/core/derived-data.js-->
 <!--#include js/core/story-order.js-->
 <!--#include js/chart/geometry.js-->
@@ -178,6 +183,7 @@
 <!--#include js/export/bible.js-->
 <!--#include js/export/script-help.js-->
 <!--#include js/export/search.js-->
+<!--#include js/views/top-bar.js-->
 <!--#include js/views/panel-buttons.js-->
 <!--#include js/scenes/helpers.js-->
 <!--#addon scene-board js-->

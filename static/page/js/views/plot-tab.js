@@ -29,7 +29,7 @@ function bodyPlot(body, tb, info) {
     bar.appendChild(co);
   }
   body.appendChild(bar);
-  if (!scenes.length) body.appendChild(h('div', { 'class': 'muted', text: 'No scenes yet. A plot is a list of scenes, each with its own heading that you can fold away. Press “＋ Add a scene” to start.' }));
+  if (!scenes.length) body.appendChild(emptyNote('No scenes yet.', 'A plot is a list of scenes, each with its own heading that you can fold away. Press “＋ Add a scene” to start.'));
   scenes.forEach(function (sc, i) {
     var closed = DT.closed.has(sc.id), card = h('div', { 'class': 'ncard scene' + (WR && WR.sid === sc.id ? ' wr' : ''), 'data-sid': sc.id }), head = h('div', { 'class': 'nh scenehead' });
     var tgl = h('button', { 'class': 'btn small', type: 'button', 'aria-expanded': closed ? 'false' : 'true', 'aria-label': (closed ? 'Open ' : 'Fold ') + (sc.title || 'scene ' + (i + 1)), text: closed ? '▸' : '▾' });

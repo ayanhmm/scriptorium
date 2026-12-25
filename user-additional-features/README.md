@@ -25,3 +25,5 @@ Everything of the add-on, including the code that puts it into the app:
 - `README.md`: what it does, and what happens without it.
 
 The checks use their own add-ons folder (`src/test/checks/fixtures/addons/`, with a small test add-on) to check an add-on present, absent and in the wrong place.
+
+**Turning one off without taking it away:** Site Settings ▸ Feature flags. It then works as if its folder were not there, except that its places say it was turned off, and it comes back with the same switch. To keep one off for good on a copy: `allowed: false` in `src/main/resources/configs/features/feature-flags.json`.

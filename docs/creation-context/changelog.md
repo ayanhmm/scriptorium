@@ -2,6 +2,15 @@
 
 Every step of building it, dated, with what it gives you. The plan is [docs/creation-context/plan-2026-12-09-java-app.md](docs/creation-context/plan-2026-12-09-java-app.md). The changelog moved here from the Scriptorium folder's top on 2026-12-24 (as Pixel Studios keeps its notes in `docs/creation-context/`). Entries before 2026-12-16 say `web-java/` for the folder that is now the Scriptorium folder itself.
 
+## 2026-12-25 · "?" buttons, text boxes, your own shortcuts, feature flags, and a new look for every page
+- **Instructions are behind a "?"**, one button for the whole site, as in Pixel Studios: point at it, or click it to keep it open. Every view, window and empty page has one; the old ? buttons are gone. They can be hidden (Site Settings ▸ Appearance, or ⇧⌘K). Warnings and errors still stand on the page.
+- **Text boxes in four styles** (Site Settings ▸ Appearance): Quiet mix, Classic, Plain until hover, Side bar.
+- **Shortcuts can be changed** (Site Settings ▸ Shortcuts): add keys, take them away, go back to the first ones. A key that is taken says by what. Hover texts and hints follow.
+- **Feature flags** (Site Settings ▸ Feature flags): a switch for each add-on. Off means gone from the page and not answered by the server; the story keeps what was written with it. Kept in `.settings/feature-flags.json` in the stories folder.
+- **The look:** one set of colours for Home and the stories; story cards with a cover of their own; a top bar with Search and File as symbols, Filters (with how many are on) and the order of the scenes; the chart fills the window and writes chapter names straight when there is room; calmer scene cards; coloured links and labels on Connections; the table shows people as chips by location, and a click opens the chapter; the writing desk is a sheet of paper; clearer windows and empty pages.
+- **Moved:** *Elements* is a small caption in the left menu, above Saved and Settings, and its menu opens beside it (so it is there on the writing desk too). Filters is a button in the top bar (it was a strip under it). The order button is there for the scene board too, which no longer has its own.
+- Checks: Java group `flags`, server group `flags`, page checks `help1`–`help3`.
+
 ## 2026-12-25 · A save is one request, an address for everything, and the old code gone (pages and APIs, step 5)
 - **Save sends one small request**: the server has your edits already, so it writes the files that changed and nothing else (it was one request for each file). Merging with someone else's save is as it was.
 - **`/api/call`, `/api/library`, `/api/versions/` and `/api/version/` are gone.** Files, lost saves, who else is here, backups, new, rename, copy and delete have addresses of their own under `/api/stories/…`: the [plan](plan-2026-12-25-pages-and-apis.md) has them all.

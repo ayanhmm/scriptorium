@@ -1,15 +1,13 @@
+VIEW_HELP.scenes = function () { return S.story ? 'Every scene in the order things happen: the numbers run 1, 2, 3… from left to right, then down, and the number on the right of each card is when it happens. Drag a card to change when it happens. Click a card to read it.' : 'Every scene, chapter by chapter. Drag a card to reorder it, or onto another chapter to move it there. Click a card to read it.'; };
 function buildBoard() {
   var host = $('#boardView'); if (!host) return; var keepL = host.scrollLeft, keepT = host.scrollTop; host.replaceChildren();
   var pt = planTab();
   if (!pt) {
-    host.appendChild(h('div', { 'class': 'muted', text: 'Chapters have no Plot column, so there are no scenes to show. Add one with Columns… in a chapter’s details panel.' }));
+    host.appendChild(emptyNote('There are no scenes to show.', 'Chapters have no Plot column, where scenes are written. Add one with Columns… in a chapter’s details panel.'));
     return;
   }
-  if (!NCH) { host.appendChild(h('div', { 'class': 'muted', text: 'Add a chapter first; its scenes will appear here.' })); return; }
+  if (!NCH) { host.appendChild(h('div', { 'class': 'bigempty' }, [lineIcon('scenes', 34), h('h2', { text: 'No scenes yet' }), withHelp(h('span', { text: 'Add a chapter first.' }), 'Choose Elements ▸ Chapters…. The scenes you write in a chapter appear here as cards.')])); return; }
   var bbar = h('div', { 'class': 'bbar' }), zl = h('span', { 'class': 'bzl', text: Math.round(boardZ() * 100) + '%' });
-  bbar.appendChild(h('span', { 'class': 'hintline', style: 'margin:0', text: S.story ? 'Every scene in the order things happen: the numbers run 1, 2, 3… from left to right, then down, and the number on the right of each card is when it happens. Drag a card to change when it happens. Click a card to read it.' : 'Every scene, chapter by chapter. Drag a card to reorder it, or onto another chapter to move it there. Click a card to read it.' }));
-  var ob0 = h('button', { 'class': 'btn small', type: 'button', id: 'bOrder', 'aria-pressed': String(!!S.story), text: S.story ? 'Chronological order' : 'Reading order', title: S.story ? 'Scenes are in the order things happen (the same on the chart and the writing desk). Press for reading order: chapter by chapter.' : 'Scenes are chapter by chapter (the same on the chart and the writing desk). Press for chronological order: the order things happen.' });
-  ob0.addEventListener('click', function () { setStory(!S.story); }); bbar.appendChild(ob0);
   var fsS = h('select', { 'aria-label': 'Show only one status', title: 'Show only scenes with one status' }), fsP = h('select', { 'aria-label': 'Show only one storyline', title: 'Show only the scenes on one storyline' });
   fsS.appendChild(h('option', { value: '', text: 'Any status' }));
   fsS.appendChild(h('option', { value: '-', text: 'No status yet' }));
@@ -30,6 +28,7 @@ function buildBoard() {
     BOARD_F.p = fsP.value;
     buildBoard();
   });
+  if (BOARD_F.s) fsS.classList.add('on'); if (BOARD_F.p) fsP.classList.add('on');
   bbar.appendChild(h('span', { 'class': 'bfilt' }, [fsS, fsP]));
   bbar.appendChild(h('span', { 'class': 'bzoom' }, [zoomBtn('−', 'Zoom the board out' + keyNote('zoomout'), function () { boardZoomBy(1 / 1.15); }), zl, zoomBtn('+', 'Zoom the board in' + keyNote('zoomin'), function () { boardZoomBy(1.15); }), zoomBtn('Fit', 'Fit every chapter in the window' + keyNote('zoomfit'), boardFit)]));
   host.appendChild(bbar);
@@ -76,7 +75,7 @@ function buildBoard() {
     if (!list.length) cards.appendChild(h('div', { 'class': 'bempty', text: allList.length ? 'No scene matches the filter' : 'No scenes yet' }));
     col.appendChild(cards);
     if (APP) {
-      var add = h('button', { 'class': 'btn small badd', type: 'button', text: '＋ Scene' });
+      var add = h('button', { 'class': 'btn small badd', type: 'button', text: '＋ Add a scene' });
       add.addEventListener('click', function () {
         var e2 = dEntry('episode', m.id, true), arr = scenesOf(e2, pt, true);
         if (!roomForScene(arr)) return;

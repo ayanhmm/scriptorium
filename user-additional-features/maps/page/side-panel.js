@@ -41,7 +41,7 @@ function mapToolbar(m) {
     if (sel.length) { sel.forEach(function (s) { if (s.k === 'sym') mapRecolourSym(s, ter.value); else s.fill = ter.value; }); mapChanged(); }
     buildMap();
   });
-  var un = h('button', { 'class': 'btn small icon', type: 'button', 'aria-label': 'Undo', title: 'Undo (⌘Z)', text: '↶' }), re = h('button', { 'class': 'btn small icon', type: 'button', 'aria-label': 'Redo', title: 'Redo (⇧⌘Z)', text: '↷' });
+  var un = h('button', { 'class': 'btn small icon', type: 'button', 'aria-label': 'Undo', title: 'Undo' + keyNote('undo'), text: '↶' }), re = h('button', { 'class': 'btn small icon', type: 'button', 'aria-label': 'Redo', title: 'Redo' + keyNote('redo'), text: '↷' });
   un.addEventListener('click', undo); re.addEventListener('click', redo);
   var selB = h('span', { 'class': 'msel' });
   [['smaller', '−', 'Smaller'], ['bigger', '＋', 'Bigger'], ['dup', '⧉', 'Duplicate'], ['back', '↓', 'Send backward one step in its layer'], ['fwd', '↑', 'Bring forward one step in its layer'], ['front', '⤒', 'Bring to front in its layer'], ['piece', '★', 'Keep as a piece of your own (to stamp again, under Symbols)'], ['del', '🗑', 'Delete (⌫)']].forEach(function (a) {

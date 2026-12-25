@@ -1,6 +1,6 @@
 /* The writing desk add-on's look (the server puts this into the page's styles); the core keeps only the rules that hide its bars when it is closed. */
 body.writing #pScene { display: flex; flex-direction: column; width: var(--sideW, 262px); flex: none; border-right: 1px solid var(--ring); border-bottom: 0; }
-#sceneBar { flex: 1; min-height: 0; overflow: auto; padding: 6px 12px 14px; }
+#sceneBar { flex: 1; min-height: 0; overflow: auto; padding: 8px 16px 18px; }
 #sceneBar .smeta { margin: 0; flex-direction: column; align-items: stretch; gap: 14px; }
 #sceneBar select, #sceneBar input[type=number] { width: 100%; box-sizing: border-box; }
 body.writing #wrSide:not([hidden]) { display: flex; flex-direction: column; width: 400px; flex: none; border-left: 1px solid var(--ring); background: var(--surface-1); min-height: 0; }
@@ -10,10 +10,10 @@ body.writing #wrSide:not([hidden]) { display: flex; flex-direction: column; widt
 #wrSideTabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 6px 8px; color: var(--text-secondary); cursor: pointer; font-size: 13px; }
 #wrSideTabs button.on { color: var(--text-primary); border-bottom-color: var(--s1); font-weight: 600; }
 #wrSideBody { flex: 1; min-height: 0; overflow: auto; padding: 12px; }
-#writeBar select { background: var(--surface-1); border: 1px solid var(--ring); border-radius: 8px; padding: 3px 6px; font-size: 12px; }
-body.writing #app { padding-top: 44px; box-sizing: border-box; }
-body.writing #writeBar { position: fixed; top: 0; left: var(--rail); right: 0; z-index: 60; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; background: var(--surface-1); border-bottom: 1px solid var(--ring); font-size: 13px; }
-body.writing #writeBar .wrL { display: flex; align-items: baseline; gap: 10px; min-width: 0; overflow: hidden; white-space: nowrap; }
+#writeBar select { font-size: 12px; }
+body.writing #app { padding-top: 50px; box-sizing: border-box; }
+body.writing #writeBar { position: fixed; top: 0; left: var(--rail); right: 0; z-index: 60; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 50px; box-sizing: border-box; padding: 7px 14px; background: var(--surface-1); border-bottom: 1px solid var(--ring); font-size: 13px; }
+body.writing #writeBar .wrL { display: flex; align-items: center; gap: 10px; min-width: 0; overflow: hidden; white-space: nowrap; }
 body.writing #writeBar #wrChap { color: var(--text-secondary); font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
 body.writing #writeBar #wrScene { font-size: 15px; overflow: hidden; text-overflow: ellipsis; }
 body.writing #writeBar .wrR { display: flex; align-items: center; gap: 12px; flex: none; }
@@ -46,14 +46,16 @@ body.writing #dBody.scriptAll .ncard.wr.cur .scenehead input, body.writing #dBod
 body.writing #dBody.scriptAll .ncard.wr:not(.cur) .scenehead input, body.writing #dBody.scriptAll .ncard.wr:not(.cur) .wrTitle { color: var(--text-secondary); }
 body.writing #bar, body.writing .panel:not(#pFormat):not(#pScene), body.writing #side, body.writing #sideResize, body.writing #chartArea, body.writing #boardView, body.writing #relView, body.writing #tableView, body.writing #detailResize, body.writing #dHead, body.writing #dTabs { display: none !important; }
 body.writing #pFormat:not([hidden]) { display: block !important; }
-body.writing #detail { width: 100%; flex: 1; border-left: none; align-items: center; }
-body.writing #dBody { width: 100%; max-width: 780px; padding: 18px 20px 60px; box-sizing: border-box; }
+body.writing #detail { width: 100%; flex: 1; border-left: none; align-items: center; background: var(--page); }
+body.writing #dBody { width: calc(100% - 32px); max-width: 820px; margin-top: 20px; padding: 26px 48px 70px; box-sizing: border-box; border: 1px solid var(--card-ring); border-bottom: 0; border-radius: 12px 12px 0 0; background: var(--surface-1); box-shadow: var(--lift); }
+@media (max-width: 1000px) { body.writing #dBody { padding-inline: 22px; } }
 body.writing #dBody .bar, body.writing #dBody .ncard.scene:not(.wr), body.writing #dBody .agroup, body.writing .ncard.wr .smeta, body.writing .ncard.wr .scenehead button:not(.wrEd):not(.wrTog), body.writing .ncard.wr .sgrip, body.writing #dBody > .hintline { display: none !important; }
 body.writing .ncard.wr { border-left-width: 0; box-shadow: none; background: transparent; border: none; }
 body.writing #dBody { --wrz: 1; }
 body.writing .ncard.wr .rte { font-size: calc(17px * var(--wrz)); --rb: calc(13.5px * var(--wrz)); line-height: 1.75; min-height: 60vh; background: transparent; border: none; box-shadow: none; }
 body.writing .ncard.wr .rich { font-size: calc(17px * var(--wrz)); --rb: calc(13.5px * var(--wrz)); line-height: 1.75; }
-body.writing .ncard.wr .scenehead input, body.writing .ncard.wr .scenehead .wrTitle { font-size: calc(15px * var(--wrz)); }
+body.writing .ncard.wr .scenehead input, body.writing .ncard.wr .scenehead .wrTitle { font-size: calc(15px * var(--wrz)); font-weight: 700; }
+body.writing .ncard.wr .scenehead { border-bottom: 0; } html:root body.writing .ncard.wr .scenehead input:not(:hover):not(:focus) { border-color: transparent; background: none; }
 body.writing #writeBar .wrZoom { display: inline-flex; gap: 3px; }
 body.writing #writeBar #wrZoomLbl { min-width: 46px; }
 #colPop.wrjump { max-height: min(70vh, 560px); overflow-y: auto; min-width: 240px; }

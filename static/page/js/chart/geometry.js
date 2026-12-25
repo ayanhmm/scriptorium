@@ -1,12 +1,21 @@
 /* ---------- geometry ---------- */
-var BAND = [], GONE = null, TOTAL_H = 0, TOP = 60, LEFT = 150;
+var BAND = [], GONE = null, TOTAL_H = 0, TOP = 60, LEFT = 150, FLATT = false;   // FLATT: the chapter names are written straight, on up to three lines
 function layoutChart() {
-  var maxT = 0; MOM.forEach(function (m) { maxT = Math.max(maxT, (m.title || '').length, (m.chap || '').length); });
-  TOP = G.topH ? G.topH : (M ? clamp(26 + 0.82 * Math.min(maxT * 6.2, 190), 58, 220) : 58);
   var maxP = 0; PLACES.forEach(function (p) { maxP = Math.max(maxP, p.name.length); });
   var anyPG = PLACES.some(function (p) { return p.group && GBY[p.group]; });
-  LEFT = G.leftW ? G.leftW : clamp(maxP * 6.8 + 34 + (anyPG ? 18 : 0), 130, 320);
+  LEFT = G.leftW ? G.leftW : clamp(maxP * 7 + 40 + (anyPG ? 18 : 0), 158, 320);
+  if (G.auto) { G.colW = 64; G.slotH = 11; if (M && plot.clientWidth) G.colW = clamp(Math.floor((plot.clientWidth - LEFT - 42) / M), 64, 190); }
+  FLATT = !SPLITV && G.colW >= 92;
+  var maxT = 0, lines = 1; MOM.forEach(function (m) {
+    maxT = Math.max(maxT, (m.title || '').length, (m.chap || '').length);
+    if (FLATT) lines = Math.max(lines, wrapText(m.title || '', G.colW - 16, 12, 3).length);
+  });
+  TOP = G.topH ? G.topH : !M ? 58 : FLATT ? 34 + lines * 15 : clamp(26 + 0.82 * Math.min(maxT * 6.2, 190), 58, 220);
   ARCH = (COLMAP ? 0 : ((APP && S.edit && M) || ARCI.length || SUBI.length) ? 2 * ARC_H : 0); TOP += ARCH;
+  if (G.auto && M && plot.clientHeight) {   // rows a little taller when there is room
+    var slots = 0; PLACES.forEach(function (p, i) { slots += Math.max(1, VISITORS[i].length); });
+    G.slotH = clamp(Math.floor((plot.clientHeight - TOP - G.goneH - 64 - PLACES.length * 2 * G.padY) / Math.max(slots, 1) * 10) / 10, 11, 17);
+  }
   var y = TOP; BAND = [];
   PLACES.forEach(function (p, i) { var K = Math.max(1, VISITORS[i].length), hh = K * G.slotH + 2 * G.padY; BAND.push({ y0: y, h: hh, K: K }); y += hh; });
   GONE = { y0: y, h: G.goneH }; TOTAL_H = y + G.goneH + G.bottom;
@@ -21,6 +30,18 @@ function textW(s, px) {
     mctx.font = px + 'px system-ui, -apple-system, "Segoe UI", sans-serif';
     mcache[k] = mctx.measureText(s).width;
   } return mcache[k];
+}
+function wrapText(s, w, px, most) {   // the words of s on at most `most` lines of width w; the last one is cut with … when more is left
+  var out = [], cur = '', words = String(s).split(/\s+/).filter(Boolean);
+  for (var i = 0; i < words.length; i++) {
+    var next = cur ? cur + ' ' + words[i] : words[i];
+    if (cur && textW(next, px) > w) {
+      if (out.length === most - 1) { cur = words.slice(i - cur.split(' ').length).join(' '); break; }
+      out.push(cur); cur = words[i];
+    } else cur = next;
+  }
+  if (cur) out.push(cur);
+  return out.map(function (l) { return textW(l, px) > w ? fitText(l, w, px) || l.slice(0, 1) : l; });
 }
 function hashOf(s) { var h0 = 7; for (var i = 0; i < s.length; i++) h0 = (h0 * 31 + s.charCodeAt(i)) >>> 0; return h0; }
 function computeCells() {

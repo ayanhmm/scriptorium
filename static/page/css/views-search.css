@@ -1,4 +1,4 @@
-#boardView { flex: 1; min-width: 0; overflow: auto; padding: 12px 14px 20px; background: var(--page); }
+#boardView { flex: 1; min-width: 0; overflow: auto; padding: 14px 18px 24px; background: var(--page); }
 #relView { flex: 1; min-width: 0; overflow: auto; background: var(--page); position: relative; }
 body.rel #side, body.rel #sideResize, body.rel #chartArea { display: none; }
 body.board #side, body.board #sideResize, body.board #chartArea { display: none; }
@@ -7,7 +7,7 @@ body.xview #side, body.xview #sideResize, body.xview #chartArea { display: none;
 .bzl { font-size: 12px; color: var(--text-muted); min-width: 38px; text-align: center; font-variant-numeric: tabular-nums; }
 #search { position: fixed; inset: 0; z-index: 80; background: rgba(0,0,0,.45); display: flex; justify-content: center; align-items: flex-start; padding-top: 10vh; }
 .sbox { width: min(760px, 94vw); background: var(--pop); color: var(--text-primary); border: 2px solid var(--s1); border-radius: 14px; box-shadow: 0 24px 70px rgba(0,0,0,.55); padding: 10px; }
-#searchIn { width: 100%; font-size: 16px; padding: 9px 12px; background: var(--surface-1); border: 1px solid var(--card-ring); border-radius: 10px; color: var(--text-primary); }
+#searchIn { width: 100%; font-size: 16px; }
 #searchRes { max-height: 56vh; overflow: auto; margin-top: 8px; }
 .sres { display: grid; grid-template-columns: 78px 1fr; gap: 2px 10px; padding: 7px 10px; border-radius: 9px; cursor: pointer; overflow-wrap: anywhere; }
 .sres:hover, .sres.act { background: var(--grid); }
@@ -17,7 +17,6 @@ body.xview #side, body.xview #sideResize, body.xview #chartArea { display: none;
 .sres:hover .st .sw, .sres.act .st .sw { color: var(--text-secondary); }   /* (on the highlighted row: review 2026-12-09 mac/web #20) */
 .sres .ss { font-size: 12.5px; color: var(--text-secondary); }
 .sres mark { background: color-mix(in srgb, var(--s4) 45%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
-.shint { font-size: 11px; color: var(--text-muted); padding: 6px 4px 0; }
 .smore, .snone { padding: 8px 10px; color: var(--text-muted); font-size: 12.5px; }
 #ask { position: fixed; left: 50%; bottom: 58px; transform: translateX(-50%); z-index: 70; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center; max-width: min(680px, 92vw); background: var(--pop); color: var(--text-primary); border: 2px solid var(--s1); font-size: 14.5px; font-weight: 600; border-radius: 14px; padding: 12px 16px; box-shadow: 0 0 0 4px color-mix(in srgb, var(--s1) 28%, transparent), 0 18px 50px rgba(0,0,0,.5); }
 #ask .btn { background: var(--surface-1); border: 1px solid var(--card-ring); color: var(--text-primary); font-weight: 600; }

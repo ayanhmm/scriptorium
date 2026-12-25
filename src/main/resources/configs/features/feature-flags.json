@@ -1,0 +1,13 @@
+{
+  "about": "The parts of Scriptorium that can be turned on or off. allowed: false keeps a part off for good on this copy; the person using it turns the others on and off in Site Settings > Feature flags (kept in user-data/.settings/feature-flags.json). name and what are shown there.",
+  "addons": {
+    "timeline-chart": { "allowed": true, "name": "Timeline chart", "what": "Who was where in every chapter, one coloured line for each character and belonging." },
+    "scene-board": { "allowed": true, "name": "Scene board", "what": "Every scene as a card, chapter by chapter or in the order things happen. Drag cards to change the order." },
+    "connections": { "allowed": true, "name": "Connections", "what": "Characters and belongings as cards, with named links between them: parent of, rival, owns…" },
+    "writing-desk": { "allowed": true, "name": "Writing desk", "what": "One scene at a time, or the whole script on one page, with everything else out of the way." },
+    "maps": { "allowed": true, "name": "Maps", "what": "Draw your story's maps, pin its locations on them and watch the characters travel." },
+    "storylines": { "allowed": true, "name": "Storylines", "what": "Threads that run through the story: put scenes on them, and show only the ones you choose." },
+    "pictures": { "allowed": true, "name": "Pictures", "what": "Pictures with captions for a character, a location, a belonging or a chapter." },
+    "ai-agents": { "allowed": true, "name": "AI agents", "what": "Suggestions an AI assistant prepared, to look through and keep or leave, and the guide you give it. Nothing is written into your story unless you keep it." }
+  }
+}

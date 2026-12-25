@@ -25,7 +25,7 @@ def windows_group(Server, prefix):
     own = "".join(s.get("/story/tale/" + v)[2].decode("utf-8") for v in ("chart", "scenes", "connections", "table", "writing", "map")).replace("⌘Z in the Trash on this Mac", "")
     left = re.findall(r".{0,30}[⌘⌥⇧⌃].{0,20}", own)
     ck["no key of a Mac's keyboard is left on a story's pages" + (": " + left[0] if left else "")] = not left
-    ck["the keys are said as Windows says them (Ctrl+Z, Ctrl+Shift+Z, Alt-click)"] = all(x in own for x in ("Ctrl+Z undoes it", "Ctrl+Shift+Z", "Alt-click", "Shift-click"))
+    ck["the keys are said as Windows says them (Ctrl+B, Ctrl+Shift+X, Alt-click; the shortcuts that can be changed say theirs in the page: dec24_keys3.js)"] = all(x in own for x in ("Ctrl+B while writing here", "Ctrl+Shift+X", "Alt-click", "Shift-click"))
     ck["the stories screen says where a deleted story goes on Windows"] = "to the Recycle Bin?" in home and "deleted-stories folder beside your stories" in home and "the Trash" not in home.replace("Z in the Trash on this Mac", "")
     ck["what the writer wrote is left exactly as it is"] = "⌘Z in the Trash on this Mac" in page and stories(home)[0]["title"] == "⌘Z in the Trash on this Mac"
     script = re.findall(r"<script>(.*?)</script>", page, re.S)
@@ -52,7 +52,7 @@ def windows_group(Server, prefix):
     s.stop()
     s = Server(lib, env={"SCRIPTORIUM_COMPUTER": "mac"})
     page = s.get("/story/tale/chart")[2].decode("utf-8")
-    ck["on a Mac the words stay a Mac's"] = "⌘Z undoes it" in page and "Ctrl+Z undoes it" not in page
+    ck["on a Mac the words stay a Mac's"] = "⌘B while writing here" in page and "Ctrl+B while writing here" not in page
     s.stop()
     shutil.rmtree(lib, ignore_errors=True)
     return ck

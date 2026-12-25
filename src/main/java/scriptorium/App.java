@@ -4,6 +4,7 @@ import scriptorium.addons.service.AddOnRegistry;
 import scriptorium.config.Config;
 import scriptorium.config.StorageRules;
 import scriptorium.draft.service.DraftService;
+import scriptorium.flags.service.FlagsService;
 import scriptorium.history.service.BackupCopies;
 import scriptorium.history.service.HistoryService;
 import scriptorium.library.service.Cards;
@@ -31,6 +32,7 @@ import scriptorium.store.dao.OldLayoutDao;
 import scriptorium.store.dao.PieceDao;
 import scriptorium.store.dao.PresenceDao;
 import scriptorium.store.dao.RestoreDao;
+import scriptorium.store.dao.app.FlagsDao;
 import scriptorium.store.dao.app.SeedDao;
 import scriptorium.store.dao.app.SiteFilesDao;
 import scriptorium.store.dao.app.StaticFilesDao;
@@ -55,7 +57,8 @@ final class App {
     App(Config cfg) throws IOException {
         CompletableFuture<String> writer = CompletableFuture.supplyAsync(ComputerUser::name);   // (Windows takes a second to say it: asked for while the rest is built)
         StorageRules rules = new StorageRules(cfg.storageRules);
-        AddOnRegistry addOns = new AddOnRegistry(new AddOnFolderDao(cfg.addOnsDir));
+        FlagsService flags = new FlagsService(new FlagsDao(cfg.defaults, cfg.library));
+        AddOnRegistry addOns = new AddOnRegistry(new AddOnFolderDao(cfg.addOnsDir), flags);
 
         HistoryService history = new HistoryService(rules, new VersionDao(rules));
         BackupCopies backups = new BackupCopies(new BackupDao(rules));
@@ -80,10 +83,11 @@ final class App {
         stories.migrateOldest();   // one story kept directly in the stories folder (the layout before there were several) gets a folder of its own
         restores.repairAll();   // a restore the program stopped in the middle of is undone or finished, before any story is listed or opened
         addOns.start(new Host(rules, stories, files, addOns));
+        flags.installed(addOns.installed());
         for (String n : addOns.notes()) System.out.println("add-ons: " + n);
         PagesService pages = new PagesService(new StaticFilesDao(cfg.staticDir), addOns);
         WebsiteService website = new WebsiteService(new SiteFilesDao(cfg.staticDir), cfg.page, pages.aiGuide());
 
-        this.parts = new Routes.Parts(stories, files, new ShelfService(stories, files, turns), saving, history, pages, website, addOns, writer.join(), cfg.library.toString(), restores, new StoryReadingService(files, limits), drafts);
+        this.parts = new Routes.Parts(flags, stories, files, new ShelfService(stories, files, turns), saving, history, pages, website, addOns, writer.join(), cfg.library.toString(), restores, new StoryReadingService(files, limits), drafts);
     }
 }

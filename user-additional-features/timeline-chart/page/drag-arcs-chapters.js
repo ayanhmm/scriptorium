@@ -82,5 +82,5 @@ function dropSceneColumn(d) {   // story order: a scene column was dragged to a 
   var before = null, after = null, k;
   for (k = ins - 1; k >= 0; k--) if (rest[k].sid) { before = rest[k]; break; }
   for (k = ins; k < rest.length; k++) if (rest[k].sid) { after = rest[k]; break; }
-  if (setSceneTimeAt(d.mid, d.sid, before ? { mid: before.id, sid: before.sid } : null, after ? { mid: after.id, sid: after.sid } : null)) toast('“' + sceneTitleOf(d.mid, d.sid) + '” now happens ' + (before && after ? 'between “' + sceneTitleOf(before.id, before.sid) + '” and “' + sceneTitleOf(after.id, after.sid) + '”' : (before ? 'last' : 'first')) + '. ⌘Z undoes it.');
+  if (setSceneTimeAt(d.mid, d.sid, before ? { mid: before.id, sid: before.sid } : null, after ? { mid: after.id, sid: after.sid } : null)) toast('“' + sceneTitleOf(d.mid, d.sid) + '” now happens ' + (before && after ? 'between “' + sceneTitleOf(before.id, before.sid) + '” and “' + sceneTitleOf(after.id, after.sid) + '”' : (before ? 'last' : 'first')) + '. ' + undoKey() + ' undoes it.');
 }

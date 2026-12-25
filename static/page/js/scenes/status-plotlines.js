@@ -16,7 +16,7 @@ function plHover(el, pl) { el.addEventListener('mouseenter', function () { showP
 function sceneSub(sc) {   // the subheading of a scene: where it happens and the storylines it is on
   var pls = (sc.plotlines || []).map(plotOf).filter(Boolean), pi = placeOf(sc.place); if (!pls.length && !pi) return null;
   var w = h('div', { 'class': 'ssub' }), n = 0;
-  if (pi) { w.appendChild(h('span', { 'class': 'plname', title: 'Where this scene happens' }, [document.createTextNode('📍 ' + pi.name)])); n++; }
+  if (pi) { w.appendChild(h('span', { 'class': 'plname', title: 'Where this scene happens' }, [lineIcon('pin', 13), document.createTextNode(pi.name)])); n++; }
   pls.forEach(function (pl) {
     if (n++) w.appendChild(document.createTextNode(' · '));
     w.appendChild(plHover(h('span', { 'class': 'plname' }, [h('i', { style: 'background:' + safeColor(pl.color) }), document.createTextNode(pl.name)]), pl));

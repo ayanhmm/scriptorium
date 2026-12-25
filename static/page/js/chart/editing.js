@@ -70,7 +70,7 @@ function removeMarkPositions(kd) {   // ⌥-click on a solid mark
   });
   if (!n) { toast('Nothing to remove here: only solid marks are positions you set.'); return; }
   touch({ now: true });
-  toast('Removed ' + names.join(', ') + (n > 1 ? ' (positions)' : '’s position') + ' at ' + (MOM[t0].title || 'Chapter ' + (t0 + 1)) + '. ⌘Z undoes it.');
+  toast('Removed ' + names.join(', ') + (n > 1 ? ' (positions)' : '’s position') + ' at ' + (MOM[t0].title || 'Chapter ' + (t0 + 1)) + '. ' + undoKey() + ' undoes it.');
 }
 function moveKey(e, t0, cell, pt) {   // a position set by hand is dragged to another place and/or chapter
   var target = targetFor(e, cell, pt), k = keyList(e), rf0 = colRef(t0), i0 = findKey(e, rf0.m, rf0.s);
@@ -216,7 +216,7 @@ function moveChapter(mid, to) {   // put chapter mid before the chapter now at i
       }
     });
   });
-  touch({ now: true }); toast('Moved “' + (m.title || 'Chapter') + '” to position ' + (dest + 1) + '. ⌘Z undoes it.'); return true;
+  touch({ now: true }); toast('Moved “' + (m.title || 'Chapter') + '” to position ' + (dest + 1) + '. ' + undoKey() + ' undoes it.'); return true;
 }
 function shrinkStretches(id, before, after) {   // chapter `id` goes: a name or belonging used over a stretch of chapters keeps the others, and one used only in it goes
   D.entities.concat(D.weapons, D.places).forEach(function (rec) {

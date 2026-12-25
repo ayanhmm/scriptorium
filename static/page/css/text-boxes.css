@@ -1,0 +1,27 @@
+/* The boxes you type in and the drop-down lists, on every page: one look for all of them, chosen in Site Settings ▸ Appearance ▸ Text boxes (the four of Pixel Studios).
+   <html data-boxes="quiet | plain | bar">; without it, Classic. Search boxes (type="search") never change. No other rule paints a box: elsewhere only its size and place are said. */
+:root :is(input:not([type]), input[type="text"], input[type="number"], input[type="search"], textarea, select) { box-sizing: border-box; padding: 5px 9px; border: 1px solid var(--card-ring); border-radius: 8px; background-color: var(--surface-1); color: var(--text-primary); }
+:root :is(input, textarea, select):focus-visible { outline: 0; border-color: var(--s1); box-shadow: 0 0 0 1px var(--s1); }
+:root input::placeholder, :root textarea::placeholder { color: var(--text-muted); opacity: 1; }
+:root :is(input[type="checkbox"], input[type="radio"], input[type="range"], input[type="color"]):focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; box-shadow: none; }
+:root select:not([multiple]) { -webkit-appearance: none; appearance: none; padding-right: 25px; text-overflow: ellipsis; cursor: pointer; background-repeat: no-repeat; background-position: right 9px center; background-size: 10px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23808090' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+:root[data-boxes] :is(input:not([type]), input[type="text"], input[type="number"], textarea, select) { padding: 4px 8px; border-radius: 7px; transition: background-color .12s, box-shadow .12s, border-color .12s; }
+:root[data-boxes] select:not([multiple]) { padding-right: 23px; }
+
+/* Quiet mix: a list has a faint fill, a text box a dotted line under it; the box itself shows on hover and while you type */
+:root[data-boxes="quiet"] select { background-color: color-mix(in srgb, var(--text-primary) 6%, transparent); border-color: transparent; }
+:root[data-boxes="quiet"] select:hover { background-color: color-mix(in srgb, var(--text-primary) 11%, transparent); }
+:root[data-boxes="quiet"] :is(input:not([type]), input[type="text"], input[type="number"], textarea) { background-color: transparent; border-color: transparent transparent var(--text-muted); border-bottom-style: dotted; border-radius: 0; }
+:root[data-boxes="quiet"] :is(input:not([type]), input[type="text"], input[type="number"], textarea):hover { background-color: color-mix(in srgb, var(--text-primary) 5%, transparent); border-bottom-color: transparent; border-radius: 7px; }
+
+/* Plain until hover: everything looks like text; a tint on hover, a box while you type */
+:root[data-boxes="plain"] :is(input:not([type]), input[type="text"], input[type="number"], textarea, select) { background-color: transparent; border-color: transparent; }
+:root[data-boxes="plain"] :is(input:not([type]), input[type="text"], input[type="number"], textarea, select):hover { background-color: color-mix(in srgb, var(--text-primary) 7%, transparent); }
+
+/* Side bar: no box; a thin bar on the left on hover, in the main colour while you type */
+:root[data-boxes="bar"] :is(input:not([type]), input[type="text"], input[type="number"], textarea, select) { background-color: transparent; border-color: transparent; border-radius: 0 7px 7px 0; }
+:root[data-boxes="bar"] :is(input:not([type]), input[type="text"], input[type="number"], textarea, select):hover { background-color: color-mix(in srgb, var(--text-primary) 5%, transparent); box-shadow: inset 2px 0 0 var(--baseline, var(--text-muted)); }
+
+:root:is([data-boxes="quiet"], [data-boxes="plain"]) :is(input:not([type]), input[type="text"], input[type="number"], textarea, select):focus { background-color: var(--surface-1); border: 1px solid var(--s1); border-radius: 7px; outline: 0; box-shadow: 0 0 0 1px var(--s1); }
+:root[data-boxes="bar"] :is(input:not([type]), input[type="text"], input[type="number"], textarea, select):focus { background-color: color-mix(in srgb, var(--text-primary) 5%, transparent); border-color: transparent; outline: 0; box-shadow: inset 3px 0 0 var(--s1); }

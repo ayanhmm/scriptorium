@@ -23,9 +23,9 @@ function buildMap() {
   if (m && APP) {
     var ren = h('button', { 'class': 'btn small icon', type: 'button', 'aria-label': 'Rename this map', title: 'Rename this map', text: '✎' });
     ren.addEventListener('click', function () { var v = prompt('The map’s name:', m.name); if (v === null || !v.trim()) return; m.name = v.trim().slice(0, MAP_MAX.name); mapChanged(); buildMap(); });
-    var del = h('button', { 'class': 'btn small icon', type: 'button', 'aria-label': 'Remove this map', title: 'Remove this map (⌘Z brings it back)', text: '🗑' });
+    var del = h('button', { 'class': 'btn small icon', type: 'button', 'aria-label': 'Remove this map', title: 'Remove this map (' + undoKey() + ' brings it back)', text: '🗑' });
     del.addEventListener('click', function () {
-      if (!confirm('Remove the map “' + m.name + '”? ⌘Z brings it back.')) return;
+      if (!confirm('Remove the map “' + m.name + '”? ' + undoKey() + ' brings it back.')) return;
       D.maps = D.maps.filter(function (x) { return x !== m; });
       D.maps.forEach(function (x) { x.pins.forEach(function (p) { if (p.to === m.id) delete p.to; }); });
       mapPrefs().cur = ''; MAPV.sel = ''; MAPV.more = []; persistPrefs(); touch({ noRender: true, now: true }); buildMap();
@@ -39,12 +39,16 @@ function buildMap() {
     ep.addEventListener('click', function () { mapExport('png'); });
     bar.appendChild(ex); bar.appendChild(ep);
   }
-  var hp = h('button', { 'class': 'btn small icon mhelp', type: 'button', 'aria-label': 'How the map desk works', title: MAP_HELP, text: '?' });
-  hp.addEventListener('click', function () { openPop(hp, 'Maps', function (pop) { pop.appendChild(h('div', { 'class': 'mhelptext', text: MAP_HELP })); }); });
-  bar.appendChild(hp);
+  if (!m) bar.style.display = 'none';   // (with no map there is nothing to pick: ＋ New map is in the middle)
   host.appendChild(bar);
   if (!m) {
-    host.appendChild(h('div', { 'class': 'mempty', text: APP ? 'No maps yet. Choose ＋ New map… above to start one: draw it here, or trace a map you drew elsewhere.' : 'This story has no maps.' }));
+    var box = h('div', { 'class': 'bigempty' }, [lineIcon('map', 34), h('h2', { text: 'No maps yet' })]);
+    if (APP) {
+      var nw = h('button', { 'class': 'btn primary', type: 'button', text: '＋ New map' });
+      nw.addEventListener('click', mapNew);
+      box.appendChild(h('div', { 'class': 'help-line' }, [nw, helpButton('Draw your world here, or trace a map you drew elsewhere. Then pin the story’s locations on it and watch the characters travel from chapter to chapter.')]));
+    }
+    host.appendChild(box);
     return;
   }
   if (!MAP_LAYERS.some(function (l) { return l[0] === MAPV.layer; })) MAPV.layer = 'land';

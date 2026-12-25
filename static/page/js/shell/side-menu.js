@@ -1,9 +1,10 @@
 /* ---------- the left menu: Home on top, the page's own places in the middle (a picture above its name), Saved and Settings at the bottom ---------- */
 function plainClick(ev) { return !(ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button); }   // (with a key held, the browser opens the link in its own tab or window)
-function sideItem(o) {   // o: { key, name (caption), title, icon or img, tint: 1–7, href, go: what a click does here, view: is it one of the story's views }
+function sideItem(o) {   // o: { key, name (caption), title, icon or img, tint: 1–7, href, go: what a click does here, view: is it one of the story's views, cmd: its shortcut }
   var el = h(o.href ? 'a' : 'button', { 'class': 'rail-item', title: o.title || o.name });
   if (o.href) el.setAttribute('href', o.href); else el.setAttribute('type', 'button');
   if (o.id) el.id = o.id;
+  if (o.cmd) { el.setAttribute('data-says', o.title); el.setAttribute('data-key', o.cmd); el.title = o.title + keyNote(o.cmd); }   // (its shortcut, whatever it is now)
   if (o.view) el.setAttribute('data-view', o.key);
   el.setAttribute('data-place', o.key);
   var pic = h('span', { 'class': 'rail-pic tint' + (o.tint || 1) });

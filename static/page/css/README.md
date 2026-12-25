@@ -5,6 +5,8 @@ One file per screen or part. `../page.html` includes them in order, and the orde
 | File | What |
 |---|---|
 | `theme.css` | colours (light and dark), the basics |
+| `text-boxes.css` | how every text box and drop-down list looks, in the four styles of Site Settings (the stories screen too); no other rule paints a box |
+| `help-button.css` | the "?" button and its pop-up (the stories screen too) |
 | `shell.css` | the left menu (the stories screen includes it too) |
 | `site-settings.css` | Site Settings (the stories screen too) |
 | `topbar-saving.css` | the top bar, the save state, reviewing changes, agent suggestions |

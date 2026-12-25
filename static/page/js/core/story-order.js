@@ -104,7 +104,7 @@ function buildStoryBtn() {
   var b = $('#storyBtn');
   if (!b) return;
   b.setAttribute('aria-pressed', String(!!S.story));
-  b.textContent = S.story ? 'Chronological order' : 'Reading order';
+  b.replaceChildren(lineIcon(S.story ? 'clock' : 'order', 16), document.createTextNode(S.story ? 'Chronological order' : 'Reading order'));
   b.title = S.story ? 'Columns are scenes, in the order things happen. Click to go back to reading order (chapters).' : 'Columns are chapters, in the order they are read. Click to see every scene in the order things happen.'; }
 function aliasAt(e, t) {   // the name the chart shows for this character at chapter t (their main name until an alias starts)
   var nm = e.name, best = -1; if (!e.aliases) return nm; if (COLS[t]) t = COLS[t].ci;

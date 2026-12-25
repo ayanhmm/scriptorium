@@ -1,5 +1,6 @@
 package scriptorium.web;
 
+import scriptorium.flags.api.Flags;
 import scriptorium.http.Http;
 import scriptorium.http.Route;
 import scriptorium.library.api.Stories;
@@ -23,14 +24,16 @@ final class StoryRoute implements Route {
     private final Pages pages;
     private final String writer, root;
     private final Restores restores;
+    private final Flags flags;
 
-    StoryRoute(Stories stories, StoryFiles files, Pages pages, String writer, String root, Restores restores) {
+    StoryRoute(Stories stories, StoryFiles files, Pages pages, String writer, String root, Restores restores, Flags flags) {
         this.stories = stories;
         this.files = files;
         this.pages = pages;
         this.writer = writer;
         this.restores = restores;
         this.root = root;
+        this.flags = flags;
     }
 
     @Override
@@ -84,6 +87,7 @@ final class StoryRoute implements Route {
         c.put("writer", writer);
         c.put("restored", restored);   // sent back with each save: a page that opened the story before its last restore may not save over it
         c.put("root", root);   // told in Site Settings
+        c.put("off", flags.off());   // the add-ons turned off here: their places say so
         return c;
     }
 }

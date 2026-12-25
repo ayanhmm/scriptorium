@@ -48,6 +48,8 @@ Plain HTML, CSS and JavaScript, no framework, no bundler. **One page source is u
 | Details panel | `openDetail`, `buildDetailBody`, tabs (`tabsFor`, `selectTab`), scenes with `sceneMeta`, side notes, pictures, `richEditor` (contenteditable with ⟦b⟧… markup) |
 | Callbacks, statuses, snapshots | foreshadowing links, `STATUSES`, `saveSnap`, `openSnapshots` |
 | Writing desk | `enterWriting`, `leaveWriting`, `buildSceneBar`, `openWrJump` (chapter sections, folded), `bodyScriptAll` (entire script, `WRC` folds), `wrApplyFolds`, `scriptCard` |
+| The "?" button (both pages) | `js/shell/help-button.js`: `helpButton`, `withHelp`; `dlgShell(dlg, title, help)`; `VIEW_HELP` in `views/view-help.js` (an add-on's view sets its own) |
+| Shortcuts (both pages) | `js/core/shortcuts.js`: `SHORTCUTS`, `wireShortcuts`, `keyHint`, `undoKey`; an element's `data-key` puts the key in its hover text |
 | Left menu, Site Settings, pop-ups in the address (both pages) | `static/page/js/shell/`: `buildSideMenu`, `sideMenuAt`, `showSaveButton`, `openRailMenu`, `SITE_SETTINGS`, `openSettings`, `POPUPS`, `popupNow`, `openPopup`; the story's own part in `views/story-menu.js` (`STORY_VIEWS`, `SITE`) |
 | Addresses | `PAGE`, `viewHref`, `goesTo`, `syncViewUrl`, `openOwnView`, `openFromAddress`, `goView` |
 | Appearances, copies, bible, search | `markNow`, export / import a copy, `openBible`, `compileManuscript`, `openSearch` |
@@ -86,7 +88,7 @@ CSS variables for colours, redefined for dark (`prefers-color-scheme` unless `da
 | `plotlineUses(id)`, `placeOf(id)` | How many scenes are on a storyline; a location's record |
 | `piecesOfEntry(k, e)` | The small files of one entry as the page would write them (not `entryPieces(kind, id)`, which lists an entry's file paths) |
 | `blurActive()`, `cleanSpeaker(nm)`, `DLRE`, `byTime` | Let go of the typing focus; a speaker's name as stored; the dialogue-line pattern; chronological order of flat scenes |
-| `tempDialog(id, label)`, `dropDlg(d)`, `footShell(d, title)` | A one-use dialog; closing and removing it; a dialog shell whose Close is in its footer |
+| `tempDialog(id, label)`, `dropDlg(d)`, `footShell(d, title, help)` | A one-use dialog; closing and removing it; a dialog shell whose Close is in its footer |
 | `tick(on)` | The tick column of a menu line (same width ticked or not) |
 | `serverPost(url, body)` | A request to the local server (its answer as it came); `serverApi` reads it as JSON |
 | `FIELD_CSS`, the `--mine` / `--theirs` / `--clash` colour tokens | The look of a small text box made in code; merge and compare colours (`rgba(var(--mine), .1)`) |

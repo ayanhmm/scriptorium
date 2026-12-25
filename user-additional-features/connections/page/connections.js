@@ -28,7 +28,7 @@ function relFit() {
 (function () {   // pinch (and ctrl + scroll) zooms the Relationships page around the fingers
   pinchZoom($('#relView'), { get: relZ, set: function (z, ev) { relZoomTo(z, ev.clientX, ev.clientY); }, pow: 2.2, k: 0.035 });
 })();
-function relSize(e) { return { w: Math.max(60, textW(e.name, 12) + 40), h: 28 }; }
+function relSize(e) { return { w: Math.max(66, textW(e.name, 13) * 1.06 + 44), h: 32 }; }
 function relSpot() {   // a free place for a new card
   var used = Object.keys(D.relpos).map(function (k) { return D.relpos[k]; }), n = used.length, tries = 0, x, y;
   do {
@@ -40,6 +40,7 @@ function relSpot() {   // a free place for a new card
   return { x: x, y: y };
 }
 function relAdd(id, at) { if (!relHas(id)) return; if (!D.relpos[id]) D.relpos[id] = at || relSpot(); }
+VIEW_HELP.connections = function () { return 'How your characters are related. Add them with the lists at the top. Drag a card to move it. Drag from the small circle on its right edge onto another card to link them (a character to a belonging says who has it); click a link’s words to change or remove it. Pinch to zoom.'; };
 function relTidy() {   // spring layout: linked characters pull together, everyone pushes apart
   var ids = Object.keys(D.relpos).filter(function (i) { return relHas(i); }); if (!ids.length) return;
   var P = {}, n = ids.length;
@@ -94,7 +95,6 @@ function buildRel() {
     var q0 = relEnt(i);
     return !!q0 && q0.kind === 'weapon';
   }, ids = Object.keys(D.relpos).filter(function (i) { return relHas(i) && !(S.relBel === 'hide' && isWp(i)); }), bar = h('div', { 'class': 'rbar' });
-  bar.appendChild(h('span', { 'class': 'hintline', style: 'margin:0', text: ids.length ? 'Drag a card to move it. Drag from the small circle on its right edge onto another card to link them (a character to a belonging says who has it); click a link’s words to change or remove it. Pinch to zoom.' : 'Add the characters you want to relate, then drag from one to another to link them.' }));
   var addS = h('select', { 'aria-label': 'Add a character', title: 'Put a character on this page' });
   addS.appendChild(h('option', { value: '', text: '＋ Add a character…' }));
   CGROUPS.forEach(function (g) {
@@ -129,18 +129,18 @@ function buildRel() {
   [['show', 'Belongings: shown'], ['grey', 'Belongings: greyed out'], ['hide', 'Belongings: hidden']].forEach(function (o2) { belS.appendChild(h('option', { value: o2[0], text: o2[1] })); });
   belS.value = S.relBel || 'show';
   belS.addEventListener('change', function () { S.relBel = belS.value; persistPrefs(); buildRel(); });
-  var ub = h('button', { 'class': 'btn small', type: 'button', title: 'Undo the last change (⌘Z)', text: '↶ Undo' }), rb2 = h('button', { 'class': 'btn small', type: 'button', title: 'Redo (⇧⌘Z)', text: '↷ Redo' });
+  var ub = h('button', { 'class': 'btn small', type: 'button', title: 'Undo the last change' + keyNote('undo'), text: 'Undo' }), rb2 = h('button', { 'class': 'btn small', type: 'button', title: 'Redo' + keyNote('redo'), text: 'Redo' });
   ub.disabled = hist.length < 2;
   rb2.disabled = !future.length;
   ub.addEventListener('click', undo); rb2.addEventListener('click', redo);
   bar.appendChild(addS); bar.appendChild(bS); bar.appendChild(grpS); bar.appendChild(belS); bar.appendChild(tb); bar.appendChild(ub); bar.appendChild(rb2);
   bar.appendChild(h('span', { 'class': 'bzoom' }, [zoomBtn('−', 'Zoom out, or pinch' + keyNote('zoomout'), function () { relZoomBy(1 / 1.15); }), h('span', { 'class': 'bzl rzl', text: Math.round(relZ() * 100) + '%' }), zoomBtn('+', 'Zoom in, or pinch' + keyNote('zoomin'), function () { relZoomBy(1.15); }), zoomBtn('Fit', 'Fit every card in the window' + keyNote('zoomfit'), relFit)]));
   host.appendChild(bar);
-  var W = 1200, H = 700;
+  var W = Math.max(600, Math.floor((host.clientWidth - 2) / relZ())), H = Math.max(400, Math.floor((host.clientHeight - bar.offsetHeight - 4) / relZ()));   // the window's own size, or as far as the cards go
   ids.forEach(function (id) {
     var sz = relSize(relEnt(id));
-    W = Math.max(W, D.relpos[id].x + sz.w + 200);
-    H = Math.max(H, D.relpos[id].y + 200);
+    W = Math.max(W, D.relpos[id].x + sz.w / 2 + 40);
+    H = Math.max(H, D.relpos[id].y + 60);
   });
   var z0 = relZ(), svg2 = sv('svg', { width: W * z0, height: H * z0, viewBox: '0 0 ' + W + ' ' + H, 'aria-label': 'Relationships between characters and belongings' }), gE = sv('g', {}, svg2), gN = sv('g', {}, svg2), gT = sv('g', {}, svg2);
   host.appendChild(svg2);
@@ -159,12 +159,14 @@ function buildRel() {
     var k = [r.a, r.b].sort().join('|'), idx = pairI[k] = (pairI[k] || 0) + 1, off = (idx - (pairN[k] + 1) / 2) * 16, A = D.relpos[r.a], B = D.relpos[r.b];
     var vx = B.x - A.x, vy = B.y - A.y, vl = Math.sqrt(vx * vx + vy * vy) || 1, nx = -vy / vl * off, ny = vx / vl * off, a2 = { x: A.x + nx, y: A.y + ny }, b2 = { x: B.x + nx, y: B.y + ny };
     var p1 = edge(a2, sz[r.a], b2), p2 = edge(b2, sz[r.b], a2), col = colOf(relEnt(r.a));
-    sv('line', { x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y, 'class': 'redge', opacity: op }, gE);
+    sv('line', { x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y, 'class': 'redge', opacity: op, style: 'stroke:' + col }, gE);
     if (r.dir !== false) {
       var an = Math.atan2(p2.y - p1.y, p2.x - p1.x), ax = function (da, len) { return (p2.x - Math.cos(an + da) * len).toFixed(1) + ',' + (p2.y - Math.sin(an + da) * len).toFixed(1); };
-      sv('polygon', { opacity: op, points: p2.x.toFixed(1) + ',' + p2.y.toFixed(1) + ' ' + ax(0.4, 11) + ' ' + ax(-0.4, 11), style: 'fill:var(--text-muted)' }, gE);
+      sv('polygon', { opacity: op, points: p2.x.toFixed(1) + ',' + p2.y.toFixed(1) + ' ' + ax(0.4, 11) + ' ' + ax(-0.4, 11), style: 'fill:' + col }, gE);
     }
-    var lx = (p1.x + p2.x) / 2, ly = (p1.y + p2.y) / 2, tx = sv('text', { x: lx, y: ly + 4, 'text-anchor': 'middle', 'class': 'rlabel', 'data-rid': r.id, opacity: op }, gT);
+    var lx = (p1.x + p2.x) / 2, ly = (p1.y + p2.y) / 2, lw = textW(r.label || '(unnamed)', 11.5) + 16;
+    sv('rect', { x: lx - lw / 2, y: ly - 10, width: lw, height: 20, rx: 10, 'class': 'rpill', style: 'stroke:' + col, opacity: op }, gT);
+    var tx = sv('text', { x: lx, y: ly + 4, 'text-anchor': 'middle', 'class': 'rlabel', 'data-rid': r.id, opacity: op }, gT);
     tx.textContent = r.label || '(unnamed)';
     sv('title', {}, tx).textContent = relEnt(r.a).name + (r.dir === false ? ' — ' : ' → ') + (r.label || '') + (r.dir === false ? ' — ' : ' → ') + relEnt(r.b).name + ' (click to change)';
     tx.addEventListener('click', function () { relEdit(tx, r); }); keyable(tx, function () { relEdit(tx, r); });
@@ -173,7 +175,7 @@ function buildRel() {
   ids.forEach(function (id) {
     var e = relEnt(id), P = D.relpos[id], z = sz[id], g = sv('g', { 'class': 'rnode', 'data-id': id, opacity: (isWp(id) && S.relBel === 'grey') ? 0.3 : 1, transform: 'translate(' + (P.x - z.w / 2) + ',' + (P.y - z.h / 2) + ')' }, gN);
     keyable(g, function () { relNodeMenu(g.querySelector('rect'), id); }); g.setAttribute('aria-label', e.name + ': links and actions');
-    sv('rect', { 'class': 'rb' + (e.kind === 'weapon' ? ' wp' : ''), width: z.w, height: z.h, rx: e.kind === 'weapon' ? 5 : 14, style: 'stroke:' + colOf(e) }, g);
+    sv('rect', { 'class': 'rb' + (e.kind === 'weapon' ? ' wp' : ''), width: z.w, height: z.h, rx: e.kind === 'weapon' ? 7 : 12, style: 'stroke:' + colOf(e) }, g);
     var mk = marker(iconOfEnt(e), 15, z.h / 2, 5, g);
     if (e.kind === 'weapon') {
       mk.setAttribute('class', 'mk w');
@@ -181,7 +183,7 @@ function buildRel() {
     } else mk.setAttribute('style', 'fill:' + colOf(e) + ';stroke:none');
     drawMini(g, miniOf(e), 15, z.h / 2, 5, miniColOf(e), e.name);
     var t = sv('text', { x: 27, y: z.h / 2 + 4 }, g); t.textContent = e.name;
-    sv('circle', { 'class': 'rport', cx: z.w, cy: z.h / 2, r: 6 }, g);
+    sv('circle', { 'class': 'rport', cx: z.w, cy: z.h / 2, r: 6 }, g).appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'title')).textContent = 'Drag to another card to link them';
   });
   var curDrag = null, pt = function (ev) {
     var r = svg2.getBoundingClientRect(), k = relZ();

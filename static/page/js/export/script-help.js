@@ -47,8 +47,7 @@ function renderBible(B, fmt, script) {
   return '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>' + (projectTitle() || 'Story').replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</title><style>body{font:16px/1.6 -apple-system,Helvetica,Arial,sans-serif;max-width:760px;margin:40px auto;padding:0 20px;color:#1b1b1b}h1{font-size:30px}h2{margin-top:2.2em;border-bottom:1px solid #ccc;padding-bottom:4px}h3{margin-top:1.6em}.meta{color:#666;font-size:14px}.li{margin:2px 0}.li.d1{margin-left:24px}.dlg{margin:6px 0 6px 0;padding-left:150px;text-indent:-150px}.dlg .who{display:inline-block;width:140px;text-indent:0;font-weight:700}.dlg.scr{padding-left:70px;text-indent:0;margin:14px 0}.dlg.scr .who{display:block;width:auto;margin-left:100px;letter-spacing:.06em}.dlg.scr .say{display:block;margin-left:60px;margin-right:60px}.nref{color:#2a78d6}@media print{body{margin:0}h2{break-after:avoid}}</style></head><body>' + out.join('\n') + '</body></html>';
 }
 function fillBible() {
-  var dlg = $('#dlgBible'), sh = dlgShell(dlg, 'Export the story'), body = sh.body;
-  body.appendChild(h('p', { 'class': 'muted', text: 'Makes one file on your computer: nothing is sent anywhere. Open the .html file in a browser and print it to make a PDF.' }));
+  var dlg = $('#dlgBible'), sh = dlgShell(dlg, 'Export the story', 'Makes one file on your computer: nothing is sent anywhere. Open the .html file in a browser and print it to make a PDF.'), body = sh.body;
   var radio = function (name, val, label, cur, on) {
     var r = h('input', { type: 'radio', name: name, value: val });
     r.checked = cur === val;
@@ -118,19 +117,17 @@ function openHelp(tab) {   // Legend and help, and a guide for AI agents (how a 
     tabs.appendChild(b);
   });
   sh.body.appendChild(tabs);
-  if (HELP_TAB === 'ai' && !ADDONS['ai-agents']) sh.body.appendChild(h('p', { 'class': 'muted', text: 'AI agents cannot connect. Contact the app administrator to get it.' }));   // (the guide for AI agents is the AI agents add-on's place here)
+  if (HELP_TAB === 'ai' && !ADDONS['ai-agents']) sh.body.appendChild(h('p', { 'class': 'muted', text: missingAddon('ai-agents') }));   // (the guide for AI agents is the AI agents add-on's place here)
   else if (HELP_TAB === 'ai') {
     var g = aiGuideText(), st = h('span', { 'class': 'muted small' });
-    sh.body.appendChild(h('p', { 'class': 'muted', text: 'Give this guide to an AI assistant to import a story written somewhere else (a PDF, Word or Pages file, a Google Doc, plain text) with every word, line of dialogue and turn of phrase exactly as you wrote it, or to build the rest from a story you wrote here: characters, locations, who is where, relationships, storylines, arcs and callbacks. The assistant never changes your story: it asks you about anything unclear and leaves its work in the “agent-suggestions” folder beside your stories, in a folder for each story. File ▸ Import ▸ Import Agent Suggestions… in that story then shows each change for you to keep or leave. It is also a ready-made skill for Claude.' }));
     var cp = h('button', { 'class': 'btn small', type: 'button', id: 'aiCopy', text: 'Copy the guide' }), sv = h('button', { 'class': 'btn small', type: 'button', id: 'aiSave', text: 'Save as SKILL.md…' });
     cp.addEventListener('click', function () {
       copyText(g, function (ok) { st.textContent = ok ? 'Copied.' : 'Could not copy: select the text below instead.'; });
     });
     sv.addEventListener('click', function () { saveText('SKILL.md', 'md', g); });
-    sh.body.appendChild(h('div', { 'class': 'row', style: 'gap:8px;align-items:center;margin:4px 0 10px' }, [cp, sv, st]));
+    sh.body.appendChild(h('div', { 'class': 'row', style: 'gap:8px;align-items:center;margin:4px 0 10px' }, [cp, sv, helpButton('Give this guide to an AI assistant to import a story written somewhere else (a PDF, Word or Pages file, a Google Doc, plain text) with every word, line of dialogue and turn of phrase exactly as you wrote it, or to build the rest from a story you wrote here: characters, locations, who is where, relationships, storylines, arcs and callbacks.\n\nThe assistant never changes your story: it asks you about anything unclear and leaves its work in the “agent-suggestions” folder beside your stories, in a folder for each story. File ▸ Import ▸ Import Agent Suggestions… in that story then shows each change for you to keep or leave. It is also a ready-made skill for Claude.', { label: 'What this guide is for' }), st]));
     sh.body.appendChild(h('pre', { 'class': 'aiguide', text: g }));
   } else { var box = h('div', { 'class': 'helpbox' }); sh.body.appendChild(box); buildCaption(box); }
   if (!d.open) d.showModal();
 }
-$('#capBtn').addEventListener('click', function () { openHelp(); });
 function openBible() { if (!APP) return; fillBible(); showDlg('#dlgBible'); }

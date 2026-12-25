@@ -1,6 +1,5 @@
 function fillChars() {
-  var dlg = $('#dlgChars'), sh = dlgShell(dlg, 'Characters'), body = sh.body;
-  body.appendChild(h('p', { 'class': 'muted', text: 'The main name is what the Cast list shows. “Names…” lets a character be called something else on the chart from a chapter onwards. Groups (colour and icon) are edited under Groups…' }));
+  var dlg = $('#dlgChars'), sh = dlgShell(dlg, 'Characters', 'The main name is what the Cast list shows. “Names…” lets a character be called something else on the chart from a chapter onwards. Groups (colour and icon) are edited under Groups…'), body = sh.body;
   body.appendChild(h('h4', { text: 'Add a character' }));
   var nn = h('input', { type: 'text', placeholder: 'Name', maxlength: 60 }), ng = groupSelect('char', FIRSTC, function () {}), nr = h('input', { type: 'text', placeholder: 'Role (optional)', maxlength: 120 }), nb = h('button', { 'class': 'btn', type: 'button', text: 'Add' });
   nb.addEventListener('click', function () {
@@ -51,8 +50,7 @@ function aliasSpanText(a) {
 }
 function fillAlias(id) {
   var rec = D.entities.filter(function (x) { return x.id === id; })[0]; if (!rec) return;
-  popupPart('dlgAlias', id); var dlg = $('#dlgAlias'), sh = dlgShell(dlg, 'Chart names of ' + rec.id), body = sh.body;
-  body.appendChild(h('p', { 'class': 'muted', text: 'The main name (“' + rec.id + '”) is what the Cast list shows and what the app uses everywhere. On the chart the name can be different for a stretch of chapters: choose the first and last chapter (or “to the end”). Outside every stretch the main name is shown. If two stretches overlap, the one that starts later wins.' }));
+  popupPart('dlgAlias', id); var dlg = $('#dlgAlias'), sh = dlgShell(dlg, 'Chart names of ' + rec.id, 'The main name (“' + rec.id + '”) is what the Cast list shows and what the app uses everywhere. On the chart the name can be different for a stretch of chapters: choose the first and last chapter (or “to the end”). Outside every stretch the main name is shown. If two stretches overlap, the one that starts later wins.'), body = sh.body;
   var al = rec.aliases = rec.aliases || [], order = function (a) { return CIDX[a.m] === undefined ? 1e9 : CIDX[a.m]; };
   al.sort(function (x, y) { return order(x) - order(y); });
   var epOpt = function (sel, from, allowEnd, cur) {
@@ -87,7 +85,7 @@ function fillAlias(id) {
     tbody.appendChild(h('tr', {}, [h('td', {}, [fs]), h('td', {}, [ts]), h('td', {}, [nm]), h('td', {}, [del])]));
   });
   tb.appendChild(tbody); body.appendChild(tb);
-  if (!D.moments.length) body.appendChild(h('p', { 'class': 'muted', text: 'Add chapters first, then a name can apply to a stretch of them.' }));
+  if (!D.moments.length) body.appendChild(emptyNote('No chapters yet.', 'Add chapters first, then a name can apply to a stretch of them.'));
   else {
     body.appendChild(h('h4', { text: 'Add a chart name' }));
     var fs2 = h('select', { 'aria-label': 'From chapter' }), ts2 = h('select', { 'aria-label': 'To chapter' }), nn = h('input', { type: 'text', placeholder: 'Name for that stretch', maxlength: 60 }), ab = h('button', { 'class': 'btn', type: 'button', text: 'Add' });
@@ -111,8 +109,7 @@ function fillAlias(id) {
   sh.restore();
 }
 function fillWeapons() {
-  var dlg = $('#dlgWeap'), sh = dlgShell(dlg, 'Belongings'), body = sh.body;
-  body.appendChild(h('p', { 'class': 'muted', text: 'A belonging is a dashed line on the chart. Place it like a character: where it was, or who held it. A belonging group (Groups…) gives it an icon and a colour.' }));
+  var dlg = $('#dlgWeap'), sh = dlgShell(dlg, 'Belongings', 'A belonging is a dashed line on the chart. Place it like a character: where it was, or who held it. A belonging group (Groups…) gives it an icon and a colour.'), body = sh.body;
   var tb = h('table', { 'class': 'ed' }); tableHead(tb, ['Name', 'Group', 'Note', 'Positions', '']);
   var tbody = h('tbody');
   D.weapons.forEach(function (w) {
@@ -158,8 +155,7 @@ function membersCount(g) {
 }
 var GR_OPEN = {};   // which sections of the Groups dialog are open
 function fillGroups() {
-  var dlg = $('#dlgGroups'), sh = dlgShell(dlg, 'Groups'), body = sh.body;
-  body.appendChild(h('p', { 'class': 'muted', text: 'Groups give characters, belongings and locations a colour and an icon, and keep the Cast list tidy. Rename them, pick their icon from the catalogue and their colour, add your own. Everything is saved in your timeline file.' }));
+  var dlg = $('#dlgGroups'), sh = dlgShell(dlg, 'Groups', 'Groups give characters, belongings and locations a colour and an icon, and keep the Cast list tidy. Rename them, pick their icon from the catalogue and their colour, add your own. Everything is saved with your story.'), body = sh.body;
   [['char', 'Character groups', 'circle', 'Characters get a shade of the group colour each.'], ['weapon', 'Belonging groups', 'diamond', 'Belongings take the group colour and icon (still dashed lines).'], ['place', 'Location groups', 'square', 'Locations show the group icon and a colour stripe beside their name.']].forEach(function (spec) {
     var kind = spec[0], nGroups = D.groups.filter(function (x) { return x.kind === kind; }).length, det = h('details', { 'class': 'gsec' }, [h('summary', { text: spec[1] + ' · ' + nGroups })]);
     if (GR_OPEN[kind]) det.open = true;

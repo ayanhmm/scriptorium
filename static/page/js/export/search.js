@@ -89,7 +89,7 @@ function runSearch(q) {
   var box = $('#searchRes'); box.replaceChildren(); SEARCH.res = []; SEARCH.act = 0;
   var toks = q.toLowerCase().split(/\s+/).filter(Boolean);
   if (!toks.length) {
-    box.appendChild(h('div', { 'class': 'snone', text: 'Type to search. Every word you type has to appear in the same piece of text.' }));
+    box.appendChild(withHelp(h('span', { 'class': 'snone', text: 'Type to search.' }), 'It looks through names, premises, scenes, dialogue, side notes and comments. Every word you type has to appear in the same piece of text.\n\n↑ and ↓ choose a result, Enter opens it, Esc closes the search.'));
     return;
   }
   var found = [];
@@ -157,12 +157,6 @@ $('#searchIn').addEventListener('keydown', function (ev) {
 });
 $('#search').addEventListener('mousedown', function (ev) { if (ev.target === this) closeSearch(); });
 $('#searchBtn').addEventListener('click', openSearch);
-document.addEventListener('keydown', function (ev) {
-  if ((ev.metaKey || ev.ctrlKey) && !ev.altKey && !ev.shiftKey && ev.key.toLowerCase() === 'f') {
-    ev.preventDefault();
-    openSearch();
-  }
-});
 // a read-only copy of the whole page with the story inside: opens by double-clicking, no app or server needed
 function exportViewable() {
   if (anyUnloaded()) {

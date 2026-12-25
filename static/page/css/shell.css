@@ -14,6 +14,11 @@
 .tint4 { background: linear-gradient(135deg, #cf5a8e, #8a5bd0); } .tint5 { background: linear-gradient(135deg, #3d9a5f, #2c8577); } .tint6 { background: linear-gradient(135deg, #b8791c, #a65f2e); } .tint7 { background: linear-gradient(135deg, #6b7688, #4d5a70); }
 .line-ic { display: inline-grid; place-items: center; flex: none; } .line-ic svg { display: block; }
 .rail-sep { flex: none; height: 1px; margin: 6px 12px; background: var(--ring); }
+/* a small caption that opens its menu beside it (Elements), just above Saved and Settings, as Pixel Studios' Connections and Workshop */
+.rail-text { flex: none; width: 100%; margin: auto 0 4px; padding: 9px 2px 8px; border: 0; border-radius: 12px; background: none; color: var(--text-secondary); font: inherit; font-size: 11.5px; line-height: 1.2; letter-spacing: -.01em; text-align: center; white-space: nowrap; cursor: pointer; }
+.rail-text:hover { background: var(--grid); color: var(--text-primary); } .rail-text:focus-visible { outline-offset: -2px; }
+.rail-text[aria-expanded="true"] { background: var(--grid); color: var(--link, var(--s1)); font-weight: 600; }
+.rail-text + #railFoot { margin-top: 0; }
 #railFoot { position: sticky; bottom: -6px; margin-top: auto; display: flex; padding: 6px 0; border-top: 1px solid var(--ring); background: var(--page); }
 #railFoot .rail-btn { flex: 1 1 50%; width: 50%; min-width: 0; font-size: 11px; }
 #railFoot .rail-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* only their pictures: the words are for screen readers and the hover text */

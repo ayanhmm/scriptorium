@@ -1,19 +1,18 @@
-dialog { border: 1px solid var(--ring); border-radius: 12px; background: var(--surface-1); color: var(--text-primary); padding: 0; width: min(780px, 94vw); max-height: 88vh; }
-dialog::backdrop { background: rgba(0,0,0,.5); }
+dialog { border: 1px solid var(--card-ring); border-radius: 16px; box-shadow: 0 24px 70px rgba(0,0,0,.35); background: var(--surface-1); color: var(--text-primary); padding: 0; width: min(780px, 94vw); max-height: 88vh; }
+dialog::backdrop { background: rgba(10,10,25,.5); }
 #dlgLeave { width: min(520px, 94vw); padding: 18px 20px; } #dlgLeave h3 { margin: 0; font-size: 16px; }
 .dlg { display: flex; flex-direction: column; max-height: 88vh; }
-.dlg-h { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--grid); }
-.dlg-h h2 { margin: 0; font-size: 15px; }
-.dlg-b { padding: 8px 16px 16px; overflow: auto; }
-.dlg input[type=text], .dlg select, .dlg textarea { background: var(--surface-1); border: 1px solid var(--ring); border-radius: 8px; padding: 5px 9px; }
+.dlg-h { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid var(--ring); }
+.dlg-h h2 { margin: 0; font-size: 17px; font-weight: 680; letter-spacing: -.01em; }
+.dlg-b { padding: 12px 20px 20px; overflow: auto; }
 .dlg textarea { width: 100%; resize: vertical; }
 table.ed { width: 100%; border-collapse: collapse; font-size: 13px; }
-table.ed th { text-align: left; font-size: 11.5px; color: var(--text-muted); padding: 6px 6px; position: sticky; top: 0; background: var(--surface-1); }
-table.ed td { padding: 3px 4px; border-bottom: 1px solid var(--grid); vertical-align: middle; }
+table.ed th { white-space: nowrap; text-align: left; font-size: 11.5px; color: var(--text-muted); padding: 6px 6px; position: sticky; top: 0; background: var(--surface-1); }
+table.ed td { padding: 5px 4px; border-bottom: 1px solid var(--grid); vertical-align: middle; }
 table.ed input[type=text], table.ed select { width: 100%; }
 .addrow { display: flex; gap: 6px; margin-top: 6px; }
 .addrow input { flex: 1; min-width: 0; }
-.dlg h4 { font-size: 11.5px; letter-spacing: .04em; color: var(--text-muted); margin: 14px 0 4px; font-weight: 600; text-transform: uppercase; }
+.dlg h4 { margin: 18px 0 6px; color: var(--text-secondary); font-size: 13px; font-weight: 650; }
 .gnames { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
 .gname { display: flex; align-items: center; gap: 8px; }
 .gname input { flex: 1; min-width: 0; }

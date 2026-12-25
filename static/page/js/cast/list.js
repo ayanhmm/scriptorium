@@ -160,7 +160,7 @@ function buildCast() {
       buildCast();
     };
   }
-  if (!box.children.length) box.appendChild(h('div', { 'class': 'muted', text: f ? 'Nobody matches “' + f + '”.' : 'No characters or belongings yet. Use Characters… or Belongings… in the Elements menu (top bar).' }));
+  if (!box.children.length) box.appendChild(h('div', { 'class': 'muted', text: f ? 'Nobody matches “' + f + '”.' : 'No characters or belongings yet. Use Characters… or Belongings… under Elements in the left menu.' }));
 }
 $('#castSearch').addEventListener('input', buildCast);
 

@@ -15,15 +15,15 @@ var MAP_TOOLS = [['select', '↖', 'Select: click a shape to pick it (⇧-click 
 var MAP_TERRAIN = [['Sea', '#8fbcdc'], ['Lake', '#a9d2ea'], ['Grass', '#a8c98a'], ['Forest', '#5f8f4e'], ['Desert', '#e6cf94'], ['Sand', '#efe0b4'], ['Snow', '#f4f6f8'], ['Rock', '#a09a8e']];
 var MAP_STYLE_LOOK = { '': ['Plain line', '#444444', 3], river: ['River', '#3f7fbf', 4], road: ['Road', '#8a6a45', 5], path: ['Path', '#8a6a45', 2], border: ['Border', '#8e3b46', 2.5], wall: ['Wall', '#555555', 6] };
 var MAP_DASH = { path: '4 6', border: '14 6 3 6' };
-var MAP_HELP = 'Draw your story’s maps here. Pick a tool along the top and draw on the board; the layer you draw on is chosen at the side (water under land, labels on top…). ' +
-  'Each layer can be shown, dimmed or hidden while you work, and moved up or down. Symbols stamps mountains, forests, towns and more from the packs in the add-on’s user-map-symbols/ folder, and your own pieces: pick shapes (⇧-click for several) and press ★ to keep them. ' +
-  'Places pins the story’s locations: drag one onto the map (or press 📍, then click the map). A location has its own pin on each map, so a palace can be on the world map and the city map; a pin can open another map (a city on the world map opens the city’s own). ' +
-  'Journeys moves through the chapters: every character the chart shows is a dot at their location, following a road or river drawn from one pin to the other, or going straight. ' +
-  'Trace a picture puts a map you drew elsewhere faintly under the board, to draw over; very large pictures are made smaller (4000 pixels at most). ⬇ SVG and ⬇ PNG save the map as a picture. Everything is saved with the story; ⌘Z undoes one change at a time.';
+VIEW_HELP.map = function () { return 'Draw your story’s maps here. Pick a tool along the top and draw on the board; the layer you draw on is chosen at the side (water under land, labels on top…).\n\n' +
+  'Each layer can be shown, dimmed or hidden while you work, and moved up or down. Symbols stamps mountains, forests, towns and more from the packs in the add-on’s user-map-symbols/ folder, and your own pieces: pick shapes (⇧-click for several) and press ★ to keep them.\n\n' +
+  'Places pins the story’s locations: drag one onto the map (or press 📍, then click the map). A location has its own pin on each map, so a palace can be on the world map and the city map; a pin can open another map (a city on the world map opens the city’s own).\n\n' +
+  'Journeys moves through the chapters: every character the chart shows is a dot at their location, following a road or river drawn from one pin to the other, or going straight.\n\n' +
+  'Trace a picture puts a map you drew elsewhere faintly under the board, to draw over; very large pictures are made smaller (4000 pixels at most). ⬇ SVG and ⬇ PNG save the map as a picture. Everything is saved with the story; ' + undoKey() + ' undoes one change at a time.'; };
 var MAP_PACKS = null, MAP_PACKS_NOTE = '';   // the symbol packs, read once each time the desk is opened again
 function mapPrefs() { S.xprefs = S.xprefs || {}; var p = S.xprefs.maps; if (!p || typeof p !== 'object') p = S.xprefs.maps = {}; if (!p.vis || typeof p.vis !== 'object') p.vis = {}; return p; }
 function mapZ() { var z = mapPrefs().z; return typeof z === 'number' && isFinite(z) ? clamp(z, 0.2, 4) : MAPV.fit; }   // (no zoom chosen yet: the whole map, see mapFit)
-function mapFit(m, host) { return host.clientWidth ? clamp(Math.min((host.clientWidth - 280) / m.w, (host.clientHeight - 110) / m.h), 0.2, 2) : 1; }   // the zoom that shows the whole map with its side panel
+function mapFit(m, host) { return host.clientWidth ? clamp(Math.min((host.clientWidth - 300) / m.w, (host.clientHeight - 110) / m.h), 0.2, 2) : 1; }   // the zoom that shows the whole map with its side panel
 function mapCur() {   // the map being drawn: the one chosen last, or the first
   var p = mapPrefs(), ms = D.maps || [];
   return ms.filter(function (m) { return m.id === p.cur; })[0] || ms[0] || null;

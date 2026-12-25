@@ -199,6 +199,7 @@
       "review2"
     ],
     "src/main/java/scriptorium/saving/": [
+      "window",
       "server",
       "edges",
       "addons",
@@ -207,8 +208,7 @@
       "mac_web",
       "restore",
       "restore_repair",
-      "drafts",
-      "window"
+      "drafts"
     ],
     "src/main/java/scriptorium/turns/": [
       "server",
@@ -502,11 +502,24 @@
     "src/test/checks/drafts_checks.py": [
       "drafts"
     ],
-    "src/test/checks/pages_checks.py": [
-      "pages"
-    ],
     "src/test/checks/window_checks.py": [
       "window"
+    ],
+    "src/main/java/scriptorium/flags/": [
+      "flags",
+      "addons"
+    ],
+    "src/main/java/scriptorium/store/dao/app/FlagsDao.java": [
+      "flags"
+    ],
+    "src/main/resources/configs/features/": [
+      "flags"
+    ],
+    "src/test/checks/flags_checks.py": [
+      "flags"
+    ],
+    "src/test/checks/pages_checks.py": [
+      "pages"
     ]
   }
 }

@@ -164,7 +164,7 @@ function openSuggestions() {
     if (!r || !r.ok) body.appendChild(h('p', { text: 'The suggestions could not be read: ' + ((r && r.error) || 'no answer') + '.' }));
     else if (!sets.length) {
       body.appendChild(h('p', { text: 'There are no agent suggestions for this story yet.' }));
-      body.appendChild(h('p', { 'class': 'muted', text: 'An AI agent following the guide (Legend and help ▸ For AI agents) never changes your story: it puts what it suggests for this story in “agent-suggestions/' + (r.folder || 'this story’s folder name') + '/” in your stories folder, one folder per set. Suggestions for other stories are kept apart and never shown here. Come back here to see each change and choose what to keep.' }));
+    body.appendChild(withHelp(h('strong', { text: 'Sets for this story' }), 'An AI agent following the guide (Legend and help ▸ For AI agents) never changes your story: it puts what it suggests for this story in “agent-suggestions/' + (r.folder || 'this story’s folder name') + '/” in your stories folder, one folder per set. Suggestions for other stories are kept apart and never shown here. Come back here to see each change and choose what to keep.'));
     } else {
       body.appendChild(h('p', { 'class': 'muted', text: 'Suggestions for this story (from agent-suggestions/' + (r.folder || '') + '/). Choose a set to look through. Nothing changes until you choose what to keep and press Apply.' }));
       sets.slice().sort(function (a, b) { return b.at - a.at; }).forEach(function (s) {
@@ -207,7 +207,7 @@ function openSuggestionSet(set) {
       apply.textContent = n ? 'Apply ' + n : 'Apply';
       apply.disabled = !n;
     };
-    body.appendChild(h('p', { 'class': 'muted revlead', text: (set.about ? set.about + ' ' : '') + (units.length ? units.length + ' suggested change' + (units.length === 1 ? '' : 's') + '. Tick what to keep. Removals, new orders and changes to words you already wrote are not ticked: look at those first. Nothing changes in your story until you press Apply, and then only as an unsaved change (⌘Z undoes it).' : 'Nothing here differs from your story.') }));
+    body.appendChild(h('p', { 'class': 'muted revlead', text: (set.about ? set.about + ' ' : '') + (units.length ? units.length + ' suggested change' + (units.length === 1 ? '' : 's') + '. Tick what to keep. Removals, new orders and changes to words you already wrote are not ticked: look at those first. Nothing changes in your story until you press Apply, and then only as an unsaved change (' + undoKey() + ' undoes it).' : 'Nothing here differs from your story.') }));
     var qs = [];
     try {
       qs = (JSON.parse(r.files['about.json'] || '{}').questions || []).filter(function (x) { return typeof x === 'string' && x.trim(); }).slice(0, 40);
@@ -288,7 +288,7 @@ function openSuggestionSet(set) {
       clearTimeout(histTimer); pushHistory();
       D = r2.doc; Object.keys(D.details || {}).forEach(function (k) { BODY_LOADED[k] = true; SNAPS_LOADED[k] = true; });
       derive(); renderAll(); renderArmed(); if (DT.kind) showDetail(); if (S.rel && ADDONS.connections) buildRel(); touch({ now: true });
-      d.close(); toast('Applied ' + n + ' suggestion' + (n === 1 ? '' : 's') + '. Press Save to keep them, or ⌘Z to undo.');
+      d.close(); toast('Applied ' + n + ' suggestion' + (n === 1 ? '' : 's') + '. Press Save to keep them, or ' + undoKey() + ' to undo.');
     });
     box.appendChild(h('div', { 'class': 'dlg-f' }, [count, cancel, apply]));
     d.addEventListener('close', function () { d.remove(); });

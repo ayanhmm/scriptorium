@@ -116,7 +116,7 @@ function bodyAppears(body, tb, info) {
       bar0.appendChild(ab0);
     }
     body.appendChild(bar0);
-    if (!cs.length) body.appendChild(h('div', { 'class': 'muted', text: 'Not in any chapter yet. Add it here, or from a chapter’s Appearances column.' }));
+    if (!cs.length) body.appendChild(emptyNote('Not in any chapter yet.', 'Add it here, or from a chapter’s Appearances column.'));
     cs.forEach(function (c) {
       var r = h('div', { 'class': 'arow' }), b = h('button', { 'class': 'link', type: 'button', text: chapName(c.i) });
       b.addEventListener('click', function () { goChapterAppears(c.id); });
@@ -135,7 +135,7 @@ function bodyAppears(body, tb, info) {
     bar.appendChild(mk);
   }
   body.appendChild(bar);
-  if (!list.length) body.appendChild(h('div', { 'class': 'muted', text: 'Nobody and nothing is listed yet. Press ＋ Add… to choose characters, belongings and locations, or write them into the plot and press “Mark from the text”.' }));
+  if (!list.length) body.appendChild(emptyNote('Nobody and nothing is listed yet.', 'Press ＋ Add… to choose characters, belongings and locations, or write them into the plot and press “Mark from the text”.'));
   APP_KINDS.forEach(function (g) {
     var items = list.filter(function (a) { return a.k === g[0]; }).sort(function (x, y) {
       var a = appearInfo(x.k, x.id).name.toLowerCase(), b = appearInfo(y.k, y.id).name.toLowerCase();

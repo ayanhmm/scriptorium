@@ -80,7 +80,7 @@ function openVersionCompare(path, list, name, other, after) {   // a saved versi
             var clean; try { clean = validateData(D); } catch (e) { return; }
             clearTimeout(histTimer); pushHistory(); BODY_LOADED[key] = true;
             var pcs = toPieces(clean, false); pcs[path] = res; useStory(pcs); scheduleSave(); pushHistory();
-            if (after) after(); toast('The text now has the lines you chose. Press Save to keep it, or ⌘Z to undo.');
+            if (after) after(); toast('The text now has the lines you chose. Press Save to keep it, or ' + undoKey() + ' to undo.');
           }
         });
       };
@@ -123,7 +123,7 @@ function openHistory(kind, id) {   // the earlier versions of this item's files 
         if (vk && v.path.indexOf('bodies/') === 0) BODY_LOADED[vk] = true;
         if (vk && v.path.indexOf('snaps/') === 0) SNAPS_LOADED[vk] = true;
         var pcs = toPieces(clean, false); pcs[v.path] = o; useStory(pcs); scheduleSave(); pushHistory();
-        dropDlg(d); toast('The ' + what + ' saved by ' + (v.by || 'someone') + ' at ' + fmtWhen(v.at) + ' is back. Press Save to keep it, or ⌘Z to undo.');
+        dropDlg(d); toast('The ' + what + ' saved by ' + (v.by || 'someone') + ' at ' + fmtWhen(v.at) + ' is back. Press Save to keep it, or ' + undoKey() + ' to undo.');
       }); });
       box.appendChild(h('div', { 'class': 'hrow', style: 'display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--ring)' }, [h('span', { style: 'flex:1', text: fmtWhen(v.at) + ' · ' + (v.by || 'someone') + ' · ' + what }), cmpB, use].filter(Boolean)));
     });

@@ -1,0 +1,9 @@
+/* The "?" button and its words (js/shell/help-button.js), on every page. The look is Pixel Studios'. */
+.help-i { position: relative; display: inline-grid; place-items: center; flex: none; box-sizing: border-box; width: 18px; height: 18px; min-width: 18px; padding: 0 0 1px; border: 1px solid var(--card-ring); border-radius: 50%; background: transparent; color: var(--text-secondary); font: 700 11px/1 system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: 0; text-transform: none; vertical-align: middle; cursor: help; user-select: none; }
+.help-i::after { content: ''; position: absolute; inset: -6px; }   /* it keeps its size; the area that answers is larger */
+.help-i:hover, .help-i[aria-expanded="true"] { border-color: var(--s1); color: var(--link, var(--s1)); }
+#helpPop { position: fixed; z-index: 1001; box-sizing: border-box; width: max-content; max-width: min(340px, calc(100vw - 20px)); max-height: calc(100vh - 16px); overflow: auto; padding: 11px 13px; border: 1px solid var(--card-ring); border-radius: 10px; background: var(--pop, var(--surface-1)); color: var(--text-primary); box-shadow: 0 12px 36px rgba(0,0,0,.28); font: 400 12.5px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: 0; text-align: left; text-transform: none; white-space: pre-line; cursor: default; }
+.help-go { display: block; margin-top: 9px; padding: 8px 0 0; width: 100%; border: 0; border-top: 1px solid var(--ring); background: none; color: var(--link, var(--s1)); font: inherit; font-weight: 600; text-align: left; cursor: pointer; } .help-go + .help-go { margin-top: 5px; padding-top: 0; border-top: 0; }
+.help-go:hover { text-decoration: underline; }
+.help-line { display: flex; align-items: center; gap: 8px; }
+html.hide-help .help-i, html.hide-help #helpPop { display: none !important; }

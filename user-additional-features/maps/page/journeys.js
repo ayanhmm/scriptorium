@@ -93,7 +93,7 @@ function mapStopPlay(quiet) {
   var b = $('#mapView .mplay'); if (b) { b.textContent = '▶'; b.setAttribute('aria-label', 'Play the chapters'); b.title = 'Play: chapter after chapter'; }
 }
 function mapSideJourneys(m, side) {
-  side.appendChild(h('div', { 'class': 'muted mhint', text: 'Every character the chart shows is a dot at their location in the chapter on the slider (only locations pinned on this map). Step or play through the chapters: they travel along a road or river drawn from one pin to the other, or go straight. Who is shown follows the chart: Filters, and showing or hiding someone in Cast.' }));
+  side.appendChild(withHelp(h('strong', { text: 'Journeys' }), 'Every character the chart shows is a dot at their location in the chapter on the slider (only locations pinned on this map). Step or play through the chapters: they travel along a road or river drawn from one pin to the other, or go straight. Who is shown follows the chart: Filters, and showing or hiding someone in Cast.'));
   var pinned = m.pins.length;
   if (!pinned) side.appendChild(h('div', { 'class': 'muted', text: 'Pin some locations first (the Places tab).' }));
 }

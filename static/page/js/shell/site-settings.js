@@ -1,9 +1,9 @@
 /* ---------- Site Settings: the categories on the left, a category's settings on the right, a search box on top. Everything in it comes from one list, SITE_SETTINGS:
-     { id, group, title, tip, key: a shortcut's command, options: [[value, words, tip], …], pick: true for a drop-down list, get(), set(value), when(): show it here? }
-     or { id, group, title, tip, text(): only told }, or { id, group, rows(): [[words, what it says], …] } for a list.
+     { id, group, title, tip, options: [[value, words, tip], …], pick: true for a drop-down list, get(), set(value), when(): show it here? }
+     or { id, group, title, tip, text(): only told }, or { id, group, heading, tip, rows(redraw): [[words, what it says or an element], …], before(): an element or null } for a list.
+   A tip is an instruction, so it is behind the "?" beside the title. More of the list: shortcut-settings.js, feature-flags.js.
    Each page says what is particular to it in SITE (home.html, views/story-menu.js). The choices are this browser's, for every story. ---------- */
 var SITE = {};   // autosave(), setAutosave(minutes), setTheme(mode), root, writer, addons
-var ADDON_NAMES = { 'timeline-chart': 'The timeline chart', 'writing-desk': 'The writing desk', 'scene-board': 'The scene board', storylines: 'Storylines', connections: 'The connections page', 'ai-agents': 'AI agents', pictures: 'Pictures', maps: 'Maps' };
 function siteChoice(key, value) {   // read or keep one choice in the browser ('' when there is none, or the browser keeps nothing)
   try {
     if (value === undefined) return localStorage.getItem('scriptorium:' + key) || '';
@@ -11,11 +11,18 @@ function siteChoice(key, value) {   // read or keep one choice in the browser ('
   } catch (e) {}
   return value || '';
 }
-var SETTINGS_GROUPS = [['appearance', '🎨', 'Appearance'], ['saving', '💾', 'Saving'], ['stories', '📖', 'Opening stories'], ['storage', '🗂', 'Storage'], ['addons', '🧩', 'Add-ons'], ['shortcuts', '🎹', 'Shortcuts']];
+function showBoxes() { var b = siteChoice('boxes') || 'quiet', e = document.documentElement; if (/^(quiet|plain|bar)$/.test(b)) e.setAttribute('data-boxes', b); else e.removeAttribute('data-boxes'); }
+showBoxes(); document.documentElement.classList.toggle('hide-help', siteChoice('help') === 'off');
+var SETTINGS_GROUPS = [['appearance', '🎨', 'Appearance'], ['saving', '💾', 'Saving'], ['stories', '📖', 'Opening stories'], ['storage', '🗂', 'Storage'], ['shortcuts', '🎹', 'Shortcuts'], ['flags', '🚩', 'Feature flags']];
 var SITE_SETTINGS = [
   { id: 'theme', group: 'appearance', title: 'Light or dark', tip: 'For every page: always light, always dark, or the same as your computer.',
     options: [['system', '◐ Auto', 'The same as your computer, and changes with it'], ['light', '☀ Light', 'Always light'], ['dark', '☾ Dark', 'Always dark']],
     get: function () { return document.documentElement.getAttribute('data-theme') || 'system'; }, set: function (v) { SITE.setTheme(v); } },
+  { id: 'boxes', group: 'appearance', title: 'Text boxes', tip: 'How the boxes you type in and the drop-down lists look, on every page.\n\nQuiet mix: a list has a faint fill, a text box a dotted line under it; the box itself shows when you point at it or type.\nClassic: a box with a border around every one.\nPlain until hover: it looks like ordinary text until you point at it.\nSide bar: no box, only a thin bar on the left.\n\nSearch boxes never change.',
+    options: [['', 'Quiet mix', 'A faint fill or a dotted line; the box shows on hover'], ['classic', 'Classic', 'A border around every box'], ['plain', 'Plain until hover', 'Looks like text until you point at it'], ['bar', 'Side bar', 'A thin bar on the left']],
+    get: function () { return siteChoice('boxes'); }, set: function (v) { siteChoice('boxes', v); showBoxes(); } },
+  { id: 'help', group: 'appearance', title: '? buttons', tip: 'Every instruction is behind a ? like this one: point at it, or click it to keep it open. Once you know your way around, you can hide them all.', options: [['', 'Show', 'A ? wherever there is something to explain'], ['off', 'Hide', 'No ? anywhere']],
+    get: function () { return siteChoice('help'); }, set: function (v) { showHelpButtons(!v); } },
   { id: 'threads', group: 'appearance', title: 'Threads behind your stories', tip: 'The coloured lines drawn behind the cards on the Home page.', when: function () { return !!SITE.server; },
     options: [['', 'Show', 'Draw them'], ['off', 'Hide', 'A plain background']], get: function () { return siteChoice('threads'); }, set: function (v) { siteChoice('threads', v); if (SITE.threads) SITE.threads(); } },
   { id: 'autosave', group: 'saving', title: 'Autosave', tip: 'Save by itself some minutes after a change, or only when you press Save.', when: function () { return !!SITE.setAutosave; },
@@ -26,19 +33,18 @@ var SITE_SETTINGS = [
     options: [['', 'Timeline Chart'], ['scenes', 'Scene Board'], ['connections', 'Connections'], ['table', 'Table View'], ['writing', 'Writing Desk'], ['last', 'The view I left it on']],
     get: function () { return siteChoice('openview'); }, set: function (v) { siteChoice('openview', v); } },
   { id: 'root', group: 'storage', title: 'Your stories', tip: 'The folder they are kept in, each story in a folder of its own.', when: function () { return !!SITE.root; }, text: function () { return SITE.root; } },
-  { id: 'deleted', group: 'storage', title: 'Deleted stories', tip: 'Go to the Trash with their backups and pictures. You can put them back from there.', when: function () { return !!SITE.root; }, text: function () { return 'In the Trash'; } },
-  { id: 'addons', group: 'addons', when: function () { return !!SITE.addons; }, rows: function () {
-    return Object.keys(ADDON_NAMES).map(function (id) { return [ADDON_NAMES[id], SITE.addons[id] ? '✓ Installed' : 'Not installed']; });
-  } },
-  { id: 'shortcuts', group: 'shortcuts', when: function () { return !!SITE.server; }, rows: function () {
-    var cmd = ON_MAC ? '⌘' : 'Ctrl+', shift = ON_MAC ? '⇧' : 'Shift+';
-    return [['Save the story', cmd + 'S'], ['Search the story', cmd + 'F'], ['Undo', cmd + 'Z'], ['Redo', shift + cmd + 'Z']].concat(SHORTCUTS.map(function (s) { return [s.what, keyHint(s.cmd)]; }));
-  } }
+  { id: 'deleted', group: 'storage', title: 'Deleted stories', tip: 'Go to the Trash with their backups and pictures. You can put them back from there.', when: function () { return !!SITE.root; }, text: function () { return 'In the Trash'; } }
 ];
 var SETT = { group: 'appearance', q: '' };
 function settingShown(s) { return !s.when || s.when(); }
 function settingRow(s, redraw) {
-  if (s.rows) return h('div', { 'class': 'ss-list' }, s.rows().map(function (r) { return h('div', { 'class': 'ss-line' }, [h('span', { text: r[0] }), h(s.id === 'shortcuts' ? 'kbd' : 'span', { 'class': 'ss-said', text: r[1] })]); }));
+  if (s.rows) {
+    var kids = s.heading ? [h('div', { 'class': 'help-line ss-heading' }, [h('b', { text: s.heading }), helpButton(s.tip)])] : [], first = s.before && s.before();
+    if (first) kids.push(first);
+    return h('div', { 'class': 'ss-list', 'data-setting': s.id }, kids.concat(s.rows(redraw).map(function (r) {
+      return h('div', { 'class': 'ss-line' }, [typeof r[0] === 'string' ? h('span', { text: r[0] }) : r[0], typeof r[1] === 'string' ? h('span', { 'class': 'ss-said', text: r[1] }) : r[1]]);
+    })));
+  }
   var side;
   if (s.text) side = h('span', { 'class': 'ss-said', text: s.text() });
   else if (s.pick) {
@@ -51,7 +57,7 @@ function settingRow(s, redraw) {
       return b;
     }));
   }
-  return h('div', { 'class': 'ss-row', 'data-setting': s.id }, [h('div', { 'class': 'ss-what' }, [h('b', { text: s.title }), h('div', { 'class': 'ss-tip', text: s.tip })]), side]);
+  return h('div', { 'class': 'ss-row', 'data-setting': s.id }, [h('div', { 'class': 'help-line ss-what' }, [h('b', { text: s.title }), helpButton(s.tip, { label: 'About: ' + s.title })]), side]);
 }
 function drawSettings(focusId, focusAt) {   // focusId, focusAt: the button just pressed, which keeps the keyboard's place when the row is drawn again
   var d = $('#dlgSettings'), nav = d.querySelector('.ss-nav'), pane = d.querySelector('.ss-pane'), words = SETT.q.trim().toLowerCase();
@@ -69,13 +75,15 @@ function drawSettings(focusId, focusAt) {   // focusId, focusAt: the button just
     out = [];
     list.forEach(function (s) {
       if (!s.rows) { if (has(s.title + ' ' + s.tip + ' ' + (s.options || []).map(function (o) { return o[1]; }).join(' '))) out.push(settingRow(s, drawSettings)); return; }
-      var rows = s.rows().filter(function (r) { return has(r[0]); });
+      var rows = s.rows(drawSettings).filter(function (r) { return has(typeof r[0] === 'string' ? r[0] : r[0].textContent); });
       if (rows.length) out.push(settingRow({ id: s.id, rows: function () { return rows; } }));
     });
     if (!out.length) out = [h('p', { 'class': 'ss-none', text: 'Nothing is called that.' })];
   } else out = list.filter(function (s) { return s.group === SETT.group; }).map(function (s) { return settingRow(s, drawSettings); });
   pane.replaceChildren.apply(pane, out);
-  if (focusId) { var b = pane.querySelectorAll('[data-setting="' + focusId + '"] .seg button')[focusAt]; if (b) b.focus(); }
+  if (!focusId) { pane.scrollTop = 0; return; }
+  var b = focusId.indexOf('keys:') === 0 ? pane.querySelector('[data-keys="' + focusId.slice(5) + '"] .ss-addkey') : pane.querySelectorAll('[data-setting="' + focusId + '"] .seg button')[focusAt];
+  if (b) b.focus({ preventScroll: true });
 }
 function openSettings(group) {
   if (group && SETTINGS_GROUPS.some(function (g) { return g[0] === group; })) SETT.group = group;
@@ -89,6 +97,7 @@ function openSettings(group) {
     d.appendChild(h('div', { 'class': 'ss-head' }, [h('h2', { id: 'ssTitle', text: 'Site Settings' }), x])); d.appendChild(qIn);
     d.appendChild(h('div', { 'class': 'ss-wrap' }, [h('nav', { 'class': 'ss-nav', 'aria-label': 'Settings categories' }), h('div', { 'class': 'ss-pane' })]));
     d.addEventListener('mousedown', function (ev) { if (ev.target === d) d.close(); });   // a press on the dimmed page behind it
+    d.addEventListener('close', function () { KEYCAPTURE = null; });
     document.body.appendChild(d);
   }
   d.querySelector('.ss-q').value = '';

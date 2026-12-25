@@ -1,6 +1,6 @@
 function buildEditBar() {
   var bar = $('#editbar'); bar.replaceChildren();
-  bar.appendChild(h('strong', { 'class': 'hhead', text: '✎ Editing' })); bar.appendChild(h('span', { 'class': 'hint', text: hintText() }));
+  bar.appendChild(h('strong', { 'class': 'hhead', text: '✎ Editing' })); bar.appendChild(h('span', { 'class': 'hint', text: hintText() })); bar.appendChild(helpButton(editHelp, { label: 'How editing the chart works' }));
 }
 function buildCaption(cap) {   // the legend and help text, written into the box of the Legend and help dialog
   cap.replaceChildren();
@@ -105,14 +105,17 @@ function buildTable() {
     tableHead(tb, ['#', 'Chapter', 'Where everyone is']);
     var body = h('tbody');
     CH.forEach(function (m, t) {
-      var tr = h('tr'), parts = [];
+      var tr = h('tr', { 'class': 'clickable', title: 'Open this chapter' }), parts = [], open = function () { jumpTo('episode', m.id, ''); };
       PLACES.forEach(function (p, ri) {
         var occ = occupants(t, ri);
-        if (occ.length) parts.push(p.name + ': ' + occ.map(function (o) { return o.name; }).join(', '));
+        if (occ.length) parts.push(h('div', { 'class': 'twp' }, [h('b', { text: p.name + ': ' })].concat(occ.map(function (o) {
+          return h('span', { 'class': 'twc' + (o.kind === 'weapon' ? ' w' : '') }, [h('i', { style: 'background:' + safeColor(colOf(o)) }), document.createTextNode(o.name)]);
+        }))));
       });
-      tr.appendChild(h('td', { text: String(t + 1) }));
-      tr.appendChild(h('td', { text: m.title }));
-      tr.appendChild(h('td', { text: parts.join('   ·   ') || '(nobody placed yet)' }));
+      tr.appendChild(h('td', { 'class': 'tnum', text: String(t + 1) }));
+      tr.appendChild(h('td', { 'class': 'tchap', text: m.title }));
+      tr.appendChild(h('td', {}, [parts.length ? h('div', { 'class': 'twhere' }, parts) : h('span', { 'class': 'muted', text: 'Nobody placed yet' })]));
+      tr.addEventListener('click', open); keyable(tr, open);
       body.appendChild(tr);
     });
     tb.appendChild(body); wrap.appendChild(tb); return;

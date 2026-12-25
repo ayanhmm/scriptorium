@@ -18,8 +18,7 @@
 #colPop .grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin: 6px 0 8px; }
 #colPop .grid button { aspect-ratio: 1; border-radius: 5px; border: 1px solid var(--ring); cursor: pointer; padding: 0; }
 #colPop .grid button.cur { outline: 2px solid var(--text-primary); outline-offset: 1px; }
-#colPop .row { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
-#colPop input[type=text], #dHead input.q, .ed.alias input[type=text], .aadd input, .ncadd input { background: var(--surface-1); border: 1px solid var(--ring); border-radius: 8px; padding: 4px 8px; }   /* the small text boxes */
+#colPop .row { display: flex; gap: 6px; align-items: center; margin-top: 6px; }   /* the small text boxes */
 #colPop input[type=text] { flex: 1; min-width: 0; font-family: ui-monospace, monospace; }
 #colPop input[type=color] { width: 34px; height: 28px; padding: 0; border: 1px solid var(--ring); border-radius: 6px; background: none; cursor: pointer; }
 #colPop .small { font-size: 12px; color: var(--text-secondary); }

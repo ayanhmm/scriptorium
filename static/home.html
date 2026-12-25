@@ -9,96 +9,9 @@
 <style>
 <!--#include css/shell.css-->
 <!--#include css/site-settings.css-->
-/* the colours are the look's (html.look, below); only the warning red is set here */
-:root { --critical: #d03b3b; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --critical: #ec6a6a; } }
-:root[data-theme="dark"] { --critical: #ec6a6a; }
-* { box-sizing: border-box; }
-html, body { height: 100%; }
-body { margin: 0; padding-left: var(--rail); background: var(--page); color: var(--text-primary); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; overflow-y: auto; }
-button, input { font: inherit; color: inherit; }
-:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
-[hidden] { display: none !important; }
-main { max-width: 980px; margin: 0 auto; padding: 56px 28px 40px; }
-#topbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 8px 22px; background: var(--page); border-bottom: 1px solid var(--ring); }
-#topbar .here { display: flex; align-items: center; gap: 9px; font-size: 17px; font-weight: 700; } #topbar .here img { width: 24px; height: 24px; border-radius: 7px; }
-.tour { color: var(--s1); font-weight: 600; text-underline-offset: 3px; }
-main header { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 26px; }
-h1 { font-size: 30px; font-weight: 650; letter-spacing: -0.02em; margin: 0 0 4px; }
-.tag { margin: 0; color: var(--text-secondary); }
-#find { width: 230px; padding: 7px 11px; border: 1px solid var(--card-ring); border-radius: 9px; background: var(--card); }
-#grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; }
-.card { position: relative; display: flex; flex-direction: column; gap: 6px; min-height: 142px; padding: 16px 18px 12px; background: var(--card); border: 1px solid var(--card-ring); border-radius: 12px; cursor: pointer; text-align: left; transition: border-color .12s, transform .12s, box-shadow .12s; }
-.card:hover, .card:focus-visible { border-color: var(--s1); transform: translateY(-1px); box-shadow: 0 4px 16px rgba(0,0,0,.14); }
-.card h2 { margin: 0; font-size: 18px; font-weight: 640; letter-spacing: -0.01em; overflow-wrap: anywhere; }
-.card .meta { color: var(--text-secondary); font-size: 13px; }
-.card .when { color: var(--text-muted); font-size: 12.5px; }
-.card .acts { margin-top: auto; display: flex; gap: 4px; padding-top: 8px; opacity: 0; transition: opacity .12s; }
-.card:hover .acts, .card:focus-within .acts { opacity: 1; }
-@media (hover: none) { .card .acts { opacity: 1; } }   /* phones and tablets: no hover, so the actions are always shown */
-.card h2 button.open { all: unset; cursor: pointer; overflow-wrap: anywhere; } .card h2 button.open:focus-visible { outline: 2px solid var(--accent, #2a78d6); outline-offset: 3px; border-radius: 4px; }
-.acts button { background: none; border: 0; padding: 3px 7px; border-radius: 6px; color: var(--text-secondary); cursor: pointer; font-size: 12.5px; }
-.acts button:hover { background: var(--grid); color: var(--text-primary); }
-.acts button.danger:hover { color: var(--critical); }
-.card.new { align-items: center; justify-content: center; border-style: dashed; background: transparent; color: var(--text-secondary); gap: 4px; }
-.card.new .plus { font-size: 30px; line-height: 1; color: var(--text-primary); }
-.card.new:hover { color: var(--text-primary); }
-#dlgImport { width: min(520px, 92vw); }
-#dlgImport ol { margin: 10px 0 4px; padding-left: 20px; color: var(--text-secondary); font-size: 13.5px; line-height: 1.5; } #dlgImport li { margin: 5px 0; }
-#dlgImport p { font-size: 13.5px; line-height: 1.5; }
-#dlgImport .row { flex-wrap: wrap; }
-#dlgImport a.btn { color: inherit; text-decoration: none; display: inline-flex; align-items: center; }
-.empty { text-align: center; padding: 34px 0 6px; color: var(--text-secondary); }
-.empty strong { display: block; font-size: 17px; color: var(--text-primary); margin-bottom: 4px; }
-footer { margin-top: 34px; color: var(--text-muted); font-size: 12.5px; display: flex; gap: 14px; flex-wrap: wrap; align-items: baseline; }
-footer button { background: none; border: 0; padding: 0; color: var(--text-secondary); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; font-size: 12.5px; }
-footer button:hover, footer a:hover { color: var(--text-primary); }
-footer a { color: var(--text-secondary); text-underline-offset: 2px; font-size: 12.5px; }
-footer code { font: 12px ui-monospace, Menlo, monospace; }
-dialog { border: 1px solid var(--card-ring); border-radius: 14px; background: var(--surface-1); color: var(--text-primary); padding: 22px 24px 20px; width: min(420px, 92vw); box-shadow: 0 20px 60px rgba(0,0,0,.4); }
-dialog::backdrop { background: rgba(0,0,0,.45); }
-dialog h3 { margin: 0 0 4px; font-size: 17px; }
-dialog p { margin: 0 0 14px; color: var(--text-secondary); font-size: 13px; }
-dialog input[type=text] { width: 100%; padding: 9px 11px; border: 1px solid var(--card-ring); border-radius: 9px; background: var(--card); }
-.demo { display: flex; gap: 9px; align-items: flex-start; margin-top: 14px; padding: 10px 12px; border: 1px solid var(--ring); border-radius: 10px; cursor: pointer; }
-.demo input { margin-top: 3px; flex: none; }
-.demo span { font-size: 13px; color: var(--text-secondary); }
-.demo b { display: block; color: var(--text-primary); font-weight: 600; margin-bottom: 1px; }
-.row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
-.btn { background: var(--surface-1); border: 1px solid var(--card-ring); border-radius: 9px; padding: 7px 15px; cursor: pointer; }
-.btn:hover { background: var(--grid); }
-.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
-.btn.primary:hover { opacity: .9; background: var(--accent); }
-.btn:disabled { opacity: .45; cursor: not-allowed; }
-#dlgFolders { width: min(520px, 92vw); }
-.dnote { margin: 12px 0 0; font-size: 12.5px; color: var(--text-muted); }
-/* the stories screen: the website front page's look (its glow, the coloured story threads behind, glassy cards), light or dark, everywhere */
-html.look { color-scheme: light; --page: #f6f5fb; --surface-1: #ffffff; --card: rgba(255,255,255,.86); --card-ring: rgba(40,40,90,.14); --text-primary: #14141b; --text-secondary: #4d4c63; --text-muted: #66657c; --grid: rgba(20,20,60,.08); --ring: rgba(20,20,60,.10); --s1: #3d6fd6; --accent: #14141b; --accent-ink: #fbfbfd;
-  --glow1: rgba(179,164,255,.38); --glow2: rgba(127,176,255,.30); --base: #f6f5fb; --title: linear-gradient(90deg, #14141b 0%, #5b4bd6 60%, #2a78d6 100%); --threads: .32; --dash: rgba(91,75,214,.45); --sep: rgba(20,20,60,.10); --hoverglow: rgba(76,96,200,.18); }
-html.look[data-theme="dark"] { color-scheme: dark; --page: #0b0b13; --surface-1: #15151f; --card: rgba(24,24,38,.84); --card-ring: rgba(255,255,255,.13); --text-primary: #f3f2ef; --text-secondary: #c3c3d6; --text-muted: #8f8fa6; --grid: rgba(255,255,255,.08); --ring: rgba(255,255,255,.10); --s1: #7fb0ff; --accent: #f3f2ef; --accent-ink: #0c0c14;
-  --glow1: #2a2468; --glow2: #123a5a; --base: #0b0b13; --title: linear-gradient(90deg, #f3f2ef 0%, #b3a4ff 55%, #7fb0ff 100%); --threads: .34; --dash: rgba(179,164,255,.45); --sep: rgba(255,255,255,.10); --hoverglow: rgba(76,96,200,.28); }
-@media (prefers-color-scheme: dark) { html.look:not([data-theme="light"]) { color-scheme: dark; --page: #0b0b13; --surface-1: #15151f; --card: rgba(24,24,38,.84); --card-ring: rgba(255,255,255,.13); --text-primary: #f3f2ef; --text-secondary: #c3c3d6; --text-muted: #8f8fa6; --grid: rgba(255,255,255,.08); --ring: rgba(255,255,255,.10); --s1: #7fb0ff; --accent: #f3f2ef; --accent-ink: #0c0c14;
-  --glow1: #2a2468; --glow2: #123a5a; --base: #0b0b13; --title: linear-gradient(90deg, #f3f2ef 0%, #b3a4ff 55%, #7fb0ff 100%); --threads: .34; --dash: rgba(179,164,255,.45); --sep: rgba(255,255,255,.10); --hoverglow: rgba(76,96,200,.28); } }
-html.look body { background: radial-gradient(1200px 640px at 80% -10%, var(--glow1) 0%, transparent 60%), radial-gradient(900px 560px at 0% 30%, var(--glow2) 0%, transparent 60%), var(--base); background-attachment: fixed; font-size: 15px; }
-.bgthreads { display: none; }
-html.look .bgthreads { display: block; position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; opacity: var(--threads); }
-.bgthreads path { fill: none; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 2400; stroke-dashoffset: 2400; animation: draw 3.4s ease-out forwards; }
-@keyframes draw { to { stroke-dashoffset: 0; } }
-@media (prefers-reduced-motion: reduce) { .bgthreads path { animation: none; stroke-dashoffset: 0; } }
-html.look main { position: relative; z-index: 1; max-width: 1040px; padding-top: 40px; }
-html[data-threads="off"] .bgthreads { display: none !important; }
-.brand { display: contents; } .brand img { display: none; }
-html.look .brand { display: inline-flex; align-items: center; gap: 12px; }
-html.look .brand img { display: block; width: 44px; height: 44px; border-radius: 11px; box-shadow: 0 6px 24px rgba(127,176,255,.25); }
-html.look h1 { font-size: clamp(32px, 4.4vw, 46px); font-weight: 800; letter-spacing: -.03em; background: var(--title); -webkit-background-clip: text; background-clip: text; color: transparent; }
-html.look .tag { font-size: 16px; margin-top: 6px; }
-html.look .card { backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-radius: 16px; }
-html.look .card:hover, html.look .card:focus-visible { border-color: var(--s1); box-shadow: 0 10px 34px var(--hoverglow); transform: translateY(-2px); }
-html.look .card.new { border: 1.5px dashed var(--dash); background: color-mix(in srgb, var(--card) 70%, rgba(127,176,255,.25)); }
-html.look .card.new .plus { background: linear-gradient(90deg, #7fb0ff, #b3a4ff); -webkit-background-clip: text; background-clip: text; color: transparent; font-size: 34px; }
-html.look .empty strong { color: var(--text-primary); }
-html.look footer { border-top: 1px solid var(--sep); padding-top: 18px; }
-html.look dialog { background: var(--surface-1); border-color: var(--card-ring); }
+<!--#include css/text-boxes.css-->
+<!--#include css/help-button.css-->
+<!--#include home/home.css-->
 </style>
 </head>
 <body>
@@ -111,33 +24,31 @@ html.look dialog { background: var(--surface-1); border-color: var(--card-ring);
   <path d="M-20 600 C 320 600, 440 490, 720 480 S 1110 760, 1460 380" stroke="#9a8ff2" style="animation-delay:.75s"/>
 </svg>
 <nav id="rail" aria-label="Pages"><div id="railNav"></div><div id="railFoot"><button class="rail-btn" id="saveBtn" type="button" title="Everything is saved" disabled><span class="rail-ic"></span><span class="rail-word save-txt">Saved</span></button><button class="rail-btn" id="settingsBtn" type="button" aria-haspopup="menu" aria-expanded="false" title="Settings"><span class="rail-ic"></span><span class="rail-word">Settings</span></button></div></nav>
-<div id="topbar" role="banner"><span class="here"><img src="/icon-192.png" alt="">Home</span><input id="find" type="search" placeholder="Find a story…" aria-label="Find a story" hidden></div>
+<div id="topbar" role="banner"><span class="here"><img src="/icon-192.png" alt="">Home</span><span id="homeHelp"></span><span class="sp"></span><input id="find" type="search" placeholder="Find a story…" aria-label="Find a story" hidden></div>
 <main>
   <header>
-    <div><span class="brand"><img src="/icon-192.png" alt="" width="44" height="44"><h1 id="appName">Scriptorium</h1></span><p class="tag"><span id="tag">Choose a story to open, or start a new one.</span> <a class="tour" id="tour" href="/homepage">Take the tour →</a></p></div>
+    <div><span class="brand"><img src="/icon-192.png" alt="" width="44" height="44"><h1 id="appName">Scriptorium</h1></span><p class="tag"><span id="tag"></span><a class="tour" id="tour" href="/homepage">Take the tour →</a></p></div>
   </header>
   <section id="grid" aria-label="Your stories"></section>
-  <div class="empty" id="empty" hidden><strong>No stories yet</strong>Start your first one with “New story”, or bring one you wrote elsewhere in with “Import a story…” below.</div>
+  <div class="empty" id="empty" hidden><strong>No stories yet</strong></div>
   <footer><span>Your stories are kept in <code id="where"></code></span><button id="importLink" type="button">Import a story…</button><a id="feedback" href="#" target="_blank" rel="noopener noreferrer" hidden>Send feedback</a></footer>
 </main>
 <dialog id="dlg">
   <form method="dialog" id="form">
     <h3 id="dlgTitle">New story</h3>
-    <p id="dlgText">What is it called? You can change it later.</p>
+    <label class="field" for="dlgInput" id="dlgText">Its name</label>
     <input id="dlgInput" type="text" maxlength="120" autocomplete="off" spellcheck="false" aria-label="Name of the story">
-    <label class="demo" id="demoRow"><input type="checkbox" id="dlgDemo"><span><b>Start with example elements</b>Just names, nothing plotted or written: a few groups, characters, belongings, locations, chapters and storylines to start from. Delete or rename whatever you like.</span></label>
+    <div class="demo" id="demoRow"><label><input type="checkbox" id="dlgDemo"> Start with example elements</label></div>
     <div class="row"><button type="button" class="btn" id="dlgCancel">Cancel</button><button type="submit" class="btn primary" id="dlgOk">Create</button></div>
   </form>
 </dialog>
 <dialog id="dlgImport" aria-labelledby="importTitle">
   <h3 id="importTitle">Import a story you wrote elsewhere</h3>
-  <p>Your AI assistant (Claude, ChatGPT, Gemini…) can bring a story from a PDF, a Word or Pages document, a Google Doc or a screenplay into Scriptorium, keeping every word, line of dialogue and formatting choice exactly as you wrote it.</p>
   <ol>
-    <li>Give it this guide and your story, and ask it to import the story into Scriptorium.</li>
-    <li>It checks its work word for word against yours (the word counts must match), asks you about anything unclear, and never writes into a story.</li>
-    <li>First make a new, empty story with “New story”. The assistant puts its work in “agent-suggestions/&lt;that story’s folder&gt;/”, so each story only ever sees its own suggestions. Open the story and choose File ▸ Import ▸ Import Agent Suggestions…: you see every change it suggests and keep only what you want.</li>
+    <li><span>Give your AI assistant this guide and your story</span></li>
+    <li><span>Make a new, empty story here for it</span></li>
+    <li><span>Open it and look through what the assistant suggests</span></li>
   </ol>
-  <p class="dnote">The same guide lets an assistant build the rest from a story you wrote here: characters, locations, who is where, relationships, storylines. Your story goes only to the assistant you choose; Scriptorium never sees it. The guide is also in every story, under Legend and help ▸ For AI agents.</p>
   <div class="row"><button type="button" class="btn" id="importCopy">Copy the guide</button><button type="button" class="btn" id="importSave">Save as SKILL.md…</button><button type="button" class="btn primary" id="importClose">Done</button></div>
 </dialog>
 <script id="aiGuide" type="text/plain"><!--__AIGUIDE__--></script>
@@ -145,10 +56,14 @@ html.look dialog { background: var(--surface-1); border-color: var(--card-ring);
 (function () {
   'use strict';
 <!--#include js/core/shortcuts.js-->
+<!--#include js/shell/help-button.js-->
 <!--#include js/shell/icons.js-->
 <!--#include js/shell/side-menu.js-->
 <!--#include js/shell/popup-addresses.js-->
 <!--#include js/shell/site-settings.js-->
+<!--#include js/shell/shortcut-settings.js-->
+<!--#include js/shell/feature-flags.js-->
+<!--#include home/help-and-covers.js-->
   var LIB = window.__LIB || { root: '', stories: [], name: 'Scriptorium' };
   var SRV = true, SERVER = SRV;   // (the shell's scripts ask whether a server is behind the page)
   function $(s) { return document.querySelector(s); }
@@ -213,7 +128,7 @@ html.look dialog { background: var(--surface-1); border-color: var(--card-ring);
   });
   function guideText() { var g = document.getElementById('aiGuide'); return g ? g.textContent : ''; }
   function openImport() {   // (Import a story is the AI agents add-on's: without it, it says so)
-    if (window.__ADDONS && !window.__ADDONS['ai-agents']) { alert('AI agents cannot connect. Contact the app administrator to get it.'); return; }
+    if (window.__ADDONS && !window.__ADDONS['ai-agents']) { alert((window.__ADDONS_OFF || []).indexOf('ai-agents') >= 0 ? 'AI agents are turned off here. Turn them on in Site Settings ▸ Feature flags.' : 'AI agents cannot connect. Contact the app administrator to get it.'); return; }
     $('#dlgImport').showModal();
   }
   $('#importLink').title = 'Easily import your existing stories, word for word, with an AI assistant';
@@ -244,12 +159,13 @@ html.look dialog { background: var(--surface-1); border-color: var(--card-ring);
     }, 1000);
   });
   function startNew() {
-    ask('New story', 'What is it called? You can change it later.', '', 'Create', 'new');
+    ask('New story', 'Its name', '', 'Create', 'new');
   }
-  function askRename(s) { ask('Rename story', 'The name shown here, in the window and in exports.', s.title, 'Rename', { rename: s.folder }); }
+  function askRename(s) { ask('Rename story', 'Its new name', s.title, 'Rename', { rename: s.folder }); }
   function card(s) {
     // the card is not one big button (screen readers would not reach Rename, Duplicate and Delete inside it): its title is the button that opens it
     var c = h('article', { 'class': 'card' }), bits = [];
+    c.appendChild(storyCover(s.title || 'Untitled story'));
     c.appendChild(h('h2', {}, [h('button', { type: 'button', 'class': 'open', 'aria-label': 'Open ' + (s.title || 'Untitled story'), text: s.title || 'Untitled story' })]));
     bits.push(plural(s.chapters, 'chapter'));   // the card holds only the title and the number of chapters: the story itself is not opened to draw this screen
     c.appendChild(h('div', { 'class': 'meta', text: bits.join(' · ') }));
@@ -280,7 +196,7 @@ html.look dialog { background: var(--surface-1); border-color: var(--card-ring);
     list.forEach(function (s) { g.appendChild(card(s)); });
     $('#empty').hidden = (LIB.stories || []).length > 0;
     $('#find').hidden = (LIB.stories || []).length < 7;
-    $('#tag').textContent = ((LIB.stories || []).length ? 'Choose a story to open, or start a new one.' : 'Welcome. Start by creating a story.');
+    $('#tag').textContent = ((LIB.stories || []).length ? plural(LIB.stories.length, 'story', 'stories') : 'Welcome.');
   }
   // the threads end drawn even where the browser held the drawing back (a window out of sight)
   setTimeout(function () {
@@ -292,12 +208,10 @@ html.look dialog { background: var(--surface-1); border-color: var(--card-ring);
   $('#find').addEventListener('input', function () { render(); addressNow(); });
   var cfg = window.SCRIPTORIUM_CONFIG, fbu = cfg && cfg.feedback ? cfg.feedback() : '';   // a feedback form, if this copy's owner set one in settings.txt
   if (fbu) { $('#feedback').href = fbu; $('#feedback').hidden = false; }
-  document.addEventListener('keydown', function (ev) {
-    if (shortcutOf(ev) === 'settings' && !document.querySelector('dialog[open]')) { ev.preventDefault(); openSettings(); return; }
-    if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'n' && !dlg.open) {
-      ev.preventDefault();
-      startNew();
-    }
+  wireShortcuts('home', function (cmd) {
+    if (cmd === 'helpbuttons') { showHelpButtons(siteChoice('help') === 'off'); return; }
+    if (document.querySelector('dialog[open]')) return false;
+    if (cmd === 'settings') openSettings(); else startNew();
   });
   window.__tlHome = { stories: function () { return LIB.stories; } };
   /* ---------- the shell (page/js/shell/): the left menu, Site Settings, and pop-ups in the address ---------- */
@@ -307,7 +221,8 @@ html.look dialog { background: var(--surface-1); border-color: var(--card-ring);
     autosave: function () { return Number(siteChoice('autosave')) || 0; }, setAutosave: function (n) { siteChoice('autosave', String(n)); } };
   threads();
   buildSideMenu([[{ key: 'home', name: 'Home', title: 'Home: all your stories', img: '/icon-192.png', href: '/' }],
-    [{ key: 'new', name: 'New story', title: 'Start a new story', icon: 'plus', tint: 1, go: startNew }, { key: 'import', name: 'Import', title: $('#importLink').title, icon: 'importing', tint: 5, go: openImport }, { key: 'tour', name: 'Tour', title: 'What Scriptorium does', icon: 'tour', tint: 2, href: '/homepage' }]]);
+    [{ key: 'new', name: 'New story', title: 'Start a new story', cmd: 'newstory', icon: 'plus', tint: 1, go: startNew }, { key: 'import', name: 'Import', title: $('#importLink').title, icon: 'importing', tint: 5, go: openImport }, { key: 'tour', name: 'Tour', title: 'What Scriptorium does', icon: 'tour', tint: 2, href: '/homepage' }]]);
+  homeHelp();
   sideMenuAt('home'); showSaveButton('saved');
   $('#settingsBtn').addEventListener('click', function () {
     openRailMenu(this, 'Settings', [['settings', 'Site Settings…', openSettings], ['keyboard', 'Shortcuts…', function () { openSettings('shortcuts'); }], null, ['tour', 'Take the tour', '/homepage']]);

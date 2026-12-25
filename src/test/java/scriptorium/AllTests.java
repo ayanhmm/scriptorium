@@ -1,5 +1,6 @@
 package scriptorium;
 
+import scriptorium.flags.FlagsTest;
 import scriptorium.layout.LayoutGuardTest;
 import scriptorium.start.RunScriptTest;
 import scriptorium.start.WindowsStartTest;
@@ -19,6 +20,7 @@ public final class AllTests {
 
     public static void main(String[] args) {
         LinkedHashMap<String, Group> groups = new LinkedHashMap<>();
+        groups.put("flags", FlagsTest::run);
         groups.put("layout_guard", LayoutGuardTest::run);
         groups.put("read_counts", ReadCountsTest::run);
         groups.put("run_script", RunScriptTest::run);

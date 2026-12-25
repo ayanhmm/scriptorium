@@ -255,7 +255,7 @@ function stepHistory(dir) {   // dir: 'undo' or 'redo'
   var ch = histDescribe(from, to), desc = ch.length ? ch[0].desc + (ch.length > 1 ? ' (and ' + (ch.length - 1) + ' more change' + (ch.length > 2 ? 's' : '') + ')' : '') : 'a small change', sig = undoSig(dir);
   var hidden = ch.filter(function (c) { return !areaVisible(c.area); })[0];
   if (hidden && !(undoPend === sig)) {   // not on screen: show it first, apply on the next press
-    var told = 'That ' + (dir === 'undo' ? 'undo' : 'redo') + ' would change something that was not on screen: “' + hidden.desc + '”. Now showing it. Press ' + (dir === 'undo' ? '⌘Z' : '⇧⌘Z') + ' again to ' + dir + ' it.';
+    var told = 'That ' + (dir === 'undo' ? 'undo' : 'redo') + ' would change something that was not on screen: “' + hidden.desc + '”. Now showing it. Press ' + (dir === 'undo' ? undoKey() : keyHint('redo') || 'Redo') + ' again to ' + dir + ' it.';
     undoPend = sig; areaReveal(hidden.area, { note: told, undo: dir }); undoNote(told, true);
     return;
   }
@@ -269,7 +269,5 @@ document.addEventListener('keydown', function (ev) {
   var t = ev.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
   if (ev.key === 'Escape' && EXPLODED.size && !typing) { EXPLODED.clear(); render(); return; }
   if (ev.key === 'Escape' && S.armed && !typing) { arm(null); return; }
-  if (!APP || typing || !(ev.metaKey || ev.ctrlKey) || ev.key.toLowerCase() !== 'z') return;
-  ev.preventDefault(); if (ev.shiftKey) redo(); else undo();
 });
 

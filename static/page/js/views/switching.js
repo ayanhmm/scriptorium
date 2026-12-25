@@ -68,7 +68,7 @@ function placesFirst() {   // on request only: the chapter's places move to the 
   if (!first.length) { toast('No locations go with this chapter yet.'); return; }
   if (first.every(function (p, i) { return D.places[i] === p; })) { toast('This chapter’s locations are already at the top.'); return; }
   D.places = first.concat(rest); touch({ now: true });
-  toast('Moved ' + first.length + ' location' + (first.length === 1 ? '' : 's') + ' of chapter ' + (CIDX[mid] + 1) + ' to the top. ⌘Z undoes it.');
+  toast('Moved ' + first.length + ' location' + (first.length === 1 ? '' : 's') + ' of chapter ' + (CIDX[mid] + 1) + ' to the top. ' + undoKey() + ' undoes it.');
 }
 $('#rowsBtn').addEventListener('click', placesFirst);
 function updateRowsBtn() { var b = $('#rowsBtn'); if (!b) return; b.hidden = !APP; b.disabled = !rowsChapter(); }

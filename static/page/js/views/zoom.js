@@ -1,4 +1,4 @@
-function zoomBy(f) { G.colW = clamp(Math.round(G.colW * f), 18, 200); G.slotH = clamp(Math.round(G.slotH * f * 10) / 10, 5, 32); render(); persistPrefs(); }
+function zoomBy(f) { G.auto = false; G.colW = clamp(Math.round(G.colW * f), 18, 200); G.slotH = clamp(Math.round(G.slotH * f * 10) / 10, 5, 32); render(); persistPrefs(); }
 /* Pinch on the trackpad zooms the chart around the fingers (Safari-style gesture events; ctrl + wheel is the same pinch in other browsers). */
 var PINCH = null;
 /* Pinch: the chart is really redrawn at the new size on every frame, and the spot under your fingers (a point in time, and a place within a row) is held still. */
@@ -11,7 +11,7 @@ function pinchAnchor(cx, cy) {
   return a;
 }
 function pinchApply() {
-  var P = PINCH; if (!P) return; P.queued = 0;
+  var P = PINCH; if (!P) return; P.queued = 0; G.auto = false;
   var c0 = G.colW, s0 = G.slotH; G.colW = clamp(P.colW * P.f, 18, 200); G.slotH = clamp(P.slotH * P.f, 5, 32);
   if (G.colW === c0 && G.slotH === s0) return;
   render(); var a = P.a;
@@ -49,12 +49,17 @@ plot.addEventListener('wheel', function (ev) {
   clearTimeout(wheelEnd); wheelEnd = setTimeout(pinchEnd, 140);
 }, { passive: false });
 function zoomFit() {
-  var aw = plot.clientWidth - LEFT - 30, ah = plot.clientHeight - TOP - G.goneH - G.bottom - 6, slots = 0, pad = 0;
+  var aw = plot.clientWidth - LEFT - 30, ah = plot.clientHeight - TOP - G.goneH - G.bottom - 6, slots = 0, pad = 0; G.auto = false;
   PLACES.forEach(function (p, i) { slots += Math.max(1, VISITORS[i].length); pad += 2 * G.padY; });
   G.colW = clamp(Math.floor(aw / Math.max(M, 1)), 18, 200);
   G.slotH = clamp(Math.floor(((ah - pad) / Math.max(slots, 1)) * 10) / 10, 5, 32);
   render(); plot.scrollLeft = 0; plot.scrollTop = 0; applySticky(); persistPrefs();
 }
+var sizeTimer = 0;
+if (window.ResizeObserver) new ResizeObserver(function () {   // a chart that fills its place goes on filling it when the window or the panels beside it change
+  clearTimeout(sizeTimer);
+  sizeTimer = setTimeout(function () { if (G.auto && plot.clientWidth && !drag && !PINCH) render(); }, 150);
+}).observe(plot);
 $('#editBtn2').addEventListener('click', function () { setEdit(!S.edit); });
 $('#tableBtn').addEventListener('click', function () { setTable(!S.table); });
 $('#focusBtn2').addEventListener('click', function () { setFocus(!UI.focus); });

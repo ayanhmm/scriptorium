@@ -18,7 +18,7 @@ function mapGo(id) {   // a pin that opens another map: go there, with a way bac
 }
 function mapPinClick(m, p) { if (p.to && mapById(p.to)) mapGo(p.to); else openDetail('place', p.place); }
 function mapSidePlaces(m, side) {
-  side.appendChild(h('div', { 'class': 'muted mhint', text: APP ? 'Drag a location onto the map to pin it there (or press 📍, then click the map). Drag a pin to move it; click it to open the location, or the map it leads to.' : 'The story’s locations pinned on this map.' }));
+  side.appendChild(withHelp(h('strong', { text: 'Places' }), APP ? 'Drag a location onto the map to pin it there (or press 📍, then click the map). Drag a pin to move it; click it to open the location, or the map it leads to.' : 'The story’s locations pinned on this map.'));
   var q = h('input', { type: 'search', 'class': 'mplq', placeholder: 'Find a location…', 'aria-label': 'Find a location' });
   side.appendChild(q);
   var list = h('div', { 'class': 'mpllist' });
@@ -60,7 +60,7 @@ function mapPlaceRow(m, p) {
     D.maps.forEach(function (x) { if (x.id !== m.id) to.appendChild(h('option', { value: x.id, text: 'Opens: ' + x.name })); });
     to.value = pin.to || '';
     to.addEventListener('change', function () { if (to.value) pin.to = to.value; else delete pin.to; touch({ noRender: true, now: true }); buildMap(); });
-    var un = h('button', { 'class': 'btn small icon', type: 'button', 'aria-label': 'Take the pin of ' + p.name + ' off this map', title: 'Take its pin off this map (⌘Z puts it back)', text: '✕' });
+    var un = h('button', { 'class': 'btn small icon', type: 'button', 'aria-label': 'Take the pin of ' + p.name + ' off this map', title: 'Take its pin off this map (' + undoKey() + ' puts it back)', text: '✕' });
     un.addEventListener('click', function () { m.pins = m.pins.filter(function (x) { return x !== pin; }); touch({ noRender: true, now: true }); buildMap(); });
     row.appendChild(to); row.appendChild(un);
   }

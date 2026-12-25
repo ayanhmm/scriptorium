@@ -31,6 +31,7 @@ import urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from windows_checks import windows_group   # noqa: E402
 from drafts_checks import drafts_group   # noqa: E402
+from flags_checks import flags_group   # noqa: E402
 from pages_checks import pages_group   # noqa: E402
 from read_checks import read_group   # noqa: E402
 from restore_checks import restore_group   # noqa: E402
@@ -178,7 +179,7 @@ def group_basics():
     st, hd, body = s.get("/")
     html = body.decode("utf-8")
     ck["every answer says not to keep it, and not to guess its type"] = hd.get("cache-control") == "no-store" and hd.get("x-content-type-options") == "nosniff" and hd.get("referrer-policy") == "no-referrer"
-    boot = re.search(r"<script>window.__LIB=(.*?);window.__TL_SERVER=\{\};window.__ADDONS=(\{[^<]*\});</script>", html)
+    boot = re.search(r"<script>window.__LIB=(.*?);window.__TL_SERVER=\{\};window.__ADDONS=(\{[^<]*?\});window.__ADDONS_OFF=\[\];</script>", html)
     ck["the stories screen carries its data and the tab icon"] = bool(boot) and json.loads(boot.group(1))["name"] == "Scriptorium" and 'href="/favicon.png"' in html and "<!--__BOOT__-->" not in html
     ck["the stories screen is told which add-ons are installed (Import a story asks for AI agents first)"] = bool(boot) and isinstance(json.loads(boot.group(2)), dict) and "window.__ADDONS['ai-agents']" in html
     ck["the stories screen has the guide for AI agents in it"] = "<!--__AIGUIDE__-->" not in html and "name: scriptorium-import" in html
@@ -1256,7 +1257,7 @@ def group_dec24():
     return ck
 
 
-GROUPS = {"basics": group_basics, "settings": group_settings, "sources": group_sources, "library": group_library, "server": group_server, "edges": group_edges, "cli": group_cli, "website": group_website, "addons": group_addons, "review": group_review, "runner": group_runner, "review2": group_review2, "mac_web": group_mac_web, "maps": group_maps, "dec24": group_dec24, "windows": lambda: windows_group(Server, TMP_PREFIX), "restore": lambda: restore_group(Server, TMP_PREFIX), "restore_repair": lambda: restore_repair_group(Server, TMP_PREFIX), "read_api": lambda: read_group(Server, TMP_PREFIX), "pages": lambda: pages_group(Server, TMP_PREFIX), "rules": lambda: rules_group(TMP_PREFIX), "drafts": lambda: drafts_group(Server, TMP_PREFIX), "window": lambda: window_group(Server, TMP_PREFIX)}
+GROUPS = {"basics": group_basics, "settings": group_settings, "sources": group_sources, "library": group_library, "server": group_server, "edges": group_edges, "cli": group_cli, "website": group_website, "addons": group_addons, "review": group_review, "runner": group_runner, "review2": group_review2, "mac_web": group_mac_web, "maps": group_maps, "dec24": group_dec24, "windows": lambda: windows_group(Server, TMP_PREFIX), "restore": lambda: restore_group(Server, TMP_PREFIX), "restore_repair": lambda: restore_repair_group(Server, TMP_PREFIX), "read_api": lambda: read_group(Server, TMP_PREFIX), "pages": lambda: pages_group(Server, TMP_PREFIX), "flags": lambda: flags_group(Server, TMP_PREFIX), "rules": lambda: rules_group(TMP_PREFIX), "drafts": lambda: drafts_group(Server, TMP_PREFIX), "window": lambda: window_group(Server, TMP_PREFIX)}
 
 
 # ----- which groups to run: --changed

@@ -1,12 +1,13 @@
 /* ---------- the Cast list ---------- */
 function setHint(text) { var el = $('#editbar .hint'); if (el) el.textContent = text; }
-function hintText() {
-  if (!APP) return 'This is a read-only copy. Open the ' + APP_NAME + ' app to edit.';
-  if (!S.armed || !entOf(S.armed)) return 'Pick someone in the Cast list (left) or click a line, then click the chart: the column is the chapter, the row is where they were. Or drag a name from the Cast list onto the chart, and drag any mark to move it (⌥-click a solid mark to remove it). Until you place them again they stay there.';
-  var e = entOf(S.armed);
-  return e.kind === 'weapon'
-    ? 'Placing ' + e.name + ': click a location row for where it was, or click a character’s mark to say who holds it. To move a position, drag its mark (⌥-click a solid mark removes it). Bottom row = gone.'
-    : 'Placing ' + e.name + ': click the row of the location they were in, in the chapter column. To move a position, drag its mark (⌥-click a solid mark removes it). Bottom row = gone from here on.';
+function hintText() {   // where things stand, in a few words; how it is done is behind the "?" beside it (editHelp)
+  if (!APP) return 'This is a read-only copy.';
+  var e = S.armed && entOf(S.armed);
+  return e ? 'Placing ' + e.name + ': click the chart where they are.' : 'Pick someone in the Cast list, then click the chart.';
+}
+function editHelp() {
+  return 'Pick someone in the Cast list on the left, or click their line. Then click the chart: the column is the chapter, the row is where they were. Until you place them again, they stay there. The bottom row means gone from there on.\n\nYou can also drag a name from the Cast list onto the chart, or drag a mark to move that position. ' + (ON_MAC ? '⌥' : 'Alt') + '-click a solid mark to remove it.\n\nFor a belonging, click a row for where it was, or a character’s mark to say who holds it.'
+    + (keyHint('undo') ? '\n\n' + keyHint('undo') + ' takes back the last change.' : '');
 }
 function updateHint() { setHint(hintText()); }
 function toggleFollow(id) { S.sel = id; if (S.follow.has(id)) S.follow.delete(id); else S.follow.add(id); render(); buildCast(); }

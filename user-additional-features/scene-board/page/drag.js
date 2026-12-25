@@ -89,7 +89,7 @@ function moveSceneTo(sid, fromMid, toMid, idx) {   // reorder within a chapter, 
     });
     dl.splice(clamp(idx, 0, dl.length), 0, sc);
     var ti = CIDX[toMid];
-    toast('Moved “' + (sc.title || 'Scene') + '” to chapter ' + (ti + 1) + (copied ? ' (' + copied + ' linked side note' + (copied === 1 ? ' was' : 's were') + ' copied with it)' : '') + '. ⌘Z undoes it.');
+    toast('Moved “' + (sc.title || 'Scene') + '” to chapter ' + (ti + 1) + (copied ? ' (' + copied + ' linked side note' + (copied === 1 ? ' was' : 's were') + ' copied with it)' : '') + '. ' + undoKey() + ' undoes it.');
   }
   touch({ noRender: true }); buildBoard();
 }

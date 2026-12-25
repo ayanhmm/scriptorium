@@ -4,6 +4,7 @@ function applyCollapsed() {
     var name = p.getAttribute('data-name'); p.classList.toggle('collapsed', !!UI.collapsed[name]);
     var b = p.querySelector('.ph'); if (b) b.setAttribute('aria-expanded', UI.collapsed[name] ? 'false' : 'true');
   });
+  showFiltersButton();
 }
 qa('.panel > .ph').forEach(function (b) {
   b.addEventListener('click', function () {

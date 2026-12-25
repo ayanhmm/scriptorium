@@ -16,7 +16,7 @@ function openSnapDiff(sc, sn, other, after) {   // a snapshot (right) next to th
   var heads = (o2 ? o2.title : sc.title) !== sn.title ? ' The heading was “' + sn.title + '”, ' + (o2 ? 'in the other “' + o2.title + '”' : 'now “' + sc.title + '”') + '.' : '';
   openCompareBodies('bodies/snap.json', 'snap', wrap(leftText), wrap(sn.text), {
     title: 'Compare snapshots', where: 'Scene “' + (sc.title || 'Untitled') + '”', mine: o2 ? 'Snapshot “' + o2.name + '”' : 'The scene now', theirName: 'Snapshot “' + sn.name + '”',
-    lead: 'Left: ' + (o2 ? 'snapshot “' + o2.name + '” (' + o2.at + ')' : 'the scene as it is now') + '. Right: snapshot “' + sn.name + '” (' + sn.at + ').' + heads + ' Take any line from the right with «; pressing “Use the result” puts the result in the scene (⌘Z undoes it).',
+    lead: 'Left: ' + (o2 ? 'snapshot “' + o2.name + '” (' + o2.at + ')' : 'the scene as it is now') + '. Right: snapshot “' + sn.name + '” (' + sn.at + ').' + heads + ' Take any line from the right with «; pressing “Use the result” puts the result in the scene (' + undoKey() + ' undoes it).',
     against: {
       label: 'Compare it with:', value: other || '', options: [['', 'The scene now']].concat(l.filter(function (z) { return z !== sn; }).map(function (z) { return [z.id, 'Snapshot “' + z.name + '” · ' + z.at]; })), onChange: function (val) { openSnapDiff(sc, sn, val, after); }
     },
@@ -25,7 +25,7 @@ function openSnapDiff(sc, sn, other, after) {   // a snapshot (right) next to th
       touch(SCENEV ? {} : { noRender: true });
       if (after) after();
       if (DT.kind && !SCENEV) showDetail();
-      toast('The scene now has the lines you chose. ⌘Z undoes it.');
+      toast('The scene now has the lines you chose. ' + undoKey() + ' undoes it.');
     }
   });
 }
@@ -46,7 +46,7 @@ function openSnapshots(anchor, sc, after) {
           touch(SCENEV ? {} : { noRender: true });
           closePop();
           if (after) after();
-          toast('Restored “' + sn.name + '”. The scene as it was is saved as a snapshot, and ⌘Z undoes this.');
+          toast('Restored “' + sn.name + '”. The scene as it was is saved as a snapshot, and ' + undoKey() + ' undoes this.');
         });
         del.addEventListener('click', function () {
           sc.snaps = (sc.snaps || []).filter(function (z) { return z !== sn; });

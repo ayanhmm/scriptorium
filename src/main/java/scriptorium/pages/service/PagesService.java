@@ -53,7 +53,7 @@ public final class PagesService implements Pages {
         home = h.replace("<!--__AIGUIDE__-->", aiGuide);
     }
 
-    /** Each add-on's parts in their places; made once for each view. */
+    /** Each add-on's parts in their places; made again only when one was turned on or off. */
     private String page(String view) {
         Set<String> on = Set.copyOf(addOns.ids());
         Made m = made.get(view);
@@ -75,7 +75,7 @@ public final class PagesService implements Pages {
     public String homeWith(Map<String, Object> library) {
         Map<String, Object> on = new LinkedHashMap<>();
         for (String id : addOns.ids()) on.put(id, true);
-        String boot = ICON_LINKS + "<script>window.__LIB=" + Json.write(library) + ";window.__TL_SERVER={};window.__ADDONS=" + Json.write(on) + ";</script>";   // (the add-ons installed: the stories screen asks before a place of theirs)
+        String boot = ICON_LINKS + "<script>window.__LIB=" + Json.write(library) + ";window.__TL_SERVER={};window.__ADDONS=" + Json.write(on) + ";window.__ADDONS_OFF=" + Json.write(addOns.off()) + ";</script>";   // (the add-ons that are on: the stories screen asks before a place of theirs)
         return home.replace("<!--__BOOT__-->", boot);
     }
 

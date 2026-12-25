@@ -26,7 +26,8 @@ function openPop(anchor, title, fill, wide, bare) {   // bare: a light dropdown 
   fill(pop);
   (document.querySelector('dialog[open]') || document.body).appendChild(pop);   // inside an open dialog, or it would hide behind it
   var r = anchor.getBoundingClientRect(), w = pop.offsetWidth, hh = pop.offsetHeight;
-  if (bare) { pop.style.left = clamp(r.left, 8, innerWidth - w - 8) + 'px'; pop.style.top = clamp(r.bottom + 4, 8, innerHeight - hh - 8) + 'px'; }
+  if (bare && anchor.closest && anchor.closest('#rail')) { pop.style.left = $('#rail').getBoundingClientRect().right + 8 + 'px'; pop.style.top = clamp(r.bottom - hh, 8, innerHeight - hh - 8) + 'px'; }   // a button of the left menu opens its menu beside it
+  else if (bare) { pop.style.left = clamp(r.left, 8, innerWidth - w - 8) + 'px'; pop.style.top = clamp(r.bottom + 4, 8, innerHeight - hh - 8) + 'px'; }
   else { pop.style.left = clamp(r.right + 8, 8, innerWidth - w - 8) + 'px'; pop.style.top = clamp(r.top - 10, 8, innerHeight - hh - 8) + 'px'; }
   setTimeout(function () { document.addEventListener('mousedown', popOutside, true); document.addEventListener('keydown', popKey, true); }, 0);
   if (anchor.setAttribute) anchor.setAttribute('aria-expanded', 'true');
