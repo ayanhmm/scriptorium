@@ -8,6 +8,7 @@ export const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname)
 
 class El {
   constructor(tag, doc) { this.tagName = String(tag).toUpperCase(); this.doc = doc; this.children = []; this.attrs = {}; this.on = {}; this.style = {}; this._text = ''; this.parentNode = null; this.hidden = false; this.className = ''; this.dataset = {}; }
+  get classList() { const el = this, list = () => el.className.split(' ').filter(Boolean); return { contains: (c) => list().includes(c), add: (c) => { if (!list().includes(c)) el.className = list().concat(c).join(' '); }, remove: (c) => { el.className = list().filter((x) => x !== c).join(' '); } }; }
   get id() { return this.attrs.id || ''; } set id(v) { this.attrs.id = v; }
   get firstChild() { return this.children[0] || null; } get lastChild() { return this.children[this.children.length - 1] || null; }
   get textContent() { return this._text + this.children.map((c) => c.textContent).join(''); } set textContent(v) { this._text = String(v); this.children = []; }
@@ -32,7 +33,7 @@ export function page(files, extra = {}) {
   const doc = { activeElement: null };
   const body = new El('body', doc), html = new El('html', doc);
   Object.assign(doc, { body, documentElement: html, createElement: (t) => new El(t, doc), getElementById: (id) => body.all().find((e) => e.id === id) || null,
-    querySelector: (s) => body.querySelector(s), querySelectorAll: (s) => body.querySelectorAll(s), execCommand: () => false, on: {},
+    querySelector: (s) => body.querySelector(s), getElementsByTagName: (t) => body.all().filter((e) => e.tagName === t.toUpperCase()), querySelectorAll: (s) => body.querySelectorAll(s), execCommand: () => false, on: {},
     addEventListener(t, f, c) { (this.on[t] = this.on[t] || []).push(f); }, removeEventListener(t, f) { this.on[t] = (this.on[t] || []).filter((x) => x !== f); } });
   doc.activeElement = body;
   let now = 1_700_000_000_000, seq = 0; const timers = new Map();

@@ -13,6 +13,9 @@ public interface Flags {
     /** The installed add-ons that are off, for the pages to say so. */
     List<String> off();
 
+    /** The app's own parts that the settings file allows ("builtin": {id: {allowed: true}}), such as developer-tools. One it does not mark allowed: true is not offered. */
+    List<String> builtIns();
+
     /** Every switch, as Site Settings shows them: {addons: [{id, name, what, present, locked, on}]}. */
     Map<String, Object> list();
 

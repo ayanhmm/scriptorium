@@ -32,7 +32,7 @@ public final class Routes {
         ShelfApi shelf = new ShelfApi(p.shelf());
         return new Router(token,
                 List.of(new IconRoute(p.pages()), new SecretLinkRoute(token), new WebsiteRoute(p.website()), new AssetRoute(p.website())),
-                List.of(new FlagsRoute(p.flags()), new StoriesScreenRoute(p.pages(), p.stories(), p.writer(), p.root()), new SettingsRoute(p.pages(), p.writer(), p.root()), new StoryRoute(p.stories(), p.storyFiles(), p.pages(), p.writer(), p.restores(), p.flags()), drafts, window, new StoriesApi(p.stories(), p.reading(), p.history(), p.restores())),
+                List.of(new FlagsRoute(p.flags()), new StoriesScreenRoute(p.pages(), p.stories(), p.writer(), p.root(), p.flags()), new SettingsRoute(p.pages(), p.writer(), p.root(), p.flags()), new StoryRoute(p.stories(), p.storyFiles(), p.pages(), p.writer(), p.restores(), p.flags()), drafts, window, new StoriesApi(p.stories(), p.reading(), p.history(), p.restores())),
                 List.of(new FlagsRoute(p.flags()), drafts, window, shelf, new ViewableRoute(p.stories(), p.pages()), new TestRoute(p.stories(), p.saving())),
                 List.of(drafts, window, shelf),
                 p.addOns(), p.website());

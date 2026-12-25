@@ -527,7 +527,8 @@
       "library",
       "shell",
       "errbox2.js",
-      "access"
+      "access",
+      "devtools1.js"
     ],
     "src/main/resources/configs/demo-story.json": [
       "newstory1.js"
@@ -837,7 +838,8 @@
       "shell"
     ],
     "static/page/js/shell/side-menu.js": [
-      "shell"
+      "shell",
+      "devtools1.js"
     ],
     "static/page/js/shell/popup-addresses.js": [
       "shell"
@@ -938,7 +940,8 @@
       "theme1.js",
       "autosave1.js",
       "errbox2.js",
-      "access"
+      "access",
+      "devtools1.js"
     ],
     "src/main/java/scriptorium/web/SettingsRoute.java": [
       "shell"
@@ -978,7 +981,8 @@
     "static/page/js/shell/error-box.js": [
       "errbox1.js",
       "errbox2.js",
-      "shell"
+      "shell",
+      "devtools1.js"
     ],
     "static/page/css/error-box.css": [
       "errbox1.js",
@@ -993,6 +997,13 @@
     ],
     "src/test/checks/scripts/access2.js": [
       "access"
+    ],
+    "static/page/js/shell/dev-tools.js": [
+      "devtools1.js",
+      "shell"
+    ],
+    "static/page/css/dev-tools.css": [
+      "devtools1.js"
     ]
   }
 }

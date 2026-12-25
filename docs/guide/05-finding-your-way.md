@@ -23,6 +23,7 @@
   - turn names on the chart on or off; *Show everyone* resets every show/hide, blacked-out and filter choice.
 - **Table** (left menu or **⌥T**): by default the same information as plain text, one row per chapter; or choose **a column across everything** (section 13). Click the button again for the chart.
 - **Text boxes** come in four styles, and **Feature flags** turn whole parts (Maps, Connections, Storylines…) off and on: both in Site Settings. What you wrote with a part stays in your story while it is off.
+- **Developer tools** (Site Settings, where this copy allows them; each starts off): **⌥⇧-click** (Alt+Shift+click) names anything on a page, with **Copy as a prompt** for an AI agent; **Copy page state** (in the left menu's Settings) copies the page's state for a bug report; **Show errors on screen** puts the page's own errors in the red error box. None copies your story's words or the secret link.
 - **Light / dark:** **Site Settings ▸ Appearance** (Auto, Light, Dark): one choice for every page.
 
 ![Filters open: a custom filter is on and one extra person has been added next to it](docs/screenshots/09-filters.png)

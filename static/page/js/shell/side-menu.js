@@ -45,6 +45,7 @@ function closeRailMenu(back) {
 }
 function openRailMenu(btn, name, items) {   // items: [icon, words, what it does or an address], null for a line
   if (RAILMENU) { closeRailMenu(true); return; }
+  if (name === 'Settings' && typeof devMenuItems === 'function') items = items.concat(devMenuItems());   // (Developer tools ▸ Copy page state, when it is on: shell/dev-tools.js)
   var el = h('div', { id: 'railMenu', role: 'menu', 'aria-label': name });
   items.forEach(function (it) {
     if (!it) { el.appendChild(h('div', { 'class': 'rail-sep', role: 'separator' })); return; }

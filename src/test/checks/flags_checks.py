@@ -37,6 +37,11 @@ def flags_group(Server, prefix):
         ck["a switch that is unclear or for nothing is refused"] = ask(s, {"id": "scene-board"})[0] == 400 and ask(s, {"id": "nope", "on": True})[0] == 404
         ck["a stranger can neither read nor move the switches"] = ask(s, cookie=False)[0] in (401, 403) and ask(s, {"id": "maps", "on": False}, cookie=False)[0] in (401, 403)
         ck["another site cannot move them"] = ask(s, {"id": "maps", "on": False}, headers={"X-TL": ""})[0] in (400, 403) and ask(s)[1]["maps"]["on"]
+        shipped = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "main", "resources", "configs", "features", "feature-flags.json"), encoding="utf-8"))
+        ck["the flag file ships Developer tools allowed (item 29)"] = shipped.get("builtin", {}).get("developer-tools", {}).get("allowed") is True
+        lib_boot = json.loads(re.search(r"window.__LIB=(.*?);window.__TL_SERVER", s.get("/")[2].decode("utf-8")).group(1))
+        set_boot = json.loads(re.search(r"window.__LIB=(.*?);</script>", s.get("/settings")[2].decode("utf-8")).group(1))
+        ck["Home, Site Settings and a story's page are told Developer tools are allowed (item 29)"] = lib_boot.get("builtin") == ["developer-tools"] and set_boot.get("builtin") == ["developer-tools"] and re.search(r'"builtin": ?\["developer-tools"\]', page(s)) is not None
         ck["the folder with the switches is not taken for a story"] = os.path.exists(f"{lib}/.settings/feature-flags.json") and [x["folder"] for x in json.loads(re.search(r"window.__LIB=(.*?);window.__TL_SERVER", s.get("/")[2].decode("utf-8")).group(1))["stories"]] == ["tale"]
     finally:
         s.stop()

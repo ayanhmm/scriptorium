@@ -1,5 +1,5 @@
 {
-  "about": "The parts of Scriptorium that can be turned on or off. allowed: false keeps a part off for good on this copy; the person using it turns the others on and off in Site Settings > Feature flags (kept in user-data/.settings/feature-flags.json). name and what are shown there.",
+  "about": "The parts of Scriptorium that can be turned on or off. allowed: false keeps a part off for good on this copy; the person using it turns the others on and off in Site Settings > Feature flags (kept in user-data/.settings/feature-flags.json). name and what are shown there. builtin: parts of the app itself that this copy allows only when marked allowed: true (missing or false: not offered at all).",
   "addons": {
     "timeline-chart": { "allowed": true, "name": "Timeline chart", "what": "Who was where in every chapter, one coloured line for each character and belonging." },
     "scene-board": { "allowed": true, "name": "Scene board", "what": "Every scene as a card, chapter by chapter or in the order things happen. Drag cards to change the order." },
@@ -9,5 +9,8 @@
     "storylines": { "allowed": true, "name": "Storylines", "what": "Threads that run through the story: put scenes on them, and show only the ones you choose." },
     "pictures": { "allowed": true, "name": "Pictures", "what": "Pictures with captions for a character, a location, a belonging or a chapter." },
     "ai-agents": { "allowed": true, "name": "AI agents", "what": "Suggestions an AI assistant prepared, to look through and keep or leave, and the guide you give it. Nothing is written into your story unless you keep it." }
+  },
+  "builtin": {
+    "developer-tools": { "allowed": true, "name": "Developer tools", "what": "Site Settings > Developer tools: Alt+Shift+click names what you click, Copy page state, and Show errors on screen. Each starts off." }
   }
 }

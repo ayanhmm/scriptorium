@@ -2931,6 +2931,12 @@
       "sources",
       "pages",
       "access"
+    ],
+    "static/page/js/shell/dev-tools.js": [
+      "page_logic"
+    ],
+    "src/main/resources/configs/features/feature-flags.json": [
+      "flags"
     ]
   }
 }

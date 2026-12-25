@@ -1,0 +1,13 @@
+/* Developer tools (js/shell/dev-tools.js): the pop-up with the name of what was ⌥⇧-clicked; light and dark, narrow windows */
+.dev-pop { --dv-bg: #fff; --dv-text: #1d1d22; --dv-line: #8a8a96; --dv-muted: #5c5c66;
+  position: fixed; z-index: 210; width: min(420px, calc(100vw - 16px)); box-sizing: border-box; padding: 10px 12px; border-radius: 10px; background: var(--dv-bg); color: var(--dv-text);
+  border: 1px solid var(--dv-line); box-shadow: 0 12px 32px rgba(0,0,0,.3); font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+:root[data-theme="dark"] .dev-pop { --dv-bg: #23232a; --dv-text: #ececf1; --dv-line: #5d5d6a; --dv-muted: #a9a9b6; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .dev-pop { --dv-bg: #23232a; --dv-text: #ececf1; --dv-line: #5d5d6a; --dv-muted: #a9a9b6; } }
+.dev-pop .dev-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.dev-pop .dev-name { font-weight: 600; overflow-wrap: anywhere; }
+.dev-pop .dev-meta { margin-top: 4px; overflow-wrap: anywhere; } .dev-pop .dev-muted { color: var(--dv-muted); }
+.dev-pop code { font-size: 12px; }
+.dev-pop .dev-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.dev-pop button { font: inherit; color: var(--dv-text); background: transparent; border: 1px solid var(--dv-line); border-radius: 6px; padding: 3px 9px; min-height: 28px; cursor: pointer; }
+.dev-pop button:focus-visible { outline: 2px solid var(--dv-line); outline-offset: 2px; }
