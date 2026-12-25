@@ -42,7 +42,9 @@ jobs:
       - name: Java checks
         if: always()
         shell: bash
-        run: src/test/run.sh java
+        run: |
+          set -o pipefail
+          src/test/run.sh java 2>&1 | tee "$RUNNER_TEMP/java-output.txt"
 
       - name: Server checks
         if: always()
@@ -56,5 +58,7 @@ jobs:
         if: failure()
         shell: bash
         run: |
-          [ -f "$RUNNER_TEMP/api-output.txt" ] || exit 0
-          awk -v kind=Windows 'function flush() { if (on) print "::error title=" kind ": " t "::" substr(m, 1, 1500); on = 0; c = 0 } /^FAIL / { flush(); if (n++ < 9) { t = substr($0, 6, 120); gsub(/%/, "%25", t); gsub(/:/, "%3A", t); gsub(/,/, "%2C", t); m = ""; on = 1 }; next } on && /^     / { if (c++ < 6) { l = $0; gsub(/%/, "%25", l); m = m l "%0A" }; next } { flush() } END { flush() }' "$RUNNER_TEMP/api-output.txt"
+          for f in java-output api-output; do
+          [ -f "$RUNNER_TEMP/$f.txt" ] || continue
+          awk -v kind=Windows 'function flush() { if (on) print "::error title=" kind ": " t "::" substr(m, 1, 1500); on = 0; c = 0 } /^FAIL / { flush(); if (n++ < 9) { t = substr($0, 6, 120); gsub(/%/, "%25", t); gsub(/:/, "%3A", t); gsub(/,/, "%2C", t); m = ""; on = 1 }; next } on && /^     / { if (c++ < 6) { l = $0; gsub(/%/, "%25", l); m = m l "%0A" }; next } { flush() } END { flush() }' "$RUNNER_TEMP/$f.txt"
+          done

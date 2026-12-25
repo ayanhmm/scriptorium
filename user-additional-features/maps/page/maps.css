@@ -65,4 +65,8 @@
 .mjour { display: flex; align-items: center; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
 .mslider { flex: 1; min-width: 160px; }
 .mchap { font-size: 12px; color: var(--text-secondary); }
-
+/* a phone, or a window as narrow: the shapes and symbols panel sits under the map, not out of sight beside it */
+@media (max-width: 640px) {
+  .mwrap { flex-direction: column; padding: 12px; }
+  .mside { flex: none; width: 100%; position: sticky; left: 12px; }
+}

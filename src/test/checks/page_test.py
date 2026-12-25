@@ -123,7 +123,7 @@ TESTS = [
     ("tests for the 2026-12-24 review: the map desk (double-click, cancelled drags, a traced picture's map, long lines)", "story", setup_story, ["dec24_maps1.js"], None),
     ("item 30: the scene board on its own (its start.sh): only it and Settings in the left menu, Undo and Save work", "story", setup_alone("scene-board"), ["alone1.js"], verify_alone),
     ("the writing desk on its own with a story that has no scenes: it says so and starts the first one", "story", setup_alone("writing-desk", scenes=False), ["alone2.js"], None),
-    ("a phone: panels lie over the view, nothing runs out of the window, the writing desk can be read", "story", setup_story, ["narrow1.js"], None),
+    ("a phone: panels lie over the view, nothing runs out of the window, the writing desk, the table and the map can be used", "story", setup_maps_realm, ["narrow1.js"], None),
     ("tests for the 2026-12-24 review: the shortcuts shown are the ones that work", "story", setup_story, ["dec24_keys1.js"], None),
     ("tests for the 2026-12-24 review: away from a Mac the shortcuts are written with Alt (Linux)", "story", setup_story, ["dec24_keys2.js"], None),
     ("tests for the 2026-12-24 review: away from a Mac the shortcuts are written with Alt (Windows)", "story", setup_story, ["dec24_keys3.js"], None),

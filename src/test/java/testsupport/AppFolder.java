@@ -37,7 +37,25 @@ public final class AppFolder {
     public static void delete(Path dir) throws IOException {
         if (!Files.exists(dir)) return;
         try (Stream<Path> s = Files.walk(dir)) {
-            for (Path p : s.sorted(Comparator.reverseOrder()).toList()) Files.delete(p);
+            for (Path p : s.sorted(Comparator.reverseOrder()).toList()) deleteOne(p);
+        }
+    }
+
+    /** On Windows a file just used (by a program that is still closing, or the virus scanner) can't be deleted for a moment: tried again for up to 5 seconds. */
+    private static void deleteOne(Path p) throws IOException {
+        for (int i = 0; ; i++) {
+            try {
+                Files.deleteIfExists(p);
+                return;
+            } catch (IOException e) {
+                if (i == 50) throw e;
+                try {
+                    Thread.sleep(100);
+                } catch (InterruptedException stop) {
+                    Thread.currentThread().interrupt();
+                    throw e;
+                }
+            }
         }
     }
 }

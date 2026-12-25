@@ -21,5 +21,15 @@ ck('the writing desk has room for the text', box('#dBody').width > 220 && qa('#d
 ck('Done writing is in reach', box('#wrExit').left >= 72 && box('#wrExit').right <= 375);
 q('#pScene .ph').click(); await wait(200);
 ck('Scene settings lie over the page', box('#pScene').width >= 200 && box('#pScene').right <= 375 && box('#dBody').width > 220);
+q('#pScene .ph').click(); q('#wrSide').hidden = false;
+ck('the notes and links lie over the page, whole', box('#wrSide').left === 72 && box('#wrSide').right === 375 && fits());
+await leave(() => { location.href = here('table'); });
+// ==== next page
+await until(() => on('table.view td'));
+ck('the table slides sideways instead of breaking its words', box('table.view td:last-child').width >= 250 && q('#tableView').scrollWidth > q('#tableView').clientWidth && fits());
+await leave(() => { location.href = here('map'); });
+// ==== next page
+await until(() => on('.mside'));
+ck('the map\'s panel sits under the map, inside the window', box('.mside').top >= box('.mboard').bottom && box('.mside').left >= 72 && box('.mside').right <= 375 && fits());
 note();
 return JSON.stringify({ checks });

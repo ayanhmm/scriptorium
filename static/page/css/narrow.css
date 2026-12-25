@@ -4,5 +4,8 @@
   body:not(.writing) #detail:not([hidden]) { position: absolute; inset: 0; z-index: 12; width: auto; max-width: none; border-left: 0; }
   body:not(.writing) #side:not(.collapsed) { position: absolute; inset: 0 auto 0 0; z-index: 11; width: min(var(--sideW, 262px), 100%); box-shadow: 8px 0 24px rgba(0, 0, 0, .25); }
   #detailResize, #side:not(.collapsed) + #sideResize { display: none; }
+  #tableView { padding-inline: 12px; }
+  #tableView .tbar select { min-width: 0; max-width: 100%; margin-left: 0; }
+  table.view td:last-child { min-width: 250px; }   /* the table slides sideways instead of breaking its words */
   #chartTools { left: 8px; right: 8px; flex-wrap: wrap; justify-content: center; }
 }
