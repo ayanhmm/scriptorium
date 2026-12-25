@@ -6,6 +6,7 @@ Every step of building it, dated, with what it gives you. The plan is [docs/crea
 - In a window 640 or less wide, the **details panel, Cast, Scene settings and the writing desk's notes lie over the view** instead of squeezing it, and Cast, Formatting and Scene settings start folded. The chart's buttons, the error box and the details panel no longer run out of the window; the writing desk showed one letter to a line and can now be read and written in (`css/narrow.css`, `core/state.js`, the writing desk's own CSS).
 - The **table** slides sideways instead of breaking its words letter by letter, and the **map**'s panel (layers, places, journeys) sits under the map instead of out of sight beside it.
 - **Windows on GitHub:** a failed Java check is now named on the run's page, as failed server checks were. One run failed there and the next passed with the same Java code; the likely cause, a scratch file Windows still held when the check deleted it, is now tried again for up to 5 seconds (`AppFolder.delete`). Not proved: that run named no check.
+- **The test maps were traced whole** for the first time on a Mac (`--make-map`), so `--changed` knows from a real run which checks use a file.
 - Checks: `narrow1` runs in a window of 375 by 812 (`SIZE` in `page_test.py`).
 
 ## 2026-12-25 · Fourteen more things from Pixel Studios
