@@ -164,8 +164,8 @@ function exportViewable() {
     withWhole(function () { exportViewable.apply(null, a_); });
     return;
   } var name = fileBase() + '-viewable-' + stampName() + '.html';
-  serverPost('/api/viewable/' + encodeURIComponent(SERVER.story), JSON.stringify(D)).then(function (r) { if (!r.ok) throw new Error('no'); return r.text(); })
-    .then(function (html) { download(name, html, 'text/html'); }, function () { toast('The viewable copy could not be made.'); });
+  serverPost('/api/viewable/' + encodeURIComponent(SERVER.story), JSON.stringify(D)).then(function (r) { if (r.ok) return r.text(); return r.text().then(function (t) { throw { status: r.status, answer: t }; }, function () { throw { status: r.status }; }); })
+    .then(function (html) { download(name, html, 'text/html'); }, function (e) { showError('The viewable copy could not be made.', { method: 'POST', path: '/api/viewable/' + encodeURIComponent(SERVER.story), status: e && e.status, answer: e && e.answer }); });
 }
 function exportCopy() {
   if (anyUnloaded()) {
@@ -190,7 +190,7 @@ $('#fileIn').addEventListener('change', function (ev) {
 // the whole story is read first, so the undo step taken now holds every text (a text never read would come back empty). Answers whether it was imported
 function importCopy(clean) {
   return loadAll().then(function () {   // (nothing to read: at once)
-    if (anyUnloaded()) { alert('Part of the story could not be read, so nothing was imported (Undo could not have brought it back): ' + (unreadWhy() || 'a text did not arrive') + '. If a file is damaged, repair or remove it in the story’s folder, then try again.'); return false; }
+    if (anyUnloaded()) { showError('Part of the story could not be read, so nothing was imported (Undo could not have brought it back): ' + (unreadWhy() || 'a text did not arrive') + '. If a file is damaged, repair or remove it in the story’s folder, then try again.'); return false; }
     importNow(clean);
     return true;
   });

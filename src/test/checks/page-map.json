@@ -130,7 +130,8 @@
   },
   "files": {
     "static/page/js/core/opening.js": [
-      "@all"
+      "@all",
+      "errbox1.js"
     ],
     "static/page/js/core/validation.js": [
       "@all"
@@ -518,7 +519,8 @@
     "static/page/README.md": [],
     "static/home.html": [
       "library",
-      "shell"
+      "shell",
+      "errbox2.js"
     ],
     "src/main/resources/configs/demo-story.json": [
       "newstory1.js"
@@ -576,7 +578,8 @@
       "@all"
     ],
     "static/page/js/views/test-hooks.js": [
-      "@all"
+      "@all",
+      "errbox1.js"
     ],
     "user-additional-features/connections/": [
       "noaddon_connections.js",
@@ -919,12 +922,14 @@
       "shell",
       "theme1.js",
       "autosave1.js",
-      "viewcopy.js"
+      "viewcopy.js",
+      "errbox2.js"
     ],
     "static/settings.html": [
       "shell",
       "theme1.js",
-      "autosave1.js"
+      "autosave1.js",
+      "errbox2.js"
     ],
     "src/main/java/scriptorium/web/SettingsRoute.java": [
       "shell"
@@ -960,6 +965,15 @@
     "src/test/checks/make_map.py": [],
     "src/test/checks/map_trace.py": [],
     "src/test/checks/map_checks.py": [],
-    "src/test/checks/map-trace.json": []
+    "src/test/checks/map-trace.json": [],
+    "static/page/js/shell/error-box.js": [
+      "errbox1.js",
+      "errbox2.js",
+      "shell"
+    ],
+    "static/page/css/error-box.css": [
+      "errbox1.js",
+      "errbox2.js"
+    ]
   }
 }

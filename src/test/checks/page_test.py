@@ -132,6 +132,8 @@ TESTS = [
     ("tests for the 2026-12-09 mac/web review #21: the suggestions list names each change and keeps the keyboard in place", "story", setup_suggest, ["review_sugg_a11y1.js"], None),
     ("tests for the 2026-12-09 mac/web review #37: names for screen readers (icon buttons, search, cast rows)", "story", setup_story, ["review_a11y1.js"], None),
     ("tests for the 2026-12-09 mac/web review #30, #33, #34, #36: long links refused, Esc in Search, the desk without its chapter, long messages", "story", setup_story, ["review_page_low1.js"], None),
+    ("the error box: a red box under the top bar for failures, counted, copied without secrets, until the server answers again (item 6)", "story", setup_story, ["errbox1.js"], None),
+    ("the error box on the stories screen and in Site Settings (item 6)", "lib", setup_library, ["errbox2.js"], None),
 ] + restore_page_checks.TESTS
 
 

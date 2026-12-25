@@ -1,7 +1,7 @@
 /* ---------- reviewing unsaved changes, History, undo and redo (the agent suggestions inbox is the AI agents add-on: user-additional-features/ai-agents/) ---------- */
 function openReview() {
   if (!APP) return; var old = $('#dlgReview'); if (old) { old.close(); old.remove(); }
-  var ch; try { ch = unsavedChanges(); } catch (e) { toast('The changes cannot be shown: ' + e.message); return; }
+  var ch; try { ch = unsavedChanges(); } catch (e) { showError('The changes cannot be shown: ' + e.message); return; }
   var d = tempDialog('dlgReview', 'Unsaved changes');
   var sh = footShell(d, 'Unsaved changes'), body = sh.body, box = sh.box;   // Close is in the footer
   var lead = function (t) { body.appendChild(h('p', { 'class': 'muted revlead', text: t })); };

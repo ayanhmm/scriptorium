@@ -5,6 +5,7 @@
 - **Nothing happens when I click the chart:** turn Edit on (✎ Edit on the chart) and pick a person first (Cast list or their line). The chip at the top shows who is picked.
 - **I clicked a mark and nothing moved:** by design. Drag the mark to move it; ⌥-click removes it.
 - **"NOT SAVED" in the top bar:** read the message. Usually the Desktop-folder permission was refused: allow it in System Settings → Privacy & Security → Files and Folders.
+- **A red box under the top bar:** something failed (a save, a request, a file that could not be read). It goes by itself after about 8 seconds, or with ×; the pointer on it keeps it. **Copy full error** copies what failed, the request, its status and answer, the time and the page (never the secret link or your story's words), to paste into a message. **"Scriptorium isn't answering"** stays until it answers again: start it again; your edits stay on the page meanwhile.
 - **On Windows, "another program is using …":** a virus scanner or a syncing service (OneDrive, Google Drive) is holding one of the story's files. Scriptorium has already tried for two seconds; press Save again in a moment. If it keeps happening, tell that program to leave `user-data/` alone.
 - **On Windows, the window closes or says Java is missing:** install Java 21 with `winget install EclipseAdoptium.Temurin.21.JDK`, open a new window, and start it again.
 - **I cannot tell two people apart:** click a name to select them, rest the pointer on a shared mark to fan the names out, or give one a custom colour (section 10).

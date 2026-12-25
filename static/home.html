@@ -9,6 +9,7 @@
 <style>
 <!--#include css/shell.css-->
 <!--#include css/site-settings.css-->
+<!--#include css/error-box.css-->
 <!--#include css/text-boxes.css-->
 <!--#include css/help-button.css-->
 <!--#include css/hover-names.css-->
@@ -56,6 +57,7 @@
 <!--#include js/shell/side-menu.js-->
 <!--#include js/shell/popup-addresses.js-->
 <!--#include js/shell/site-settings.js-->
+<!--#include js/shell/error-box.js-->
 <!--#include home/basics.js-->
 <!--#include home/help-and-covers.js-->
   var LIB = window.__LIB || { root: '', stories: [], name: 'Scriptorium' };
@@ -63,13 +65,15 @@
   // a request about one story (or a new one), then the page shows what came of it
   function change(method, path, body) {
     fetch('/api/stories' + path, { method: method, credentials: 'same-origin', headers: { 'X-TL': '1', 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body || {}) })
-      .then(function (r) { return r.json(); })
-      .then(function (j) {
-        if (j.error) alert(j.error);
-        else if (j.ok === false) alert('That could not be done: the story was left as it was.');
+      .then(function (r) { serverAnswered(true); return r.json().then(function (j) { return { j: j, status: r.status }; }, function () { return { j: { error: 'The server answered with something unexpected.' }, status: r.status }; }); },
+        function (e) { serverAnswered(false); throw e; })   // (the error box: "Scriptorium isn't answering" until it answers again)
+      .then(function (a) {
+        var j = a.j, d = { method: method, path: '/api/stories' + path, status: a.status, answer: j };
+        if (j.error) showError(j.error, d);
+        else if (j.ok === false) showError('That could not be done: the story was left as it was.', d);
         else if (j.open) location.href = '/story/' + encodeURIComponent(j.open);
         else location.reload();
-      }, function () { alert('The local server cannot be reached. Is it still running?'); });
+      }, function () {});
   }
   function at(s) { return '/' + encodeURIComponent(s.folder); }
   function moveToTrash(s) {

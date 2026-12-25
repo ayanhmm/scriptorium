@@ -7,6 +7,7 @@ What every page wears, after Pixel Studios. The story page and the stories scree
 - `popup-addresses.js`: `?popup=…`: each page lists its windows in `POPUPS`.
 - `help-button.js`: **the "?" button**, the only one on the site (`helpButton(words)`, `withHelp(element, words)`). Instructions never stand on a page: they go behind one.
 - `hover-names.js`: **names on hover**: the label that says a button's name and what it does, from its `title`. Off in Site Settings or with its shortcut.
+- `error-box.js`: **the error box**, the red box under the top bar for failures (`showError(message, {method, path, status, answer})`), with Copy full error, and "Scriptorium isn't answering" (`serverAnswered(false)`) until the server answers. Ordinary notices stay toasts. Its logic is checked under plain Node in `src/test/checks/page_logic/`.
 - `site-settings.js`: Site Settings, the page `/settings` (`static/settings.html`; its own files are in `page/settings/`). `openSettings(category)` goes there; in a read-only copy it opens a window. To add a setting, add one entry to `SITE_SETTINGS`.
 
-Styles: `css/shell.css`, `css/site-settings.css`, `css/help-button.css`, `css/hover-names.css`, and `css/text-boxes.css` (every text box and list).
+Styles: `css/shell.css`, `css/error-box.css`, `css/site-settings.css`, `css/help-button.css`, `css/hover-names.css`, and `css/text-boxes.css` (every text box and list).

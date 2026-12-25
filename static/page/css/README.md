@@ -21,3 +21,4 @@ One file per screen or part. `../page.html` includes them in order, and the orde
 | `chart-panels.css` | the chart's area, its tools, help, the writing desk's frame |
 | `chart-table.css` | the chart's drawing, its tooltip, the table view |
 | `dialogs.css` | pop-up windows |
+| `error-box.css` | the red error box under the top bar (js/shell/error-box.js), on every page |

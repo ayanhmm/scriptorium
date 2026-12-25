@@ -2,6 +2,7 @@ function saveFailed(msg) {
   afterSaved = [];   // (going back to the stories, waiting on this save, does not happen later on some other save)
   restoreSaveEnded(msg);   // a restore waiting on this save doesn't happen
   setStatus('NOT SAVED: ' + msg, 'err');
+  showError('Not saved: ' + msg, { method: 'POST', path: STORY_AT + '/save' });   // (the status says it too; the box can be copied)
 }
 /* Saving: the server has the unsaved edits already (saving/draft.js), so Save only makes sure it has the last of them and asks it to write them into the story. The
    server takes the save's turn, writes the files that changed and nothing else, and answers what it wrote. What someone else changed meanwhile it only tells: this page

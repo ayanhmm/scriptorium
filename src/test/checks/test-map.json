@@ -2906,6 +2906,15 @@
       "website",
       "window",
       "windows"
+    ],
+    "static/page/js/shell/error-box.js": [
+      "page_logic"
+    ],
+    "src/test/checks/page_logic/": [
+      "page_logic"
+    ],
+    "src/test/checks/page_logic_checks.py": [
+      "page_logic"
     ]
   }
 }
