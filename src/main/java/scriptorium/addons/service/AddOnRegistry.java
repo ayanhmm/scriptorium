@@ -2,6 +2,7 @@ package scriptorium.addons.service;
 
 import scriptorium.addons.api.AddOnPage;
 import scriptorium.addons.api.AddOnRoutes;
+import scriptorium.addons.api.AddOnView;
 import scriptorium.addons.plugin.AddOnHost;
 import scriptorium.http.Http;
 import scriptorium.store.dao.app.AddOnFolderDao;
@@ -23,8 +24,8 @@ import java.util.regex.Pattern;
  * without that feature, and its places say "… cannot connect. Contact the app administrator to get it." Read once at
  * start: add or remove a folder, then restart (./run.sh builds its server part).
  *
- * <p>A folder has {@code addon.json}: {@code {id, name, what, page?: {js?: [paths], css?: [paths], html?: [paths]}, server?: "<class>"}}.
- * Everything of an add-on is in its folder, including the code that puts it into the app. The page is one script, so an
+ * <p>A folder has {@code addon.json}: {@code {id, name, what, view?: {key, name?, icon?, tint?, data?}, page?: {js?: [paths], css?: [paths], html?: [paths]}, server?: "<class>"}}.
+ * Everything of an add-on is in its folder, including the code that puts it into the app. A page is one script, so an
  * add-on's page parts go into it where the page marks their place ({@code <!--#addon <id> js|css|html-->} in
  * static/page/page.html); the core asks {@code ADDONS.<id>} before it uses one.
  */
@@ -83,20 +84,32 @@ public final class AddOnRegistry implements AddOnRoutes, AddOnPage {
     public Set<String> ids() { return java.util.Collections.unmodifiableSet(installed.keySet()); }
 
     @Override
-    public String intoPage(String page) {
+    public List<AddOnView> views() {
+        List<AddOnView> all = new ArrayList<>();
+        for (InstalledAddOn a : installed.values()) if (a.view() != null) all.add(a.view());
+        return all;
+    }
+
+    @Override
+    public String intoPage(String page, String view) {
+        Set<String> ids = new java.util.LinkedHashSet<>();
+        for (String id : ids()) {
+            AddOnView of = installed.get(id).view();
+            if (view == null || of == null || of.key().equals(view)) ids.add(id);
+        }
         Matcher m = MARK.matcher(page);
         StringBuilder out = new StringBuilder();
         while (m.find()) {
             InstalledAddOn a = installed.get(m.group(1));
             StringBuilder parts = new StringBuilder();
-            if (a != null) {
+            if (a != null && ids.contains(a.id())) {
                 for (String t : a.page().getOrDefault(m.group(2), List.of())) parts.append(t);   // (read and checked when it was loaded)
             }
             m.appendReplacement(out, Matcher.quoteReplacement(parts.toString()));
         }
         m.appendTail(out);
         Map<String, Object> on = new LinkedHashMap<>();
-        for (String id : installed.keySet()) on.put(id, true);
+        for (String id : ids) on.put(id, true);
         return out.toString().replace("__ADDONS__", Json.write(on));
     }
 }

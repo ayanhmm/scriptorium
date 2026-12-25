@@ -3,9 +3,11 @@
 const T = window.__tlTest;
 const dots = () => qa('#mapView .mjourney .mdot');
 const dot = id => q('#mapView .mjourney .mdot[data-ent="' + id + '"]');
-try {
+// ==== on every page
 await wait(400);
-await goTo('map'); await wait(300);
+await goTo('map');
+// ==== next page
+await wait(300);
 q('#mapView .mtab[data-tab="journeys"]').click(); await wait(150);
 const sl = q('#mapView .mslider');
 ck('Journeys shows a chapter slider under the map', !!sl && Number(sl.max) === 7);
@@ -30,6 +32,5 @@ ck('hiding Mira in Cast takes her dot off the map', !dot('Mira') && dots().lengt
 q('#mapView .mjour button[aria-label="Play the chapters"]').click(); await wait(1700);
 ck('▶ plays on through the chapters', Number(q('#mapView .mslider').value) >= 3);
 q('#mapView .mjour .mplay').click(); await wait(100);
-} catch (e) { ck('ERROR ' + e.message, false); }
 note();
 return JSON.stringify({ checks });

@@ -2,7 +2,7 @@
 // 18 a long name in another script saves, 21 menus from the keyboard, 22 the board, table and cast reachable by keyboard
 const T = window.__tlTest, CH = 'index/chapters.json';
 const theirs = async (path, change) => { const r = await T.host({ op: 'read', path }); const o = JSON.parse(r.text); change(o); o._by = 'Priya'; o._parent = r.fp; return T.host({ op: 'write', path, text: JSON.stringify(o, null, 1) }); };
-try {
+// ==== on every page
 await wait(500);
 // 10. this story has "<!--<script>" in a scene: it opened (this check runs at all), with the words intact
 await T.load(['episode:m1']);
@@ -27,14 +27,15 @@ ck('the arrow keys move through the menu', pop.contains(document.activeElement) 
 document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(200);
 ck('Escape closes it and puts focus back on its button', !q('#colPop') && document.activeElement === fb && fb.getAttribute('aria-expanded') === 'false');
 // 22. the scene board's cards answer Enter; a table row and a cast swatch are in the Tab order
-window.__tlMenu('board'); await wait(600);
+await goMenu('board');
+// ==== next page
 const card = q('#boardView .bcard');
 ck('a board card is in the Tab order, said to be a button', !!card && card.tabIndex === 0 && card.getAttribute('role') === 'button');
 const wasOpen = card.classList.contains('open'); card.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await wait(400);
 const card2 = q('#boardView .bcard[data-sid="' + card.getAttribute('data-sid') + '"]');
 ck('Enter on a board card opens it, as a click does', !!card2 && card2.classList.contains('open') !== wasOpen);
-window.__tlMenu('board'); await wait(300);
+await goMenu('board');
+// ==== next page
 const sw = q('.sw');
 ck('a cast colour swatch is in the Tab order', !!sw && sw.tabIndex === 0 && sw.getAttribute('role') === 'button');
-} catch (e) { ck('ERROR ' + e.message, false); }
 note();

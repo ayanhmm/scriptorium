@@ -58,7 +58,10 @@ function colValue(kind, id, col, raw) {
   }).filter(Boolean).join('\n');
   return '';
 }
-function jumpTo(kind, id, colId) { setTable(false); openDetail(kind, id); if (tabsFor(kind).some(function (x) { return x.id === colId; })) selectTab(colId); }
+function jumpTo(kind, id, colId) {
+  if (goesTo('chart', { open: kind + '.' + id, tab: colId })) return;
+  setTable(false); openDetail(kind, id); if (tabsFor(kind).some(function (x) { return x.id === colId; })) selectTab(colId);
+}
 function buildTable() {
   var wrap = $('#tableView'); wrap.replaceChildren();
   if (anyUnloaded()) {

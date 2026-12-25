@@ -39,7 +39,8 @@
       "review",
       "website",
       "review2",
-      "dec24"
+      "dec24",
+      "pages"
     ],
     "src/main/java/scriptorium/store/dao/app/StaticFilesDao.java": [
       "basics",
@@ -51,7 +52,8 @@
     ],
     "static/page/": [
       "basics",
-      "sources"
+      "sources",
+      "pages"
     ],
     "static/home.html": [
       "basics",
@@ -304,13 +306,15 @@
     "static/page/ai-guide.md": [
       "basics",
       "website",
-      "sources"
+      "sources",
+      "pages"
     ],
     "src/main/java/scriptorium/addons/": [
       "addons",
       "review",
       "review2",
-      "dec24"
+      "dec24",
+      "pages"
     ],
     "src/main/java/scriptorium/store/dao/app/AddOnFolderDao.java": [
       "addons",
@@ -406,62 +410,74 @@
     "static/page/js/core/validation.js": [
       "basics",
       "sources",
-      "rules"
+      "rules",
+      "pages"
     ],
     "static/page/js/core/arcs.js": [
       "basics",
       "sources",
-      "rules"
+      "rules",
+      "pages"
     ],
     "static/page/js/core/opening.js": [
       "basics",
       "sources",
-      "rules"
+      "rules",
+      "pages"
     ],
     "static/page/js/checks/limits.js": [
       "basics",
       "sources",
-      "rules"
+      "rules",
+      "pages"
     ],
     "static/page/js/checks/story-checks.js": [
       "basics",
       "sources",
-      "rules"
+      "rules",
+      "pages"
     ],
     "static/page/js/checks/map-checks.js": [
       "basics",
       "sources",
-      "rules"
+      "rules",
+      "pages"
     ],
     "static/page/js/merging/paragraphs.js": [
       "basics",
       "sources",
-      "rules"
+      "rules",
+      "pages"
     ],
     "static/page/js/merging/merge.js": [
       "basics",
       "sources",
-      "rules"
+      "rules",
+      "pages"
     ],
     "static/page/js/saving/pieces.js": [
       "basics",
       "sources",
-      "rules"
+      "rules",
+      "pages"
     ],
     "static/page/js/text/markup.js": [
       "basics",
       "sources",
-      "rules"
+      "rules",
+      "pages"
     ],
     "static/page/js/scenes/helpers.js": [
       "basics",
       "sources",
-      "rules"
+      "rules",
+      "pages"
     ],
     "static/page/js/details/appears.js": [
       "basics",
       "sources",
-      "rules"
+      "rules",
+      "pages"
     ],
     "src/test/checks/rules/": [
       "rules"
@@ -483,6 +499,9 @@
     ],
     "src/test/checks/drafts_checks.py": [
       "drafts"
+    ],
+    "src/test/checks/pages_checks.py": [
+      "pages"
     ]
   }
 }

@@ -5,6 +5,9 @@ const checks = {}, ck = (n, c) => { checks[n] = !!c; };   // a check: its senten
 const note = () => console.log("NOTE " + JSON.stringify(checks));   // hands what was found so far to the runner (before the page is replaced): browser-run.js reads the console
 const saved = ms => until(() => !window.__tlTest.dirty() && /^Saved /.test(window.__tlTest.status()), ms || 10000);   // waits until the last save went through (10 s at most)
 const until = async (f, ms) => { for (let i = 0; i < (ms || 6000) / 100 && !f(); i++) await wait(100); return f(); };   // waits until f() holds (6 s at most) and answers it
-const goTo = async key => { q('#rail [data-view="' + key + '"]').click(); await wait(300); };   // another view, from the left menu (chart, scenes, connections, table, writing, map)
+const leave = async go => { note(); go(); await wait(9000); };   // goes to another page, the last thing a part does (the next part, after "// ==== next page", runs there)
+const goTo = key => leave(() => q('#rail [data-view="' + key + '"]').click());   // another view, from the left menu (chart, scenes, connections, table, writing, map)
+const goMenu = cmd => leave(() => window.__tlMenu(cmd));   // the same by its command (its keys, the menu)
+const keep = (k, v) => sessionStorage.setItem('kept:' + k, JSON.stringify(v)), kept = k => JSON.parse(sessionStorage.getItem('kept:' + k));   // something a later part needs
 const openSite = async group => { q('#settingsBtn').click(); await wait(100); qa('#railMenu .rm-item').find(b => /^Site Settings/.test(b.textContent)).click(); await wait(150); if (group) { q('#dlgSettings [data-group="' + group + '"]').click(); await wait(80); } };   // Site Settings, at one of its categories
 const siteButton = (id, words) => qa('#dlgSettings [data-setting="' + id + '"] .seg button').find(b => b.textContent.indexOf(words) >= 0);

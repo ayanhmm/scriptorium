@@ -36,7 +36,7 @@ def op(s, folder, m):
 
 def page_mark(s, folder):
     """The restore mark the story page is given (SERVER.restored), as a window that opens it now gets it."""
-    html = s.get("/story/" + folder)[2].decode("utf-8")
+    html = s.get("/story/" + folder + "/chart")[2].decode("utf-8")
     m = re.search(r"var SERVER = (\{.*?\});", html)
     return json.loads(m.group(1)).get("restored") if m else None
 
@@ -118,7 +118,7 @@ def restore_group(Server, prefix):
     ck["and still no lost saves"] = op(s, "tale", {"op": "checks"}).get("lost") == []
     r = op(s, "tale", {"op": "restore", "name": "data-20261210-120000.json"})
     ck["a whole-story file is restored as data.json alone, the pieces gone"] = r.get("ok") is True and list(files_of(tale)) == ["data.json"] and load_json(f"{tale}/data.json", {}).get("meta", {}).get("title") == "Tale whole, December"
-    ck["the story opens after it, with no lost saves"] = s.get("/story/tale")[0] == 200 and op(s, "tale", {"op": "checks"}).get("lost") == []
+    ck["the story opens after it, with no lost saves"] = s.get("/story/tale/chart")[0] == 200 and op(s, "tale", {"op": "checks"}).get("lost") == []
     o_now = load_json(f"{old}/data.json")
     r = op(s, "old", {"op": "restore", "name": "data-20261202-100000"})
     wb = [n for n in os.listdir(f"{old}/backups") if n.endswith("-before-restore.json")]

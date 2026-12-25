@@ -1,5 +1,5 @@
 const T = window.__tlTest;
-try {
+// ==== on every page
 await wait(400);
 // 1. a text file that cannot be read is never taken for an empty one
 T.openTab('char', 'Mira', 'text'); await wait(900);
@@ -11,10 +11,10 @@ ck('saving something else leaves the unreadable file alone, and the save works',
 // 2. a writer's own angle brackets stay in the Markdown manuscript (checked on disk: the test app writes it into the story folder)
 window.__tlMenu('compile:read'); await wait(800);
 // 3. ⌘J from the writing desk leaves the desk first
-window.__tlMenu('writing'); await wait(500);
-const wasWriting = document.body.classList.contains('writing');
-window.__tlMenu('board'); await wait(400);
-ck('Scene Board (⌘J) from the writing desk leaves the desk and shows the board', wasWriting && !document.body.classList.contains('writing') && !q('#boardView').hidden);
-window.__tlMenu('board'); await wait(200);
-} catch (e) { ck('ERROR ' + e.message, false); }
+await goMenu('writing');
+// ==== next page
+await until(() => document.body.classList.contains('writing') && q('#dBody .rte'));
+keep('was', document.body.classList.contains('writing')); await goMenu('board');
+// ==== next page
+ck('Scene Board (⌘J) from the writing desk leaves the desk and shows the board', kept('was') && !document.body.classList.contains('writing') && !q('#boardView').hidden);
 note();

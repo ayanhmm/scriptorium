@@ -1,7 +1,7 @@
 // The AI agents add-on taken out (user-additional-features/ai-agents/ missing): its places say to contact the app administrator, and the rest works.
 const T = window.__tlTest;
 const addonsLine = (Array.from(document.scripts).map(s => s.textContent).join('\n').match(/var ADDONS = (\{[^;]*\});/) || [])[1] || '';
-ck('the page is told AI agents are not installed (and the others are)', addonsLine !== '' && !/"ai-agents"/.test(addonsLine) && /"scene-board"/.test(addonsLine));
+ck('the page is told AI agents are not installed (and the others are)', addonsLine !== '' && !/"ai-agents"/.test(addonsLine) && /"timeline-chart"/.test(addonsLine));
 const msgOK = () => /AI agents cannot connect\. Contact the app administrator to get it\./.test((q('#toast') || {}).textContent || '');
 window.__tlMenu('suggestions'); await wait(300);
 ck('File ▸ Import ▸ Import Agent Suggestions… says AI agents cannot connect, and to contact the app administrator', msgOK() && !q('dialog[open]'));

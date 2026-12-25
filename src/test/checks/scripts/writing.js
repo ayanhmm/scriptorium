@@ -1,7 +1,9 @@
 const T = window.__tlTest;
 const vis = el => !!(el && el.offsetParent !== null && el.getBoundingClientRect().height > 0);
-
-window.__tlMenu('writing'); await wait(300);
+// ==== on every page
+await goMenu('writing');
+// ==== next page
+await until(() => q('#dBody .ncard'));
 ck('the writing bar has the checkbox', !!q('#wrAll'));
 ck('the word count is in Scene settings, not the bar', !q('#writeBar #wrWords') && !!q('#sceneBar #wrWords'));
 ck('scene headings are smaller', parseFloat(getComputedStyle(q('#dBody .scenehead input')).fontSize) <= 15.5);
@@ -43,6 +45,7 @@ q('#wrZoomLbl').click(); await wait(80);
 ck('the percentage resets the zoom', q('#wrZoomLbl').textContent === '100%');
 q('#wrAll').click(); await wait(350);
 ck('switching it off gives one scene at a time, always editable', qa('#dBody .rte').length >= 1 && qa('#dBody .wrEd').length === 0 && !q('#dBody').classList.contains('scriptAll'));
-window.__tlMenu('writing'); await wait(200);
+await goMenu('writing');
+// ==== next page
 ck('writing mode can be left', !document.body.classList.contains('writing'));
 return JSON.stringify({ checks });

@@ -2,11 +2,13 @@
 // Writing Desk; #34 the Writing Desk closes when its chapter is removed
 const T = window.__tlTest;
 const openTool = async (label, id) => { q('#toolsBtn').click(); await wait(150); qa('#colPop .mi, #colPop button, #colPop [role=menuitem]').find(x => x.textContent.trim().indexOf(label) === 0).click(); await until(() => q(id) && q(id).open, 3000); };
-try {
+// ==== on every page
 await wait(400);
 T.toast('A long message that explains why something was refused and what to do about it, in two or three full sentences of plain words. It takes a while to read, so it stays.'); await wait(3500);
 ck('#36 a long message is still on screen after 3.5 seconds', !q('#toast').hidden);
-window.__tlMenu('writing'); await wait(500);
+await goMenu('writing');
+// ==== next page
+await until(() => q('#dBody .ncard'));
 if (!q('#dBody .rte')) { const rc = q('#dBody .rich'); if (rc) rc.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); await wait(300); }
 const ed = q('#dBody .rte');
 ed.focus(); ed.dispatchEvent(new FocusEvent('focus'));   // (a headless browser without window focus fires no focus event of its own)
@@ -20,9 +22,9 @@ q('#searchIn').focus(); q('#searchIn').dispatchEvent(new KeyboardEvent('keydown'
 ck('#33 Esc in Search closes Search but not the Writing Desk', document.body.classList.contains('writing'));
 const mid = T.detail().id, idx = T.data().moments.findIndex(m => m.id === mid);
 await openTool('Chapters…', '#dlgMoments');
-qa('#dlgMoments tbody tr')[idx].querySelector('button.danger').click(); await wait(400);
-q('#dlgMoments').close(); await wait(300);
+keep('mid', mid); await leave(() => qa('#dlgMoments tbody tr')[idx].querySelector('button.danger').click());
+// ==== next page
+const mid = kept('mid');
 ck('#34 removing the chapter being written closes the Writing Desk', !T.data().moments.some(m => m.id === mid) && !document.body.classList.contains('writing'));
-} catch (e) { ck('ERROR ' + e.message, false); }
 note();
 return JSON.stringify({ checks });

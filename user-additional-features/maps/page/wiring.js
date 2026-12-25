@@ -174,7 +174,7 @@ function mapDescribe(a, b) {   // what changed in the maps, for undo and redo
   (a.mapPieces || []).forEach(function (p) { if (bp.indexOf(p.id) < 0) out.push('Forgot the piece “' + p.name + '”'); });
   return out;
 }
-(function () {   // the view: its place on the page, and the core's left menu, address (?view=map), undo and zoom
+(function () {   // the view: its place on the page, and the core's left menu, undo and zoom (its page, /story/<name>/map, is in addon.json)
   var main = h('main', { id: 'mapView', hidden: 'hidden', 'aria-label': 'Maps' }), rv = $('#relView') || $('#boardView');
   if (rv) rv.after(main); else (document.getElementById('app') || document.body).appendChild(main);
   addOnView({

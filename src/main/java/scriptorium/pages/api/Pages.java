@@ -13,8 +13,17 @@ public interface Pages {
     /** The stories screen with its data. */
     String homeWith(Map<String, Object> library);
 
-    /** The story page with the story in it; server: what the page needs to talk to this server (null: a read-only copy, with no server and no tab icon). */
-    String storyWith(Object data, Map<String, Object> server);
+    /** The names of a story's pages, one for each view, as in /story/&lt;name&gt;/&lt;view&gt;. */
+    java.util.Set<String> views();
+
+    /** One page of a story with the story in it; server: what the page needs to talk to this server. */
+    String storyPage(String view, Object data, Map<String, Object> server);
+
+    /** The read-only copy: one file with every view and the story in it, which needs no server. */
+    String copyWith(Object data);
+
+    /** The page behind /story/&lt;name&gt;, which goes on to the view chosen in Site Settings. */
+    String openStory(String name);
 
     /** One of the app's icons by file name, or null. */
     byte[] icon(String name);

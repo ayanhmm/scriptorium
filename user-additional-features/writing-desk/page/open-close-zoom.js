@@ -64,6 +64,7 @@ function wrZoomTo(z, cy) {   // text size of the writing desk (pinch, or the but
 function wrZoomBy(f) { wrZoomTo(wrZ() * f); persistPrefs(); }
 function leaveWriting() {
   if (!WR) return;
+  if (goesTo('chart')) return;
   WRE = null;
   clearInterval(wrTimer);
   var w = WR;

@@ -3,14 +3,16 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const boardOrder = () => qa('#boardView .bflow .bcard').map(c => c.getAttribute('data-mid') + ':' + c.getAttribute('data-sid'));
 const scriptOrder = () => qa('#dBody .ncard.wr').map(c => c.getAttribute('data-mid') + ':' + c.getAttribute('data-sid'));
 
+// ==== on every page
 await wait(300);
 const reading = T.reading();
 ck('reading order to start with', !T.story() && same(T.order(), reading) && reading.length === 6);
-window.__tlMenu('board'); await wait(400);
+await goMenu('board');
+// ==== next page
 ck('reading order: the board has a column per chapter, no flow', qa('#boardView .bcol').length === 8 && !q('#boardView .bflow') && q('#bOrder').textContent === 'Reading order');
 
 q('#bOrder').click(); await wait(500);
-const chrono = T.order();
+const reading = T.reading(), chrono = T.order();
 ck('this story really differs between the two orders', !same(chrono, reading));
 ck('chronological order on the board: one flow of cards, no chapter columns', !!q('#boardView .bflow') && qa('#boardView .bcol').length === 0 && q('#bOrder').textContent === 'Chronological order' && q('#bOrder').getAttribute('aria-pressed') === 'true');
 ck('the board shows the scenes in chronological order', same(boardOrder(), chrono));
@@ -20,14 +22,17 @@ ck('every card shows when it happens, and the times never go down along the flow
 ck('the heading and the subheading of a card do not overlap', qa('#boardView .bflow .bcard').every(c => { const a = c.querySelector('.bcw'), b = c.querySelector('.ssub'); return !b || a.getBoundingClientRect().bottom <= b.getBoundingClientRect().top + 0.5; }));
 ck('the chart follows the same setting: its columns are the same scenes in the same order', same(T.cols(), chrono) && q('#storyBtn').textContent === 'Chronological order');
 
-window.__tlMenu('writing'); await wait(500);
+keep('chrono', chrono); await goMenu('writing');
+// ==== next page
+await until(() => q('#dBody .ncard'));
+const reading = T.reading(), chrono = kept('chrono');
 ck('the writing desk follows it: its order box says chronological', q('#wrOrder').value === 'chrono');
 q('#wrAll').click(); await wait(600);
 ck('the whole script is in the same chronological order', same(scriptOrder(), chrono));
 q('#wrOrder').value = 'read'; q('#wrOrder').dispatchEvent(new Event('change', { bubbles: true })); await wait(600);
 ck('changing the order on the writing desk changes it everywhere: reading order again', !T.story() && same(scriptOrder(), reading) && T.cols().length === 8 && q('#storyBtn').textContent === 'Reading order');
-window.__tlMenu('writing'); await wait(500);   // leave the writing desk
-window.__tlMenu('board'); await wait(500);
+await goMenu('board');
+// ==== next page
 ck('and the scenes board is back to chapter columns', qa('#boardView .bcol').length === 8 && !q('#boardView .bflow'));
 
 q('#bOrder').click(); await wait(500);

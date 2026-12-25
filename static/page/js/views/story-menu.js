@@ -7,15 +7,16 @@ var STORY_VIEWS = [   // cmd: its shortcut
   { key: 'writing', go: 'write', title: 'Writing Desk', name: 'Writing', icon: 'writing', tint: 3, cmd: 'writing' }
 ];
 function storyViews() {   // with those of the add-ons (addOnView in switching.js: icon and tint are optional)
-  return STORY_VIEWS.concat(ADDON_VIEWS.map(function (x) { return { key: x.key, go: x.key, title: x.name, name: x.name, icon: x.icon || 'view', tint: x.tint || 5 }; }));
+  var known = STORY_VIEWS.map(function (v) { return v.key; }), others = PAGE ? Object.keys(VIEWS_OF).filter(function (k) { return known.indexOf(k) < 0; }).map(function (k) { return Object.assign({ key: k }, VIEWS_OF[k]); }) : ADDON_VIEWS;   // (on another page than its own, an add-on's view is only its name and icon)
+  return STORY_VIEWS.concat(others.map(function (x) { return { key: x.key, go: x.key, title: x.name, name: x.name, icon: x.icon || 'view', tint: x.tint || 5 }; }));
 }
 function buildStoryMenu() {
   var home = APP ? [{ key: 'home', id: 'homeBtn', name: 'Home', title: 'Home: all your stories', img: SERVER ? '/icon-192.png' : '', icon: 'home', href: SERVER ? '/' : '', go: function () { toApp({ type: 'home' }); } }] : [];   // (a read-only copy has no stories screen)
   buildSideMenu([home, storyViews().map(function (v) {
-    return { key: v.key, view: true, name: v.name, title: v.title + keyNote(v.cmd), icon: v.icon, tint: v.tint, href: SERVER ? location.pathname + '?view=' + v.key : '', go: function () { closePop(); goView(v.go); } };
+    return { key: v.key, view: true, name: v.name, title: v.title + keyNote(v.cmd), icon: v.icon, tint: v.tint, href: SERVER ? '/story/' + encodeURIComponent(SERVER.story) + '/' + v.key : '', go: function () { closePop(); goView(v.go); } };
   })]);
 }
-SITE = { server: !!SERVER, root: SERVER && SERVER.root, writer: SERVER && SERVER.writer, addons: SERVER && ADDONS, setTheme: setTheme,
+SITE = { server: !!SERVER, root: SERVER && SERVER.root, writer: SERVER && SERVER.writer, addons: SERVER && Object.keys(VIEWS_OF).reduce(function (o, k) { o[VIEWS_OF[k].addon] = true; return o; }, Object.assign({}, ADDONS)), setTheme: setTheme,
   autosave: function () { return AUTO.min; }, setAutosave: APP ? setAutosave : null };
 $('#settingsBtn').addEventListener('click', function () {
   var items = [['settings', 'Site Settings…', openSettings]];

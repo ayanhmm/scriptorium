@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scriptorium</title>
+<script>
+/* /story/<name>: on to one of its pages, the one chosen in Site Settings ▸ Opening stories (this browser keeps that choice, and the view a story was left on) */
+(function () {
+  var story = __STORY__, keep = function (k) { try { return localStorage.getItem('scriptorium:' + k) || ''; } catch (e) { return ''; } }, view = keep('openview'), last = {};
+  if (view === 'last') { try { last = JSON.parse(keep('prefs:' + story)) || {}; } catch (e) {} view = last.view; }
+  if (typeof view !== 'string' || !/^[a-z][a-z0-9-]*$/.test(view)) view = 'chart';
+  location.replace('/story/' + encodeURIComponent(story) + '/' + view + location.search + location.hash);
+})();
+</script>
+</head>
+<body></body>
+</html>

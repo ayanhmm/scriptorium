@@ -1,12 +1,13 @@
 // Maps add-on, step 6 (2026-12-09): ⬇ SVG and ⬇ PNG save the map as a picture: the layers shown now (a hidden one stays out), pins with their names,
 // no traced picture, nothing of the desk (no classes, no ids of shapes); the PNG twice the map's size
 const T = window.__tlTest;
+// ==== on every page
+await goTo('map');
+// ==== next page
 const got = [];
 const realClick = HTMLAnchorElement.prototype.click;
 HTMLAnchorElement.prototype.click = function () { if (this.download) got.push({ name: this.download, href: this.href }); else realClick.call(this); };
-try {
-await wait(400);
-await goTo('map'); await wait(300);
+await wait(300);
 const ls = q('#mapView .mlaylist select[data-layer="borders"]'); ls.value = 'hide'; ls.dispatchEvent(new Event('change')); await wait(80);
 q('#mapView .mbar button[aria-label="Save this map as an SVG picture"]').click(); await until(() => got.length === 1, 3000);
 const svgText = got[0] ? await (await fetch(got[0].href)).text() : '';
@@ -20,7 +21,6 @@ q('#mapView .mbar button[aria-label="Save this map as a PNG picture"]').click();
 const blob = got[1] ? await (await fetch(got[1].href)).blob() : null;
 const bmp = blob ? await createImageBitmap(blob) : null;
 ck('⬇ PNG saves a picture of it, twice the map\'s size', !!got[1] && got[1].name === 'old-realm.png' && blob.type === 'image/png' && bmp && bmp.width === 3200 && bmp.height === 2000);
-} catch (e) { ck('ERROR ' + e.message, false); }
 HTMLAnchorElement.prototype.click = realClick;
 note();
 return JSON.stringify({ checks });

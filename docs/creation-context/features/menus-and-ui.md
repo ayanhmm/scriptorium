@@ -5,7 +5,7 @@ The owner's taste for this app (general version: preferences folder `design/ui-a
 ## The shell (2026-12-24, after Pixel Studios)
 - **A left menu and a top bar on every page** (`static/page/js/shell/`, shared by the story page and the stories screen): Home, the views as a picture above a name, Saved and Settings at the bottom. The View menu, the ‹ Stories button and the *Legend and help* strip are gone.
 - **Site Settings** is one list, `SITE_SETTINGS`: a new site-wide choice is one entry there, never a line in a menu.
-- **Every place has an address**: `?view=`, `open=<kind>.<id>`, `tab=`, `scene=<chapter>.<scene>`, `popup=<name>[.<part>]`; on the stories screen `popup=` and `q=`. A new window adds itself to `POPUPS`. Only a change of view is a step in the browser's history.
+- **Every place has an address**: `/story/<name>/<view>`, then `open=<kind>.<id>`, `tab=`, `scene=<chapter>.<scene>`, `popup=<name>[.<part>]`; on the stories screen `popup=` and `q=`. A new window adds itself to `POPUPS`. Each view is a page, so a change of view is a step in the browser's history; the rest is written over the step it belongs to.
 
 ## Menus
 - **Grouped, not long**: submenus that open to the side. The page's File menu (browser) and the Mac menu bar have the same structure:

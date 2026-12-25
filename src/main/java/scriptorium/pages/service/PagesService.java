@@ -1,6 +1,7 @@
 package scriptorium.pages.service;
 
 import scriptorium.addons.api.AddOnPage;
+import scriptorium.addons.api.AddOnView;
 import scriptorium.pages.api.Pages;
 import scriptorium.store.dao.app.StaticFilesDao;
 import scriptorium.util.Computer;
@@ -8,8 +9,12 @@ import scriptorium.util.Json;
 
 import java.io.IOException;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -17,8 +22,17 @@ import java.util.regex.Pattern;
 public final class PagesService implements Pages {
     private static final String ICON_LINKS = "<link rel=\"icon\" type=\"image/png\" href=\"/favicon.png\"><link rel=\"apple-touch-icon\" href=\"/apple-touch-icon.png\">";
 
-    /** The story page (with __SERVER__ and __DATA__ still to fill), the stories screen (with <!--__BOOT__--> to fill), the guide for AI agents, the product's name. */
-    private final String storyPage, home, aiGuide, product;
+    /** The views the app itself knows; an add-on may bring more. One whose add-on is missing still has its page, which says so. */
+    private static final List<String> VIEWS = List.of("chart", "scenes", "connections", "table", "writing");
+    /** The read-only copy, which has every view. */
+    private static final String ALL = "";
+
+    /** A page as made for these add-ons. */
+    private record Made(Set<String> addOns, String page) {}
+
+    /** The story page's own parts, before the add-ons'; the page with them (with __SERVER__ and __DATA__ still to fill), the stories screen (with <!--__BOOT__--> to fill), the guide for AI agents, the product's name. */
+    private final String parts, home, aiGuide, product, open;
+    private final Map<String, Made> made = new ConcurrentHashMap<>();
     private final AddOnPage addOns;
     private final StaticFilesDao files;
 
@@ -26,7 +40,8 @@ public final class PagesService implements Pages {
         this.files = files;
         this.addOns = addOns;
         PageAssembler assembler = new PageAssembler(files);
-        storyPage = Computer.words(addOns.intoPage(assembler.assemble()));   // each installed add-on's parts in their places
+        parts = assembler.assemble();
+        String storyPage = page(ALL);
         Matcher name = Pattern.compile("var APP_NAME = '([^']+)'").matcher(storyPage);
         product = name.find() ? name.group(1) : "Scriptorium";
         aiGuide = files.page("ai-guide.md").strip() + "\n";
@@ -34,7 +49,19 @@ public final class PagesService implements Pages {
         int sv = storyPage.indexOf("__SERVER__"), dt = storyPage.indexOf("__DATA__");
         if (sv < 0 || dt < 0 || storyPage.indexOf("__SERVER__", sv + 1) >= 0 || storyPage.indexOf("__DATA__", dt + 1) >= 0) throw new IOException("the story page needs one __SERVER__ and one __DATA__");
         if (h.split("<!--__AIGUIDE__-->", -1).length != 2 || aiGuide.toLowerCase(Locale.ROOT).contains("</script")) throw new IOException("home.html needs one <!--__AIGUIDE__--> slot, and the guide may not hold </script");
+        open = files.page("open-story.html");
         home = h.replace("<!--__AIGUIDE__-->", aiGuide);
+    }
+
+    /** Each add-on's parts in their places; made once for each view. */
+    private String page(String view) {
+        Set<String> on = Set.copyOf(addOns.ids());
+        Made m = made.get(view);
+        if (m == null || !m.addOns().equals(on)) {
+            m = new Made(on, Computer.words(addOns.intoPage(parts, view.equals(ALL) ? null : view)));
+            made.put(view, m);
+        }
+        return m.page();
     }
 
     @Override
@@ -53,9 +80,33 @@ public final class PagesService implements Pages {
     }
 
     @Override
-    public String storyWith(Object data, Map<String, Object> server) {
-        String page = storyPage;
-        if (server != null) page = page.replaceFirst("</head>", Matcher.quoteReplacement(ICON_LINKS + "</head>"));
+    public Set<String> views() {
+        Set<String> all = new LinkedHashSet<>(VIEWS);
+        for (AddOnView v : addOns.views()) all.add(v.key());
+        return all;
+    }
+
+    /** The page is told which view it is, and which add-on each of the others needs (view, views). */
+    @Override
+    public String storyPage(String view, Object data, Map<String, Object> server) {
+        Map<String, Object> about = new LinkedHashMap<>(server), others = new LinkedHashMap<>();
+        for (AddOnView v : addOns.views()) {
+            Map<String, Object> o = new LinkedHashMap<>(v.about());
+            o.put("addon", v.addOn());
+            others.put(v.key(), o);
+        }
+        about.put("view", view);
+        about.put("views", others);
+        return filled(page(view).replaceFirst("</head>", Matcher.quoteReplacement(ICON_LINKS + "</head>")), data, about);
+    }
+
+    @Override
+    public String copyWith(Object data) { return filled(page(ALL), data, null); }
+
+    @Override
+    public String openStory(String name) { return open.replace("__STORY__", Json.write(name)); }
+
+    private static String filled(String page, Object data, Map<String, Object> server) {
         int a = page.indexOf("__SERVER__"), b = page.indexOf("__DATA__");   // filled in one pass, by place (review 2026-12-09 #17: a folder or writer named "…__DATA__…" was filled again)
         String sv = server == null ? "null" : Json.write(server), dt = Json.write(data, false);
         if (a < b) return page.substring(0, a) + sv + page.substring(a + "__SERVER__".length(), b) + dt + page.substring(b + "__DATA__".length());

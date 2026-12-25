@@ -9,9 +9,11 @@ const tool = async t => { q('#mapView .mtool[data-tool="' + t + '"]').click(); a
 const map = i => T.data().maps[i || 0], shapes = () => map().shapes;
 const newMap = async name => { window.prompt = () => name; const pick = q('#mapView .mpick'), n = (T.data().maps || []).length; pick.value = '__new'; pick.dispatchEvent(new Event('change')); await until(() => T.data().maps.length === n + 1 && board(), 3000); };
 const pickMap = async id => { const p = q('#mapView .mpick'); p.value = id; p.dispatchEvent(new Event('change')); await wait(80); };
-try {
+// ==== on every page
 await wait(400);
 await goTo('map');
+// ==== next page
+await wait(300);
 await until(() => q('#mapView .mpick'), 3000);
 await newMap('First');
 await tool('coast'); await click(200, 200); await click(600, 200); await click(600, 500); await dbl(300, 600);
@@ -55,6 +57,5 @@ const big = await new Promise(f => nz.toBlob(f, 'image/png')), old = map(0).trac
 const f3 = q('#mapView .mtracedet input[type=file]'); f3.files = d3.files; f3.dispatchEvent(new Event('change')); await until(() => map(0).trace.f !== old, 15000);
 ck('(the png is past what the server takes as one picture)', big.size * 4 / 3 > 14000000);
 ck('a very detailed png is kept as a jpg', map(0).trace.f !== old && /\.jpg$/.test(map(0).trace.f));
-} catch (e) { ck('ERROR ' + e.message, false); }
 note();
 return JSON.stringify({ checks });

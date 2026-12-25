@@ -28,6 +28,6 @@ A map is shapes, not paint. Each shape is kept as its kind, points and colours i
 - `server/` (`MapsAddOn`, `SymbolPackDao`): `GET /api/maps/symbols`, the packs as they are (never through a shortcut, 4 MB each at most), built with the app by run.sh.
 - `user-map-symbols/map-symbols.json`: the desk's own pack (27 symbols); add more beside it.
 
-**Without it:** View has no Map, and `?view=map` shows the chart. A story's maps stay in it untouched: the core checks and keeps `maps` (`validMaps` in `static/page/js/checks/map-checks.js`), and saves them in `index/maps.json` as before. The pins, symbols and your pieces stay too.
+**Without it:** View has no Map, and `/story/<name>/map` shows the chart. A story's maps stay in it untouched: the core checks and keeps `maps` (`validMaps` in `static/page/js/checks/map-checks.js`), and saves them in `index/maps.json` as before. The pins, symbols and your pieces stay too.
 
 **Needs:** the **Pictures** add-on only for Trace a picture (it stores the picture); without it, that button says Pictures cannot connect.

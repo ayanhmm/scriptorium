@@ -35,7 +35,7 @@ final class CommandLine {
             String folder = (String) m.get("folder");
             Path story = app.stories().path(folder);
             Object data = Long.valueOf(4).equals(app.storyFiles().layoutOf(story)) ? app.storyFiles().piecesForPage(story, false) : app.storyFiles().readWhole(story);   // (a read-only copy can't read anything later: it gets everything)
-            System.out.println("Wrote " + export.write(folder + "-viewable.html", app.pages().storyWith(data, null)));
+            System.out.println("Wrote " + export.write(folder + "-viewable.html", app.pages().copyWith(data)));
         }
         return 0;
     }

@@ -1,5 +1,5 @@
 // Maps add-on, step 1 (2026-12-09): View ▸ Map opens the map desk; a new map; each tool draws its shape on the layer chosen; fill, move, reshape,
-// layers shown, dimmed or hidden and reordered; undo and redo one shape at a time; the address says ?view=map; saved as index/maps.json
+// layers shown, dimmed or hidden and reordered; undo and redo one shape at a time; the address says /map; saved as index/maps.json
 const T = window.__tlTest;
 const board = () => q('#mapView .msvg');
 const at = (x, y) => { const p = board().createSVGPoint(); p.x = x; p.y = y; const c = p.matrixTransform(board().getScreenCTM()); return { clientX: c.x, clientY: c.y }; };   // map units to the screen, as the board itself does
@@ -10,14 +10,15 @@ const click = async (x, y) => { fire('pointerdown', x, y); fire('pointerup', x, 
 const tool = async (t) => { q('#mapView .mtool[data-tool="' + t + '"]').click(); await wait(60); };
 const shapes = () => (T.data().maps[0] || { shapes: [] }).shapes;
 const key = (k, o) => board().dispatchEvent(new KeyboardEvent('keydown', Object.assign({ key: k, bubbles: true, cancelable: true }, o || {})));
-try {
+// ==== on every page
 await wait(400);
 const item = q('#rail [data-view="map"]');
 ck('the left menu lists Map', !!item && item.textContent === 'Map');
-item.click(); await until(() => q('#mapView') && !q('#mapView').hidden, 3000);
+await leave(() => item.click());
+// ==== next page
+await until(() => q('#mapView') && !q('#mapView').hidden, 3000);
 ck('View ▸ Map shows the map desk, and the chart is out of the way', !q('#mapView').hidden && getComputedStyle(q('#chartArea')).display === 'none');
-await until(() => new URLSearchParams(location.search).get('view') === 'map', 2000);
-ck('the address says ?view=map', new URLSearchParams(location.search).get('view') === 'map');
+ck('the address says /map', /\/map$/.test(location.pathname));
 ck('a story with no maps says how to start one', /New map/.test(q('#mapView .mempty').textContent));
 window.prompt = () => 'Kingdom of Salt';
 const pick = q('#mapView .mpick'); pick.value = '__new'; pick.dispatchEvent(new Event('change')); await until(() => board(), 3000);
@@ -108,9 +109,9 @@ key('Delete'); await wait(80);
 ck('Delete removes the picked shape', !shapes().some(x => x.id === s[7].id));
 // leaving and coming back
 await goTo('chart');
-ck('Chart in the left menu leaves the map', q('#mapView').hidden && getComputedStyle(q('#chartArea')).display !== 'none' && new URLSearchParams(location.search).get('view') === 'chart');
+// ==== next page
+ck('Chart in the left menu leaves the map', !q('#mapView') && getComputedStyle(q('#chartArea')).display !== 'none' && /\/chart$/.test(location.pathname));
 T.save(); await saved();
 ck('the save went through', !T.status || /^Saved /.test(T.status()));
-} catch (e) { ck('ERROR ' + e.message, false); }
 note();
 return JSON.stringify({ checks });

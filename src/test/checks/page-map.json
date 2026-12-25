@@ -133,7 +133,8 @@
       "stories2.js",
       "dec24_keys1.js",
       "dec24_keys2.js",
-      "dec24_keys3.js"
+      "dec24_keys3.js",
+      "pages1.js"
     ]
   },
   "files": {
@@ -878,6 +879,14 @@
       "draft_page1.js",
       "draft_page2.js"
     ],
-    "src/test/checks/drafts_checks.py": []
+    "src/test/checks/drafts_checks.py": [],
+    "src/main/java/scriptorium/web/StoryRoute.java": [
+      "@shell"
+    ],
+    "static/page/open-story.html": [
+      "@shell"
+    ],
+    "src/test/checks/pages_checks.py": [],
+    "static/page/js/shell/README.md": []
   }
 }

@@ -2,6 +2,13 @@
 
 Every step of building it, dated, with what it gives you. The plan is [docs/creation-context/plan-2026-12-09-java-app.md](docs/creation-context/plan-2026-12-09-java-app.md). The changelog moved here from the Scriptorium folder's top on 2026-12-24 (as Pixel Studios keeps its notes in `docs/creation-context/`). Entries before 2026-12-16 say `web-java/` for the folder that is now the Scriptorium folder itself.
 
+## 2026-12-25 · Each view of a story is a page of its own (pages and APIs, step 4)
+- `/story/<name>/chart`, `scenes`, `connections`, `table`, `writing`, `map`: each page loads only its own view's code. `/story/<name>` goes on to the view chosen in Site Settings, and old `?view=` links to that view's page.
+- The open details panel, filters, zoom and order go along, as unsaved edits and Undo do. Undoing something another page shows goes there first and says so; the next press undoes it.
+- The writing desk with nothing to write (no scenes, a text that can't be read) goes to the chart, which says why. With "Show entire script" on and one text damaged, it opens the scene on its own instead of nothing.
+- An add-on says which view it is about in `addon.json` (`view`). The read-only copy stays one file with every view.
+- Checks: `pages1.js` (12 pages in a row) and server group `pages`; 16 page scripts are now in parts, one for each page (`// ==== next page`, see `src/test/checks/README.md`).
+
 ## 2026-12-25 · Unsaved edits and Undo go from page to page (pages and APIs, step 4, first part)
 - **Reload a story, or open another page of it in the same tab, and your unsaved edits are still there**, with every Undo and Redo step, past the last save too. Each step is sent to the server a moment after you make it (`static/page/js/saving/draft.js`).
 - Save is as it was. If someone else saved the same part meanwhile, the save merges it, as before. *Don't Save* throws the draft away. A copied tab gets a draft of its own.

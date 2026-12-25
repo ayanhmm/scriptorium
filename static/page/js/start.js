@@ -1,7 +1,7 @@
 /* ---------- start ---------- */
 openDraft();
-buildStoryMenu(); buildEditBar(); applyCollapsed(); derive(); buildStoryBtn(); updateViewBtn(); renderAll(); renderArmed();
-// in a browser: open on what the address names, and follow Back / Forward
-if (SERVER) { window.addEventListener('popstate', applyViewAddress); setTimeout(openFromAddress, 0); }
+buildStoryMenu(); buildEditBar(); applyCollapsed(); derive(); buildStoryBtn(); updateViewBtn(); if (PAGE) openOwnView();
+renderAll(); renderArmed();
+if (SERVER) setTimeout(openFromAddress, 0);   // what else the address names
 if (APP && PREFS.edit) setEdit(true);
 })();

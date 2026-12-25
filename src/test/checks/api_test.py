@@ -31,6 +31,7 @@ import urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from windows_checks import windows_group   # noqa: E402
 from drafts_checks import drafts_group   # noqa: E402
+from pages_checks import pages_group   # noqa: E402
 from read_checks import read_group   # noqa: E402
 from restore_checks import restore_group   # noqa: E402
 from restore_repair_checks import restore_repair_group   # noqa: E402
@@ -418,7 +419,7 @@ def group_server():
         ck["a missing card is made again"] = b"The Salt Road" in req("GET", "/")[2] and os.path.exists(cardp)
         ck["the page's story list carries no counts of characters, scenes or words"] = b'"characters"' not in req("GET", "/")[2].split(b"__LIB")[0] and not re.search(rb'"(characters|scenes|words)":\s*\d', req("GET", "/")[2].split(b"window.__LIB")[-1].split(b"</script>")[0])
         ck["another host name is refused"] = req("GET", "/", host="evil.example")[0] == 403
-        st, _, body = req("GET", "/story/the-salt-road")
+        st, _, body = req("GET", "/story/the-salt-road/chart")
         page = body.decode("utf-8", "replace")
         ck["a story opens in the editor page, with no stamp in its settings"] = st == 200 and "Silver compass" in page and "var SERVER = {" in page and '"stamp"' not in page
         stf, hdf, bodyf = req("GET", "/favicon.png", cookie=False)
@@ -439,7 +440,7 @@ def group_server():
         old_copy = json.load(open(f"{SR}/backups/{bks[0]}", encoding="utf-8")) if len(bks) == 1 else {}
         ck["the first save of an old single-file story keeps that file as a backup (before-split), whole, with its details inside"] = len(bks) == 1 and "before-split" in bks[0] and old_copy.get("meta", {}).get("title") == "The Salt Road" and bool(old_copy.get("details"))
         ck["the story is now kept in pieces (layout 4): data.json holds only the title and settings; every area, chapter chart, description and text is its own file"] = on_disk["meta"].get("layout") == 4 and not any(k in on_disk for k in ("moments", "entities", "keys", "details")) and sorted(os.listdir(f"{SR}/index")) == sorted(p.split("/")[1] for p, _ in AREAS) and sorted(os.listdir(f"{SR}/bodies")) == sorted(detail_file(k) for k in d["details"]) and len(os.listdir(f"{SR}/chart")) > 0
-        st, _, again = req("GET", "/story/the-salt-road")
+        st, _, again = req("GET", "/story/the-salt-road/chart")
         ck["the story opens as its files with their stamps, for the page to put together, and with who is saving"] = st == 200 and b'"__pieces": 4' in again and b"Silver compass" in again and b'"stamps"' in again and b'"writer"' in again
         ck["a save writes no story.html, and removes an old one"] = not os.path.exists(f"{SR}/story.html")
         st, _, vbody = req("POST", "/api/viewable/the-salt-road", text, {"X-TL": "1"})
@@ -573,7 +574,7 @@ def group_server():
         write_json(f"{SR}/bodies/{mb} 2.json", cd)
         ed = json.loads(open(f"{SR}/entries/{mb}.json", encoding="utf-8").read()); ed["role"] = "COPY-ONLY-FIELD"
         write_json(f"{SR}/entries/{mb} (Sam's conflicted copy 2026-11-23).json", ed)
-        st, pg = req("GET", "/story/the-salt-road")[0], req("GET", "/story/the-salt-road")[2]
+        st, _, pg = req("GET", "/story/the-salt-road/chart")
         st, r = call({"op": "checks"})
         cps = r.get("copies", [])
         ck["a syncing service's conflicted copy is never read as part of the story"] = b"COPY-ONLY-FIELD" not in pg
@@ -623,7 +624,7 @@ def group_server():
         for lay, writer in ((2, write_layout2), (3, write_layout3)):
             OL = f"{lib}/older{lay}"
             writer(OL, d4)
-            st, _, pg = req("GET", f"/story/older{lay}")
+            st, _, pg = req("GET", f"/story/older{lay}/chart")
             ck[f"a story in layout {lay} opens whole, and the page knows it must be converted"] = st == 200 and b"Silver compass" in pg and f'"layout": {lay}'.encode() in pg and b"An earlier draft" in pg
             st, _, body = post_save(f"older{lay}", save4(OL, d4, fresh=True, migrate=True), {"X-TL": "1"})
             bk_old = [n for n in os.listdir(f"{OL}/backups") if "before-split" in n] if os.path.isdir(f"{OL}/backups") else []
@@ -631,7 +632,7 @@ def group_server():
             ck[f"its first save converts layout {lay}: the older folders go, layout 4's are written, and the story as it was is kept whole (before-split)"] = st == 200 and not os.path.exists(f"{OL}/details") and json.load(open(f"{OL}/data.json", encoding="utf-8"))["meta"]["layout"] == 4 and os.listdir(f"{OL}/snaps") == [detail_file("episode:m1")] and whole_old.get("meta", {}).get("title") == "Older Layout" and bool(whole_old.get("details", {}).get("episode:m1")) and "layout" not in whole_old.get("meta", {})
         ent = json.load(open(f"{lib}/older3/entries/{detail_file('episode:m1')}", encoding="utf-8"))["scenes"][tid0][0]
         ck["snapshots live only in snaps/; a scene's description has its word count and preview, not its text"] = "snaps" not in ent and "text" not in ent and isinstance(ent.get("words"), int) and "snaps" not in open(f"{lib}/older3/bodies/{detail_file('episode:m1')}", encoding="utf-8").read()
-        st, _, pg = req("GET", "/story/older3")
+        st, _, pg = req("GET", "/story/older3/chart")
         _, _, rd = req("POST", "/api/call/older3", json.dumps({"op": "read", "path": "snaps/" + detail_file("episode:m1")}), {"X-TL": "1"})
         ck["it opens again as its files, descriptions only (lazy); snapshots are read on request"] = st == 200 and b"An earlier draft" not in pg and b"Silver compass" in pg and b'"__pieces": 4' in pg and b'"lazy": true' in pg and b"An earlier draft" in rd
         api = lambda m: json.loads(req("POST", "/api/library", json.dumps(m), {"X-TL": "1"})[2] or b"{}")
@@ -647,7 +648,7 @@ def group_server():
         import urllib.parse
         AC = "Récit d’été"   # (no such folder: a name it would allow, but not there)
         shutil.copytree(f"{lib}/older3", f"{lib}/Récit dété")
-        st, _, pg = req("GET", "/story/" + urllib.parse.quote("Récit dété"))
+        st, _, pg = req("GET", "/story/" + urllib.parse.quote("Récit dété") + "/chart")
         shutil.copytree(f"{lib}/older3", f"{lib}/रामायण (old) — the owner's")
         ck["a story folder with an accented name opens, as in the Mac app"] = st == 200 and b"Silver compass" in pg and req("GET", "/story/" + urllib.parse.quote(AC))[0] == 404 and req("GET", "/story/" + urllib.parse.quote("a/b"))[0] == 404
         ck["story folder names follow one rule in all three versions: Devanagari, apostrophes, brackets and dashes open; a slash or a leading dot never"] = req("GET", "/story/" + urllib.parse.quote("रामायण (old) — the owner's"))[0] == 200 and req("GET", "/story/" + urllib.parse.quote(".hidden"))[0] == 404
@@ -710,7 +711,7 @@ def group_edges():
     os.remove(f"{lib}/tale/.presence")
     # "<" in the story: the data block in the page can never end early
     write_json(f"{lib}/old-layout/data.json", story(mutate=lambda d: d["meta"].__setitem__("title", "A <!--<script> title</script>")))
-    page = s.get("/story/old-layout")[2].decode("utf-8")
+    page = s.get("/story/old-layout/chart")[2].decode("utf-8")
     block = page.split('<script id="data" type="application/json">', 1)[1].split("</script>", 1)[0]
     ck["the story's data in its page escapes every \"<\" (the data block can never end early)"] = "<" not in block and json.loads(block)["meta"]["title"] == "A <!--<script> title</script>"
     st, _, body = s.get("/")
@@ -844,7 +845,7 @@ def group_addons():
     lib = tempfile.mkdtemp(prefix=TMP_PREFIX)
     write_json(f"{lib}/tale/data.json", story())
     s = Server(lib, env={"SCRIPTORIUM_ADDONS": f"{HOME}/src/test/checks/fixtures/addons"})
-    page = s.get("/story/tale")[2].decode("utf-8")
+    page = s.get("/story/tale/chart")[2].decode("utf-8")
     m = re.search(r"var ADDONS = (\{[^;]*\});", page)
     ck["an add-on in its place is loaded, and the page is told which are here"] = bool(m) and json.loads(m.group(1)) == {"scene-board": True}
     ck["its page parts go into the page where it marks their place (script, styles, markup)"] = "window.__testAddon = ADDONS['scene-board'] === true;" in page and ".test-addon-mark" in page and 'id="testAddonMark"' in page and "<!--#addon" not in page
@@ -857,7 +858,7 @@ def group_addons():
     s.stop()
     empty = tempfile.mkdtemp(prefix=TMP_PREFIX)
     s = Server(lib, env={"SCRIPTORIUM_ADDONS": empty})
-    page = s.get("/story/tale")[2].decode("utf-8")
+    page = s.get("/story/tale/chart")[2].decode("utf-8")
     ck["without it, its places are empty and the page knows it is missing"] = "var ADDONS = {};" in page and "__testAddon" not in page and "<!--#addon" not in page
     ck["without the AI agents add-on, the suggestion requests are not answered"] = s.post("/api/call/tale", {"op": "suggestions"})[1].get("error") == "Unknown request."
     ck["without it, its address and its requests are not answered"] = s.get("/addons/test/ping")[0] == 404 and s.post("/api/call/tale", {"op": "testEcho"})[1].get("error") == "Unknown request."
@@ -867,7 +868,7 @@ def group_addons():
     ck["without the pictures add-on the server neither takes nor sends pictures (they stay in the story's images/ folder)"] = s.post("/api/image/tale", {"ext": "png", "data": png})[0] == 404 and s.get("/img/tale/img-1.png")[0] == 404 and os.path.exists(f"{lib}/tale/images/img-1.png")
     s.stop()
     s = Server(lib)
-    real = s.get("/story/tale")[2].decode("utf-8")
+    real = "".join(s.get("/story/tale/" + v)[2].decode("utf-8") for v in ("chart", "scenes", "connections", "writing"))   # (each page has its own view's part)
     ck["the app's own add-ons folder is used when no other is named"] = "var ADDONS = " in real and "__testAddon" not in real
     ck["the scene board add-on (user-additional-features/scene-board/) is installed and in the page, its styles too"] = '"scene-board": true' in real and "function buildBoard(" in real and ".bcard {" in real
     ck["the connections page add-on (user-additional-features/connections/) is installed and in the page, its styles too"] = '"connections": true' in real and "function buildRel(" in real and ".rnode {" in real
@@ -1026,7 +1027,7 @@ def group_review2():
     ck["#16 half of an emoji in a title is kept as an escape, never turned into ?"] = "\\ud83d" in raw and '"Half ?' not in raw
     # 17: a folder named with __DATA__
     write_json(f"{lib}/notes__DATA__/data.json", story("Underscores"))
-    page = s.get("/story/notes__DATA__")[2].decode("utf-8")
+    page = s.get("/story/notes__DATA__/chart")[2].decode("utf-8")
     ck["#17 a story folder named “notes__DATA__” opens: the page is filled in one pass"] = '"story": "notes__DATA__"' in page and page.count('<script id="data" type="application/json">{') == 1
     # 21: reads never follow a shortcut
     open(f"{outside}/secret.json", "w").write('{"key": "char:Zed", "text": {"premise": "OUTSIDE SECRET"}}')
@@ -1062,7 +1063,7 @@ def group_review2():
     s.stop()
     # 18, 19, 20: broken add-ons are left out and the app starts; a part listed twice goes in once
     s = Server(lib, env={"SCRIPTORIUM_ADDONS": f"{HOME}/src/test/checks/fixtures/addons"})
-    page = s.get("/story/tale")[2].decode("utf-8")
+    page = s.get("/story/tale/chart")[2].decode("utf-8")
     m = re.search(r"var ADDONS = (\{[^;]*\});", page)
     on = json.loads(m.group(1)) if m else {}
     out = "".join(s.lines)
@@ -1172,7 +1173,7 @@ def group_maps():
     call({"op": "end", "lock": b.get("lock")})
     ck["a story's maps are saved as index/maps.json, one of its own files"] = b.get("ok") is True and w.get("ok") is True and load_json(f"{lib}/tale/index/maps.json", {}).get("maps", [{}])[0].get("name") == "World"
     ck["a file in index/ that is not one of the story's is still refused"] = bad.get("ok") is False and not os.path.exists(f"{lib}/tale/index/atlas.json")
-    page = s.get("/story/tale")[2].decode("utf-8")
+    page = s.get("/story/tale/chart")[2].decode("utf-8")
     ck["the page is sent the maps with the rest of the story"] = '\\"index/maps.json\\"' in page or '"index/maps.json"' in page
     w2 = call({"op": "begin", "paths": ["index/maps.json"], "bases": {"index/maps.json": w.get("stamp")}, "writer": "A"})
     m["maps"][0]["name"] = "World, redrawn"
@@ -1233,7 +1234,7 @@ def group_dec24():
     return ck
 
 
-GROUPS = {"basics": group_basics, "settings": group_settings, "sources": group_sources, "library": group_library, "server": group_server, "edges": group_edges, "cli": group_cli, "website": group_website, "addons": group_addons, "review": group_review, "runner": group_runner, "review2": group_review2, "mac_web": group_mac_web, "maps": group_maps, "dec24": group_dec24, "windows": lambda: windows_group(Server, TMP_PREFIX), "restore": lambda: restore_group(Server, TMP_PREFIX), "restore_repair": lambda: restore_repair_group(Server, TMP_PREFIX), "read_api": lambda: read_group(Server, TMP_PREFIX), "rules": lambda: rules_group(TMP_PREFIX), "drafts": lambda: drafts_group(Server, TMP_PREFIX)}
+GROUPS = {"basics": group_basics, "settings": group_settings, "sources": group_sources, "library": group_library, "server": group_server, "edges": group_edges, "cli": group_cli, "website": group_website, "addons": group_addons, "review": group_review, "runner": group_runner, "review2": group_review2, "mac_web": group_mac_web, "maps": group_maps, "dec24": group_dec24, "windows": lambda: windows_group(Server, TMP_PREFIX), "restore": lambda: restore_group(Server, TMP_PREFIX), "restore_repair": lambda: restore_repair_group(Server, TMP_PREFIX), "read_api": lambda: read_group(Server, TMP_PREFIX), "pages": lambda: pages_group(Server, TMP_PREFIX), "rules": lambda: rules_group(TMP_PREFIX), "drafts": lambda: drafts_group(Server, TMP_PREFIX)}
 
 
 # ----- which groups to run: --changed

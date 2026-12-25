@@ -2,6 +2,7 @@
   "id": "timeline-chart",
   "name": "Timeline chart",
   "what": "The timeline chart: who was where in every chapter, one coloured line per character and belonging; drawing it, and everything the pointer does on it (placing people, marks, shared cells fanned out, dragging chapters and edges, tooltips).",
+  "view": {"key": "chart"},
   "page": {
     "js": [
       "page/draw.js", "page/drag-marks.js", "page/clicks.js", "page/drag-arcs-chapters.js", "page/resize-rows.js", "page/tips-focus.js"

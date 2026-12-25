@@ -2,6 +2,7 @@
   "id": "scene-board",
   "name": "Scene board",
   "what": "Every scene as a card, chapter by chapter (or in the order things happen): read, filter by status or storyline, zoom, and drag cards and chapters to reorder them.",
+  "view": {"key": "scenes"},
   "page": {
     "js": ["page/cards.js", "page/board.js", "page/drag.js"],
     "css": ["page/scene-board.css"]

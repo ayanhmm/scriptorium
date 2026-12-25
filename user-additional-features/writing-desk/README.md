@@ -5,6 +5,6 @@
 - `page/`: the desk: `scene-bar-side.js` (a scene's settings and the side tab), `open-close-zoom.js`, `whole-script.js` (the entire script), `wiring.js` (buttons and keys) (put into the page's script where `<!--#addon writing-desk js-->` marks its place).
 - `page/writing-desk.css`: its look. (The page keeps its markup, hidden, and the two rules that hide it.)
 
-**Without it:** Writing in the left menu, ⌥W, **✎ Write** and the `?view=writing` address say *"The writing desk cannot connect. Contact the app administrator to get it."*; scenes are still written in the details panel (Plot tab), and nothing in your stories changes.
+**Without it:** Writing in the left menu, ⌥W, **✎ Write** and the `/story/<name>/writing` address say *"The writing desk cannot connect. Contact the app administrator to get it."*; scenes are still written in the details panel (Plot tab), and nothing in your stories changes.
 
 Uses from the core: `WR` (the scene being written, null when the desk is closed: every place that reacts to the desk checks it first), `pinchZoom`, `scenesOfChapter`, `flatScenes`, the details panel's builders.

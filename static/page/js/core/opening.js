@@ -1,11 +1,18 @@
 (function () {
 'use strict';
 var EMBEDDED = JSON.parse(document.getElementById('data').textContent), PIECES_IN = null;
-var ADDONS = __ADDONS__;   // the add-ons installed (user-additional-features/): the server puts each one's parts into this page and says which are here
+var ADDONS = __ADDONS__;   // the add-ons whose parts the server put into this page (user-additional-features/)
 var ADDON_VIEWS = [];   // main views an add-on brings (the Maps add-on's map desk): each says itself what it is, so the View menu, the address, undo and redrawing need no add-on named in the core (addOnView in views/switching.js)
+function onOtherPage(id) { return Object.keys(VIEWS_OF).some(function (k) { return VIEWS_OF[k].addon === id && k !== PAGE; }); }   // installed, but its view is another page
+function missingAddon(id) {   // why a place that needs this add-on is empty, or ''
+  var what = ADDON_NAMES[id] || 'This feature', low = what.charAt(0).toLowerCase() + what.slice(1);
+  if (ADDONS[id] || onOtherPage(id)) return '';
+  if (SERVER === null) return 'This copy was made without ' + (id === 'ai-agents' ? what : low) + '.';   // (a viewable copy has no administrator of its own: review 2026-12-09 #27)
+  return what + ' cannot connect. Contact the app administrator to get it.';
+}
 function needAddon(id) {   // a place that needs an add-on that isn't installed: says so, as Pixel Studios does ("Contact the app administrator to get it.")
-  if (ADDONS[id]) return true;
-  var what = ADDON_NAMES[id] || 'This feature', msg = SERVER === null ? 'This copy was made without ' + what.charAt(0).toLowerCase() + what.slice(1) + '.' : what + ' cannot connect. Contact the app administrator to get it.';   // (a viewable copy has no administrator of its own: review 2026-12-09 #27)
+  if (ADDONS[id] || onOtherPage(id)) return true;
+  var msg = missingAddon(id);
   if (typeof toast === 'function') toast(msg); else alert(msg);
   return false;
 }
@@ -31,6 +38,7 @@ if (EMBEDDED && EMBEDDED.__pieces === 4) {   // a story kept in layout 4 arrives
 }
 var APP_NAME = 'Scriptorium';   // the name of the product (the build takes the app's name from here); the name of the STORY is data (meta.title in data.json)
 var SERVER = __SERVER__;   // in a browser: { story, img } from `scriptorium.py --serve`, or { web: true, story } from the static web version (folder on the author's device); otherwise null
+var PAGE = (SERVER && SERVER.view) || '', VIEWS_OF = (SERVER && SERVER.views) || {};   // PAGE: the view this page is ('' in a read-only copy, one page with every view); VIEWS_OF: the views the add-ons bring, each on a page of its own: { key: { addon, name, icon, tint, data } }
 var NATIVE = !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.tl);   // inside the Mac app
 var APP = NATIVE || !!SERVER;   // can this page edit and save? (a read-only copy opened from a file cannot)
 var PREFS = {};

@@ -28,7 +28,7 @@ final class ViewableRoute implements Route {
             h.json(400, Map.of("error", "That could not be made into a viewable copy."));
             return true;
         }
-        h.html(200, pages.storyWith(o, null));
+        h.html(200, pages.copyWith(o));
         return true;
     }
 }

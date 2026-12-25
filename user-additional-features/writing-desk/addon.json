@@ -2,6 +2,7 @@
   "id": "writing-desk",
   "name": "Writing desk",
   "what": "Writing in the left menu (⌥W): one scene at a time (or the entire script on one page), everything else out of the way, with its settings bar, a side tab for notes and names, zoom, and the next or previous scene.",
+  "view": {"key": "writing"},
   "page": {
     "js": [
       "page/scene-bar-side.js", "page/open-close-zoom.js", "page/whole-script.js", "page/wiring.js"

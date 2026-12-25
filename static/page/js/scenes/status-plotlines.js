@@ -94,7 +94,7 @@ function sceneMeta(sc, mid, scenes, editing, refreshFn) {   // while editing a s
     put('Snapshots', [snb]);
     if (!WR) {
       var wb = h('button', { 'class': 'btn small', type: 'button', title: 'Write this scene with everything else out of the way (Esc leaves)', text: '✎ Write' });
-      wb.addEventListener('click', function () { if (needAddon('writing-desk')) enterWriting(mid, sc.id); });
+      wb.addEventListener('click', function () { openWriting(mid, sc.id); });
       row.appendChild(wb);
     }
   }

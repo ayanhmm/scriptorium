@@ -1,9 +1,9 @@
-// The maps add-on taken out (user-additional-features/maps/ missing): the left menu has no Map, ?view=map shows the chart, and the story keeps its maps when it saves.
+// The maps add-on taken out (user-additional-features/maps/ missing): the left menu has no Map, /map shows the chart, and the story keeps its maps when it saves.
 const T = window.__tlTest;
 try {
 await wait(400);
 const addonsLine = (Array.from(document.scripts).map(s => s.textContent).join('\n').match(/var ADDONS = (\{[^;]*\});/) || [])[1] || '';
-ck('the page is told maps are not installed (and the others are)', addonsLine !== '' && !/"maps"/.test(addonsLine) && /"scene-board"/.test(addonsLine));
+ck('the page is told maps are not installed (and the others are)', addonsLine !== '' && !/"maps"/.test(addonsLine) && /"storylines"/.test(addonsLine));
 ck('the story still has its map (nothing is taken out of it)', (T.data().maps || []).length === 1 && T.data().maps[0].shapes.length === 2);
 ck('the left menu has no Map', qa('#rail [data-view]').length === 5 && !q('#rail [data-view="map"]'));
 ck('none of the maps add-on\'s code is in the page', !Array.from(document.scripts).some(s => /function buildMap\(|function mapDescribe\(/.test(s.textContent)));

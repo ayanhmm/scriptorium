@@ -21,10 +21,10 @@ def windows_group(Server, prefix):
     lib = tempfile.mkdtemp(prefix=prefix)
     write_json(f"{lib}/tale/data.json", story("⌘Z in the Trash on this Mac"))
     s = Server(lib, env={"SCRIPTORIUM_COMPUTER": "windows"})
-    home, page = (s.get(p)[2].decode("utf-8") for p in ("/", "/story/tale"))
-    own = page.replace("⌘Z in the Trash on this Mac", "")
+    home, page = (s.get(p)[2].decode("utf-8") for p in ("/", "/story/tale/chart"))
+    own = "".join(s.get("/story/tale/" + v)[2].decode("utf-8") for v in ("chart", "scenes", "connections", "table", "writing", "map")).replace("⌘Z in the Trash on this Mac", "")
     left = re.findall(r".{0,30}[⌘⌥⇧⌃].{0,20}", own)
-    ck["no key of a Mac's keyboard is left on the story page" + (": " + left[0] if left else "")] = not left
+    ck["no key of a Mac's keyboard is left on a story's pages" + (": " + left[0] if left else "")] = not left
     ck["the keys are said as Windows says them (Ctrl+Z, Ctrl+Shift+Z, Alt-click)"] = all(x in own for x in ("Ctrl+Z undoes it", "Ctrl+Shift+Z", "Alt-click", "Shift-click"))
     ck["the stories screen says where a deleted story goes on Windows"] = "to the Recycle Bin?" in home and "deleted-stories folder beside your stories" in home and "the Trash" not in home.replace("Z in the Trash on this Mac", "")
     ck["what the writer wrote is left exactly as it is"] = "⌘Z in the Trash on this Mac" in page and stories(home)[0]["title"] == "⌘Z in the Trash on this Mac"
@@ -36,8 +36,8 @@ def windows_group(Server, prefix):
     api = lambda m: s.post("/api/library", m)
     for title, folder in (("Con", "con-story"), ("AUX!", "aux-story"), ("Com1", "com1-story"), ("Console", "console")):
         st, a = api({"type": "new", "title": title})
-        ck[f"a story called {title} gets a folder Windows takes ({folder}), and opens"] = a == {"open": folder} and load_json(f"{lib}/{folder}/data.json", {}).get("meta", {}).get("title") == title and s.get(f"/story/{folder}")[0] == 200
-    odd = [s.get("/story/" + n)[0] for n in ("tale.", "tale%20", "a%3Fb", "a%7Cb", "con")]
+        ck[f"a story called {title} gets a folder Windows takes ({folder}), and opens"] = a == {"open": folder} and load_json(f"{lib}/{folder}/data.json", {}).get("meta", {}).get("title") == title and s.get(f"/story/{folder}/chart")[0] == 200
+    odd = [s.get("/story/" + n + "/chart")[0] for n in ("tale.", "tale%20", "a%3Fb", "a%7Cb", "con")]
     ck["a name Windows can't hold is no story: the answer is 404, not an error"] = odd == [404] * 5
     if not ON_WINDOWS:   # (a pretend Windows has no Recycle Bin, as a network drive has none)
         for _ in range(2):
@@ -51,7 +51,7 @@ def windows_group(Server, prefix):
         ck["a deleted story leaves the stories folder"] = a == {"ok": True} and not os.path.exists(f"{lib}/console")
     s.stop()
     s = Server(lib, env={"SCRIPTORIUM_COMPUTER": "mac"})
-    page = s.get("/story/tale")[2].decode("utf-8")
+    page = s.get("/story/tale/chart")[2].decode("utf-8")
     ck["on a Mac the words stay a Mac's"] = "⌘Z undoes it" in page and "Ctrl+Z undoes it" not in page
     s.stop()
     shutil.rmtree(lib, ignore_errors=True)

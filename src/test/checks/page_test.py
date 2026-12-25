@@ -802,6 +802,7 @@ TESTS = [
     ("tests for the 2026-12-24 review: away from a Mac the shortcuts are written with Alt (Windows)", "story", setup_story, ["dec24_keys3.js"], None),
     ("tests for the 2026-12-24 review: what is removed leaves nothing pointing at it", "story", setup_story, ["dec24_removed1.js"], None),
     ("tests for the 2026-12-24 review: storylines, scenes moved between chapters, ＋ Scene on an unread chapter", "story", setup_pieces4, ["dec24_scenes1.js"], None),
+    ("each view of a story is a page of its own (pages and APIs, step 4)", "story", setup_pieces4, ["pages1.js"], None),
     ("unsaved edits and Undo go along from page to page (pages and APIs, step 4)", "story", setup_pieces4, ["draft_page1.js"] * 7, None),
     ("the same for a story still kept in one file", "story", setup_story, ["draft_page2.js"] * 3, None),
     ("reading a story by its addresses (/api/stories/…) tells it as the page has it", "story", setup_pieces4, ["api_read1.js"], None),
@@ -823,11 +824,19 @@ TESTS = [
 
 
 def with_prelude(tmp, name):
-    """A test script as the app runs it: the shared helpers (src/test/checks/prelude.js) first, then the script inside its own block (so it may define its own variant of a helper)."""
-    path = os.path.join(tmp, "run-" + name)
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(open(f"{ROOT}/src/test/checks/prelude.js", encoding="utf-8").read() + "{\n" + open(f"{SCRIPTS}/{name}", encoding="utf-8").read() + "\n}\n")
-    return path
+    """A test script as the app runs it, one file for each page it visits: the shared helpers (src/test/checks/prelude.js) first, then the script inside its own block
+    (so it may define its own variant of a helper). A script that goes from page to page has a line "// ==== next page" between the parts, each ending by going on;
+    what stands above a line "// ==== on every page" goes in front of each part."""
+    text, helpers = open(f"{SCRIPTS}/{name}", encoding="utf-8").read(), open(f"{ROOT}/src/test/checks/prelude.js", encoding="utf-8").read()
+    head, mark, rest = text.partition("// ==== on every page\n")
+    if not mark:
+        head, rest = "", text
+    made = []
+    for i, part in enumerate(rest.split("// ==== next page\n")):
+        made.append(f"{tmp}/_{i}_{name}")
+        with open(made[-1], "w", encoding="utf-8") as f:
+            f.write(helpers + "{\n" + head + part + "\n}\n")
+    return made
 
 
 # Page checks that test the Mac app itself (its window, menus, file chooser and folders), not the page: the Mac app's own checks.
@@ -867,7 +876,7 @@ def run_java(tmp, kind, scripts):
     try:
         os.makedirs(f"{tmp}/_downloads", exist_ok=True)
         job = {"chrome": CHROME, "origin": f"http://127.0.0.1:{port}", "token": token, "start": "/story/story" if kind == "story" else "/",
-               "scripts": [with_prelude(tmp, s) for s in scripts], "downloads": f"{tmp}/_downloads", "platform": PLATFORM.get(scripts[0]), "timeout": 120}
+               "scripts": [p for s in scripts for p in with_prelude(tmp, s)], "downloads": f"{tmp}/_downloads", "platform": PLATFORM.get(scripts[0]), "timeout": 120}
         write_json(f"{tmp}/_job.json", job)
         try:
             out = subprocess.run(["node", f"{ROOT}/src/test/checks/browser-run.js", f"{tmp}/_job.json"], capture_output=True, text=True, timeout=150).stdout

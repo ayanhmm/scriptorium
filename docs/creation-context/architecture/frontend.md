@@ -50,7 +50,7 @@ Plain HTML, CSS and JavaScript, no framework, no bundler. **One page source is u
 | Callbacks, statuses, snapshots | foreshadowing links, `STATUSES`, `saveSnap`, `openSnapshots` |
 | Writing desk | `enterWriting`, `leaveWriting`, `buildSceneBar`, `openWrJump` (chapter sections, folded), `bodyScriptAll` (entire script, `WRC` folds), `wrApplyFolds`, `scriptCard` |
 | Left menu, Site Settings, pop-ups in the address (both pages) | `static/page/js/shell/`: `buildSideMenu`, `sideMenuAt`, `showSaveButton`, `openRailMenu`, `SITE_SETTINGS`, `openSettings`, `POPUPS`, `popupNow`, `openPopup`; the story's own part in `views/story-menu.js` (`STORY_VIEWS`, `SITE`) |
-| Addresses | `viewKey`, `viewHref`, `syncViewUrl`, `openFromAddress`, `applyViewAddress`, `goView` |
+| Addresses | `PAGE`, `viewHref`, `goesTo`, `syncViewUrl`, `openOwnView`, `openFromAddress`, `goView` |
 | Appearances, copies, bible, search | `markNow`, export / import a copy, `openBible`, `compileManuscript`, `openSearch` |
 | Menus | `openFileMenu` (Export ▸, Import ▸, Compile ▸), `subMenuItem` (side flyouts), `openToolsMenu` (Elements), `setTheme` |
 | Board, relationships | `buildBoard`, `buildBoardFlow`, `buildRel` |

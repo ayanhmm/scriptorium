@@ -12,7 +12,7 @@ Every feature, where its code is, and the test that covers it. The user's descri
 | **Connections** (relationships page: characters and belongings as nodes, labelled links) | `buildRel`, `relAdd`, `relTidy` | — (by hand) |
 | **Table view** (where everyone is per chapter; one column across everything) | `buildTable` | — |
 | **Writing desk** (one scene, settings left, notes right, Jump to… by chapter sections, ◀ ▶, entire script with folds, zoom) | `enterWriting`, `bodyScriptAll`, `openWrJump`, `WRC` | writing, fold1 |
-| **View addresses** in a browser (`?view=…`, Back/Forward) | `viewKey`, `applyViewAddress`, `goView` | topbar |
+| **A page for each view** (`/story/<name>/<view>`; old `?view=` links go on to it) | `PAGE`, `goesTo`, `goPage`, `openOwnView`, `openFromAddress`; `web/StoryRoute`, `pages/` | pages1, shell1, shell3, server group `pages` |
 
 ## Story content
 | Feature | Code | Test |

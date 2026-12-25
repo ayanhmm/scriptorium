@@ -2,6 +2,7 @@
 function relEnt(id) { return ENT.get(id) || WEP.get(id) || null; }
 function relHas(id) { return ENT.has(id) || WEP.has(id); }
 function setRel(on) {
+  if (goesTo(on ? 'connections' : 'chart')) return;
   if (on && !needAddon('connections')) return;   // (the connections page is an add-on)
   if (on && S.board) setBoard(false); if (on && S.table) setTable(false); if (on && S.xview) setXView('');
   S.rel = on;
@@ -14,11 +15,12 @@ function setRel(on) {
 }
 $('#relBtn').addEventListener('click', function () { setRel(!S.rel); });
 /* Views an add-on brings (2026-12-09, the Maps add-on): the add-on describes its view once, with addOnView({ key, name, icon, tint, addon, el(), build(), zoom(f),
-   describe(a, b) }); the core then lists it in the left menu, gives it an address (?view=<key>), switches to it and away like its own views, draws it again after
+   describe(a, b) }); the core then lists it in the left menu, gives it a page of its own (/story/<name>/<key>), switches to it and away like its own views, draws it again after
    every change (undo, a merge, Import a Copy), and takes undo there when what it undoes is on it. Nothing in the core names the add-on. */
 function addOnView(v) { if (v && typeof v.key === 'string' && !ADDON_VIEWS.some(function (x) { return x.key === v.key; })) ADDON_VIEWS.push(v); }
 function addonView() { if (!S.xview) return null; for (var i = 0; i < ADDON_VIEWS.length; i++) if (ADDON_VIEWS[i].key === S.xview) return ADDON_VIEWS[i]; return null; }
 function setXView(key) {   // key: an add-on view to show, or '' for none
+  if (goesTo(key || 'chart')) return;
   var nv = null;
   ADDON_VIEWS.forEach(function (x) { if (x.key === key) nv = x; });
   if (key && (!nv || !needAddon(nv.addon))) return;
@@ -31,6 +33,7 @@ function setXView(key) {   // key: an add-on view to show, or '' for none
   updateViewBtn();
 }
 function setBoard(on) {
+  if (goesTo(on ? 'scenes' : 'chart')) return;
   if (on && !needAddon('scene-board')) return;   // (the scene board is an add-on)
   if (on && S.table) setTable(false);
   if (on && S.rel) setRel(false);
@@ -71,6 +74,7 @@ $('#rowsBtn').addEventListener('click', placesFirst);
 function updateRowsBtn() { var b = $('#rowsBtn'); if (!b) return; b.hidden = !APP; b.disabled = !rowsChapter(); }
 $('#toolsBtn').addEventListener('click', function () { openToolsMenu($('#toolsBtn')); });
 function setTable(on) {
+  if (goesTo(on ? 'table' : 'chart')) return;
   if (on && S.board) setBoard(false);
   if (on && S.rel) setRel(false);
   if (on && S.xview) setXView('');

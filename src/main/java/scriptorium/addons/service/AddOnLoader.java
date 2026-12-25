@@ -1,5 +1,6 @@
 package scriptorium.addons.service;
 
+import scriptorium.addons.api.AddOnView;
 import scriptorium.addons.plugin.AddOnServer;
 import scriptorium.store.dao.app.AddOnFolderDao;
 import scriptorium.util.Computer;
@@ -65,7 +66,13 @@ final class AddOnLoader {
             return;
         }
         String name = Json.str(j.get("name")), what = Json.str(j.get("what"));
-        installed.put(id, new InstalledAddOn(id, name == null ? id : name, what == null ? "" : what, folders.folder(n), page, server));
+        installed.put(id, new InstalledAddOn(id, name == null ? id : name, what == null ? "" : what, folders.folder(n), view(id, Json.map(j.get("view"))), page, server));
+    }
+
+    /** The view it is about ("view" in addon.json: {key, and for one the core has no name for: name, icon, tint, data}), or null. */
+    private static AddOnView view(String id, Map<String, Object> said) {
+        String key = said == null ? null : Json.str(said.get("key"));
+        return key == null || !ID.matcher(key).matches() ? null : new AddOnView(key, id, said);
     }
 
     /** Reads the listed parts of one kind into {@code into}. False when one can't be used. */

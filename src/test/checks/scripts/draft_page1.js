@@ -2,7 +2,7 @@
 const T = window.__tlTest, V = Number(sessionStorage.getItem('v') || 0), D = () => T.data(), scene = () => D().details['episode:m1'].scenes.plot[0], KEY = 'scriptorium:draft:story';
 const api = async (path, body) => (await fetch('/api/stories/story' + path, body === undefined ? {} : { method: 'POST', headers: { 'X-TL': '1' }, body: JSON.stringify(body) })).json();
 const undo = async () => { const n = T.histN(); for (let i = 0; i < 3 && T.histN() === n; i++) { window.__tlMenu('undo'); await wait(150); } };   // (twice when what it changes is not on screen)
-const next = async () => { sessionStorage.setItem('v', String(V + 1)); note(); T.goPage(location.pathname + '?view=table&n=' + V); await wait(4000); return 'navigated'; };
+const next = async () => { sessionStorage.setItem('v', String(V + 1)); note(); T.goPage('/story/story/table?n=' + V); await wait(4000); return 'navigated'; };
 const say = n => 'page ' + (V + 1) + ': ' + n;
 await until(() => T && D().moments.length, 4000); await wait(300);
 try {

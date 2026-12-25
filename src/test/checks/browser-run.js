@@ -100,9 +100,11 @@ function connect(url) {
   // 2. the page, then each script in turn: the next one when the next page is ready (a story opened, or the stories screen shown)
   await go(job.origin + job.start);
   for (let i = 0; i < job.scripts.length; i++) {
-    const before = navigations;
+    let before = navigations;
+    let settled = -1;   // (a page that goes straight on to another one is not the page to check)
+    while (settled !== navigations) { settled = navigations; if (!(await ready())) break; await wait(400); }
     if (!(await ready())) { console.log('TIMEOUT: the page did not open (' + (await evaluate('document.body ? document.body.innerText.slice(0, 300) : ""').catch(() => '')) + ')'); return finish(4); }
-    await wait(400);
+    before = navigations;
     const src = fs.readFileSync(job.scripts[i], 'utf8'), more = i < job.scripts.length - 1;
     let result, failed = null;
     try { result = await evaluate(`(async () => {\n${src}\n})()`); }

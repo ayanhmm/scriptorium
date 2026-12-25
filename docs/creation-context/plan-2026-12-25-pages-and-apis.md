@@ -14,7 +14,7 @@ The owner: "earlier when I had created this website, I had wanted it to be a sin
 | 1 | Reading: `GET /api/stories/…` (`story/`, `web/stories/StoriesApi`) | **Done 2026-12-25** |
 | 2 | The saving rules in Java (`validateData`, `toPieces`, paragraph ids, merging), compared with the page's results on the same stories | **Done 2026-12-25** (`story/check`, `story/pieces`) |
 | 3 | Drafts, Undo, and the addresses that change things | **Done 2026-12-25** (`draft/`, `web/stories/DraftsApi`) |
-| 4 | Split the pages, one at a time: Table, Connections, Scenes, Map, Writing, Chart | Started 2026-12-25: edits and Undo carry over (`saving/draft.js`) |
+| 4 | Split the pages, one at a time: Table, Connections, Scenes, Map, Writing, Chart | **Done 2026-12-25** (`goesTo` in `views/addresses-menus.js`, `pages/`, `web/StoryRoute`); `/settings` is still a window |
 | 5 | Take out the old single page, `/api/call`, `/api/library`, `/api/versions/`, `/api/version/`, and what is left of the Mac app and website (`NATIVE`, `SERVER.web`) | |
 
 ## The reading addresses (step 1)
@@ -64,4 +64,5 @@ All under `/api/stories/<story>/drafts`, with the secret and the page's `X-TL: 1
 ## How the pages are split (step 4)
 - Each view but the table is already an add-on the rest of the page can do without, so the server makes one page per view by leaving the other views' add-ons out. The copy a reader opens without the app stays one file with every view.
 - `/story/<name>/<view>`; old links (`/story/<name>`, `?view=…`) forward. Going to another view is `goPage(href)`: it waits until the server has the draft, then opens the page without asking.
-- About 28 of the page checks change view in the middle: they become several scripts, one per page, as `draft_page1.js` is.
+- Page checks that change view are in parts, one for each page.
+- Known: with unsaved edits the browser asks before Back or Reload, though nothing would be lost. It cannot tell them from closing the tab, where the edits would only be on the server.

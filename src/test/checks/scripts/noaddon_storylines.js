@@ -1,7 +1,7 @@
 // The storylines add-on taken out (user-additional-features/storylines/ missing): its places say to contact the app administrator, and the rest works.
 const T = window.__tlTest;
 const addonsLine = (Array.from(document.scripts).map(s => s.textContent).join('\n').match(/var ADDONS = (\{[^;]*\});/) || [])[1] || '';
-ck('the page is told storylines are not installed (and the others are)', addonsLine !== '' && !/"storylines"/.test(addonsLine) && /"scene-board"/.test(addonsLine));
+ck('the page is told storylines are not installed (and the others are)', addonsLine !== '' && !/"storylines"/.test(addonsLine) && /"timeline-chart"/.test(addonsLine));
 const msgOK = () => /Storylines cannot connect\. Contact the app administrator to get it\./.test((q('#toast') || {}).textContent || '');
 ck('the story still has its storylines (nothing is taken out of it)', (T.data().plotlines || []).length > 0);
 q('#toolsBtn').click(); await wait(200);

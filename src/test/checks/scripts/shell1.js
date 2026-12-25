@@ -1,19 +1,37 @@
 // The left menu, Site Settings and the addresses in a story (after Pixel Studios), 2026-12-24
-const T = window.__tlTest, at = n => new URLSearchParams(location.search).get(n);
+const T = window.__tlTest, at = n => new URLSearchParams(location.search).get(n), view = () => location.pathname.split('/').pop();
 const key = (el, k) => el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
-try {
+const names = { scenes: 'Scene Board', connections: 'Connections', table: 'Table View', writing: 'Writing Desk', map: 'Map', chart: 'Timeline Chart' };
+const opened = v => { ck('the menu opens ' + v + ', marks it, names it and puts it in the address', view() === v && qa('#railNav .on').length === 1 && q('#railNav .on').getAttribute('data-view') === v && q('#railNav .on').getAttribute('aria-current') === 'page' && q('#viewTitle').textContent === names[v]); };
+// ==== on every page
 await wait(500);
 // the menu
 const caps = qa('#railNav .rail-item').map(b => b.textContent);
 ck('the left menu: Home, then every view, each a picture above its name', caps.join() === 'Home,Chart,Scenes,Connections,Table,Writing,Map' && qa('#railNav .rail-pic svg, #railNav .rail-pic img').length === 7);
 ck('Home leads to the stories', q('#homeBtn').getAttribute('href') === '/');
-ck('each view is a real link, so it can open in another tab', qa('#rail [data-view]').every(a => a.tagName === 'A' && a.getAttribute('href').endsWith('?view=' + a.getAttribute('data-view'))));
-const names = { scenes: 'Scene Board', connections: 'Connections', table: 'Table View', writing: 'Writing Desk', map: 'Map', chart: 'Timeline Chart' };
-for (const v of Object.keys(names)) { await goTo(v); await wait(200); ck('the menu opens ' + v + ', marks it, names it and puts it in the address', at('view') === v && qa('#railNav .on').length === 1 && q('#railNav .on').getAttribute('data-view') === v && q('#railNav .on').getAttribute('aria-current') === 'page' && q('#viewTitle').textContent === names[v]); }
+ck('each view is a real link, so it can open in another tab', qa('#rail [data-view]').every(a => a.tagName === 'A' && a.getAttribute('href').endsWith('/story/story/' + a.getAttribute('data-view'))));
+await goTo('scenes');
+// ==== next page
+opened('scenes');
+await goTo('connections');
+// ==== next page
+opened('connections');
+await goTo('table');
+// ==== next page
+opened('table');
+await goTo('map');
+// ==== next page
+opened('map');
 const app = q('#app').getBoundingClientRect(), rail = q('#rail').getBoundingClientRect();
 ck('the page starts where the menu ends, and nothing is wider than the window', app.left >= rail.right && app.right <= innerWidth + 1);
-await goTo('writing'); await wait(200); ck('the writing desk keeps the menu, and its own bar starts beside it', q('#writeBar').getBoundingClientRect().left >= rail.right - 1 && q('#rail').getBoundingClientRect().width > 0);
-await goTo('chart'); window.__tlMenu('focus'); await wait(150); ck('Focus Chart hides the menu too', getComputedStyle(q('#rail')).display === 'none' && q('#app').getBoundingClientRect().left === 0); window.__tlMenu('focus'); await wait(150);
+await goTo('writing');
+// ==== next page
+await until(() => document.body.classList.contains('writing')); opened('writing');
+{ const rail = q('#rail').getBoundingClientRect(); ck('the writing desk keeps the menu, and its own bar starts beside it', q('#writeBar').getBoundingClientRect().left >= rail.right - 1 && q('#rail').getBoundingClientRect().width > 0); }
+await goTo('chart');
+// ==== next page
+opened('chart');
+const rail = q('#rail').getBoundingClientRect(); window.__tlMenu('focus'); await wait(150); ck('Focus Chart hides the menu too', getComputedStyle(q('#rail')).display === 'none' && q('#app').getBoundingClientRect().left === 0); window.__tlMenu('focus'); await wait(150);
 // Save
 const save = () => q('#saveBtn'), wordsShow = () => q('#saveBtn .save-txt').getBoundingClientRect().width > 10;
 ck('with everything saved the button is a picture, said in words to screen readers', save().getAttribute('data-state') === 'saved' && save().textContent === 'Saved' && !wordsShow());
@@ -42,8 +60,11 @@ ck('Elements ▸ Chapters… is in the address', at('popup') === 'chapters'); q(
 q('#searchBtn').click(); await wait(100); ck('Search is in the address', at('popup') === 'search'); key(document.activeElement, 'Escape'); await wait(100); ck('and gone when closed ', at('popup') === null);
 const steps = history.length; T.openTab('char', 'Mira', 'notes'); await wait(200); ck('the open character and its column are in the address, without a step in the history', at('open') === 'char.Mira' && !!at('tab') && history.length === steps);
 qa('#detail button').find(b => /^Close/.test(b.getAttribute('aria-label') || b.title)).click(); await wait(100); ck('and gone when the panel closes', at('open') === null && at('tab') === null);
-await goTo('scenes'); history.back(); await wait(400); ck('Back goes to the view before', at('view') === 'chart' && q('#railNav .on').getAttribute('data-view') === 'chart');
-} catch (e) { ck('ERROR ' + e.message, false); }
+await goTo('scenes');
+// ==== next page
+await leave(() => history.back());
+// ==== next page
+ck('Back goes to the view before', view() === 'chart' && q('#railNav .on').getAttribute('data-view') === 'chart');
 sessionStorage.setItem('visit', '0');   // shell3.js takes the addresses one by one
-note(); location.href = location.pathname + '?view=scenes&open=char.Mira&tab=notes'; await wait(2000);
+note(); location.href = location.pathname.replace(/[^/]*$/, 'scenes') + '?open=char.Mira&tab=notes'; await wait(2000);
 return 'navigated';

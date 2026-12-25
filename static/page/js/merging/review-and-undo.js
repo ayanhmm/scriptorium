@@ -182,6 +182,9 @@ function histDescribe(a, b, all) {   // all: list every position change on its o
     if (J(x.images) !== J(y.images)) add('Changed the pictures of ' + who, ar({ tt: 'images' }));
     if (J(x.appears) !== J(y.appears)) add('Changed the Appearances of ' + who, ar({ tt: 'appearances' }));
   });
+  if (PAGE) Object.keys(VIEWS_OF).forEach(function (k) {   // the same, from another page than that view's: only that it changed
+    var v = VIEWS_OF[k]; if (k !== PAGE && (v.data || []).some(function (f) { return J(a[f] || []) !== J(b[f] || []); })) add('Changed the ' + String(v.name || k).toLowerCase(), { k: 'x', v: k });
+  });
   ADDON_VIEWS.forEach(function (v) {   // what changed in a view an add-on brings (the map), said by the add-on, and shown there
     if (!v.describe || !ADDONS[v.addon]) return;
     try { v.describe(a, b).forEach(function (d) { add(d, { k: 'x', v: v.key }); }); } catch (e) {}
@@ -210,7 +213,9 @@ function areaVisible(ar) {
   }
   return true;
 }
-function areaReveal(ar) {   // take the person to where the change is
+function areaReveal(ar, say) {   // take the person to where the change is; say: what to tell there, when it is on another page
+  var on = ar.k === 'rel' ? 'connections' : ar.k === 'x' ? ar.v : ar.k === 'chart' || (ar.k === 'chap' && (S.rel || S.xview)) ? 'chart' : '';
+  if (on && goesTo(on, null, say)) return;
   if (ar.k === 'rel') { setRel(true); return; }
   if (ar.k === 'x') { setXView(ar.v); return; }
   if (ar.k === 'chart' || ar.k === 'chap') { if (S.xview) setXView(''); if (S.rel) setRel(false); if (S.board && ar.k === 'chart') setBoard(false); return; }
@@ -227,6 +232,7 @@ function areaReveal(ar) {   // take the person to where the change is
     if (ar.sid) { DT.closed.delete(ar.sid); DT.flashScene = ar.sid; buildDetailBody(); }
   }
 }
+function undoSig(dir) { return dir + hist.length + '/' + future.length + '/' + hist[hist.length - 1].n; }   // the step the next press would take, as this page counts them
 function stepHistory(dir) {   // dir: 'undo' or 'redo'
   if (document.querySelector('dialog[open], #colPop')) {   // a window or pop-up holds parts of the story as they are now: undo would leave it editing a copy no longer in use (review 2026-12-09 mac/web #7)
     undoNote('Close the open window first, then ' + (dir === 'undo' ? 'undo' : 'redo') + '.'); return;
@@ -246,11 +252,11 @@ function stepHistory(dir) {   // dir: 'undo' or 'redo'
     return;
   }
   var from = snapDoc(dir === 'undo' ? hist[hist.length - 2] : hist[hist.length - 1]), to = snapDoc(dir === 'undo' ? hist[hist.length - 1] : future[future.length - 1]);
-  var ch = histDescribe(from, to), desc = ch.length ? ch[0].desc + (ch.length > 1 ? ' (and ' + (ch.length - 1) + ' more change' + (ch.length > 2 ? 's' : '') + ')' : '') : 'a small change', sig = dir + hist.length + '/' + future.length + '/' + hist[hist.length - 1].n;
+  var ch = histDescribe(from, to), desc = ch.length ? ch[0].desc + (ch.length > 1 ? ' (and ' + (ch.length - 1) + ' more change' + (ch.length > 2 ? 's' : '') + ')' : '') : 'a small change', sig = undoSig(dir);
   var hidden = ch.filter(function (c) { return !areaVisible(c.area); })[0];
   if (hidden && !(undoPend === sig)) {   // not on screen: show it first, apply on the next press
-    undoPend = sig; areaReveal(hidden.area);
-    undoNote('That ' + (dir === 'undo' ? 'undo' : 'redo') + ' would change something that was not on screen: “' + hidden.desc + '”. Now showing it. Press ' + (dir === 'undo' ? '⌘Z' : '⇧⌘Z') + ' again to ' + dir + ' it.', true);
+    var told = 'That ' + (dir === 'undo' ? 'undo' : 'redo') + ' would change something that was not on screen: “' + hidden.desc + '”. Now showing it. Press ' + (dir === 'undo' ? '⌘Z' : '⇧⌘Z') + ' again to ' + dir + ' it.';
+    undoPend = sig; areaReveal(hidden.area, { note: told, undo: dir }); undoNote(told, true);
     return;
   }
   undoPend = null;

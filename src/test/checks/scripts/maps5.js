@@ -8,9 +8,11 @@ const fireOn = (el, type, x, y, extra) => el.dispatchEvent(new PointerEvent(type
 const fire = (type, x, y, extra) => fireOn(board(), type, x, y, extra);
 const shapes = () => T.data().maps[0].shapes;
 const cat = async label => { const cs = q('#mapView .msymcat'); const o = qa('option', cs).find(x => x.textContent.indexOf(label) === 0); cs.value = o.value; cs.dispatchEvent(new Event('change')); await wait(100); };
-try {
+// ==== on every page
 await wait(400);
-await goTo('map'); await wait(250);
+await goTo('map');
+// ==== next page
+await wait(300);
 window.prompt = () => 'Symbols test'; const pick = q('#mapView .mpick'); pick.value = '__new'; pick.dispatchEvent(new Event('change')); await until(() => board(), 3000);
 const sd = q('#mapView .msymdet'); sd.open = true; sd.dispatchEvent(new Event('toggle'));
 await until(() => qa('#mapView .msym').length > 0, 5000);
@@ -50,6 +52,5 @@ fire('pointerdown', 800, 800); fire('pointerup', 800, 800); await wait(150);
 ck('a piece stamps as copies of its shapes, where the map is clicked', shapes().length === n0 + 2);
 T.save(); await saved();
 ck('the save went through', /^Saved /.test(T.status()));
-} catch (e) { ck('ERROR ' + e.message, false); }
 note();
 return JSON.stringify({ checks });

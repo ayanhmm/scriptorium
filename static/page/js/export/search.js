@@ -127,10 +127,15 @@ function showSearch() {
 }
 function closeSearch() { SEARCH.open = false; $('#search').hidden = true; scheduleViewUrl(); }
 function openResult(d) {   // go to the hit: its panel, its column, and flash the scene or note it is in
-  closeSearch(); if (WR) leaveWriting(); openDetail(d.kind, d.id);
+  closeSearch();
+  if (WR && goesTo('chart', { open: d.kind + '.' + d.id, tab: d.tab }, { hit: { scene: d.scene, note: d.note, comment: d.comment } })) return;   // (the desk's page has no details panel to show it in)
+  if (WR) leaveWriting();
+  openDetail(d.kind, d.id); showHit(d);
+  if (d.tab) selectTab(d.tab);
+}
+function showHit(d) {   // the scene or note opens, and flashes when its column is drawn
   if (d.scene) { DT.closed.delete(d.scene); DT.flashScene = d.scene; }
   if (d.note) { DT.closed.delete(d.note); DT.flash = d.note; if (d.comment) { if (!DT.openCmt) DT.openCmt = {}; DT.openCmt[d.note] = true; } }
-  if (d.tab) selectTab(d.tab);
 }
 $('#searchIn').addEventListener('input', function () { runSearch(this.value); });
 $('#searchIn').addEventListener('keydown', function (ev) {

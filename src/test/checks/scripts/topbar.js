@@ -1,6 +1,7 @@
 const T = window.__tlTest;
 const vis = el => !!(el && el.offsetParent !== null && el.getBoundingClientRect().height > 0);
 
+// ==== on every page
 const D = T.data();
 ck('the top bar names the story and the view', q('#bar h1 #projTitle').textContent === 'The Salt Road' && q('#viewTitle').textContent === 'Timeline Chart');
 ck('Home and Save are in the left menu, not in the top bar', !!q('#rail #homeBtn') && !!q('#rail #saveBtn') && !q('#bar #homeBtn') && !q('#bar #saveBtn') && !q('#viewBtn'));
@@ -16,8 +17,12 @@ const menu = q('#colPop') ? q('#colPop').textContent : '';
 ck('the Elements menu lists the tools', ['Chapters…', 'Locations…', 'Storylines…', 'Characters…', 'Belongings…', 'Groups…', 'Columns…'].every(x => menu.indexOf(x) >= 0));
 ck('the button is called Elements', q('#toolsBtn').textContent.indexOf('Elements') === 0);
 document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-window.__tlMenu('board'); await wait(150); window.__tlMenu('edit'); await wait(80);
+await goMenu('board');
+// ==== next page
+window.__tlMenu('edit'); await wait(80);
 ck('Edit does nothing outside the chart', T.state().edit === false);
-window.__tlMenu('board'); await wait(150); window.__tlMenu('edit'); await wait(80);
+await goMenu('board');
+// ==== next page
+window.__tlMenu('edit'); await wait(80);
 ck('Edit works on the chart', T.state().edit === true);
 return JSON.stringify({ checks });

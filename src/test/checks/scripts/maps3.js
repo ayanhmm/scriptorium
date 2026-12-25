@@ -1,9 +1,11 @@
 // Maps add-on, step 1 (2026-12-09): Trace a picture: a map drawn elsewhere lies faintly under a new map, to draw over; a very large one is made smaller
 // (4000 pixels at most, the owner 2026-12-09) and kept in the story's images/; the new map takes its shape; it can be hidden, made stronger, or taken away
 const T = window.__tlTest;
-try {
+// ==== on every page
 await wait(400);
 await goTo('map');
+// ==== next page
+await wait(300);
 await until(() => q('#mapView .mpick'), 3000);
 window.prompt = () => 'Old scan';
 const pick = q('#mapView .mpick'); pick.value = '__new'; pick.dispatchEvent(new Event('change')); await until(() => q('#mapView .msvg'), 3000);
@@ -23,6 +25,5 @@ const show = q('#mapView .mtracedet input[type=checkbox]'); show.checked = false
 ck('Show it, unticked, hides the picture (and the story keeps that)', !q('#mapView .mtrace') && T.data().maps[0].trace.on === false);
 T.save(); await saved();
 ck('the save went through', /^Saved /.test(T.status()));
-} catch (e) { ck('ERROR ' + e.message, false); }
 note();
 return JSON.stringify({ checks });

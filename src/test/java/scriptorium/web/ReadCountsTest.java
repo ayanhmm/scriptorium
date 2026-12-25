@@ -21,7 +21,7 @@ public final class ReadCountsTest {
     private static Map<String, String[]> requests() {
         Map<String, String[]> r = new LinkedHashMap<>();
         r.put("stories screen", new String[] {"/", null});
-        r.put("open a story", new String[] {"/story/tale", null});
+        r.put("open a story", new String[] {"/story/tale/chart", null});
         r.put("front page", new String[] {"/homepage", null});
         r.put("read one file", new String[] {"/api/call/tale", "{\"op\":\"read\",\"path\":\"data.json\"}"});
         r.put("file stamps", new String[] {"/api/call/tale", "{\"op\":\"stamps\",\"paths\":[\"data.json\",\"index/cast.json\"]}"});
