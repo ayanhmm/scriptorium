@@ -26,6 +26,18 @@ public final class LogTest {
             c.check("each line has the time and the level", text.matches("(?s)\\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d:\\d\\d\\.\\d{3} INFO  a note at start.*"), text);
             c.check("a line can go to the file only", text.contains("INFO  a line for the file only"));
             c.check("an unexpected error is written with its stack trace", text.contains("ERROR an unexpected error answering GET /api/stories") && text.contains("IllegalStateException: made by the check") && text.contains("\tat "), text);
+            Path rolled = dir.resolve("rolled");
+            Log.toFolder(rolled);
+            String line = "x".repeat(1000);
+            for (int i = 0; i < 4000; i++) Log.fileOnly(line);   // about 4 MB: more than the three 1 MB files hold
+            Log.terminalOnly();
+            long files, biggest;
+            try (var listing = Files.list(rolled)) {
+                var kept = listing.filter(f -> f.getFileName().toString().matches("scriptorium\\.\\d\\.log")).toList();
+                files = kept.size();
+                biggest = kept.stream().mapToLong(f -> f.toFile().length()).max().orElse(0);
+            }
+            c.check("the log has a size limit and keeps only a few old files", files == 3 && biggest <= 1024 * 1024 + 2048, files + " files, biggest " + biggest);
             Path blocked = dir.resolve("not-a-folder");
             Files.writeString(blocked, "a file where the folder should be");
             boolean went = true;
