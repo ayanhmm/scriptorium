@@ -19,6 +19,7 @@ try {
         if (-not $link.Success) { $link = $null; if ($server.HasExited) { break } }
     }
     if (-not $link) { throw "Scriptorium didn't start" }
+    if ("$(Get-Content "$log.err" -Raw -ErrorAction SilentlyContinue)" -match "invalid flag") { throw "find-java.bat could not ask javac for its version" }
     $port = $link.Groups[1].Value
     $base = "http://127.0.0.1:$port"
     $session = New-Object Microsoft.PowerShell.Commands.WebRequestSession
@@ -28,8 +29,8 @@ try {
     if ($home1 -notmatch "Recycle Bin") { throw "the stories screen doesn't speak of the Recycle Bin" }
     $made = Invoke-RestMethod "$base/api/stories" -Method Post @who -Body '{"title":"Con"}'
     if ($made.open -ne "con-story") { throw "a story called Con got the folder $($made.open)" }
-    $page = (Invoke-WebRequest "$base/story/con-story" @who).Content
-    if ($page -notmatch "Ctrl\+Z") { throw "the story page doesn't speak of Ctrl+Z" }
+    $page = (Invoke-WebRequest "$base/story/con-story/chart" @who).Content
+    if ($page -notmatch "Ctrl\+Shift\+X" -or $page -match "\u2318") { throw "the story page doesn't say the keys as Windows does" }   # (keys that can be changed, as Undo's, are written by the page itself)
     $gone = Invoke-RestMethod "$base/api/stories/con-story" -Method Delete @who
     if (-not $gone.ok -or (Test-Path (Join-Path $stories "con-story"))) { throw "the story could not be deleted" }
     Write-Host "::notice title=Started on Windows::run.bat built and started Scriptorium; a story was made, opened and deleted."

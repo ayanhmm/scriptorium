@@ -81,7 +81,8 @@ ck('the browser’s own Back leaves it too', view() === 'chart');
 // windows in the address: each is written when it opens, and gone when it closes
 q('#toolsBtn').click(); await wait(100); qa('#colPop .mi').find(b => /Chapters…/.test(b.textContent)).click(); await wait(150);
 ck('Elements ▸ Chapters… is in the address', at('popup') === 'chapters'); q('#dlgMoments').close(); await wait(100); ck('and gone when closed', at('popup') === null);
-q('#searchBtn').click(); await wait(100); ck('Search is in the address', at('popup') === 'search'); key(document.activeElement, 'Escape'); await wait(100); ck('and gone when closed ', at('popup') === null);
+q('#searchBtn').click(); await until(() => at('popup') === 'search'); ck('Search is in the address', at('popup') === 'search');   // (it reads the whole story first: longer on a slow computer)
+await until(() => document.activeElement.id === 'searchIn'); key(document.activeElement, 'Escape'); await until(() => at('popup') === null); ck('and gone when closed ', at('popup') === null);
 const steps = history.length; T.openTab('char', 'Mira', 'notes'); await wait(200); ck('the open character and its column are in the address, without a step in the history', at('open') === 'char.Mira' && !!at('tab') && history.length === steps);
 qa('#detail button').find(b => /^Close/.test(b.getAttribute('aria-label') || b.title)).click(); await wait(100); ck('and gone when the panel closes', at('open') === null && at('tab') === null);
 await goTo('scenes');

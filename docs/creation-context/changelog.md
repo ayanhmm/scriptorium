@@ -2,6 +2,10 @@
 
 Every step of building it, dated, with what it gives you. The plan is [docs/creation-context/plan-2026-12-09-java-app.md](docs/creation-context/plan-2026-12-09-java-app.md). The changelog moved here from the Scriptorium folder's top on 2026-12-24 (as Pixel Studios keeps its notes in `docs/creation-context/`). Entries before 2026-12-16 say `web-java/` for the folder that is now the Scriptorium folder itself.
 
+## 2026-12-25 · Fixes for the checks on GitHub
+- **Windows:** `find-java.bat` never learned javac's version (its question to javac was written wrongly), so a Java that is too old would have been taken. The start check reads the chart's page (the bare story address now only leads on to it), looks for keys the server writes, and fails if javac could not be asked. Not seen on a real Windows until GitHub's next run.
+- `shell1`: Search gets the time it needs on a slow computer.
+
 ## 2026-12-25 · Names on hover, a freeze fixed, and calmer tool bars
 - **Point at a button or a symbol and it says its name and what it does**, in the site's own label, as in Pixel Studios. On or off in Site Settings ▸ Appearance ▸ *Names on hover*, or with ⇧⌘L.
 - **Fixed: dragging scenes on the board could seem to freeze it.** When the board was drawn again during a drag (a text that finished loading, Undo, a merge), the held card was thrown away and its copy, the line and the closed hand stayed on the screen. The board now waits until you let go, wherever the pointer is by then; Esc gives a drag up; held at an edge, the board goes on scrolling.
