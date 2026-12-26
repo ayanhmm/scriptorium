@@ -53,6 +53,12 @@ function errorLater(sec) {
 }
 function errorEl(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
 function errorButton(cls, text, title, act) { var b = errorEl('button', cls, text); b.type = 'button'; b.title = title; b.addEventListener('click', act); return b; }
+function errorPlace(box) {   // over Site Settings while it is open (what is behind a window can't be pressed), else on the page
+  var d = document.getElementById('siteSettings'), at = d && d.open ? d : document.body;
+  if (box.parentNode === at) return;
+  at.appendChild(box);
+  if (at === d) d.addEventListener('close', function () { errorPlace(box); }, { once: true });
+}
 function errorDraw() {
   var box = document.getElementById('errbox'), unsaved = errorUnsaved();
   var key = (ERRBOX.down ? 'down' + unsaved : '') + ERRBOX.list.map(function (e) { return e.msg + e.n; }).join('|');
@@ -63,8 +69,8 @@ function errorDraw() {
     box.addEventListener('mouseleave', function () { if (!box.contains(document.activeElement)) { ERRBOX.held = false; errorLater(ERRBOX.after); } });
     box.addEventListener('focusin', function () { ERRBOX.held = true; clearTimeout(ERRBOX.timer); });
     box.addEventListener('focusout', function (ev) { if (!box.contains(ev.relatedTarget) && !box.matches(':hover')) { ERRBOX.held = false; errorLater(ERRBOX.after); } });
-    document.body.appendChild(box);
   }
+  errorPlace(box);
   var bar = document.querySelector('#bar, #topbar'), r = bar && bar.getBoundingClientRect();
   box.style.top = ((r && r.bottom > 0 ? r.bottom : 0) + 8) + 'px';
   box.hidden = false;

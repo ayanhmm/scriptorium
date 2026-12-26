@@ -25,7 +25,7 @@ import static testsupport.StoryFixtures.writeJson;
 import static testsupport.StoryFixtures.writeLayout4;
 
 /**
- * Test group: restore. File ▸ Restore a Previous Version… on the server: the list of backups, restoring both kinds and coming back
+ * Test group: restore. Settings ▸ Restore a previous version… on the server: the list of backups, restoring both kinds and coming back
  * through the -before-restore copy, shortcuts, the save turn, no lost saves afterwards; a second window that opened the story
  * before the restore and the oldest of 60 backups are in RestoreTest2. What a failure or a stop part way leaves: RestoreRepairTest.
  */

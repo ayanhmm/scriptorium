@@ -14,6 +14,6 @@ function showBarFor(view) {   // the order of the scenes means something only wh
   $('#storyBtn').hidden = ['chart', 'scenes', 'writing'].indexOf(view) < 0;
 }
 (function () {
-  barButton('#searchBtn', 'search'); barButton('#filtersBtn', 'filter'); barButton('#fileBtn', 'file');
+  barButton('#searchBtn', 'search'); barButton('#filtersBtn', 'filter');
   $('#filtersBtn').addEventListener('click', function () { $('#pFilters .ph').click(); });
 })();

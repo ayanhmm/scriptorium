@@ -12,28 +12,18 @@ T.review(); await wait(200); T.autosave(); await wait(600);
 ck('never while a window is open (here, the review)', T.dirty() && !!q('#dlgReview'));
 q('#dlgReview').close(); await wait(100);
 T.autosave(); for (let i = 0; i < 40 && T.dirty(); i++) await wait(100);
-ck('once the time is up, the change is saved as if Save were pressed, and the status says it was an autosave', !T.dirty() && /^Saved .*\(autosave\)/.test(q('#saveState').textContent));
+ck('once the time is up, the change is saved as if Save were pressed, and the status says it was an autosave', !T.dirty() && /^Saved .*\(autosave\)/.test(q('#saveState').textContent) && /by autosave/.test(q('#saveBtn').title));
 mira().text.premise = 'Autosave second change'; T.edit(); T.flush();
 T.autosave(60000); await wait(300); T.autosave(); await wait(300);
 ck('before the time is up, nothing is saved', T.dirty());
 window.__tlMenu('autosave'); await wait(150);
 ck('choosing it again turns it off', !T.autosave().on && /Autosave is off/.test(q('#toast').textContent));
 T.save(); for (let i = 0; i < 40 && T.dirty(); i++) await wait(100);
-// the File menu (the browser's; the Mac app has the same groups in its menu bar)
-T.fileMenu(); await wait(150);
-const top = qa('#colPop > .mi, #colPop > .msub > .mi').map(b => b.textContent.replace('▸', '').trim());
-ck('the File menu groups Export, Import, and Compile into their own lists, and has no Autosave or All Stories', ['Export', 'Import', 'Compile'].every(t => top.indexOf(t) >= 0) && !top.some(t => /Autosave|All Stories|Export a Copy|Compile to Manuscript/.test(t)));
-const sub = name => qa('#colPop .msub').find(w => w.querySelector('.mi').textContent.replace('▸', '').trim() === name);
-sub('Export').dispatchEvent(new MouseEvent('mouseenter')); await wait(80);
-ck('pointing at Export opens its list to the side, with the three exports', sub('Export').querySelector('.msubp').classList.contains('open') && sub('Export').querySelectorAll('.msubp .mi').length === 3);
-document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(100);
 await openSite();
-// ==== next page
 await sitePart('saving');
 const ao = qa('#siteSettings [data-setting="autosave"] .seg button');
 ck('Site Settings ▸ Saving ▸ Autosave offers Off, 2, 5 and 10 minutes, with Off chosen', ao.map(b => b.textContent).join() === 'Off,2 min,5 min,10 min' && ao[0].getAttribute('aria-pressed') === 'true');
 ao[1].click(); await fromSite();
-// ==== next page
 await wait(400); await T.loadAll();
 ck('choosing every 2 minutes turns it on for 2 minutes', T.autosave().on && T.autosave().min === 2);
 // a failed autosave

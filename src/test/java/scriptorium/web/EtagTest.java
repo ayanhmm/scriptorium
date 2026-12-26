@@ -78,7 +78,7 @@ public final class EtagTest {
     }
 
     private static void fresh(Checks c, TestServer s, Path lib) throws IOException {
-        for (String path : List.of("/", "/story/tale/chart", "/settings", "/api/stories")) {
+        for (String path : List.of("/", "/story/tale/chart", "/guide", "/api/stories")) {
             Answer a = s.get(path);
             c.check(path + " is made fresh for each request: no-store and no tag", a.status() == 200 && "no-store".equals(a.headers().get("cache-control")) && !a.headers().containsKey("etag"), a.status() + " " + a.headers());
         }

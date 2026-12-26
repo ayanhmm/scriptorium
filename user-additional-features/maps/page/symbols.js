@@ -49,6 +49,30 @@ function mapSymThumb(sym) {
   sym.els.forEach(function (e) { var n = sv(e.t, {}, s); Object.keys(e.a).forEach(function (k) { n.setAttribute(k, e.a[k]); }); });
   return s;
 }
+function mapStampButton(it) {   // it: { sym } or { piece }. Pressed, then the map is clicked where it goes (in the side panel and under Shape ▾)
+  var b = h('button', { 'class': 'btn small msym', type: 'button', 'aria-label': 'Stamp ' + (it.sym ? it.sym.name : it.piece.name), title: (it.sym ? it.sym.name : it.piece.name) + ': click, then click the map' });
+  if (it.sym) b.appendChild(mapSymThumb(it.sym)); else b.appendChild(h('span', { 'class': 'mpiece', text: '★ ' + it.piece.name }));
+  if (MAPV.stamp && (MAPV.stamp.sym === it.sym && it.sym || MAPV.stamp.piece === it.piece && it.piece)) b.classList.add('on');
+  b.addEventListener('click', function () { closePop(); MAPV.draft = null; MAPV.stamp = it.sym ? { sym: it.sym } : { piece: it.piece }; MAPV.pinArm = ''; if (it.sym) MAPV.layer = 'symbols'; MAPV.sel = ''; MAPV.more = []; buildMap(); var svg = $('#mapView .msvg'); if (svg) svg.focus({ preventScroll: true }); toast('Click the map where it goes (Esc stops).'); });
+  return b;
+}
+var MAP_LINE_LAYER = { river: 'routes', road: 'routes', path: 'routes', border: 'borders', wall: 'borders' };   // the layer each kind of line belongs on
+function mapDrawLine(k) { MAPV.st = k; MAPV.layer = MAP_LINE_LAYER[k]; mapTool('route'); toast('Click point after point; double-click or press Enter to end it (Esc stops).'); }
+function mapLandmarks(pop) {   // under the shapes of Shape ▾: rivers, roads and the like, then every symbol of the packs with its picture, a heading for each kind
+  var box = h('div', { 'class': 'mlm' }), head = function (t) { return h('div', { 'class': 'mlmh', text: t }); };
+  var lines = h('div', { 'class': 'mlmlines' }, Object.keys(MAP_LINE_LAYER).map(function (k) {
+    var lk = MAP_STYLE_LOOK[k], b = h('button', { type: 'button', 'class': 'mlmline', 'data-line': k, title: lk[0] + ': click, then click the map point after point' }), s = sv('svg', { viewBox: '0 0 34 16', width: 34, height: 16, 'aria-hidden': 'true' });
+    var p = sv('path', { d: 'M2 11 C10 2 14 2 18 8 S28 13 32 4', fill: 'none', stroke: lk[1], 'stroke-width': Math.min(4, lk[2]), 'stroke-linecap': 'round' }, s); if (MAP_DASH[k]) p.setAttribute('stroke-dasharray', MAP_DASH[k]);
+    b.appendChild(s); b.appendChild(h('span', { text: lk[0] })); b.addEventListener('click', function () { closePop(); mapDrawLine(k); }); return b;
+  }));
+  box.append(h('div', { 'class': 'msep', role: 'separator' }), head('Rivers and roads'), lines); pop.appendChild(box);
+  mapLoadPacks(function () {
+    MAP_PACKS.forEach(function (p) { p.cats.forEach(function (c) { box.append(head(c.name), h('div', { 'class': 'msymgrid' }, c.syms.map(function (s) { return mapStampButton({ sym: s }); }))); }); });
+    if ((D.mapPieces || []).length) box.append(head('★ Your pieces'), h('div', { 'class': 'msymgrid' }, D.mapPieces.map(function (pc) { return mapStampButton({ piece: pc }); })));
+    if (!MAP_PACKS.length && MAP_PACKS_NOTE) box.append(h('div', { 'class': 'muted', text: MAP_PACKS_NOTE }));
+    placePop();   // (it grew)
+  });
+}
 function mapSymbolsSection(m) {
   var det = h('details', { 'class': 'msymdet' }), body = h('div', { 'class': 'msymbody' });
   det.appendChild(h('summary', { text: 'Symbols' }));
@@ -66,11 +90,7 @@ function mapSymbolsSection(m) {
     body.appendChild(h('div', { 'class': 'mrow' }, [cs, hq]));
     var grid = h('div', { 'class': 'msymgrid' });
     (cats[ci] ? cats[ci].items : []).forEach(function (it) {
-      var b = h('button', { 'class': 'btn small msym', type: 'button', 'aria-label': 'Stamp ' + (it.sym ? it.sym.name : it.piece.name), title: (it.sym ? it.sym.name : it.piece.name) + ': click, then click the map' });
-      if (it.sym) b.appendChild(mapSymThumb(it.sym)); else b.appendChild(h('span', { 'class': 'mpiece', text: '★ ' + it.piece.name }));
-      if (MAPV.stamp && (MAPV.stamp.sym === it.sym && it.sym || MAPV.stamp.piece === it.piece && it.piece)) b.classList.add('on');
-      b.addEventListener('click', function () { MAPV.stamp = it.sym ? { sym: it.sym } : { piece: it.piece }; MAPV.pinArm = ''; if (it.sym) MAPV.layer = 'symbols'; MAPV.sel = ''; MAPV.more = []; buildMap(); toast('Click the map where it goes (Esc stops).'); });
-      grid.appendChild(b);
+      grid.appendChild(mapStampButton(it));
       if (it.piece) {
         var x = h('button', { 'class': 'btn small icon', type: 'button', 'aria-label': 'Forget the piece ' + it.piece.name, title: 'Forget this piece (' + undoKey() + ' brings it back)', text: '✕' });
         x.addEventListener('click', function () { D.mapPieces = D.mapPieces.filter(function (q) { return q !== it.piece; }); if (MAPV.stamp && MAPV.stamp.piece === it.piece) MAPV.stamp = null; touch({ noRender: true, now: true }); buildMap(); });

@@ -20,7 +20,7 @@ The first start builds the Java (a few seconds), then your browser opens on the 
 
 On the command line: `./run.sh --list` lists the stories; `./run.sh --viewable DIR` writes a viewable copy of each story into `DIR` (`--story NAME` for one). On Windows write `run.bat` for `./run.sh`; the options are the same.
 
-To go back to an earlier version of a story, use **File ▸ Restore a Previous Version…** in the story page: it lists the story's backups, and keeps the version you have now first.
+To go back to an earlier version of a story, use **Settings ▸ Restore a previous version…** in the story page: it lists the story's backups, and keeps the version you have now first.
 
 ## Guides
 

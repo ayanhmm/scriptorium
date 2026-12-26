@@ -25,16 +25,18 @@ function buildStoryMenu() {
 function guideForView() {   // the part of the guide about the view on screen (docs/guide/)
   return { chart: '02-the-chart', scenes: '07-scenes-board-and-maps', connections: '07-scenes-board-and-maps', map: '07-scenes-board-and-maps', table: '05-finding-your-way', writing: '06-details-panel' }[viewKey()] || '';
 }
-SITE = { server: !!SERVER, setTheme: setTheme, here: function () { return viewHref(PAGE); }, guidePart: guideForView,
-  leave: function (to) {   // to Site Settings: the unsaved edits stay with this tab, and that page asks before the tab is closed on them
+SITE = { server: !!SERVER, root: SERVER ? SERVER.root : '', writer: SERVER ? SERVER.writer : '', setTheme: setTheme, here: function () { return viewHref(PAGE); }, guidePart: guideForView,
+  autosave: function () { return AUTO.min; }, setAutosave: SERVER ? setAutosave : null, again: function () { goPage(location.pathname + location.search); },   // (again: this page anew, with its edits not saved yet)
+  leave: function (to) {   // to the guide: the unsaved edits stay with this tab, and that page asks before the tab is closed on them
     closePop(); blurActive();
     try { sessionStorage.setItem('scriptorium:unsaved', dirty ? '1' : ''); } catch (e) {}
     goPage(to);
   } };
 $('#settingsBtn').addEventListener('click', function () {
   var items = [['settings', 'Site Settings…', openSettings]];
+  if (SERVER) items.push(['transfer', 'Import and export…', openTransfer], ['restore', 'Restore a previous version…', openRestore]);
   items.push(['search', 'Go to anything…', openQuick]);
-  if (SERVER) items.push(['keyboard', 'Shortcuts…', function () { openSettings('shortcuts'); }], ['help', 'Guide', function () { openGuide(guideForView()); }]);
+  if (SERVER) items.push(['help', 'Guide', function () { openGuide(guideForView()); }]);
   items.push(['help', 'Legend and help…', function () { openHelp(); }]);
   if (SERVER) items.push(null, ['tour', 'Take the tour', '/homepage']);
   openRailMenu(this, 'Settings', items);
@@ -47,5 +49,5 @@ Object.assign(POPUPS, {
   storylines: { el: 'dlgPlotlines', open: function () { if (needAddon('storylines')) openPlotlines(); } }, suggestions: { el: 'dlgSug', open: function () { if (needAddon('ai-agents')) openSuggestions(); } },
   names: { el: 'dlgAlias', open: function (id) { if (D.entities.some(function (x) { return x.id === id; })) openAlias(id); } },
   filter: { el: 'dlgFilter', open: function (id) { if ((D.filters || []).some(function (x) { return x.id === id; })) openFilter(id); } },
-  export: { el: 'dlgBible', open: openBible }, review: { el: 'dlgReview', open: openReview }, history: { el: 'dlgHistory', open: ofDetails(openHistory) }
+  export: { el: 'dlgBible', open: openBible }, transfer: { el: 'dlgTransfer', open: openTransfer }, review: { el: 'dlgReview', open: openReview }, history: { el: 'dlgHistory', open: ofDetails(openHistory) }
 });

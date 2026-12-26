@@ -1,4 +1,4 @@
-"""Page checks of File ▸ Restore a Previous Version… (static/page/js/saving/restore.js), run by page_test.py in a headless Chrome against the Java server.
+"""Page checks of Settings ▸ Restore a previous version… (static/page/js/saving/restore.js), run by page_test.py in a headless Chrome against the Java server.
 Each story has two backups: a whole-story file from January 1 (the story without its last character) and a folder copy from January 2."""
 import os
 from storyfixtures import load_json, story, write_json, write_layout4

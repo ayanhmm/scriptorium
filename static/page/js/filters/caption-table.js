@@ -17,9 +17,9 @@ function buildCaption(cap) {   // the legend and help text, written into the box
   [['Who else is here', 'Faces in the top bar show who else has this story open and when they last saved (click them for more). A dot over a chapter means someone else is changing it; the details panel warns when someone is changing the entry you have open.'],
    ['Saving and merging', 'Saves take turns and every saved version is kept. If someone else saved the same text, the merge window shows yours, the result and theirs side by side: take each line from either side, keep both, or edit the result.'],
    ['History and compare', 'History… (in the details panel) lists who saved each version. Compare puts any earlier version, or another one, next to the text now; a scene\u2019s Snapshots ▾ ▸ Compare does the same for a snapshot. Take back just the lines you want.'],
-   ['Review before saving', 'Click “Unsaved changes ▸” at the top, or File ▸ Review Unsaved Changes…, to see every change, text line by line, and undo any one line.'],
+   ['Review before saving', 'Click “See changes” above Save in the left menu, to see every change, text line by line, and undo any one line.'],
    ['AI assistants', 'The For AI agents tab of this window is a guide for an AI assistant: to import a story written elsewhere word for word, or to build characters, locations, positions, relationships and storylines from what you wrote. It never changes your story: it asks you about anything unclear and leaves its work in agent-suggestions/<this story\u2019s folder>/.'],
-   ['Import Agent Suggestions…', 'In the File menu: every change the assistant suggests for this story, grouped and ticked (removals and changes to your own words are not), texts line by line with Choose lines…. Apply keeps only what you ticked, as one unsaved change.']
+   ['Agent suggestions', 'Settings ▸ Import and export: every change the assistant suggests for this story, grouped and ticked (removals and changes to your own words are not), texts line by line with Choose lines…. Apply keeps only what you ticked, as one unsaved change.']
   ].forEach(function (x) { cap.appendChild(h('div', { style: 'margin:3px 0;color:var(--text-secondary)' }, [h('b', { text: x[0] + ': ' }), document.createTextNode(x[1])])); });
 }
 function colItems(kind) {

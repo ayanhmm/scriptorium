@@ -1,4 +1,4 @@
-/* ---------- the AI agents add-on (user-additional-features/ai-agents/; the server puts this into the page's script). File ▸ Import ▸ Import Agent Suggestions…: what an AI agent suggests for a story is kept in agent-suggestions/<story folder>/<set>/ beside the stories, never in the story itself; each story sees only its own sets.
+/* ---------- the AI agents add-on (user-additional-features/ai-agents/; the server puts this into the page's script). Settings ▸ Import and export… ▸ Agent suggestions: what an AI agent suggests for a story is kept in agent-suggestions/<story folder>/<set>/ beside the stories, never in the story itself; each story sees only its own sets.
    Every difference from the story now is listed, git-like, to keep or leave; texts can be taken line by line. Nothing changes until Apply, and then only as an unsaved change. ---------- */
 var SUG_SKIP = { 'meta.id': 1, 'meta.nextId': 1, 'meta.saved': 1, 'meta.rev': 1, 'meta.source': 1, 'meta.layout': 1, 'tabsRev': 1, 'placesRev': 1, 'version': 1 };
 function sugAgentStory(files) {   // the agent's files -> a whole story (it may have written one whole file, or the story's own small files)

@@ -1,4 +1,4 @@
-/* ---------- File ▸ Restore a Previous Version… (a browser on the local server): goes back to one of the story's backups, as a whole.
+/* ---------- Settings ▸ Restore a previous version… (a browser on the local server): goes back to one of the story's backups, as a whole.
    The version in use now is kept in the backups first, so it can be come back to from the same list; pictures don't change. The server
    does the restore with the story's save turn held, then the page opens the story again. Nothing may save while it runs, and a
    restore never starts until unsaved changes are really saved (a save that fails, or needs merging first, stops it). ---------- */
@@ -48,6 +48,7 @@ function openRestore() {
   };
   var failed = function (msg) {   // the page stays as it was, with the reason
     RESTORE.busy = false; go.disabled = false; cancel.disabled = false;
+    if (/^Restoring/.test($('#saveState').textContent)) setStatus(dirty ? 'Unsaved changes' : '', dirty ? 'warn' : '');
     state.className = 'err'; state.textContent = msg;
   };
   var saveFirst = function (b) {

@@ -11,8 +11,9 @@ function mapToolOf(k) { return MAP_TOOLS.filter(function (t) { return t[0] === k
 function mapToolbar() {
   var tb = h('div', { 'class': 'mtools', role: 'toolbar', 'aria-label': 'Drawing tools' }), now = MAPV.pinArm || MAPV.stamp ? '' : MAPV.tool;
   MAP_TOOL_SETS.forEach(function (set) {
-    var one = set.length === 1, on = set.indexOf(now) >= 0, t = mapToolOf(on ? now : set[one ? 0 : 1]), name = one || on ? t[1] : set[0];
-    var b = h('button', one ? { 'class': 'btn small mtool', type: 'button', 'data-tool': t[0], 'aria-pressed': String(on), title: t[2] } : { 'class': 'btn small mtool', type: 'button', 'data-set': set[0], 'aria-haspopup': 'menu', 'aria-pressed': String(on), title: set[0] + ': ' + set.slice(1).map(function (k) { return mapToolOf(k)[1].toLowerCase(); }).join(', ') }, [lineIcon(MAP_PIC[t[0]], 16), h('span', { text: name + (one ? '' : ' ▾') })]);
+    var one = set.length === 1, on = set.indexOf(now) >= 0, t = mapToolOf(on ? now : set[one ? 0 : 1]), name = one || on ? t[1] : set[0], stamp = set[0] === 'Shape' && MAPV.stamp;
+    if (stamp) { on = true; name = stamp.sym ? stamp.sym.name : stamp.piece.name; }   // (a landmark ready to put on the map: its name is on the button)
+    var b = h('button', one ? { 'class': 'btn small mtool', type: 'button', 'data-tool': t[0], 'aria-pressed': String(on), title: t[2] } : { 'class': 'btn small mtool', type: 'button', 'data-set': set[0], 'aria-haspopup': 'menu', 'aria-pressed': String(on), title: set[0] + ': ' + set.slice(1).map(function (k) { return mapToolOf(k)[1].toLowerCase(); }).join(', ') + (set[0] === 'Shape' ? '; rivers, roads, mountains, towns and other landmarks' : '') }, [lineIcon(MAP_PIC[t[0]], 16), h('span', { text: name + (one ? '' : ' ▾') })]);
     b.addEventListener('click', function () {
       if (one) { mapTool(t[0]); return; }
       openPop(b, set[0], function (pop) {
@@ -20,6 +21,7 @@ function mapToolbar() {
           var it = menuItem(mapToolOf(k)[1], function () { closePop(); mapTool(k); }, { cur: k === now, title: mapToolOf(k)[2] });
           it.setAttribute('data-tool', k); it.classList.add('withpic'); it.insertBefore(lineIcon(MAP_PIC[k], 17), it.firstChild); pop.appendChild(it);
         });
+        if (set[0] === 'Shape') { pop.classList.add('mshapepop'); mapLandmarks(pop); }
       }, false, true);
     });
     tb.appendChild(b);

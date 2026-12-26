@@ -19,11 +19,14 @@
 .rail-text:hover { background: var(--grid); color: var(--text-primary); } .rail-text:focus-visible { outline-offset: -2px; }
 .rail-text[aria-expanded="true"] { background: var(--grid); color: var(--link, var(--s1)); font-weight: 600; }
 .rail-text + #railFoot { margin-top: 0; }
-#railFoot { position: sticky; bottom: -6px; margin-top: auto; display: flex; padding: 6px 0; border-top: 1px solid var(--ring); background: var(--page); }
+#railFoot { position: sticky; bottom: -6px; margin-top: auto; display: flex; flex-wrap: wrap; padding: 6px 0; border-top: 1px solid var(--ring); background: var(--page); }
 #railFoot .rail-btn { flex: 1 1 50%; width: 50%; min-width: 0; font-size: 11px; }
 #railFoot .rail-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* only their pictures: the words are for screen readers and the hover text */
 #saveBtn:disabled { cursor: default; opacity: .75; }
 #saveBtn:not([data-state="saved"]) .save-txt { position: static; width: auto; height: auto; clip-path: none; }   /* "Save" is written out while something is not saved, so it cannot be missed */
+#saveBtn[data-state="busy"] { opacity: 1; } #saveBtn .save-at { font-size: 10.5px; font-variant-numeric: tabular-nums; color: var(--text-muted); } #saveBtn .save-at:empty { display: none; }   /* when it was last saved */
+#reviewBtn { flex: 1 0 100%; margin: 0 0 2px; padding: 5px 2px; border: 0; border-radius: 9px; background: none; color: var(--link, var(--s1)); font: inherit; font-size: 11.5px; white-space: nowrap; cursor: pointer; }
+#reviewBtn:hover:not(:disabled) { background: var(--grid); } #reviewBtn:focus-visible { outline-offset: -2px; } #reviewBtn:disabled { opacity: .5; cursor: default; }
 #saveBtn[data-state="unsaved"] { color: var(--link, var(--s1)); font-weight: 650; }
 #saveBtn[data-state="failed"] { color: var(--critical); font-weight: 650; }
 #railMenu { position: fixed; z-index: 73; min-width: 230px; padding: 6px; border: 1px solid var(--card-ring); border-radius: 12px; background: var(--surface-1); color: var(--text-primary); box-shadow: 0 12px 36px rgba(0,0,0,.3); }

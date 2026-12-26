@@ -14,11 +14,10 @@ q('#dlgInput').value = 'Taken'; q('#form').requestSubmit(); await wait(200);
 ck('Home: what the server said shows in the box, with Copy full error', !box().hidden && /That name is taken/.test(box().textContent) && !!q('#errbox .eb-copy'));
 window.fetch = realFetch;
 await openSite();
-// ==== next page
 await sitePart('flags'); await until(() => q('[data-flag]'));
 const realFetch2 = window.fetch; window.fetch = () => Promise.reject(new TypeError('Failed to fetch'));
 q('[data-flag]').click(); await wait(200);
-ck('Site Settings: the box says when Scriptorium isn’t answering', q('#errbox') && !q('#errbox').hidden && /isn’t answering/.test(q('#errbox').textContent));
+ck('Site Settings: the box says when Scriptorium isn’t answering, over the window', q('#siteSettings').contains(q('#errbox')) && q('#errbox') && !q('#errbox').hidden && /isn’t answering/.test(q('#errbox').textContent));
 window.fetch = realFetch2;
 note();
 return JSON.stringify({ checks });

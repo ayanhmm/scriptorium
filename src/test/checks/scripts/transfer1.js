@@ -1,0 +1,23 @@
+// Settings ▸ Import and export… (2026-12-26), in place of the File button: two lists, a line about the chosen one, a button each
+const T = window.__tlTest, d = () => q('#dlgTransfer'), part = id => d().querySelector('[data-transfer="' + id + '"]').closest('.tr-part');
+const choose = (id, name) => { const s = part(id).querySelector('select'); s.value = Array.from(s.options).find(o => o.textContent === name).value; s.dispatchEvent(new Event('change')); };
+await wait(400);
+ck('there is no File button', !q('#fileBtn'));
+ck('Import and export… is in the Settings menu, and opens over the page', await setMenu('Import and export') && d().open && d().matches(':modal') && new URLSearchParams(location.search).get('popup') === 'transfer');
+const names = id => Array.from(part(id).querySelectorAll('option')).map(o => o.textContent).join();
+ck('Export offers a copy, a viewable copy, the Story Bible or script, and the manuscript in both orders', names('export') === 'A copy of the story,A viewable copy,Story Bible or script…,Manuscript, in reading order,Manuscript, in chronological order');
+ck('Import offers a copy of a story and agent suggestions', names('import') === 'A copy of a story,Agent suggestions');
+const first = part('export').querySelector('.ss-said').textContent; choose('export', 'A viewable copy');
+ck('the line under the list says what the chosen one does', /whole story/.test(first) && /double-click/.test(part('export').querySelector('.ss-said').textContent));
+const box = d().getBoundingClientRect(); ck('it is whole in the window', box.top >= 0 && box.bottom <= innerHeight && d().scrollWidth <= d().clientWidth);
+let file = ''; const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) file = this.download; else click.call(this); };
+choose('export', 'A copy of the story'); q('[data-transfer="export"]').click(); await until(() => file, 5000);
+ck('Export makes the chosen file, and the window closes', /-copy-.*\.json$/.test(file) && !d().open);
+file = ''; T.transfer(); choose('export', 'Manuscript, in reading order'); q('[data-transfer="export"]').click(); await until(() => file, 5000); ck('the manuscript is a .md file', /\.md$/.test(file));
+file = ''; T.transfer(); choose('export', 'A viewable copy'); q('[data-transfer="export"]').click(); await until(() => file, 8000); ck('the viewable copy is one page', /-viewable-.*\.html$/.test(file));
+HTMLAnchorElement.prototype.click = click;
+T.transfer(); choose('export', 'Story Bible or script…'); q('[data-transfer="export"]').click(); await wait(200); ck('the Story Bible opens its own window', q('#dlgBible').open && !d().open); q('#dlgBible').close();
+let picked = 0; q('#fileIn').click = () => { picked++; }; T.transfer(); choose('import', 'A copy of a story'); q('[data-transfer="import"]').click(); ck('importing a copy asks for the file', picked === 1 && !d().open); delete q('#fileIn').click;
+T.transfer(); choose('import', 'Agent suggestions'); q('[data-transfer="import"]').click(); await until(() => q('#dlgSug') && q('#dlgSug').open, 3000); ck('agent suggestions open their window', !!q('#dlgSug') && q('#dlgSug').open);
+note();
+return JSON.stringify({ checks });

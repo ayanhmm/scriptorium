@@ -37,8 +37,10 @@ Every feature, where its code is, and the test that covers it. The user's descri
 | History, compare versions and snapshots | `openHistory`, `openVersionCompare`, `openSnapDiff` | compare1 |
 | Who else has the story open | `presenceTick`, `showPresence` | presence1 |
 | Autosave 2/5/10 min + failure warning | `AUTO`, `autosaveTick`, `showAutoWarn` | autosave1 |
-| Restore a previous version (File menu in the browser; before, the Mac menu) | `openRestore` (page), `restore/` (server), `RestoreDao` | restore_web1–3; server groups restore, restore_repair |
-| Export / import a copy, viewable application copy | `exportCopy`, `exportViewable` | viewcopy |
+| Restore a previous version (Settings menu) | `openRestore` (page), `restore/` (server), `RestoreDao` | restore_web1–3; server groups restore, restore_repair |
+| Import and export window; copies, viewable copy | `views/import-export.js`, `exportCopy`, `exportViewable` | transfer1, viewcopy |
+| The Save button says everything about saving; See changes | `saveLook` (`saving/undo.js`), `showSaveButton` | savebtn, savebtn2 |
+| Landmarks under the map's Shape ▾ | `mapLandmarks`, `mapStampButton`, `mapDrawLine` (`maps/page/symbols.js`) | maps_landmarks |
 
 ## Memory (see [memory-and-loading.md](memory-and-loading.md))
 | Feature | Code | Test |
@@ -77,7 +79,7 @@ Every feature, where its code is, and the test that covers it. The user's descri
 | Columns that fold: Cast, Scene settings, the chart's locations (2026-12-25) | `views/panel-buttons.js`, `placesFoldButton` in the timeline-chart add-on, `UI.placesFold` | ui25 |
 | Feature flags (2026-12-25) | `flags/`, `web/FlagsRoute`, `page/settings/feature-flags.js` | Java `flags`, server `flags`, help1, help2 |
 | Left menu, Site Settings, addresses for views, items, scenes and pop-ups (2026-12-24) | `js/shell/`, `views/story-menu.js`, `openFromAddress` | shell1, shell2 |
-| Menus: File (Export ▸, Import ▸, Compile ▸), Elements | `openFileMenu`, `subMenuItem`, `openToolsMenu`, `MENU_CMDS` | topbar, autosave1 |
+| Elements menu | `openToolsMenu`, `MENU_CMDS` | topbar |
 | Light / dark / match system (Mac app and browser), remembered | `setTheme`, `scriptorium:theme` (one choice for every page) | theme1 |
 | Folding sections start folded (details panel scenes and notes, entire script, Jump to…) | `allFolds`, `WRC.init` | fold1, writing |
 | Side panels (Cast, Formatting, Scene settings) and every Cast group start folded; opened ones stay open; older saved choices fold once; what is added, moved, searched or opened opens its group (2026-12-26) | `loadPrefs`/`persistPrefs` (`FOLDS_V`), `openCastGroupOf`, `UI.cfold` | b2_folds1, b2_narrow1 |

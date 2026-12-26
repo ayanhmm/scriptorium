@@ -21,7 +21,7 @@ cmdK(); ck('what was used last is on top next time', groups()[0] === 'Last used'
 type('undo'); ck('Undo is not listed with nothing to undo', !rows().includes('Undo'));
 type('save the story'); ck('nor Save with nothing to save', !rows().includes('Save the story'));
 type('zoom'); ck('commands are listed, with their keys', rows().includes('Zoom in') && !!q('#quickOpen .qo-i .qo-n'));
-type('rename'); ck('so is the File menu', rows().includes('Rename Story…')); type('belongings'); ck('and the Elements menu', rows().includes('Belongings…'));
+type('viewable'); ck('so are the exports', rows().includes('Export: A viewable copy')); type('rename'); ck('renaming a story is only on Home', !rows().some(r => /Rename/.test(r))); type('belongings'); ck('and the Elements menu', rows().includes('Belongings…'));
 await until(() => { type('all shortcuts'); return rows().includes('All shortcuts'); }); ck('and the guide’s parts', rows().includes('All shortcuts'));
 type('storage'); ck('and the parts of Site Settings', groups()[0] === 'Site Settings' && lit() === 'Storage');
 type('zzqqx'); ck('nothing found: it says so, and still offers the search', /Nothing is called that/.test(box().textContent) && rows().length === 1);

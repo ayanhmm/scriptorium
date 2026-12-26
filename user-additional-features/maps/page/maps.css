@@ -8,6 +8,12 @@
 .mtool[aria-pressed="true"] { background: var(--action); color: #fff; border-color: var(--action); }
 .mdot { width: 13px; height: 13px; border-radius: 50%; border: 1px solid var(--card-ring); } .mdot.line { background: none; border: 3px solid; margin-left: -9px; }
 #colPop .mi.withpic { display: flex; align-items: center; gap: 9px; } #colPop .mi.withpic .line-ic { display: inline-flex; color: var(--text-secondary); }
+/* Shape ▾: the shapes, then the landmarks (symbols.js) */
+#colPop.mshapepop { width: 296px; max-height: calc(100vh - 24px); overflow-y: auto; }
+.mlmh { margin: 9px 6px 4px; font-size: 11.5px; font-weight: 600; color: var(--text-secondary); }
+.mlmlines { display: flex; flex-wrap: wrap; gap: 4px; }
+.mlmline { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 52px; padding: 5px 4px; border: 1px solid transparent; border-radius: 7px; background: none; color: var(--text-secondary); font-size: 11px; cursor: pointer; } .mlmline:hover, .mlmline:focus-visible { border-color: var(--s1); color: var(--text-primary); }
+.mshapepop .msym { background: #fbf8f1; }   /* the map's own paper, so dark symbols show in dark mode too */
 #colPop.mlookpop > b { display: block; font-size: 12px; margin: 10px 0 5px; } #colPop.mlookpop h3 + b { margin-top: 2px; }
 .mterrs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
 .mterr { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 5px 2px; border: 1px solid transparent; border-radius: 7px; background: none; color: var(--text-secondary); font-size: 11px; cursor: pointer; } .mterr i { width: 26px; height: 18px; border-radius: 5px; border: 1px solid var(--card-ring); }

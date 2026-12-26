@@ -11,10 +11,11 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 
 /**
  * The user's guide: "/guide" (its first part), "/guide/&lt;part&gt;" (a part by its file's name, without .md) and
- * "/guide/pictures/&lt;file&gt;"; and "/api/guide", the parts' names and titles only (for the page's "go to anything" box). It needs the secret, as /settings does. A name that is not a part's, or that tries to step
+ * "/guide/pictures/&lt;file&gt;"; and "/api/guide", the parts' names and titles only (for the page's "go to anything" box). It needs the secret, as every page of the app does. A name that is not a part's, or that tries to step
  * out of docs/guide/ (.., an escaped / or \, a shortcut), is the 404 page. What the address says after "?" (back) is only for the page.
  */
 public final class GuideRoute implements Route {
@@ -22,11 +23,13 @@ public final class GuideRoute implements Route {
     private final Guide guide;
     private final Pages pages;
     private final Website website;
+    private final Supplier<Map<String, Object>> site;
 
-    public GuideRoute(Guide guide, Pages pages, Website website) {
+    public GuideRoute(Guide guide, Pages pages, Website website, Supplier<Map<String, Object>> site) {
         this.guide = guide;
         this.pages = pages;
         this.website = website;
+        this.site = site;
     }
 
     @Override
@@ -55,7 +58,7 @@ public final class GuideRoute implements Route {
             h.html(404, website.notFound());
             return true;
         }
-        Map<String, Object> about = new LinkedHashMap<>();
+        Map<String, Object> about = new LinkedHashMap<>(site.get());
         about.put("name", pages.product());
         about.put("parts", parts);
         about.put("part", part.isEmpty() && !parts.isEmpty() ? parts.get(0).get("name") : part);

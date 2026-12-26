@@ -107,63 +107,6 @@ function goView(v) {   // one of the main views: chart, scenes board, relationsh
   else if (v === 'table') { if (!S.table) setTable(true); }
   updateViewBtn();
 }
-function fileMenuItems() {   // the File menu (Export, Import and Compile open to the side; Autosave is in Site Settings). A third value: can it be done now? (else ⌘K leaves it out)
-  return [['Review Unsaved Changes…', openReview, function () { return dirty; }],
-    ['Rename Story…', renameStory]].concat(SERVER ? [['Restore a Previous Version…', openRestore]] : [], [
-    null,
-    ['Export', [['Export a Copy…', exportCopy], ['Export a Viewable Application Copy…', exportViewable], ['Export Story Bible or Script…', openBible]]],
-    ['Import', [['Import a Copy…', function () { $('#fileIn').click(); }], ['Import Agent Suggestions…', function () { if (needAddon('ai-agents')) openSuggestions(); }, function () { return !missingAddon('ai-agents'); }]]],
-    ['Compile', [['Compile to Manuscript (Reading Order)…', function () { compileManuscript('read'); }], ['Compile to Manuscript (Chronological Order)…', function () { compileManuscript('chrono'); }]]]]);
-}
-function openFileMenu(anchor) {
-  var items = fileMenuItems();
-  openPop(anchor, 'File', function (pop) {
-    items.forEach(function (it) {
-      if (!it) { pop.appendChild(h('div', { 'class': 'msep', role: 'separator' })); return; }
-      if (typeof it[1] === 'function') { pop.appendChild(menuItem(it[0], function () { closePop(); it[1](); })); return; }
-      pop.appendChild(subMenuItem(it[0], it[1]));
-    });
-  }, false, true);
-}
-function subMenuItem(label, list) {   // a line of a dropdown menu that opens its own list to the side (on hover, click or the right arrow key)
-  var shutT = 0, wrap = h('div', { 'class': 'msub' }), b = menuItem(label, function () { open(); }), panel = h('div', { 'class': 'msubp', role: 'menu', 'aria-label': label });
-  b.classList.add('hassub');
-  b.setAttribute('aria-haspopup', 'menu');
-  b.setAttribute('aria-expanded', 'false');
-  b.appendChild(h('span', { 'class': 'subarrow', text: '▸', 'aria-hidden': 'true' }));
-  list.forEach(function (x) { panel.appendChild(menuItem(x[0], function () { closePop(); x[1](); })); });
-  var open = function () {
-    Array.prototype.forEach.call(document.querySelectorAll('#colPop .msubp.open'), function (o) {
-      if (o !== panel) {
-        o.classList.remove('open');
-        o.previousSibling.setAttribute('aria-expanded', 'false');
-      }
-    });
-    panel.classList.add('open'); b.setAttribute('aria-expanded', 'true');
-    // touching the line, so the pointer can cross into it
-    clearTimeout(shutT);
-    var r = b.getBoundingClientRect(), w = panel.offsetWidth, hh = panel.offsetHeight, left = r.right - 2;
-    if (left + w > innerWidth - 8) left = Math.max(8, r.left - w + 2);   // no room on the right: open to the left
-    panel.style.left = left + 'px'; panel.style.top = Math.max(8, Math.min(r.top - 6, innerHeight - hh - 8)) + 'px';
-  };
-  var shut = function () { clearTimeout(shutT); panel.classList.remove('open'); b.setAttribute('aria-expanded', 'false'); };
-  // a moment's grace, for a pointer on its way into the list
-  wrap.addEventListener('mouseenter', open);
-  wrap.addEventListener('mouseleave', function () {
-    clearTimeout(shutT);
-    shutT = setTimeout(shut, 220);
-  });
-  b.addEventListener('keydown', function (ev) {
-    if (ev.key === 'ArrowRight' || ev.key === 'Enter' || ev.key === ' ') {
-      ev.preventDefault();
-      open();
-      var f = panel.querySelector('button');
-      if (f) f.focus();
-    }
-  });
-  panel.addEventListener('keydown', function (ev) { if (ev.key === 'ArrowLeft') { ev.preventDefault(); shut(); b.focus(); } });
-  wrap.appendChild(b); wrap.appendChild(panel); return wrap;
-}
 function toolsMenuItems() {   // the same tools as the editing bar, always at hand
   return [['＋ Add a chapter', function () { addMoment(); }], ['Chapters…', openMoments], ['Locations…', openPlaces], ['Storylines…', function () { if (needAddon('storylines')) openPlotlines(); }, function () { return !missingAddon('storylines'); }], ['Characters…', openChars], ['Belongings…', openWeapons], ['Groups…', openGroups], ['Columns…', openAllColumns]];
 }

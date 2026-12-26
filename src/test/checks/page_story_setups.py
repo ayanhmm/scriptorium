@@ -121,7 +121,7 @@ def verify_viewcopy(tmp):
     files = g.glob(f"{tmp}/story/*-viewable-*.html")   # (downloaded by the browser, under the name the page gives it)
     html = open(files[0], encoding="utf-8").read() if files else ""
     return {
-        "the File menu command makes one viewable copy named after the story": len(files) == 1 and "viewable-copy-test-viewable-" in files[0],
+        "the command makes one viewable copy named after the story": len(files) == 1 and "viewable-copy-test-viewable-" in files[0],
         "the copy is the page with the changed story inside, read-only": "Viewable copy test" in html and "var SERVER = null;" in html and "</html>" in html,
         "a save left no story.html or timeline.html, and removed the old ones": not os.path.exists(f"{tmp}/story/story.html") and not os.path.exists(f"{tmp}/story/timeline.html"),
         "the save changed the title, so it wrote the story's card (version, folder, title, chapters, when saved)": (lambda c: isinstance(c.pop("saved", None), (int, float)) and c == {"v": 1, "folder": "story", "title": "Viewable copy test", "chapters": 8})(json.load(open(f"{tmp}/story/card.json", encoding="utf-8")) if os.path.exists(f"{tmp}/story/card.json") else {}),

@@ -111,11 +111,14 @@ public final class PagesTest {
             for (String x : List.of("/nowhere", "?view=nowhere", "/table/more")) toChart &= get(s, "/story/tale" + x).goesTo(302, chart);
             c.check("a view there is not goes to the chart", toChart);
             c.check("a story there is not has no pages", get(s, "/story/nope/chart").status() == 404 && get(s, "/story/nope").status() == 404);
-            g = get(s, "/settings?part=saving&back=/story/tale/chart");
-            String t = g.text(), tight = t.replace(": ", ":");
-            c.check("Site Settings is a page of its own, told where the stories are and whose saves they will be, and nothing of a story",
-                    g.status() == 200 && t.contains("SITE_SETTINGS") && tight.contains("\"root\":") && tight.contains("\"writer\":") && !t.contains("The Salt Road") && hasCode(t).isEmpty());
-            c.check("a story's page no longer holds the settings' own code", t.contains("function flagsCall(") && pages.values().stream().noneMatch(x -> x.text().contains("function flagsCall(")));
+            boolean settings = true;
+            for (String at : List.of("/", "/story/tale/chart", "/story/tale/table", "/guide")) {
+                String x = get(s, at).text(), tight = x.replace(": ", ":");
+                settings &= x.contains("function openSettings(") && x.contains("function flagsCall(") && x.contains("function backupMake(") && tight.contains("\"root\":") && tight.contains("\"writer\":");
+            }
+            c.check("Site Settings is a pop-up on every page: each has all its parts, and is told where the stories are and whose saves they will be", settings);
+            c.check("the old address of Site Settings opens it over Home, at the same part", get(s, "/settings?part=saving&back=/story/tale/chart").goesTo(302, "/?popup=settings.saving") && get(s, "/settings").goesTo(302, "/?popup=settings"));
+            c.check("and takes nothing else from the address along", get(s, "/settings?part=" + TestServer.quotePath("x&y=//evil.example")).goesTo(302, "/?popup=settings"));
             c.check("Site Settings needs the secret", s.getNoCookie("/settings").status() == 401);
             c.check("the pages need the secret", s.getNoCookie("/story/tale/chart").status() == 401 && s.getNoCookie("/story/tale").status() == 401);
             Answer copy = s.req("POST", "/api/viewable/tale", story());

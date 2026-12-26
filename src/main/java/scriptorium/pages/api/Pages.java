@@ -13,9 +13,6 @@ public interface Pages {
     /** The stories screen with its data. */
     String homeWith(Map<String, Object> library);
 
-    /** Site Settings; about: the product's name, the stories folder and this computer's user, which it tells. */
-    String settingsWith(Map<String, Object> about);
-
     /** The user's guide, /guide; about: the product's name, the guide's parts and the part to show, which it tells. */
     String guideWith(Map<String, Object> about);
 

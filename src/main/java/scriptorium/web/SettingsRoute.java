@@ -1,35 +1,20 @@
 package scriptorium.web;
 
 import java.io.IOException;
-import java.util.LinkedHashMap;
 import java.util.Map;
-import scriptorium.flags.api.Flags;
+import java.util.regex.Pattern;
 import scriptorium.http.Http;
 import scriptorium.http.Route;
-import scriptorium.pages.api.Pages;
 
-/** Site Settings: "/settings". What the page is told in its address (part, back) is only for the page itself. */
+/** "/settings" was a page until 2026-12-26. Site Settings is a pop-up now, so an old link goes to Home with it open, at the same part. */
 final class SettingsRoute implements Route {
-    private final Pages pages;
-    private final String writer, root;
-    private final Flags flags;
-
-    SettingsRoute(Pages pages, String writer, String root, Flags flags) {
-        this.pages = pages;
-        this.flags = flags;
-        this.writer = writer;
-        this.root = root;
-    }
+    private static final Pattern PART = Pattern.compile("[a-z]{1,20}");
 
     @Override
     public boolean answer(Http h, String body) throws IOException {
         if (!h.path.equals("/settings")) return false;
-        Map<String, Object> about = new LinkedHashMap<>();
-        about.put("name", pages.product());
-        about.put("root", root);
-        about.put("writer", writer);
-        about.put("builtin", flags.builtIns());   // the app's own parts this copy allows (Developer tools)
-        h.html(200, pages.settingsWith(about));
+        String part = h.query.get("part");
+        h.send(302, new byte[0], "text/plain", Map.of("Location", "/?popup=settings" + (part != null && PART.matcher(part).matches() ? "." + part : "")));
         return true;
     }
 }

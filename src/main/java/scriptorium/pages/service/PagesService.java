@@ -30,8 +30,8 @@ public final class PagesService implements Pages {
     /** A page as made for these add-ons. */
     private record Made(Set<String> addOns, String page) {}
 
-    /** The story page's own parts, before the add-ons'; the page with them (with __SERVER__ and __DATA__ still to fill), the stories screen and Site Settings (with <!--__BOOT__--> to fill), the guide for AI agents, the product's name. */
-    private final String parts, home, settings, guide, aiGuide, product, open;
+    /** The story page's own parts, before the add-ons'; the page with them (with __SERVER__ and __DATA__ still to fill), the stories screen and the guide (with <!--__BOOT__--> to fill), the guide for AI agents, the product's name. */
+    private final String parts, home, guide, aiGuide, product, open;
     private final Map<String, Made> made = new ConcurrentHashMap<>();
     private final AddOnPage addOns;
     private final StaticFilesDao files;
@@ -51,7 +51,6 @@ public final class PagesService implements Pages {
         if (h.split("<!--__AIGUIDE__-->", -1).length != 2 || aiGuide.toLowerCase(Locale.ROOT).contains("</script")) throw new IOException("home.html needs one <!--__AIGUIDE__--> slot, and the guide may not hold </script");
         open = files.page("open-story.html");
         home = h.replace("<!--__AIGUIDE__-->", aiGuide);
-        settings = Computer.words(assembler.settings());
         guide = Computer.words(assembler.guide());
     }
 
@@ -82,16 +81,11 @@ public final class PagesService implements Pages {
     }
 
     @Override
-    public String settingsWith(Map<String, Object> about) {
-        return settings.replace("<!--__BOOT__-->", ICON_LINKS + "<script>window.__LIB=" + Json.write(about) + ";</script>");
-    }
-
-    /** (item 30) An add-on on its own has only its own view. */
-    @Override
     public String guideWith(Map<String, Object> about) {
         return guide.replace("<!--__BOOT__-->", ICON_LINKS + "<script>window.__LIB=" + Json.write(about) + ";</script>");   // (every "<" in it is written \\u003c: a part's text can never end the script)
     }
 
+    /** (item 30) An add-on on its own has only its own view. */
     @Override
     public Set<String> views() {
         if (addOns.aloneView() != null) return Set.of(addOns.aloneView());

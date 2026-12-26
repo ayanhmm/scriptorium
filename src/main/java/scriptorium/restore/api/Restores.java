@@ -6,7 +6,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 
-/** Going back to an earlier version of a whole story, from its backups folder (File ▸ Restore a Previous Version…). */
+/** Going back to an earlier version of a whole story, from its backups folder (Settings ▸ Restore a previous version…). */
 public interface Restores {
     String RESTORED_SINCE = "This story was restored to an earlier version after you opened it, so nothing was saved: saving now would overwrite the restored story. To keep your changes, use File \u25B8 Export a Copy, then reload the page.";
 

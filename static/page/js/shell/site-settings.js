@@ -1,10 +1,10 @@
-/* ---------- Site Settings: the categories on the left, a category's settings on the right, a search box on top. It is a page of its own, /settings (static/settings.html);
-   only a read-only copy, which has no server, opens it as a window. Everything in it comes from one list, SITE_SETTINGS:
+/* ---------- Site Settings: the categories on the left, a category's settings on the right, a search box on top. A pop-up over the page you are on, every page's
+   the same; its address is ?popup=settings.<category> (the old /settings leads there). Everything in it comes from one list, SITE_SETTINGS:
      { id, group, title, tip, options: [[value, words, tip], …], pick: true for a drop-down list, get(), set(value), when(): show it here? }
      or { id, group, title, tip, text(): only told }, or { id, group, heading, tip, rows(redraw): [[words, what it says or an element], …], before(): an element or null } for a list.
-   A tip is an instruction, so it is behind the "?" beside the title. More of the list, only on the page: page/settings/.
+   A tip is an instruction, so it is behind the "?" beside the title. More of the list: page/settings/.
    Each page says what is particular to it in SITE. The choices are this browser's, for every story. ---------- */
-var SITE = {};   // server: is there one? here(): this page's address, to come back to; leave(address): goes to another page. In Site Settings: setTheme(mode), autosave(), setAutosave(minutes), root, writer, addons, threads()
+var SITE = {};   // server: is there one? here(): this page's address, to come back to; leave(address): goes to another page; again(): this page anew; setTheme(mode), autosave(), setAutosave(minutes), root, writer, threads(), menus()
 function siteChoice(key, value) {   // read or keep one choice in the browser ('' when there is none, or the browser keeps nothing)
   try {
     if (value === undefined) return localStorage.getItem('scriptorium:' + key) || '';
@@ -26,7 +26,7 @@ var SITE_SETTINGS = [
     get: function () { return siteChoice('help'); }, set: function (v) { showHelpButtons(!v); } },
   { id: 'hover', group: 'appearance', title: 'Names on hover', tip: 'Point at a button or a symbol and a small label says its name and what it does. Once you know them, you can hide the labels.', options: [['', 'Show', 'A label with the name of what you point at'], ['off', 'Hide', 'No labels']],
     get: function () { return siteChoice('hover'); }, set: function (v) { showHoverNames(!v); } },
-  { id: 'threads', group: 'appearance', title: 'Threads behind your stories', tip: 'The coloured lines drawn behind the cards on the Home page, and behind this one.', when: function () { return !!SITE.server; },
+  { id: 'threads', group: 'appearance', title: 'Threads behind your stories', tip: 'The coloured lines drawn behind the cards on the Home page, and behind the guide.', when: function () { return !!SITE.server; },
     options: [['', 'Show', 'Draw them'], ['off', 'Hide', 'A plain background']], get: function () { return siteChoice('threads'); }, set: function (v) { siteChoice('threads', v); if (SITE.threads) SITE.threads(); } },
   { id: 'autosave', group: 'saving', title: 'Autosave', tip: 'Save by itself some minutes after a change, or only when you press Save.', when: function () { return !!SITE.setAutosave; },
     options: [[0, 'Off', 'Only when you press Save'], [2, '2 min', '2 minutes after a change'], [5, '5 min', '5 minutes after a change'], [10, '10 min', '10 minutes after a change']],
@@ -68,7 +68,7 @@ function drawSettings(focusId, focusAt) {   // focusId, focusAt: the button just
   var d = $('#siteSettings'), nav = d.querySelector('.ss-nav'), pane = d.querySelector('.ss-pane'), words = SETT.q.trim().toLowerCase();
   var groups = SETTINGS_GROUPS.filter(function (g) { return SITE_SETTINGS.some(function (s) { return s.group === g[0] && settingShown(s); }); });
   if (!groups.some(function (g) { return g[0] === SETT.group; })) SETT.group = groups[0][0];
-  popupPart('siteSettings', SETT.group); if (SITE.part) SITE.part(SETT.group);   // (the page: in its address)
+  popupPart('siteSettings', SETT.group);
   nav.replaceChildren.apply(nav, groups.map(function (g) {
     var on = !words && g[0] === SETT.group, b = h('button', { type: 'button', 'class': 'ss-cat' + (on ? ' on' : ''), 'data-group': g[0] }, [h('span', { 'aria-hidden': 'true', text: g[1] }), h('span', { text: g[2] })]);
     if (on) b.setAttribute('aria-current', 'true');
@@ -90,32 +90,40 @@ function drawSettings(focusId, focusAt) {   // focusId, focusAt: the button just
   var b = focusId.indexOf('keys:') === 0 ? pane.querySelector('[data-keys="' + focusId.slice(5) + '"] .ss-addkey') : pane.querySelectorAll('[data-setting="' + focusId + '"] .seg button')[focusAt];
   if (b) b.focus({ preventScroll: true });
 }
-function settingsParts(title) {   // what the page and the window both have
+function siteWindow(d, id, title) {   // the head of a window opened from the Settings menu, and its two ways to close beside Esc
+  var x = h('button', { type: 'button', 'class': 'ss-x', 'aria-label': 'Close', title: 'Close', text: '✕' });
+  x.addEventListener('click', function () { d.close(); });
+  d.appendChild(h('div', { 'class': 'ss-head' }, [h('h2', { id: id, text: title }), x]));
+  d.addEventListener('mousedown', function (ev) {   // a press on the dimmed page behind it (not on the window's own edge)
+    var r = d.getBoundingClientRect();
+    if (ev.target === d && (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom)) d.close();
+  });
+}
+function settingsParts() {
   var qIn = h('input', { type: 'search', 'class': 'ss-q', placeholder: 'Search settings…', 'aria-label': 'Search settings' });
   qIn.addEventListener('input', function () { SETT.q = qIn.value; drawSettings(); });
-  return [title, qIn, h('div', { 'class': 'ss-wrap' }, [h('nav', { 'class': 'ss-nav', 'aria-label': 'Settings categories' }), h('div', { 'class': 'ss-pane' })])];
+  return [qIn, h('div', { 'class': 'ss-wrap' }, [h('nav', { 'class': 'ss-nav', 'aria-label': 'Settings categories' }), h('div', { 'class': 'ss-pane' })])];
 }
 function openSettings(group) {
   if (SETTINGS_GROUPS.some(function (g) { return g[0] === group; })) SETT.group = group; else group = '';
   var d = $('#siteSettings');
-  if (SITE.server && !d) { SITE.leave('/settings?' + (group ? 'part=' + group + '&' : '') + 'back=' + encodeURIComponent(SITE.here())); return; }
+  if (typeof FLAGS === 'object' && !(d && d.open)) FLAGS.rows = null;   // (read anew: another tab may have moved a switch)
   SETT.q = '';
   if (!d) {
-    d = h('dialog', { id: 'siteSettings', 'aria-labelledby': 'ssTitle' });
-    var x = h('button', { type: 'button', 'class': 'ss-x', 'aria-label': 'Close', title: 'Close', text: '✕' });
-    x.addEventListener('click', function () { d.close(); });
-    settingsParts(h('div', { 'class': 'ss-head' }, [h('h2', { id: 'ssTitle', text: 'Site Settings' }), x])).forEach(function (e) { d.appendChild(e); });
-    d.addEventListener('mousedown', function (ev) { if (ev.target === d) d.close(); });   // a press on the dimmed page behind it
+    d = h('dialog', { id: 'siteSettings', 'class': 'ss-win', 'aria-labelledby': 'ssTitle' });
+    siteWindow(d, 'ssTitle', 'Site Settings');
+    settingsParts().forEach(function (e) { d.appendChild(e); });
     document.body.appendChild(d);
   }
   d.querySelector('.ss-q').value = '';
-  drawSettings(); if (d.showModal && !d.open) d.showModal();
+  if (typeof closePop === 'function') closePop();
+  drawSettings(); if (!d.open) d.showModal();
   d.querySelector('.ss-cat.on').focus();
 }
-function openGuide(part) {   // the user's guide, a page of its own: /guide (static/guide.html, page/guide/); its Back returns here, and a story's unsaved edits wait, as for Site Settings
+function openGuide(part) {   // the user's guide, a page of its own: /guide (static/guide.html, page/guide/); its Back returns here, and a story's unsaved edits wait
   if (!SITE.server) return;   // (a read-only copy has no server, so no guide)
   if (SITE.guide) { SITE.guide(part); return; }   // (on the guide's own page: that part)
   var to = '/guide' + (part ? '/' + encodeURIComponent(part) : '');
   SITE.leave(to + '?back=' + encodeURIComponent(SITE.here()));
 }
-POPUPS.settings = { el: 'siteSettings', open: openSettings };   // (?popup=settings.saving was its address while it was a window: it goes on to the page)
+POPUPS.settings = { el: 'siteSettings', open: openSettings };

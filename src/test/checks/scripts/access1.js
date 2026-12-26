@@ -26,8 +26,6 @@ if (location.pathname.indexOf('/story/') === 0 && !sessionStorage.getItem('acc:s
   ck('on another view the tab says that page: "Scenes · <story>"', document.title === 'Scenes · ' + T.data().meta.title);
   skipChecks('the scenes page', () => q('#boardView'));
   await openSite();
-} else {
-  skipChecks('Site Settings', () => q('#siteSettings'));
-  ck('Site Settings: the tab says the page', /^Site Settings · /.test(document.title));
+  const d = q('#siteSettings'); ck('Site Settings is named by its heading', d.open && d.getAttribute('aria-labelledby') === 'ssTitle' && q('#ssTitle').textContent === 'Site Settings');
   note();
 }

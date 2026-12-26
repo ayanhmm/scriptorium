@@ -43,7 +43,7 @@ public final class AccessTest {
         try {
             writeLayout4(lib.resolve("tale"), story());
             try (TestServer s = TestServer.start(lib)) {
-                for (Map.Entry<String, String> e : List.of(Map.entry("/", "main"), Map.entry("/settings", "main"), Map.entry("/story/tale/chart", "app"), Map.entry("/story/tale/scenes", "app"))) {
+                for (Map.Entry<String, String> e : List.of(Map.entry("/", "main"), Map.entry("/guide", "main"), Map.entry("/story/tale/chart", "app"), Map.entry("/story/tale/scenes", "app"))) {
                     String path = e.getKey();
                     Answer a = s.get(path);
                     String html = a.text();

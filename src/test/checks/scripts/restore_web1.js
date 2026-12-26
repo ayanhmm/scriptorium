@@ -1,17 +1,15 @@
-// File ▸ Restore a Previous Version… in a browser: the list, Cancel, the keyboard, a restore refused while someone saves, a failed "Save and go back"
+// Settings ▸ Restore a previous version… in a browser: the list, Cancel, the keyboard, a restore refused while someone saves, a failed "Save and go back"
 const T = window.__tlTest;
 const state = () => (q('#restoreState') || {}).textContent || '';
 const openIt = async () => {
-  T.fileMenu(); await wait(300);
-  const b = qa('#colPop button.mi').find(x => /Restore a Previous Version/.test(x.textContent));
-  if (b) b.click();
+  const b = await setMenu('Restore a previous version');
   await until(() => q('#dlgRestore') && (q('#restoreList input') || /no earlier|couldn/.test(state())), 6000);
   return !!b;
 };
 const count = (t, word) => { const m = t.replace(/,(?=\d{3})/g, '').match(new RegExp('(\\d+) ' + word)); return m ? +m[1] : -1; };
 window.__restoreStay = true;   // gone if the page reloads
 try {
-  ck('the File menu has Restore a Previous Version…', await openIt());
+  ck('the Settings menu has Restore a previous version…', await openIt());
   const radios = qa('#restoreList input[name=restorePick]'), rows = qa('#restoreList label').map(l => l.textContent);
   ck('the window lists both backups, newest first: the folder copy, then the whole-story file', radios.length === 2 && radios[0].dataset.name === 'data-20260102-090000' && radios[1].dataset.name === 'data-20260101-120000.json');
   ck('each line gives the date (from the backup\'s name), the chapters, the characters and the words', rows.length === 2 && rows.every(t => /2026/.test(t) && count(t, 'chapter') > 0 && count(t, 'character') > 0 && count(t, 'word') > 0));

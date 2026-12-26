@@ -14,7 +14,7 @@ Press **⌘F** (or **Search** in the top bar).
 
 ## 16. Export a story bible or a script
 
-**File ▸ Export ▸ Export Story Bible or Script…**. It makes one file on your computer; nothing is sent anywhere.
+**Settings ▸ Import and export…**, then *Story Bible or script…* in the Export list. It makes one file on your computer; nothing is sent anywhere.
 
 ![The export dialog](docs/screenshots/13-export.png)
 

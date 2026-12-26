@@ -9,9 +9,10 @@ const leave = async go => { note(); go(); await wait(9000); };   // goes to anot
 const goTo = key => leave(() => q('#rail [data-view="' + key + '"]').click());   // another view, from the left menu (chart, scenes, connections, table, writing, map)
 const goMenu = cmd => leave(() => window.__tlMenu(cmd));   // the same by its command (its keys, the menu)
 const keep = (k, v) => sessionStorage.setItem('kept:' + k, JSON.stringify(v)), kept = k => JSON.parse(sessionStorage.getItem('kept:' + k));   // something a later part needs
-const openSite = () => leave(async () => { q('#settingsBtn').click(); await wait(100); qa('#railMenu .rm-item').find(b => /^Site Settings/.test(b.textContent)).click(); });   // Site Settings, a page of its own (the next part runs there)
+const setMenu = async words => { q('#settingsBtn').click(); await wait(100); const b = qa('#railMenu .rm-item').find(x => x.textContent.indexOf(words) === 0); if (b) b.click(); await wait(150); return !!b; };   // a line of the Settings menu in the left menu
+const openSite = () => setMenu('Site Settings');   // Site Settings, a pop-up over this page
 const sitePart = async group => { q('#siteSettings [data-group="' + group + '"]').click(); await wait(80); };   // one of its categories
-const fromSite = () => leave(() => q('#backLink').click());   // back to where it was opened from
+const fromSite = async () => { q('#siteSettings .ss-x').click(); await wait(150); };   // and closed again
 const siteButton = (id, words) => qa('#siteSettings [data-setting="' + id + '"] .seg button').find(b => b.textContent.indexOf(words) >= 0);
 const askServer = (path, body, method) => fetch('/api/stories/story' + path, { method: method || (body === undefined ? 'GET' : 'POST'), headers: { 'X-TL': '1' }, body: body === undefined ? undefined : JSON.stringify(body) }).then(r => r.json());   // a request of another program, with the page's secret
 const saveAs = async (who, changes) => {   // someone else changes these files of the story and saves, while this page has it open: {path: what they do to it}

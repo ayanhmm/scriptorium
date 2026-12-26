@@ -22,15 +22,16 @@ final class StoryRoute implements Route {
     private final Stories stories;
     private final StoryFiles files;
     private final Pages pages;
-    private final String writer;
+    private final String writer, root;
     private final Restores restores;
     private final Flags flags;
 
-    StoryRoute(Stories stories, StoryFiles files, Pages pages, String writer, Restores restores, Flags flags) {
+    StoryRoute(Stories stories, StoryFiles files, Pages pages, String writer, String root, Restores restores, Flags flags) {
         this.stories = stories;
         this.files = files;
         this.pages = pages;
         this.writer = writer;
+        this.root = root;
         this.restores = restores;
         this.flags = flags;
     }
@@ -84,6 +85,7 @@ final class StoryRoute implements Route {
         c.put("story", folder);
         c.put("img", "/img/" + Texts.quote(folder) + "/");
         c.put("writer", writer);
+        c.put("root", root);   // the stories folder, which Site Settings tells
         c.put("restored", restored);   // sent back with each save: a page that opened the story before its last restore may not save over it
         c.put("off", flags.off());   // the add-ons turned off here: their places say so
         c.put("builtin", flags.builtIns());   // the app's own parts this copy allows (developer-tools: Site Settings > Developer tools)

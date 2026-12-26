@@ -6,7 +6,7 @@ const tip = () => q('#hoverTip'), ptr = (el, t, x, y) => el.dispatchEvent(new Po
 // ==== on every page
 await wait(400);
 const sb = q('#searchBtn'), was = sb.title;
-ck('Search is the last button of the top bar, after File', !!(q('#fileBtn').compareDocumentPosition(sb) & 4));
+ck('Search is the last button of the top bar', qa('#bar button').filter(b => b.offsetWidth).pop() === sb);
 over(sb); await until(tip, 1500);
 ck('pointing at a symbol shows its name, and what it does', !!tip() && tip().querySelector('b').textContent === 'Search' && /Find anything/.test(tip().textContent));
 ck('meanwhile the browser’s own label stays away', !sb.hasAttribute('title'));

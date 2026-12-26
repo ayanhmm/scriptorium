@@ -97,7 +97,7 @@ function savedDone(time) {
   updateSaveBtn(); if (DT.kind) buildWhoLine(); setTimeout(trimTexts, 0);
   if (!dirty) { var l = afterSaved; afterSaved = []; l.forEach(function (cb) { cb(); }); } else if (afterSaved.length && !saveAgainAfter) saveToApp();   // changed while saving, with a leave waiting (the person chose Save): that is saved too, then it leaves
 }
-function saveNow() { if (APP && dirty) saveToApp(); }   // the Save button, ⌘S and File ▸ Save
+function saveNow() { if (APP && dirty) saveToApp(); }   // the Save button, ⌘S and the ⌘K box
 // the same save, pressed by the person, going on after waiting its turn (never a save on its own)
 function retrySave(ms) {
   setTimeout(function () { if (dirty || Object.keys(FORCE).length) saveToApp(); }, ms);

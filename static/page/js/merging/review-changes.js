@@ -1,4 +1,4 @@
-/* ---------- reviewing your unsaved changes (File ▸ Review Unsaved Changes…, or clicking "Unsaved changes" in the top bar) ---------- */
+/* ---------- reviewing your unsaved changes (See changes, above the Save button) ---------- */
 function setLocText(key, loc, str) {   // put a text back (str null: it was not there)
   var en = D.details && D.details[key]; if (!en) return false;
   if (loc[0] === 'text') { en.text = en.text || {}; if (str === null) delete en.text[loc[1]]; else en.text[loc[1]] = str; return true; }

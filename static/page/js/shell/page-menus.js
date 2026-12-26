@@ -60,7 +60,10 @@ function menuRestoreButton() {
   b.addEventListener('click', function () { menuReset(); menusChanged(); drawSettings(); });
   return h('p', {}, [b]);
 }
-function menusChanged() { if (typeof SITE === 'object' && SITE && SITE.menus) SITE.menus(); }   // the page behind a Site Settings window (a read-only copy) follows at once
+function menusChanged() {
+  contentsStyle(); Array.prototype.forEach.call(document.querySelectorAll('.pm-menu[open]'), function (m) { m.open = false; });   // (one left open would keep offering what is off)
+  if (typeof SITE === 'object' && SITE && SITE.menus) SITE.menus();   // the page behind Site Settings follows at once
+}
 /* ---------- Sort ---------- */
 function sortChoice(page, id) {   // the order a page is shown in: the one picked, while it is still offered; else where its list starts
   var all = (PAGE_MENUS[page] || {}).sort || [], start = all.length ? all[0][0] : '';

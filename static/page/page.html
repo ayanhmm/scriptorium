@@ -43,18 +43,16 @@
 </head>
 <body class="viz-root">
 <a class="skip-link" href="#app">Skip to the page</a>
-<nav id="rail" aria-label="Pages"><div id="railNav"></div><button class="rail-text" id="toolsBtn" type="button" aria-haspopup="menu" aria-expanded="false" title="Add chapters, and manage chapters, locations, storylines, characters, belongings and groups">Elements</button><div id="railFoot"><button class="rail-btn" id="saveBtn" type="button" data-key="save" title="Save your changes. Nothing is saved until you press this." disabled hidden><span class="rail-ic"></span><span class="rail-word save-txt">Saved</span></button><button class="rail-btn" id="settingsBtn" type="button" aria-haspopup="menu" aria-expanded="false" title="Settings"><span class="rail-ic"></span><span class="rail-word">Settings</span></button></div></nav>
+<nav id="rail" aria-label="Pages"><div id="railNav"></div><button class="rail-text" id="toolsBtn" type="button" aria-haspopup="menu" aria-expanded="false" title="Add chapters, and manage chapters, locations, storylines, characters, belongings and groups">Elements</button><div id="railFoot"><button id="reviewBtn" type="button" title="See every change since the last save, line by line, and undo any one of them" hidden>See changes</button><span id="saveState" class="rail-word" aria-live="polite"></span><button class="rail-btn" id="saveBtn" type="button" data-key="save" title="Everything is saved" disabled hidden><span class="rail-ic"></span><span class="rail-word save-txt">Saved</span><span class="save-at"></span></button><button class="rail-btn" id="settingsBtn" type="button" aria-haspopup="menu" aria-expanded="false" title="Settings"><span class="rail-ic"></span><span class="rail-word">Settings</span></button></div></nav>
 <div id="app">
   <header id="bar">
     <span id="viewPic" class="rail-pic" aria-hidden="true"></span>
     <h1 id="barTitle"><span id="projTitle">Untitled story</span><span id="viewTitle">Timeline Chart</span></h1>
-    <span id="saveState" class="status" aria-live="polite"></span>
     <button id="presence" class="presence" type="button" hidden></button>
     <span class="spacer"></span>
     <span id="armedChip" class="chip" hidden></span>
     <button class="btn" id="filtersBtn" type="button" aria-expanded="false" title="Show only some characters, storylines or a chapter">Filters</button>
     <button class="btn" id="storyBtn" aria-pressed="false">Reading order</button>
-    <button class="btn sym" id="fileBtn" type="button" aria-label="File" aria-haspopup="menu" title="File: copies, the story bible and manuscript, rename" hidden></button>
     <button class="btn sym" id="searchBtn" type="button" aria-label="Search" title="Search: find anything in the story: names, premises, scenes, dialogue, side notes, comments" data-key="search"></button>
     <button class="btn" id="scenesBtn" hidden aria-pressed="false">Scenes</button><button class="btn" id="relBtn" hidden aria-pressed="false">Relationships</button><button class="btn" id="tableBtn" hidden aria-pressed="false">Table</button>
   </header>
@@ -141,6 +139,9 @@
 <!--#include js/shell/select-search.js-->
 <!--#include js/shell/quick-open.js-->
 <!--#include js/shell/page-menus.js-->
+<!--#include settings/shortcut-settings.js-->
+<!--#include settings/feature-flags.js-->
+<!--#include settings/backup.js-->
 <!--#include js/views/view-help.js-->
 <!--#include js/core/derived-data.js-->
 <!--#include js/core/story-order.js-->
@@ -192,6 +193,7 @@
 <!--#addon writing-desk js-->
 <!--#include js/views/story-menu.js-->
 <!--#include js/views/addresses-menus.js-->
+<!--#include js/views/import-export.js-->
 <!--#include js/views/alone.js-->
 <!--#include js/views/menu-addresses.js-->
 <!--#include js/views/plot-tab.js-->

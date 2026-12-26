@@ -1,7 +1,6 @@
 // Site Settings ▸ Storage: Back up everything and Read a backup back (static/page/settings/backup.js), against the real server
 await wait(400);
 await openSite();
-// ==== next page
 q('#siteSettings .ss-cat[data-group="storage"]').click(); await wait(150);
 const row = id => q('#siteSettings [data-setting="' + id + '"]');
 const btn = (id, words) => row(id) && [...row(id).querySelectorAll('button.bk-btn')].find(b => b.textContent.indexOf(words) === 0);

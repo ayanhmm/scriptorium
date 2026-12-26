@@ -20,10 +20,8 @@ setTimeout(startPresence, 1500);
 autosaveLoad();
 $('#presence').addEventListener('click', function () { openPresence(this); });
 window.addEventListener('pagehide', function () { if (PRES.timer) presenceTick(true); });
-$('#saveState').addEventListener('click', function () { if (this.classList.contains('canReview')) openReview(); });
-$('#saveState').addEventListener('keydown', function (ev) { if ((ev.key === 'Enter' || ev.key === ' ') && this.classList.contains('canReview')) { ev.preventDefault(); openReview(); } });
-if (SERVER) {   // the browser version: the File menu button, and a warning before leaving unsaved work
-  $('#fileBtn').hidden = false; $('#fileBtn').addEventListener('click', function () { openFileMenu($('#fileBtn')); });
+$('#reviewBtn').addEventListener('click', openReview);
+if (SERVER) {   // the browser version: a warning before leaving unsaved work
   // the browser asks before leaving with unsaved changes; nothing is written on its own
   window.addEventListener('beforeunload', function (ev) {
     if (dirty && !leaveAllowed) {
@@ -55,7 +53,7 @@ var MENU_CMDS = {   // what each menu command does (the keys and the page's own 
     if (S.board || S.rel || S.table || WR) toast('Edit works on the timeline chart: press Chart in the left menu.');
     else setEdit(!S.edit);
   },
-  search: function () { openSearch(); }, rename: function () { renameStory(); },
+  search: function () { openSearch(); },
   board: function () { if (WR) goView('scenes'); else setBoard(!S.board); },   // from the writing desk: leave it first, as the left menu does
   table: function () { if (WR) goView('table'); else setTable(!S.table); },
   writing: function () { if (WR) leaveWriting(); else openWriting(); },

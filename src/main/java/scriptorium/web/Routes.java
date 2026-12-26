@@ -22,6 +22,8 @@ import scriptorium.website.api.Website;
 import scriptorium.wholebackup.api.WholeBackups;
 
 import java.util.List;
+import java.util.Map;
+import java.util.function.Supplier;
 
 /** Puts the routes together, in the order they are asked. */
 public final class Routes {
@@ -35,9 +37,10 @@ public final class Routes {
         WindowApi window = new WindowApi(p.stories(), p.saving(), p.addOns());
         ShelfApi shelf = new ShelfApi(p.shelf());
         BackupRoute backup = new BackupRoute(p.wholeBackups());
+        Supplier<Map<String, Object>> site = () -> Map.of("root", p.root(), "writer", p.writer(), "builtin", p.flags().builtIns());   // what Site Settings tells, on the guide's page too
         return new Router(token,
                 List.of(new IconRoute(p.pages()), new SecretLinkRoute(token), new WebsiteRoute(p.website()), new AssetRoute(p.website())),
-                List.of(new FlagsRoute(p.flags()), new StoriesScreenRoute(p.pages(), p.stories(), p.writer(), p.root(), p.flags()), new SettingsRoute(p.pages(), p.writer(), p.root(), p.flags()), new GuideRoute(p.guide(), p.pages(), p.website()), new StoryRoute(p.stories(), p.storyFiles(), p.pages(), p.writer(), p.restores(), p.flags()), drafts, window, new StoriesApi(p.stories(), p.reading(), p.history(), p.restores()), backup),
+                List.of(new FlagsRoute(p.flags()), new StoriesScreenRoute(p.pages(), p.stories(), p.writer(), p.root(), p.flags()), new SettingsRoute(), new GuideRoute(p.guide(), p.pages(), p.website(), site), new StoryRoute(p.stories(), p.storyFiles(), p.pages(), p.writer(), p.root(), p.restores(), p.flags()), drafts, window, new StoriesApi(p.stories(), p.reading(), p.history(), p.restores()), backup),
                 List.of(new FlagsRoute(p.flags()), drafts, window, shelf, new ViewableRoute(p.stories(), p.pages()), new TestRoute(p.stories(), p.saving()), backup),
                 List.of(drafts, window, shelf),
                 List.of(backup.upload()),

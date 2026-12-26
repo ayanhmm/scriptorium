@@ -36,7 +36,7 @@ Why it is built this way: the owner wanted several people to share one story in 
 ## History, compare, review
 - **History…** (details panel): the saved versions of the item's files, who and when; *In use now*; **Bring back** (as an unsaved change); **Compare** (three-pane, against the text now or another version; take lines).
 - **Snapshots** of a scene (named copies): Compare in the same three-pane window, Restore (keeps the current one as a snapshot first).
-- **Review Unsaved Changes…** (or click *Unsaved changes ▸*): every change, texts line by line, Undo per line.
+- **See changes** (above the Save button): every change, texts line by line, Undo per line.
 
 ## Restore a previous version (Java server, `restore/`, page `saving/restore.js`)
 `backups` lists the story's backups newest first (date from the name; chapters, characters, words; damaged ones, formats the page can't open and shortcuts left out). `restore` takes one name from that list and, holding the save turn the whole time:
@@ -51,7 +51,7 @@ Why it is built this way: the owner wanted several people to share one story in 
 
 **A second window** that opened the story before the restore can't save over it or mix the old story in: the page sends the mark it opened with in `begin` (`restored`), and the server refuses the save when the story's mark differs, with the reason (export the changes, reload).
 
-The page: File ▸ Restore a Previous Version… (only with the local server); loading, empty and error states; the radio list works from the keyboard; it asks first (current version kept, pictures unchanged, who else has it open); **Save and go back** waits for a save that really went through (a failed save or one that needs merging restores nothing); nothing saves while it runs; on success the page reloads, on failure it stays with the reason.
+The page: Settings ▸ Restore a previous version… (only with the local server); loading, empty and error states; the radio list works from the keyboard; it asks first (current version kept, pictures unchanged, who else has it open); **Save and go back** waits for a save that really went through (a failed save or one that needs merging restores nothing); nothing saves while it runs; on success the page reloads, on failure it stays with the reason.
 
 ## Who else has the story open (presence)
 Each window writes `.presence/<window id>.json` (name, the entry it has open, entries it changed and not saved, when it last saved) every 45 s and right after saving; others are shown for 150 s after their last word. Faces in the top bar, a dot on chapters someone else is changing, a warning in the details panel. The window id survives a reload (sessionStorage). The Mac app removes its file on closing the story and quitting; a browser tab on `pagehide`.

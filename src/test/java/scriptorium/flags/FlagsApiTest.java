@@ -82,9 +82,9 @@ public final class FlagsApiTest {
             c.check("another site cannot move them", (other == 400 || other == 403) && Py.truthy(ask(s).row("maps").get("on")));
             Object shipped = Kit.load(Kit.HOME.resolve("src/main/resources/configs/features/feature-flags.json"), null);
             c.check("the flag file ships Developer tools allowed (item 29)", Boolean.TRUE.equals(Py.get(Py.get(Py.get(shipped, "builtin", null), "developer-tools", null), "allowed", null)));
-            Map<String, Object> libBoot = boot(HOME_BOOT, s.get("/").text()), setBoot = boot(SETTINGS_BOOT, s.get("/settings").text());
+            Map<String, Object> libBoot = boot(HOME_BOOT, s.get("/").text()), setBoot = boot(SETTINGS_BOOT, s.get("/guide").text());
             List<Object> dev = List.of("developer-tools");
-            c.check("Home, Site Settings and a story's page are told Developer tools are allowed (item 29)", dev.equals(libBoot.get("builtin")) && dev.equals(setBoot.get("builtin"))
+            c.check("Home, the guide and a story's page are told Developer tools are allowed (item 29)", dev.equals(libBoot.get("builtin")) && dev.equals(setBoot.get("builtin"))
                     && Pattern.compile("\"builtin\": ?\\[\"developer-tools\"\\]").matcher(page(s)).find());
             List<Object> folders = new ArrayList<>();
             for (Object x : Py.asList(boot(HOME_BOOT, s.get("/").text()).get("stories"))) folders.add(Py.asMap(x).get("folder"));

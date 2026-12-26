@@ -1,9 +1,9 @@
 /* ---------- the page /guide (static/guide.html): the user's guide, docs/guide/*.md, one part at a time. /guide/<part> opens that part; ?back= is where it was
-   opened from (a story's page, Site Settings or Home), and its Back goes there. The parts come with the page (window.__LIB.parts: name, title, text) and are
-   shown by the guide's own Markdown reader (markdown.js), as text: nothing in a .md ever runs. A story's unsaved edits wait for its page, as for Site Settings. ---------- */
+   opened from (a story's page or Home), and its Back goes there. The parts come with the page (window.__LIB.parts: name, title, text) and are
+   shown by the guide's own Markdown reader (markdown.js), as text: nothing in a .md ever runs. A story's unsaved edits wait for its page. ---------- */
 var SERVER = true, LIB = window.__LIB, PARTS = LIB.parts || [], asked = new URLSearchParams(location.search), GUIDE = { part: '' };
-var back = (function (b) {   // only ever a page of a story, Site Settings or Home
-  return /^\/story\/[^\\]*$/.test(b) || /^\/settings(\?[^\\]*)?$/.test(b) ? b : '/';
+var back = (function (b) {   // only ever a page of a story, or Home
+  return /^\/story\/[^\\]*$/.test(b) ? b : '/';
 })(asked.get('back') || '');
 function guidePart(name) { return PARTS.filter(function (p) { return p.name === name; })[0] || null; }
 function guideHref(name, hash) { return '/guide/' + encodeURIComponent(name) + (back !== '/' ? '?back=' + encodeURIComponent(back) : '') + (hash || ''); }
@@ -49,11 +49,10 @@ function listParts(q) {   // the parts on the left; with a search, only those th
   if (!ol.children.length) ol.appendChild(h('li', { 'class': 'muted', text: 'Nothing in the guide has “' + q.trim() + '”.' }));
   Array.prototype.forEach.call(ol.querySelectorAll('a[data-part]'), function (a) { a.classList.toggle('on', a.getAttribute('data-part') === GUIDE.part); });
 }
-SITE = { server: true, root: LIB.root, writer: LIB.writer, threads: showThreads, setTheme: keepMode,
-  here: function () { return back; }, guide: function (part) { showPart(part || GUIDE.part); },
-  leave: function (to) { GUIDE.going = true; location.href = to; } };
+SITE = siteOf({ here: function () { return back; }, guide: function (part) { showPart(part || GUIDE.part); },
+  leave: function (to) { GUIDE.going = true; location.href = to; }, again: function () { GUIDE.going = true; location.reload(); } });
 $('#backLink').href = back;
-if (back !== '/') $('#backLink span').textContent = back.indexOf('/settings') === 0 ? 'Back to Site Settings' : 'Back to your story';
+if (back !== '/') $('#backLink span').textContent = 'Back to your story';
 buildSideMenu([[{ key: 'home', name: 'Home', title: 'Home: all your stories', img: '/icon-192.png', href: '/' }]]);
 $('#settingsBtn').addEventListener('click', function () { openRailMenu(this, 'Settings', settingsMenu()); });
 wireShortcuts('guide', function (cmd) { if (cmd === 'settings') openSettings(); else if (cmd === 'helpbuttons') showHelpButtons(siteChoice('help') === 'off'); else if (cmd === 'hovernames') showHoverNames(siteChoice('hover') === 'off'); else return false; });
@@ -70,9 +69,9 @@ document.addEventListener('click', function (ev) {   // a part, from the list or
 $('#guidePart').setAttribute('tabindex', '-1');
 listParts('');
 showPart(LIB.part, location.hash);
-/* The story it was opened from may have edits not saved yet (as for Site Settings): closing the tab asks first; going back does not. */
+/* The story it was opened from may have edits not saved yet: closing the tab asks first; going back does not. */
 (function () {
-  var wait = false, going = false, story = /^\/story\//.test(back) || /[?&]back=%2Fstory/.test(back);
+  var wait = false, going = false, story = /^\/story\//.test(back);
   try { wait = story && sessionStorage.getItem('scriptorium:unsaved') === '1'; } catch (e) {}
   if (!wait) return;
   $('#backLink').addEventListener('click', function (ev) { going = plainClick(ev); });

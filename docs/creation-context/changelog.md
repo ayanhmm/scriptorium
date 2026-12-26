@@ -2,6 +2,15 @@
 
 Every step of building it, dated, with what it gives you. The plan is [docs/creation-context/plan-2026-12-09-java-app.md](docs/creation-context/plan-2026-12-09-java-app.md). The changelog moved here from the Scriptorium folder's top on 2026-12-24 (as Pixel Studios keeps its notes in `docs/creation-context/`). Entries before 2026-12-16 say `web-java/` for the folder that is now the Scriptorium folder itself.
 
+## 2026-12-26 · One Save button, no File menu, Site Settings as a pop-up, landmarks on the map
+- **The Save button says everything about saving**: the top bar's *Saved* / *Unsaved changes* is gone. The button at the bottom left shows the time of the last save, says why on hover when a save fails, and has **See changes** (the review) above it while something is not saved.
+- **Site Settings opens over the page you are on**, on a story, Home and the guide, with every part in it. `/settings` leads to Home with it open. The error box shows over it.
+- **No File button.** Settings has **Import and export…** (a small window: a list of what to export and one of what to import, a line on each, a button each) and **Restore a previous version…**. *Shortcuts…* left the menu (they are in Site Settings) and *Rename Story…* left the story's page (it is on Home).
+- **Map, Shape ▾**: under the shapes, rivers, roads, paths, borders and walls to draw, and every symbol of the packs (mountains, trees, towns, castles, ships, a compass…) to click onto the map.
+- A menu of a list's Contents left open closes when Site Settings changes what it offers.
+- The guide's first part said the same paragraph about Home five times; once now.
+- Checks: `savebtn2`, `transfer1`, `maps_landmarks`; the Site Settings, menu and restore checks follow the new places; `PagesTest` checks that every page has all of Site Settings and where the old address leads.
+
 ## 2026-12-26 · Two faults in the test tools
 - The five leftovers were run on the owner's Mac after they were merged: Java 203 of 203, server 733 of 733, page 1190 of 1190, and the folded panels and the slow log by hand. Nothing wrong in the app; two small faults in the test tools, both mended:
 - **`src/test/run.sh server` starts when the temporary folder's path has a space** (the path was cut at the space, so Java looked for a class of that name).

@@ -9,7 +9,6 @@ press({ code: 'KeyN', key: 'n', metaKey: /Mac/.test(navigator.platform), ctrlKey
 const eh = q('#demoRow .help-i'); eh.click(); await wait(50); ck('the ? in a window does not tick the box beside it', !!pop() && q('#dlgDemo').checked === false); q('#dlg').close(); await wait(100);
 ck('it closes with its window', !pop() || !pop().offsetWidth);
 await openSite();
-// ==== next page
 await sitePart('appearance'); siteButton('boxes', 'Side bar').click(); await wait(30); ck('the text boxes are chosen here too', document.documentElement.getAttribute('data-boxes') === 'bar'); siteButton('boxes', 'Quiet mix').click();
 await sitePart('flags'); await until(() => q('[data-flag]')); ck('and the feature flags', qa('[data-flag]').length === 8);
 note();

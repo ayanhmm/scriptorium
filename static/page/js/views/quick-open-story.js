@@ -1,4 +1,4 @@
-/* ---------- what a story adds to the ⌘K box (shell/quick-open.js): its views, its File and Elements menus, and its chapters, scenes, characters, belongings and locations ---------- */
+/* ---------- what a story adds to the ⌘K box (shell/quick-open.js): its views, what the Settings and Elements menus do, and its chapters, scenes, characters, belongings and locations ---------- */
 function quickCan(cmd) {   // a shortcut with something to do now (the views are listed as pages)
   if (['chart', 'board', 'connections', 'table', 'writing', 'map', 'search'].indexOf(cmd) >= 0) return false;
   if (cmd === 'save') return !!APP && dirty;
@@ -11,10 +11,7 @@ function quickCan(cmd) {   // a shortcut with something to do now (the views are
 function quickStory() {
   var out = [], add = function (key, group, label, icon, go, o) { out.push(Object.assign({ key: key, group: group, label: label, icon: icon, go: go }, o || {})); };
   shownViews().forEach(function (v) { if (v.key !== viewKey() && !(v.key === 'writing' && noDesk())) add('view:' + v.key, 'Pages', v.title, v.icon, function () { goView(v.go); }, { cmd: v.cmd }); });
-  if (SERVER) fileMenuItems().forEach(function (it) {
-    if (!it) return;
-    (typeof it[1] === 'function' ? [it] : it[1]).forEach(function (x) { if (!x[2] || x[2]()) add('file:' + x[0], 'File', x[0], 'file', x[1]); });
-  });
+  if (SERVER) transferCommands().forEach(function (x) { if (!x[2] || x[2]()) add('file:' + x[0], 'Import and export', x[0], 'file', x[1]); });
   if (APP) toolsMenuItems().forEach(function (x) { if (!x[2] || x[2]()) add('tool:' + x[0], 'Elements', x[0], 'plus', x[1]); });
   add('legend', 'Pages', 'Legend and help', 'help', function () { openHelp(); });
   CH.forEach(function (m, i) { add('episode.' + m.id, 'Chapters', chapTitle(i, m), 'file', function () { openResult({ kind: 'episode', id: m.id }); }); });

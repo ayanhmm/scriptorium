@@ -2,12 +2,12 @@
 
 **Map in the left menu**: draw your story's maps, laid out like Pixel Studios' drawing desk. The tools run along the top:
 - **Select**, **Label** and **Fill**;
-- **Shape ▾**: Rectangle, Rounded box, Ellipse, and Coast or region (click point after point, then close it);
+- **Shape ▾**: Rectangle, Rounded box, Ellipse, and Coast or region (click point after point, then close it); under them the landmarks: River, Road, Path, Border and Wall to draw point after point (each goes on its own layer), then every symbol of the packs with its picture and ★ your pieces: pick one, click the map where it goes, Esc stops;
 - **Line ▾**: Straight line, Freehand, and River or road.
 
 **Colours ▾** holds the fill (with quick terrain colours) and the line's colour, width and kind (plain, river, road, path, border or wall). The picked shapes' buttons come up under the board while something is picked. **This map ▾** renames, saves as a picture or removes the map. The layer you draw on is chosen at the side: Water, Land, Terrain, Rivers and roads, Borders, Symbols, Labels or Pins. Each layer can be shown, dimmed or hidden while you work, and moved forward or back, under **Layers**, which starts closed. **Trace a picture** lays a map you drew elsewhere faintly under the board, to draw over. A very large picture is made smaller when it is added (4000 pixels at most), and kept in the story's `images/` folder. The **?** in the bar says the same in short.
 
-**Symbols** (in the Map tab, closed at first) stamps mountains, forests, towns, temples, forts, castles, bridges, ships, a compass, a scale bar and more. They come from the packs in this folder's **`user-map-symbols/`** (one `.json` file per pack, read each time the desk opens, as Pixel Studios' drawing desk reads its ready-made shapes):
+**Symbols** (in the Map tab, closed at first; the same ones as under Shape ▾) stamps mountains, forests, towns, temples, forts, castles, bridges, ships, a compass, a scale bar and more. They come from the packs in this folder's **`user-map-symbols/`** (one `.json` file per pack, read each time the desk opens, as Pixel Studios' drawing desk reads its ready-made shapes):
 
 ```json
 { "name": "Himalayan pack", "order": 2, "categories": [ { "name": "Peaks", "viewBox": "0 0 100 100",

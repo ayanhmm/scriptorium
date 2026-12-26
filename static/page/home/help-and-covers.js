@@ -8,7 +8,7 @@ function homeHelp() {
   var li = $('#dlgImport').querySelectorAll('li');
   li[0].appendChild(helpButton('Copy the guide, or save it as a file, and give it to the assistant together with your story. Ask it to import the story into Scriptorium. It checks its work word for word against yours (the word counts must match) and asks you about anything unclear.', { label: 'About the first step' }));
   li[1].appendChild(helpButton('Use “New story”. The assistant puts its work in “agent-suggestions/<that story’s folder>/”, so each story only ever sees its own suggestions. It never writes into a story.', { label: 'About the second step' }));
-  li[2].appendChild(helpButton('In the story, choose File ▸ Import ▸ Import Agent Suggestions… You see every change it suggests and keep only what you want.', { label: 'About the third step' }));
+  li[2].appendChild(helpButton('In the story, choose Settings ▸ Import and export… ▸ Agent suggestions. You see every change it suggests and keep only what you want.', { label: 'About the third step' }));
   at('#where', 'Each story is a folder of its own in there, with its backups and pictures. Copy that folder to keep a copy of everything.', 'About this folder');
 }
 function heading(sel, words) { var t = $(sel), line = h('div', { 'class': 'help-line' }); t.parentNode.insertBefore(line, t); line.appendChild(t); line.appendChild(helpButton(words)); }

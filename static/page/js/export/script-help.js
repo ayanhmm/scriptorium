@@ -1,4 +1,4 @@
-// File menu only: the story itself as one Markdown file, scenes in the order chosen (no scene titles, a scene break between scenes)
+// Settings ▸ Import and export: the story itself as one Markdown file, scenes in the order chosen (no scene titles, a scene break between scenes)
 function compileManuscript(order) {
   if (anyUnloaded()) {
     var a_ = arguments;

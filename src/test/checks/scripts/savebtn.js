@@ -9,5 +9,5 @@ q('#saveBtn').click(); await saved();
 ck('pressing Save saves it: the time is shown and the button is greyed out again', /^Saved \d\d:\d\d:\d\d/.test(q('#saveState').textContent) && !T.dirty() && q('#saveBtn').disabled);
 T.data().meta.title = 'Second change, never saved'; T.edit(); await wait(2500);
 ck('a second change waits again, however long', T.dirty() && /^Unsaved changes/.test(q('#saveState').textContent));
-ck('⌘S and File ▸ Save are the same as the button (the command exists)', typeof window.__tlMenu === 'function');
+ck('⌘S is the same as the button (the command exists)', typeof window.__tlMenu === 'function');
 note();

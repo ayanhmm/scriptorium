@@ -68,6 +68,9 @@
 <!--#include js/shell/error-box.js-->
 <!--#include js/shell/dev-tools.js-->
 <!--#include js/shell/page-menus.js-->
+<!--#include settings/shortcut-settings.js-->
+<!--#include settings/feature-flags.js-->
+<!--#include settings/backup.js-->
 <!--#include home/basics.js-->
 <!--#include home/help-and-covers.js-->
   var LIB = window.__LIB || { root: '', stories: [], name: 'Scriptorium' };
@@ -209,7 +212,7 @@
   });
   window.__tlHome = { stories: function () { return LIB.stories; } };
   /* ---------- the shell (page/js/shell/): the left menu, and pop-ups in the address ---------- */
-  SITE = { server: true, here: function () { return '/'; }, leave: function (to) { location.href = to; } };
+  SITE = siteOf({ here: function () { return '/'; }, menus: function () { render(); addressNow(); } });
   var places = [{ key: 'new', name: 'New story', title: 'Start a new story', cmd: 'newstory', icon: 'plus', tint: 1, go: startNew }, { key: 'import', name: 'Import', title: $('#importLink').title, icon: 'importing', tint: 5, go: openImport }, { key: 'tour', name: 'Tour', title: 'What Scriptorium does', icon: 'tour', tint: 2, href: '/homepage' }];
   buildSideMenu([[{ key: 'home', name: 'Home', title: 'Home: all your stories', img: '/icon-192.png', href: '/' }], places]);
   SITE.quick = function () { return places.filter(function (p) { return p.key === 'import'; }).map(function (p) { return { key: p.key, group: 'Commands', label: 'Import a story…', icon: p.icon, go: p.go }; }); };

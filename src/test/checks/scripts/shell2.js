@@ -10,19 +10,16 @@ q('#railNav [data-place="new"]').click(); await wait(150); ck('New story opens i
 qa('.card:not(.new) button').find(b => b.textContent === 'Rename').click(); await wait(150); ck('Rename says which story', /^rename\../.test(at('popup') || '')); q('#dlg').close(); await wait(100);
 q('#railNav [data-place="import"]').click(); await wait(150); ck('Import opens its window, in the address', q('#dlgImport').open && at('popup') === 'import'); q('#dlgImport').close(); await wait(100);
 await openSite();
-// ==== next page
-ck('from Home, Site Settings leads back to your stories', q('#backLink').getAttribute('href') === '/' && /Your stories/.test(q('#backLink').textContent));
-await sitePart('storage'); ck('Site Settings tells where the stories are kept', at('part') === 'storage' && q('[data-setting="root"] .ss-said').textContent === window.__LIB.root);
+ck('Site Settings opens over Home', q('#siteSettings').open && location.pathname === '/' && qa('.card').length > 1);
+await sitePart('storage'); ck('Site Settings tells where the stories are kept', at('popup') === 'settings.storage' && q('[data-setting="root"] .ss-said').textContent === window.__LIB.root);
 await sitePart('appearance'); siteButton('threads', 'Hide').click(); await wait(50);
 ck('the threads can be hidden', qa('.bgthreads').every(e => getComputedStyle(e).display === 'none') && localStorage.getItem('scriptorium:threads') === 'off');
 siteButton('theme', 'Dark').click(); await wait(50); ck('light or dark is the same choice as in a story', document.documentElement.getAttribute('data-theme') === 'dark' && localStorage.getItem('scriptorium:theme') === 'dark');
 await sitePart('saving'); siteButton('autosave', '5 min').click(); ck('Autosave can be chosen here too', localStorage.getItem('scriptorium:autosave') === '5'); siteButton('autosave', 'Off').click();
 ck('nothing is wider than the window', document.documentElement.scrollWidth <= innerWidth && q('main').getBoundingClientRect().left >= q('#rail').getBoundingClientRect().right);
 await fromSite();
-// ==== next page
 ck('Home follows what was chosen', document.documentElement.getAttribute('data-theme') === 'dark' && qa('.bgthreads').every(e => getComputedStyle(e).display === 'none'));
 await openSite();
-// ==== next page
 await sitePart('appearance'); siteButton('threads', 'Show').click(); siteButton('theme', 'Auto').click();
 note();
 return JSON.stringify({ checks });

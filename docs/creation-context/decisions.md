@@ -86,3 +86,10 @@ Why Scriptorium is the way it is. Newest last. Quotes are his words.
 - Stored field names are constants in `scriptorium.fields`, usable by every layer and the add-ons; the layout guard keeps them from being written as text again, with a short kept-list that says why for each.
 - Side panels (Cast, Formatting, Scene settings) and every Cast group start folded; what someone opens stays open. Older saved choices fold them once (a version mark on the saved choices), and nothing else they chose is reset.
 - Per-scene letting go of texts was measured and left out: at most 2% of the page's JavaScript memory (0.1% of the tab), because the saved copy of each text file holds the same words.
+
+## 2026-12-26: Save, Settings, no File button, landmarks
+- The save status leaves the top bar: "merge its functioning" into the Save button at the bottom left. See changes stands above it while something is unsaved.
+- Site Settings is a pop-up on the same page, not a page of its own (this reverses the last step of the 2026-12-25 plan).
+- "The file button in the top menu, we don't need that": Import and export… in the Settings menu, a pop-up like Site Settings with lists to choose from; Restore a previous version… a line of its own; renaming a story only on Home; Shortcuts only in Site Settings.
+- The map's Shape ▾ also has the landmarks, so that they can be added directly.
+- Arcs stay as they are: two rows (Arc, Sub-arc) above the chapter names, shown when the story has one or while Edit is on; hidden in Chronological order and while Split scene wise is on.

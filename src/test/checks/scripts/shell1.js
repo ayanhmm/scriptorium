@@ -40,7 +40,7 @@ ck('an unsaved change writes Save out', save().getAttribute('data-state') === 'u
 save().click(); await saved(); await wait(100); ck('pressing it saves', save().getAttribute('data-state') === 'saved' && save().disabled);
 // the small menu of Settings
 const sb = q('#settingsBtn'); sb.focus(); sb.click(); await wait(100);
-ck('Settings opens a small menu: Site Settings, Shortcuts, the guide, Legend and help, the tour', qa('#railMenu .rm-item').map(b => b.textContent).join() === 'Site Settings…,Go to anything…,Shortcuts…,Guide,Legend and help…,Take the tour' && q('#railMenu').contains(document.activeElement) && sb.getAttribute('aria-expanded') === 'true');
+ck('Settings opens a small menu: Site Settings, Import and export, Restore, the guide, Legend and help, the tour; Shortcuts are only in Site Settings', qa('#railMenu .rm-item').map(b => b.textContent).join() === 'Site Settings…,Import and export…,Restore a previous version…,Go to anything…,Guide,Legend and help…,Take the tour' && q('#railMenu').contains(document.activeElement) && sb.getAttribute('aria-expanded') === 'true');
 ck('the tour is the intro page', q('#railMenu a').getAttribute('href') === '/homepage');
 const m = q('#railMenu').getBoundingClientRect(); ck('the small menu is whole in the window', m.top >= 0 && m.bottom <= innerHeight && m.left >= rail.right);
 const f0 = document.activeElement; key(f0, 'ArrowDown'); ck('the arrow keys move in it', document.activeElement !== f0 && q('#railMenu').contains(document.activeElement));
@@ -49,35 +49,28 @@ key(document.activeElement, 'Escape'); ck('Escape closes it, back on its button'
 T.openTab('char', 'Mira', 'notes'); await wait(200); keep('from', location.pathname + location.search);
 T.data().meta.title = 'Not saved yet'; T.edit(); T.flush(); await wait(150);
 await openSite();
-// ==== next page
-ck('Site Settings is a page of its own, with the left menu', location.pathname === '/settings' && q('h1').textContent === 'Site Settings' && !!q('#homeBtn, #railNav [data-place="home"]'));
-await sitePart('saving'); ck('its category is in the address', at('part') === 'saving');
-ck('its way back is where you were in the story', q('#backLink').getAttribute('href') === kept('from') && /Back to your story/.test(q('#backLink').textContent));
-{ const ev = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(ev); ck('with edits not saved in the story, closing the tab here asks first', ev.defaultPrevented); }
+ck('Site Settings is a pop-up over the page you are on', q('#siteSettings').matches('dialog:modal') && q('#siteSettings h2').textContent === 'Site Settings' && location.pathname === kept('from').split('?')[0] && !q('#detail').hidden);
+await sitePart('saving'); ck('its category is in the address', at('popup') === 'settings.saving');
+{ const ev = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(ev); ck('with edits not saved in the story, closing the tab asks first', ev.defaultPrevented); }
 const qIn = q('#siteSettings .ss-q'); qIn.value = 'undo'; qIn.dispatchEvent(new Event('input')); await wait(50);
 ck('its search looks through every category', /Undo/.test(q('.ss-pane').textContent) && !q('.ss-pane [data-setting="autosave"]'));
 qIn.value = 'zzz'; qIn.dispatchEvent(new Event('input')); ck('and says when nothing is found', /Nothing is called that/.test(q('.ss-pane').textContent));
 q('#siteSettings [data-group="shortcuts"]').click(); await wait(50); ck('Shortcuts lists the keys', qa('.ss-pane kbd').length > 12 && qa('.ss-pane .ss-line').every(l => !/undefined/.test(l.textContent) && ((l.querySelector('kbd') || {}).textContent || /Add key/.test(l.textContent))));
 q('#siteSettings [data-group="stories"]').click(); await wait(50); const pick = q('[data-setting="openview"] select'); pick.value = 'table'; pick.dispatchEvent(new Event('change')); await sitePart('saving'); siteButton('autosave', '10 min').click(); await wait(50);
 await fromSite();
-// ==== next page
-ck('back in the story: what was open, and the edits not saved yet', location.pathname + location.search === kept('from') && T.dirty() && T.data().meta.title === 'Not saved yet');
+ck('back in the story: what was open, and the edits not saved yet', !q('#siteSettings').open && location.pathname + location.search === kept('from') && T.dirty() && T.data().meta.title === 'Not saved yet');
 ck('and what was chosen there counts here at once', T.autosave().on && T.autosave().min === 10); window.__tlMenu('autosave:0');
 T.save(); await saved(); qa('#detail button').find(b => /^Close/.test(b.getAttribute('aria-label') || b.title)).click(); await wait(100);
 await openSite();
-// ==== next page
 { const ev = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(ev); ck('with everything saved it does not ask', !ev.defaultPrevented); }
-await leave(() => { location.href = '/settings?back=' + encodeURIComponent('https://example.com/story/x'); });
+{ const d = q('#siteSettings'), r = d.getBoundingClientRect(), press = (x, y) => d.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, clientX: x, clientY: y })); press(r.left + 4, r.top + 4); const stayed = d.open; press(r.left - 20, r.top + 4); ck('a press beside it closes it, one on its own edge does not', stayed && !d.open); }
+await leave(() => { location.href = '/settings?part=saving&back=' + encodeURIComponent('https://example.com/story/x'); });
 // ==== next page
-ck('the way back only ever leads to a page here', q('#backLink').getAttribute('href') === '/');
+ck('the old address of Site Settings opens it over Home, at the same part', location.origin === origin && location.pathname === '/' && q('#siteSettings').open && at('popup') === 'settings.saving');
 await leave(() => { location.href = '/story/story/chart'; });
 // ==== next page
-await leave(() => document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'Comma', key: '≤', altKey: true, bubbles: true, cancelable: true })));
-// ==== next page
-ck('⌥, opens Site Settings', location.pathname === '/settings');
-await leave(() => history.back());
-// ==== next page
-ck('the browser’s own Back leaves it too', view() === 'chart');
+document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'Comma', key: '≤', altKey: true, bubbles: true, cancelable: true })); await wait(150);
+ck('⌥, opens Site Settings', q('#siteSettings').open && view() === 'chart'); await fromSite();
 // windows in the address: each is written when it opens, and gone when it closes
 q('#toolsBtn').click(); await wait(100); qa('#colPop .mi').find(b => /Chapters…/.test(b.textContent)).click(); await wait(150);
 ck('Elements ▸ Chapters… is in the address', at('popup') === 'chapters'); q('#dlgMoments').close(); await wait(100); ck('and gone when closed', at('popup') === null);

@@ -18,18 +18,19 @@ function setStatus(text, cls) {
     showAutoWarn(String(text).replace(/^NOT SAVED:\s*/, ''));
   } var s = $('#saveState');
   s.textContent = text;
-  s.className = 'status' + (cls ? ' ' + cls : '');
+  s.className = 'rail-word' + (cls ? ' ' + cls : '');
   s.setAttribute('aria-busy', /^Saving… \d/.test(text) ? 'true' : 'false');   // screen readers hear "Saving…" and how it ended, not every file in between
-  reviewHint(s);
   saveLook();
 }
-function saveLook() { showSaveButton(!dirty ? 'saved' : $('#saveState').classList.contains('err') ? 'failed' : 'unsaved'); }   // the Save button in the left menu
-// "Unsaved changes ▸": a click shows them
-function reviewHint(s) {
-  var can = !!(APP && dirty && !saving);
-  s.classList.toggle('canReview', can);
-  s.title = s.textContent + (can ? ' (click to see them)' : '');
-  if (can) { s.setAttribute('role', 'button'); s.tabIndex = 0; } else { s.removeAttribute('role'); s.removeAttribute('tabindex'); }   // (reachable by keyboard while there is something to review)
+/* What is saved is said by the Save button in the left menu and nowhere else: its picture and word, the time of the last save under it, the whole message on hover.
+   #saveState beside it holds the message for screen readers. While something is not saved, "See changes" above it opens the review. */
+function saveLook() {
+  var s = $('#saveState'), t = s.textContent, busy = /^(Saving|Waiting|Restoring|Merging)\b/.exec(t), at = /^Saved (\d\d:\d\d)/.exec(t), auto = /autosave/.test(t);
+  if (busy) showSaveButton('busy', busy[1] + '…', t);
+  else if (s.classList.contains('err')) showSaveButton('failed', 'Save', t + (dirty ? '. Press to try again' : ''));
+  else if (dirty) showSaveButton('unsaved', 'Save', 'Save your changes. ' + (AUTO.on ? 'Autosave does it by itself after ' + AUTO.min + ' minutes' : 'Nothing is saved until you press this'));
+  else showSaveButton('saved', 'Saved', at ? t.replace(' (autosave)', '') + (auto ? ', by autosave' : '') + '. Everything is saved' : 'Everything is saved', at ? at[1] : '');
+  var r = $('#reviewBtn'); r.hidden = !(APP && dirty); r.disabled = !!saving;
 }
 var HIST_BUDGET = 24000000;   // characters the undo history may hold (unchanged files are shared between steps, so this counts each step's own changes)
 function histSize() {
@@ -84,13 +85,6 @@ function updateTitle() {   // the name of the story (a piece of your data) is th
 function pageName() {   // the left menu's name for the view on screen ("Chart", "Scenes"…), or ''
   try { var k = viewKey(), v = storyViews().filter(function (x) { return x.key === k; })[0]; return v ? v.name : ''; } catch (e) { return ''; }
 }
-function renameStory() {
-  if (!APP) return;
-  var v = prompt('The name of your story:', projectTitle());
-  if (v === null) return;
-  D.meta.title = v.trim().slice(0, 120);
-  touch({ now: true });
-}
 function renderAll() {
   updateTitle();
   updateRowsBtn();
@@ -117,6 +111,4 @@ function updateSaveBtn() {
   b.disabled = !dirty;
   b.classList.toggle('dirty', !!dirty);
   saveLook();
-  var st = $('#saveState');
-  if (st) reviewHint(st);
 }

@@ -6,7 +6,7 @@ await wait(400); await T.loadAll();
 const before = scene1().text;
 window.__tlMenu('suggestions'); await until(() => q('#dlgSug'));
 const set = qa('#dlgSug .sugset')[0];
-ck('File ▸ Import Agent Suggestions… lists the sets in agent-suggestions/, with what the agent says it did', !!set && /salt-plan/.test(set.textContent) && /Added Elda and her cellar/.test(set.textContent));
+ck('Import and export ▸ Agent suggestions lists the sets in agent-suggestions/, with what the agent says it did', !!set && /salt-plan/.test(set.textContent) && /Added Elda and her cellar/.test(set.textContent));
 ck('only this story\'s own sets are listed (agent-suggestions/story/), never another story\'s or a loose one', qa('#dlgSug .sugset').length === 1 && !/Decoy|Loose set/.test(q('#dlgSug').textContent) && /agent-suggestions\/story\//.test(q('#dlgSug').textContent));
 set.click(); await until(() => q('#dlgSugSet'), 8000);
 const d = q('#dlgSugSet');

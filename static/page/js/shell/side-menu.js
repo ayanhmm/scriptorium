@@ -28,11 +28,13 @@ function sideMenuAt(key) {   // the place that is open
     if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
 }
-function showSaveButton(state) {   // 'saved': only its picture; 'unsaved' and 'failed' say so in words too
-  var b = $('#saveBtn'), words = { saved: 'Saved', unsaved: 'Save', failed: 'Save' }[state];
-  if (b.getAttribute('data-state') === state) return;
+function showSaveButton(state, word, says, at) {   // state: saved (only its picture, and the time of the last save when there was one), unsaved, failed or busy (these say so in words too); says: the whole message, on hover
+  var b = $('#saveBtn'), time = b.querySelector('.save-at');
+  if (b.getAttribute('data-state') !== state) b.querySelector('.rail-ic').replaceChildren(lineIcon(state === 'busy' ? 'unsaved' : state, 22));
   b.setAttribute('data-state', state);
-  b.querySelector('.rail-ic').replaceChildren(lineIcon(state, 22)); b.querySelector('.save-txt').textContent = words;
+  b.querySelector('.save-txt').textContent = word || 'Saved';
+  if (time) time.textContent = at || '';
+  if (says) { b.setAttribute('data-says', says); b.title = says + (state === 'busy' ? '' : keyNote('save')); }
 }
 /* the small menu Settings opens, beside its button */
 var RAILMENU = null;

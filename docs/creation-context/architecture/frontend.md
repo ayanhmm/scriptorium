@@ -26,7 +26,7 @@ Plain HTML, CSS and JavaScript, no framework, no bundler. **One page source is u
 ## The edit → draw → save loop
 1. A change edits `D`, then calls **`touch(o)`**: cleans spans and references, `derive()` (rebuilds lookups: chapters `CH`, `CIDX`, characters `ENT`, belongings `WEP`, places, groups `GBY`), schedules `renderAll()`, schedules `pushHistory()` (600 ms) and `scheduleSave()` (which only marks *Unsaved changes*; nothing is written).
 2. **`renderAll()`** redraws the top bar, the chart (`render()`, SVG), the Cast, filters, the open view (table, board, relationships) and the details panel header.
-3. **Save** (button, ⌘S, File ▸ Save, or autosave) → **`saveToApp()`** (`saving/save.js`): `draftUpToDate()` (the server has every edit) → `draftSave()`: one request, the server writes → `keepWritten()` (what is on disk now) → `savedDone(time)`. What someone else changed comes back as `conflicts`: `mergeConflicts()` (three-way merge per piece, asks only about lines both changed via `openConflicts()`), then the save starts again. After saving, `verifyWrites` re-checks the files at 1.5 s and 6 s.
+3. **Save** (button, ⌘S, or autosave) → **`saveToApp()`** (`saving/save.js`): `draftUpToDate()` (the server has every edit) → `draftSave()`: one request, the server writes → `keepWritten()` (what is on disk now) → `savedDone(time)`. What someone else changed comes back as `conflicts`: `mergeConflicts()` (three-way merge per piece, asks only about lines both changed via `openConflicts()`), then the save starts again. After saving, `verifyWrites` re-checks the files at 1.5 s and 6 s.
 
 ## Areas of the page (one `page/js/NN-name.js` part each, or a few; search the section comments `/* ---------- `)
 | Area | Key functions |
@@ -55,7 +55,7 @@ Plain HTML, CSS and JavaScript, no framework, no bundler. **One page source is u
 | Left menu, Site Settings, pop-ups in the address (both pages) | `static/page/js/shell/`: `buildSideMenu`, `sideMenuAt`, `showSaveButton`, `openRailMenu`, `SITE_SETTINGS`, `openSettings`, `POPUPS`, `popupNow`, `openPopup`; the story's own part in `views/story-menu.js` (`STORY_VIEWS`, `SITE`) |
 | Addresses | `PAGE`, `viewHref`, `goesTo`, `syncViewUrl`, `openOwnView`, `openFromAddress`, `goView` |
 | Appearances, copies, bible, search | `markNow`, export / import a copy, `openBible`, `compileManuscript`, `openSearch` |
-| Menus | `openFileMenu` (Export ▸, Import ▸, Compile ▸), `subMenuItem` (side flyouts), `openToolsMenu` (Elements), `setTheme` |
+| Import and export, Elements | `views/import-export.js`: `TRANSFER` (the two lists), `openTransfer`, `transferCommands` (for ⌘K); `openToolsMenu` (Elements), `setTheme` |
 | Board, relationships | `buildBoard`, `buildBoardFlow`, `buildRel` |
 | Help | `openHelp` (Legend and help; For AI agents tab with Copy / Save as SKILL.md) |
 | Hooks | `window.__tlMenu(cmd)` → the `MENU_CMDS` table (plus the prefixed `theme:`, `compile:`, `autosave:` commands), `viewZoom(f)`, `undoOrRedo(cmd)`; `window.__tlTest` (test helpers) |
@@ -75,7 +75,7 @@ CSS variables for colours, redefined for dark (`prefers-color-scheme` unless `da
 | `knownWriter()`, `writerName()`, `presName()` | The writer's name: known (never asking), for saving (may ask on the website), for presence |
 | `applySnaps(e, o)`, `applyBody(e, o, k)` | Put a snaps/ or bodies/ file into its entry |
 | `freeTabId(list, base)`, `HEXRE`, `ID_RE`, `ARC_COLORS` | A free column id; colour and id checks; the arc/storyline palette |
-| `reviewHint(el)`, `setStatus(text, cls)` | The top-bar save status and its "click to review" hint |
+| `setStatus(text, cls)`, `saveLook()` | What the Save button says: its words, hover text, the time under it, and whether See changes is above it |
 | `toggleBoardCard(mid, sid)`, `readOnlyCardClick(card, mid, sid)` | Open or close a scene-board card |
 | `readFailed(key)` / `READ_FAIL` | A text whose read failed is shown as such (Try again), never taken for empty |
 

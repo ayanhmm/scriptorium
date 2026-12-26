@@ -19,7 +19,7 @@ CHROME = os.environ.get("SCRIPTORIUM_CHROME") or "/Applications/Google Chrome.ap
 CLASSES = os.path.join(tempfile.gettempdir(), "scriptorium-java-classes-page")   # this runner's own build (review 2026-12-09 #10: the server's checks build their own, so the two never swap each other's)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from testkit import map_entry   # noqa: E402
-import restore_page_checks   # noqa: E402  (File ▸ Restore a Previous Version… in a browser)
+import restore_page_checks   # noqa: E402  (Settings ▸ Restore a previous version… in a browser)
 from storyfixtures import FIXTURE, AREAS, detail_file, split3, split4, disk_stamp, write_layout4, save4, pieces, load_json, pt, story, write_json, write_layout3, write_layout2   # noqa: E402,F401  (one copy of the story helpers: review 2026-12-09 #33)
 from page_story_setups import (   # noqa: E402
     setup_without, verify_saved_without, verify_saved_without_storylines, setup_alone, verify_alone,
@@ -89,9 +89,12 @@ TESTS = [
     ("without the timeline chart add-on: its place says to contact the app administrator, the rest works", "story", setup_without("timeline-chart"), ["noaddon_chart.js"], verify_saved_without),
     ("locations reorder only when asked (toolbar button)", "story", setup_story, ["rowsbtn.js"], None),
     ("light or dark from Site Settings", "story", setup_story, ["theme1.js"], None),
+    ("the Save button alone says what is saved, and See changes opens the review", "story", setup_story, ["savebtn2.js"], None),
+    ("Settings > Import and export, in place of the File button", "story", setup_story, ["transfer1.js"], None),
+    ("the map's Shape menu has the landmarks: rivers, roads, mountains, towns", "story", setup_story, ["maps_landmarks.js"], None),
     ("Site Settings > Storage: Back up everything, and Read a backup back with its preview", "story", setup_story, ["backup_page1.js"], None),
     ("legend and help only on the chart", "story", setup_story, ["legend.js"], None),
-    ("viewable application copy (File menu), no automatic story.html", "story", setup_stale_copy, ["viewcopy.js"], verify_viewcopy),
+    ("viewable copy, no automatic story.html", "story", setup_stale_copy, ["viewcopy.js"], verify_viewcopy),
     ("pictures: captions first, fetched on Fetch image", "story", setup_story, ["pictures.js"], None),
     ("split scene wise (chart)", "story", setup_split, ["split.js"], None),
     ("old column name is upgraded", "story", setup_old_column, ["migration.js"], None),
@@ -102,13 +105,13 @@ TESTS = [
     ("maps: Symbols from the packs, cleaned; your own pieces kept and stamped", "story", setup_maps_packs, ["maps5.js"], verify_maps5),
     ("maps: Journeys: the characters move chapter by chapter, along a road drawn between two pins, as the chart shows them", "story", setup_maps_realm, ["maps6.js"], None),
     ("maps: ⬇ SVG and ⬇ PNG save the map as a picture", "story", setup_maps_realm, ["maps7.js"], None),
-    ("the left menu, Site Settings and the addresses in a story", "story", setup_story, ["shell1.js"] + ["shell3.js"] * 16, None),
+    ("the left menu, Site Settings and the addresses in a story", "story", setup_story, ["shell1.js"] + ["shell3.js"] * 17, None),
     ("names on hover, columns that fold, dragging scenes, menus that follow their card, named formatting tools", "story", setup_story, ["ui25.js"], None),
     ("the ? buttons, the text boxes, the shortcuts' keys and the feature flags in a story", "story", setup_story, ["help1.js", "help2.js"], None),
     ("the ? buttons, the text boxes and the keys on the stories screen", "lib", setup_library, ["help3.js"], None),
     ("the left menu, Site Settings and the addresses on the stories screen", "lib", setup_library, ["shell2.js"], None),
     ("the ⌘K box in a story: pages, people, scenes, commands, the keys, unsaved edits asked about", "story", setup_story, ["quick1.js"], None),
-    ("the ⌘K box on Home, in Site Settings and in the guide", "lib", setup_library, ["quick2.js"], None),
+    ("the ⌘K box on Home and in the guide", "lib", setup_library, ["quick2.js"], None),
     ("without the maps add-on: the left menu has no Map, and the story keeps its maps when it saves", "story", setup_maps_without, ["noaddon_maps.js"], verify_maps_without),
     ("stories screen cards come from card.json", "lib", setup_cards, ["cards.js"], verify_cards),
     ("Sort on Home: by last change, newest, oldest, name; remembered; only from two stories; unknown dates last", "lib", setup_menus_lib, ["menus_sort1.js"], None),
@@ -153,7 +156,7 @@ TESTS = [
     ("tests for the 2026-12-09 mac/web review #37: names for screen readers (icon buttons, search, cast rows)", "story", setup_story, ["review_a11y1.js"], None),
     ("tests for the 2026-12-09 mac/web review #30, #33, #34, #36: long links refused, Esc in Search, the desk without its chapter, long messages", "story", setup_story, ["review_page_low1.js"], None),
     ("the error box: a red box under the top bar for failures, counted, copied without secrets, until the server answers again (item 6)", "story", setup_story, ["errbox1.js"], None),
-    ("item 8: the skip link, windows named by their headings, the tab's title (<page> · <story>) in a story and Site Settings", "story", setup_story, ["access1.js"] * 3, None),
+    ("item 8: the skip link, windows named by their headings, the tab's title (<page> · <story>) in a story and Site Settings", "story", setup_story, ["access1.js"] * 2, None),
     ("the error box on the stories screen and in Site Settings (item 6)", "lib", setup_library, ["errbox2.js"], None),
     ("item 8: the skip link and named windows on the stories screen", "lib", setup_library, ["access2.js"], None),
     ("Site Settings > Developer tools: Alt+Shift+click names what you click, Copy page state, errors on screen (item 29)", "story", setup_story, ["devtools1.js"], None),

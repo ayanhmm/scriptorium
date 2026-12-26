@@ -7,14 +7,12 @@ alt(q('#filtersBtn')); await wait(100);
 ck('while the tools are off, Alt+Shift+click names nothing', !q('#devNamePop'));
 q('#filtersBtn').click(); q('#filtersBtn').click(); await wait(50);
 await openSite();
-// ==== next page
 await sitePart('devtools');
 ck('Site Settings has Developer tools, with three switches, each off', ['dev-naming', 'dev-pagestate', 'dev-errors'].every(id => { const b = q('[data-setting="' + id + '"] .seg button.on'); return b && b.textContent === 'Off'; }));
 ck('it comes before Feature flags', qa('#siteSettings .ss-cat').map(b => b.getAttribute('data-group')).join().indexOf('devtools,flags') >= 0);
 ['dev-naming', 'dev-pagestate', 'dev-errors'].forEach(id => siteButton(id, 'On').click()); await wait(50);
 ck('each turns on, kept in this browser', ['naming', 'pagestate', 'errors'].every(k => localStorage.getItem('scriptorium:dev-' + k) === 'on'));
 await fromSite();
-// ==== next page
 await until(() => q('#filtersBtn'));
 let copied = ''; navigator.clipboard.writeText = t => { copied = t; return Promise.resolve(); };
 const wasOpen = q('#filtersBtn').getAttribute('aria-expanded');

@@ -17,7 +17,7 @@ const menu = q('#colPop') ? q('#colPop').textContent : '';
 ck('the Elements menu lists the tools', ['Chapters…', 'Locations…', 'Storylines…', 'Characters…', 'Belongings…', 'Groups…', 'Columns…'].every(x => menu.indexOf(x) >= 0));
 ck('Elements is a caption in the left menu, above Saved and Settings, not in the top bar', q('#rail > #toolsBtn').textContent === 'Elements' && !q('#bar #toolsBtn') && q('#toolsBtn').getBoundingClientRect().bottom <= q('#railFoot').getBoundingClientRect().top + 1);
 const mp = q('#colPop').getBoundingClientRect(); ck('its menu opens beside the left menu, whole in the window', mp.left >= q('#rail').getBoundingClientRect().right && mp.top >= 0 && mp.bottom <= innerHeight);
-ck('Search and File are symbols, named for screen readers and on hover', [['#searchBtn', 'Search'], ['#fileBtn', 'File']].every(x => { const b = q(x[0]); return b.textContent === '' && b.querySelector('svg') && b.getAttribute('aria-label') === x[1] && b.title.indexOf(x[1]) === 0; }));
+ck('Search is a symbol, named for screen readers and on hover; there is no File button', !q('#fileBtn') && [['#searchBtn', 'Search']].every(x => { const b = q(x[0]); return b.textContent === '' && b.querySelector('svg') && b.getAttribute('aria-label') === x[1] && b.title.indexOf(x[1]) === 0; }));
 document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
 await goMenu('board');
 // ==== next page

@@ -13,7 +13,7 @@ function autosaveLoad() {
   if (SERVER) try { v = localStorage.getItem('scriptorium:autosave'); } catch (e) { v = 0; }
   setAutoMin(autoMinutes(v));
 }
-function setAutoMin(n) { AUTO.min = n; AUTO.on = n > 0; AUTOSAVE_MS = (n || 5) * 60000; AUTO.since = 0; }
+function setAutoMin(n) { AUTO.min = n; AUTO.on = n > 0; AUTOSAVE_MS = (n || 5) * 60000; AUTO.since = 0; saveLook(); }   // (the Save button's hover text says which)
 function setAutosave(n) {
   if (n === true) n = 5; if (n === false) n = 0; setAutoMin(autoMinutes(n));
   if (SERVER) { try { localStorage.setItem('scriptorium:autosave', String(AUTO.min)); } catch (e) {} }

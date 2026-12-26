@@ -13,7 +13,7 @@ The owner's principle: **AI helps without taking control.** Agents never change 
 
 ## Agent suggestions
 - Agents write to **`<stories folder>/agent-suggestions/<story folder>/<set name>/`**: `data.json` (a whole story, or a copy of the story's small files) and optional `about.json` (`{summary, questions[]}`). **Per story**: a story only ever sees its own sets (the owner: "make sure the agent-suggestions are also divided on basis of stories"). For an import, the author makes the empty story first.
-- **File ▸ Import ▸ Import Agent Suggestions…** (Mac menu bar and the page's File menu):
+- **Settings ▸ Import and export… ▸ Agent suggestions**:
   1. lists this story's sets (title, summary, time) — read only when the menu is used;
   2. opening a set reads it and compares it with the story (`sugAgentStory` → `toPieces` both → `sugUnits`): every difference as a unit, grouped by area (characters, locations, belongings, chapters and arcs, storylines, positions, callbacks and relationships, details, texts, settings), described in words (`sugDescribe`: "Move Mira from Wren harbour to the Monastery of Ash…");
   3. ticked by default: additions and changes; **not** ticked: removals, new orders, changes to words the author already wrote (flagged ⚠); texts line by line, **Choose lines…** opens the three-pane view; the agent's questions shown at the top;

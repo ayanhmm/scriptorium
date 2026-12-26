@@ -164,7 +164,7 @@ function mergeConflicts(conf, why) {   // the host refused some files because so
     saveToApp();
   };
   if (!issues.length) { finish([]); return; }
-  setStatus('Merging…', 'warn'); $('#saveState').title = 'Merging: choose what to keep in the window';
+  setStatus('Merging: choose what to keep in the window', 'warn');
   // until the person has chosen, no save may go on (theirs is already recorded as what is on disk: a save now would write over it)
   MERGE_PENDING = true;
   openConflicts(issues, merged, finish, trio);

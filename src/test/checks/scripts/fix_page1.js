@@ -42,12 +42,12 @@ g0.color = 'url(https://example.invalid/beacon)'; T.edit(); T.flush(); await wai
 const leaked = Array.from(document.querySelectorAll('*')).some(e => /url\(https:\/\/example\.invalid/.test((e.getAttribute('style') || '') + (e.getAttribute('fill') || '') + (e.getAttribute('stroke') || '')));
 ck('a group colour like url(…) never reaches a style on screen', !leaked);
 g0.color = keepCol; T.edit(); T.flush(); T.save(); await saved();
-// 33. while something is unsaved, "Unsaved changes" is a button the keyboard reaches; a save is not read out file by file
+// 33. while something is unsaved, See changes is a button the keyboard reaches; a save is not read out file by file
 T.data().meta.title = T.data().meta.title + '!'; T.edit(); T.flush(); await wait(200);
 const st = q('#saveState');
-ck('"Unsaved changes" can be reached and opened from the keyboard', st.getAttribute('role') === 'button' && st.tabIndex === 0);
+ck('"See changes" can be reached and opened from the keyboard', q('#reviewBtn').offsetWidth > 0 && q('#reviewBtn').tabIndex === 0 && !q('#reviewBtn').disabled);
 T.data().meta.title = T.data().meta.title.slice(0, -1); T.edit(); T.save(); await saved();
-ck('after the save the status is no longer busy, nor a button', st.getAttribute('aria-busy') === 'false' && st.getAttribute('role') === null);
+ck('after the save the status is no longer busy, and See changes is gone', st.getAttribute('aria-busy') === 'false' && q('#reviewBtn').hidden);
 // 20. a leave waiting on a save is dropped when that save fails; a later save does not suddenly leave
 let left = false; T.queueAfterSaved(() => { left = true; });
 sc.text = 'x'.repeat(400001); T.edit(); T.flush(); T.save(); await wait(800);

@@ -58,7 +58,7 @@ if (window.__TL_TEST) window.__tlTest = {   // helpers for the checks only: made
   }, sendImage: ADDONS.pictures ? sendImage : null, addFiles: ADDONS.pictures ? addImageFiles : null,
   bible: function () { return renderBible(buildBible({ fmt: 'md', mode: 'bible', parts: BIBLE.parts, from: 0, to: NCH - 1 }), 'md', false); }, searchDocs: function () { return searchDocs(); },
   fsTip: function (el, id) { return showFsTip(el, id); }, fsGo: function (id, el) { return goFsAnchor(id, el); },
-  fileMenu: function () { openFileMenu($('#fileBtn')); }, autoSaving: function (v) { AUTO.saving = !!v; },
+  transfer: openTransfer, restore: openRestore, autoSaving: function (v) { AUTO.saving = !!v; },
   idle: function (ms) {
     if (ms !== undefined) IDLE_MS = ms;
     return trimIdle();

@@ -7,7 +7,6 @@ await until(() => qa('#grid .card').length > 3);
 { const m = q('#homeMenus [data-menu="contents"]'); m.open = true; await wait(50); q('#homeMenus [data-ct-opt="cover"]').click(); await wait(100); }
 ck('to start: Home is Z–A and its covers are hidden', JSON.stringify(titles()) === '["Charlie","Bravo","Alpha"]' && getComputedStyle(q('#grid .card:not(.new) [data-ct="cover"]')).display === 'none');
 await openSite();
-// ==== next page
 await sitePart('menus');
 ck('Site Settings has Page menus, with a switch for each option, all on', !!q('#siteSettings [data-setting="pagemenus"]') && !!sw('home.sort.za') && !!sw('home.contents.cover') && !!sw('chart.filters.custom') && qa('#siteSettings [data-menu-opt]').every(b => b.getAttribute('aria-checked') === 'true'));
 ck('each switch says which page, menu and option', sw('home.sort.za').getAttribute('aria-label') === 'Home ▸ Sort ▸ Name Z–A');
@@ -18,13 +17,11 @@ q('#siteSettings .ss-q').value = 'Name Z'; q('#siteSettings .ss-q').dispatchEven
 ck('Search settings finds an option by its name', qa('#siteSettings [data-menu-opt]').length >= 1 && !!sw('home.sort.za'));
 q('#siteSettings .ss-q').value = ''; q('#siteSettings .ss-q').dispatchEvent(new Event('input')); await wait(80);
 await fromSite();
-// ==== next page
 await until(() => qa('#grid .card').length > 3);
 const m = q('#homeMenus [data-menu="sort"]'); m.open = true; await wait(50);
 ck('Home’s Sort no longer offers Name Z–A, and the list went back to Last changed (nothing sorts where it can’t be seen)', !q('#homeMenus [data-menu="sort"] [data-id="za"]') && titles()[0] === 'Charlie' && q('#homeMenus [data-menu="sort"] .pm-opt.on').getAttribute('data-id') === 'changed' && new URLSearchParams(location.search).get('sort') === null);
 ck('the cover turned off shows again, and Contents no longer offers it', getComputedStyle(q('#grid .card:not(.new) [data-ct="cover"]')).display !== 'none' && !q('#homeMenus [data-ct-opt="cover"]'));
 await openSite();
-// ==== next page
 await sitePart('menus');
 q('#siteSettings [data-menu-restore]').click(); await wait(80);
 ck('Restore defaults turns every option on again', qa('#siteSettings [data-menu-opt]').every(b => b.getAttribute('aria-checked') === 'true') && !localStorage.getItem('scriptorium:pagemenus'));

@@ -26,7 +26,7 @@ import java.util.regex.Pattern;
  * Test groups: guide and guide_reader, the user's guide at /guide (item 9). "guide": a part is served with the page, every part
  * listed; only files right in docs/guide/ are read (a name with ../ or an escaped slash, a shortcut out of the folder, README.md,
  * a hidden or unknown name: the 404 page); a .md's HTML reaches the page only as text inside its data; pictures only from
- * pictures/ and never an SVG; it needs the secret, as /settings does. It runs on a guide folder of its own (SCRIPTORIUM_GUIDE),
+ * pictures/ and never an SVG; it needs the secret. It runs on a guide folder of its own (SCRIPTORIUM_GUIDE),
  * then once on the real docs/guide/. "guide_reader": the page's own Markdown reader, in node (src/test/checks/markdown_check.js).
  */
 public final class GuideTest {
@@ -109,7 +109,7 @@ public final class GuideTest {
                     && a.header("cache-control").equals("private, no-cache") && a.header("x-content-type-options").equals("nosniff"));
             for (String p : List.of("/guide", "/guide/01-first", "/guide/pictures/pic.png")) {
                 a = s.getNoCookie(p);
-                c.check(p + " needs the secret, as /settings does", a.status() == 401 && !has(a.body(), "Hello"));
+                c.check(p + " needs the secret", a.status() == 401 && !has(a.body(), "Hello"));
             }
         } finally {
             s.stop();

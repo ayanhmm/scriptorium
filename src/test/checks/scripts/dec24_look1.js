@@ -3,9 +3,6 @@ const T = window.__tlTest;
 const view = t => goTo({ 'Timeline Chart': 'chart', 'Scene Board': 'scenes', 'Table View': 'table', Connections: 'connections', Map: 'map' }[t]);
 try {
 await wait(500);
-q('#fileBtn').hidden = false; q('#fileBtn').click(); await wait(150);
-const line = q('#colPop .msep').getBoundingClientRect(); ck('the line between menu entries is a line across the menu', line.width > 100 && line.height <= 2);
-q('#fileBtn').click(); await wait(100); if (q('#colPop .mi')) { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(100); }
 window.__tlMenu('edit'); await wait(200); ck('(Edit is on, and its strip shows on the chart)', !q('#pEdit').hidden);
 for (const v of ['Scene Board', 'Connections', 'Table View', 'Map']) { await view(v); ck('the chart\'s Editing strip does not show on: ' + v, q('#pEdit').hidden); }
 window.prompt = () => 'Realm'; q('#mapView .bigempty .btn').click(); await until(() => q('#mapView .msvg'), 3000);
