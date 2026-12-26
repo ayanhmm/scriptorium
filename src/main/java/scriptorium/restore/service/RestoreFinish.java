@@ -1,5 +1,7 @@
 package scriptorium.restore.service;
 
+import scriptorium.fields.CardFields;
+import scriptorium.fields.StoryFields;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
@@ -59,11 +61,11 @@ final class RestoreFinish {
 
     /** What the stories screen shows: the title, and how many chapters (layout 4 keeps them in index/chapters.json). */
     private Map<String, Object> card(Path story) {
-        Map<String, Object> data = dao.read(story, "data.json"), meta = data == null ? null : Json.map(data.get("meta"));
+        Map<String, Object> data = dao.read(story, "data.json"), meta = data == null ? null : Json.map(data.get(StoryFields.META));
         Map<String, Object> chapters = Long.valueOf(4).equals(files.layoutOf(story)) ? dao.read(story, "index/chapters.json") : data;
         Map<String, Object> c = new LinkedHashMap<>();
         c.put("title", meta != null && meta.get("title") instanceof String ? meta.get("title") : "");
-        c.put("chapters", (long) (chapters == null ? 0 : Json.listOrEmpty(chapters.get("moments")).size()));
+        c.put(CardFields.CHAPTERS, (long) (chapters == null ? 0 : Json.listOrEmpty(chapters.get(StoryFields.MOMENTS)).size()));
         return c;
     }
 }

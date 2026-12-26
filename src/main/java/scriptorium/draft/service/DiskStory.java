@@ -1,5 +1,6 @@
 package scriptorium.draft.service;
 
+import scriptorium.fields.SaveMarks;
 import scriptorium.library.api.StoryFiles;
 import scriptorium.saving.api.Saving;
 import scriptorium.story.check.BadStory;
@@ -65,7 +66,7 @@ final class DiskStory {
     /** Who saved this file last. */
     String by(String path) {
         Map<String, Object> o = Json.object(raw.get(path));
-        return o != null && o.get("_by") instanceof String s ? s : "";
+        return o != null && o.get(SaveMarks.BY) instanceof String s ? s : "";
     }
 
     /** This story can't be saved as it is; the message says why. */

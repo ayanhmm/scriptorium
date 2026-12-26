@@ -1,5 +1,6 @@
 package scriptorium.history.service;
 
+import scriptorium.fields.SaveMarks;
 import scriptorium.config.StorageRules;
 import scriptorium.store.dao.VersionDao;
 import scriptorium.util.Json;
@@ -39,8 +40,8 @@ final class VersionList {
                 Map<String, Object> v = new LinkedHashMap<>();
                 v.put("path", p);
                 v.put("name", n);
-                v.put("by", Json.truthy(o.get("_by")) ? String.valueOf(o.get("_by")) : "");
-                v.put("at", Json.truthy(o.get("_at")) ? String.valueOf(o.get("_at")) : "");
+                v.put("by", Json.truthy(o.get(SaveMarks.BY)) ? String.valueOf(o.get(SaveMarks.BY)) : "");
+                v.put("at", Json.truthy(o.get(SaveMarks.AT)) ? String.valueOf(o.get(SaveMarks.AT)) : "");
                 v.put("fp", logged ? lm.group(2) : null);
                 out.add(v);
             }

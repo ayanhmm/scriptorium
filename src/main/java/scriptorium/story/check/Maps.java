@@ -1,5 +1,6 @@
 package scriptorium.story.check;
 
+import scriptorium.fields.SceneFields;
 import scriptorium.util.Js;
 import scriptorium.util.Json;
 
@@ -58,11 +59,11 @@ final class Maps {
     private static void pins(List<Object> raw, List<Object> out, Object map, Set<String> locations) {
         Set<Object> ids = new HashSet<>(), pinned = new HashSet<>();
         for (Object p : raw) {
-            Object id = Read.get(p, "id"), place = Read.get(p, "place"), x = Read.get(p, "x"), y = Read.get(p, "y"), to = Read.get(p, "to");
+            Object id = Read.get(p, "id"), place = Read.get(p, SceneFields.PLACE), x = Read.get(p, "x"), y = Read.get(p, "y"), to = Read.get(p, "to");
             if (!Known.id(id) || ids.contains(id) || !(place instanceof String) || !locations.contains(place) || pinned.contains(place) || !Js.finite(x) || !Js.finite(y)) continue;
             ids.add(id);
             pinned.add(place);
-            Map<String, Object> as = Read.of("id", id, "place", place, "x", fraction(x), "y", fraction(y));
+            Map<String, Object> as = Read.of("id", id, SceneFields.PLACE, place, "x", fraction(x), "y", fraction(y));
             if (Known.id(to) && !to.equals(map)) as.put("to", to);
             out.add(as);
         }

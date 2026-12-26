@@ -1,5 +1,6 @@
 package scriptorium.library.service;
 
+import scriptorium.fields.StoryFields;
 import scriptorium.config.StorageRules;
 import scriptorium.library.api.StoryFiles;
 import scriptorium.store.dao.app.SeedDao;
@@ -66,10 +67,10 @@ public final class NewStories {
         meta.put("rev", "");
         meta.put("source", "");
         meta.put("title", t);
-        data.put("meta", meta);
+        data.put(StoryFields.META, meta);
         folders.make(folder);
         stories.writeNew(folders.path(folder), Json.file(data));
-        List<Object> moments = Json.list(data.get("moments"));
+        List<Object> moments = Json.list(data.get(StoryFields.MOMENTS));
         cards.write(folder, t, moments == null ? 0 : moments.size(), true);
         return folder;
     }
@@ -77,14 +78,14 @@ public final class NewStories {
     private static Map<String, Object> empty() {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("version", 4L);
-        data.put("meta", new LinkedHashMap<>());
-        for (String k : List.of("groups", "places", "entities", "weapons", "moments", "keys", "wkeys", "filters")) data.put(k, new ArrayList<>());
+        data.put(StoryFields.META, new LinkedHashMap<>());
+        for (String k : List.of(StoryFields.GROUPS, StoryFields.PLACES, StoryFields.ENTITIES, StoryFields.WEAPONS, StoryFields.MOMENTS, StoryFields.KEYS, StoryFields.WKEYS, StoryFields.FILTERS)) data.put(k, new ArrayList<>());
         return data;
     }
 
     /** A copy of the story's meta, to change. */
     static Map<String, Object> metaOf(Map<String, Object> story) {
-        Map<String, Object> meta = Json.map(story.get("meta"));
+        Map<String, Object> meta = Json.map(story.get(StoryFields.META));
         return meta == null ? new LinkedHashMap<>() : new LinkedHashMap<>(meta);
     }
 
@@ -99,11 +100,11 @@ public final class NewStories {
         meta.put("title", title);
         meta.put("id", "");
         meta.put("rev", "");
-        o.put("meta", meta);
+        o.put(StoryFields.META, meta);
         folders.make(copy);
         stories.writeNew(folders.path(copy), Json.file(o));
         Cards.Card old = cards.read(folder);   // a story kept in pieces has no chapters in data.json: its card knows them
-        List<Object> moments = Json.list(o.get("moments"));
+        List<Object> moments = Json.list(o.get(StoryFields.MOMENTS));
         cards.write(copy, title, old != null ? old.chapters() : (moments == null ? 0 : moments.size()), true);
         folders.copyParts(folder, copy, rules.oldPieceDirs);
         return copy;

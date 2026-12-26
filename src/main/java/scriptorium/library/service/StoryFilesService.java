@@ -1,5 +1,7 @@
 package scriptorium.library.service;
 
+import scriptorium.fields.MetaFields;
+import scriptorium.fields.StoryFields;
 import scriptorium.library.api.StoryFiles;
 import scriptorium.store.dao.StoryDao;
 import scriptorium.util.Fingerprints;
@@ -25,8 +27,8 @@ public final class StoryFilesService implements StoryFiles {
     @Override
     public Long layoutOf(Path story) {
         Map<String, Object> o = stories.read(story);
-        Map<String, Object> meta = o == null ? null : Json.map(o.get("meta"));
-        Object l = meta == null ? null : meta.get("layout");
+        Map<String, Object> meta = o == null ? null : Json.map(o.get(StoryFields.META));
+        Object l = meta == null ? null : meta.get(MetaFields.LAYOUT);
         return l instanceof Long ? (Long) l : null;
     }
 
@@ -48,11 +50,11 @@ public final class StoryFilesService implements StoryFiles {
         if (Long.valueOf(4).equals(layoutOf(story))) return null;
         Map<String, Object> o = readWhole(story);
         if (o == null) return null;
-        Map<String, Object> meta = Json.map(o.get("meta"));
+        Map<String, Object> meta = Json.map(o.get(StoryFields.META));
         if (meta != null) {
             Map<String, Object> m = new LinkedHashMap<>(meta);
-            m.remove("layout");
-            o.put("meta", m);
+            m.remove(MetaFields.LAYOUT);
+            o.put(StoryFields.META, m);
         }
         return Json.file(o);
     }

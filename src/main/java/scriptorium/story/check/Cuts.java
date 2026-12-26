@@ -1,5 +1,6 @@
 package scriptorium.story.check;
 
+import scriptorium.fields.StoryFields;
 import scriptorium.util.Js;
 import scriptorium.util.Json;
 
@@ -38,7 +39,7 @@ final class Cuts {
         String kind = key.substring(0, at), id = key.substring(at + 1);
         if (kind.equals("episode")) {
             int i = 0;
-            for (Object o : Json.listOrEmpty(story.get("moments"))) {
+            for (Object o : Json.listOrEmpty(story.get(StoryFields.MOMENTS))) {
                 i++;
                 Map<String, Object> m = Json.map(o);
                 if (m != null && id.equals(m.get("id"))) return "chapter " + i + (Js.truthy(m.get("title")) ? " “" + Js.string(m.get("title")) + "”" : "");
@@ -46,7 +47,7 @@ final class Cuts {
             return "a chapter";
         }
         if (kind.equals("place")) {
-            for (Object o : Json.listOrEmpty(story.get("places"))) {
+            for (Object o : Json.listOrEmpty(story.get(StoryFields.PLACES))) {
                 Map<String, Object> p = Json.map(o);
                 if (p != null && id.equals(p.get("id"))) return Js.truthy(p.get("name")) ? "“" + Js.string(p.get("name")) + "”" : "a location";
             }

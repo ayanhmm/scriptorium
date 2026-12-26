@@ -1,5 +1,6 @@
 package scriptorium.draft.service;
 
+import scriptorium.fields.StoryFields;
 import scriptorium.story.check.BadStory;
 import scriptorium.story.check.StoryCheck;
 import scriptorium.story.pieces.Join;
@@ -52,10 +53,10 @@ final class Combined {
             throw new DiskStory.Refused(e.getMessage());
         }
         if (!c.cuts().isEmpty()) throw new DiskStory.Refused(c.cuts().get(0) + (c.cuts().size() > 1 ? " (and " + (c.cuts().size() - 1) + " more)" : "") + ". Nothing was saved; shorten or split it, then save");
-        Map<String, Object> meta = Json.map(c.story().get("meta"));
+        Map<String, Object> meta = Json.map(c.story().get(StoryFields.META));
         if (!Json.truthy(meta.get("id"))) meta.put("id", Ids.hex(8));   // the story's identity is made once
         title = (String) meta.get("title");
-        chapters = Json.list(c.story().get("moments")).size();
+        chapters = Json.list(c.story().get(StoryFields.MOMENTS)).size();
         pieces = Split.of(c.story(), files);
         pieces.forEach((p, o) -> texts.put(p, Js.file(o)));
     }

@@ -7,6 +7,10 @@
     "src/main/java/scriptorium/http/": [
       "@all"
     ],
+    "src/main/java/scriptorium/fields/": [
+      "@all"
+    ],
+    "src/main/java/scriptorium/fields/README.md": [],
     "src/main/java/scriptorium/App.java": [
       "@all"
     ],

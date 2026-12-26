@@ -1,5 +1,8 @@
 package scriptorium.library.service;
 
+import scriptorium.fields.CardFields;
+import scriptorium.fields.MetaFields;
+import scriptorium.fields.StoryFields;
 import scriptorium.store.dao.CardDao;
 import scriptorium.store.dao.StoryDao;
 import scriptorium.store.dao.StoryFolderDao;
@@ -34,7 +37,7 @@ public final class Cards {
     record Card(String title, int chapters) {}
 
     static String titleOf(Map<String, Object> story) {
-        Map<String, Object> meta = story == null ? null : Json.map(story.get("meta"));
+        Map<String, Object> meta = story == null ? null : Json.map(story.get(StoryFields.META));
         Object t = meta == null ? null : meta.get("title");
         String s = t == null || Boolean.FALSE.equals(t) || "".equals(t) ? "" : (t instanceof String ? (String) t : String.valueOf(t)).strip();
         return s.isEmpty() ? "Untitled story" : s;
@@ -43,12 +46,12 @@ public final class Cards {
     /** The story's card, or null when it is missing or unusable (damaged, another version, or copied in from another folder). */
     Card read(String folder) {
         Map<String, Object> c = cards.read(folders.path(folder));
-        if (c != null && Long.valueOf(1).equals(c.get("v")) && folder.equals(c.get("folder")) && c.get("title") instanceof String && c.get("chapters") instanceof Long) {
+        if (c != null && Long.valueOf(1).equals(c.get("v")) && folder.equals(c.get("folder")) && c.get("title") instanceof String && c.get(CardFields.CHAPTERS) instanceof Long) {
             if (c.get("saved") instanceof Number) saved.put(folder, ((Number) c.get("saved")).longValue());
             else saved.remove(folder);
             if (c.get("created") instanceof Number n && n.longValue() > 0) made.put(folder, n.longValue());
             else made.remove(folder);
-            return new Card((String) c.get("title"), ((Long) c.get("chapters")).intValue());
+            return new Card((String) c.get("title"), ((Long) c.get(CardFields.CHAPTERS)).intValue());
         }
         return null;
     }
@@ -70,7 +73,7 @@ public final class Cards {
         c.put("v", 1);
         c.put("folder", folder);
         c.put("title", title);
-        c.put("chapters", chapters);
+        c.put(CardFields.CHAPTERS, chapters);
         if (createdAt != null) c.put("created", createdAt);   // when the story was made (Home's Newest and Oldest)
         c.put("saved", now);   // when: the stories screen shows the last save's time (data.json is rarely written by a save of a story in pieces: review 2026-12-09 mac/web #39)
         try {
@@ -85,10 +88,10 @@ public final class Cards {
 
     void apply(String folder, Object card) {
         Map<String, Object> c = Json.map(card);
-        if (c == null || !(c.get("title") instanceof String) || !(c.get("chapters") instanceof Long)) return;
+        if (c == null || !(c.get("title") instanceof String) || !(c.get(CardFields.CHAPTERS) instanceof Long)) return;
         String t = ((String) c.get("title")).strip();
         if (t.isEmpty()) t = "Untitled story";
-        int ch = ((Long) c.get("chapters")).intValue();
+        int ch = ((Long) c.get(CardFields.CHAPTERS)).intValue();
         Card now = read(folder);
         boolean stale = System.currentTimeMillis() - saved.getOrDefault(folder, 0L) > 60000;   // (the card also says when it was last saved, kept to the minute)
         if ((!(t + "\0" + ch).equals(known.get(folder)) && !(now != null && now.title().equals(t) && now.chapters() == ch)) || stale) write(folder, t, ch);
@@ -106,7 +109,7 @@ public final class Cards {
         Card c = read(folder);
         if (c == null) c = fromStory(folder, story);
         out.put("title", c.title());
-        out.put("chapters", c.chapters());
+        out.put(CardFields.CHAPTERS, c.chapters());
         out.put("modified", Math.max(mod, saved.getOrDefault(folder, 0L)));
         Long createdAt = made.get(folder);
         if (createdAt != null) out.put("created", createdAt);
@@ -116,12 +119,12 @@ public final class Cards {
     private Card fromStory(String folder, Path story) {
         Map<String, Object> o = stories.read(story);
         String title = titleOf(o);
-        List<Object> moments = o == null ? null : Json.list(o.get("moments"));
+        List<Object> moments = o == null ? null : Json.list(o.get(StoryFields.MOMENTS));
         int chapters = moments == null ? 0 : moments.size();
-        Map<String, Object> meta = o == null ? null : Json.map(o.get("meta"));
-        if (meta != null && Long.valueOf(4).equals(meta.get("layout"))) {
+        Map<String, Object> meta = o == null ? null : Json.map(o.get(StoryFields.META));
+        if (meta != null && Long.valueOf(4).equals(meta.get(MetaFields.LAYOUT))) {
             Map<String, Object> ix = stories.chapterIndex(story);
-            List<Object> ms = ix == null ? null : Json.list(ix.get("moments"));
+            List<Object> ms = ix == null ? null : Json.list(ix.get(StoryFields.MOMENTS));
             if (ms != null) chapters = ms.size();
         }
         if (o != null) write(folder, title, chapters);

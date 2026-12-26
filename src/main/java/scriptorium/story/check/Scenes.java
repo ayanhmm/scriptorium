@@ -1,5 +1,8 @@
 package scriptorium.story.check;
 
+import scriptorium.fields.DetailFields;
+import scriptorium.fields.SceneFields;
+import scriptorium.fields.StoryFields;
 import scriptorium.story.check.StoryCheck.Limits;
 import scriptorium.util.Js;
 import scriptorium.util.Json;
@@ -49,13 +52,13 @@ final class Scenes {
         String named = "the scene “" + (Js.truthy(Read.get(s, "title")) ? Js.string(Read.get(s, "title")) : "untitled") + "” in ";
         Map<String, Object> as = Read.of("id", Read.get(s, "id"), "title", Js.cut(Read.text(Read.get(s, "title")), 120), "text", cuts.text(text, limits.text(), () -> named + cuts.who(key)));
         Object t = Read.get(s, "t");
-        if (Read.get(s, "status") instanceof String x && STATUSES.contains(x)) as.put("status", x);
-        if (Read.get(s, "place") instanceof String p && known.locations.contains(p)) as.put("place", p);
+        if (Read.get(s, SceneFields.STATUS) instanceof String x && STATUSES.contains(x)) as.put(SceneFields.STATUS, x);
+        if (Read.get(s, SceneFields.PLACE) instanceof String p && known.locations.contains(p)) as.put(SceneFields.PLACE, p);
         if (Js.finite(t) && Math.abs(((Number) t).doubleValue()) < FARTHEST) as.put("t", t);
-        List<Object> lines = Json.listOrEmpty(Read.get(s, "plotlines")).stream().filter(x -> x instanceof String && known.storylines.contains(x)).distinct().toList();
-        if (!lines.isEmpty()) as.put("plotlines", lines);
-        List<Object> snaps = snapshots(cuts.list(Read.get(s, "snaps"), MOST_SNAPSHOTS, () -> "snapshots of " + named + cuts.who(key)), named, key);
-        if (!snaps.isEmpty()) as.put("snaps", snaps);
+        List<Object> lines = Json.listOrEmpty(Read.get(s, StoryFields.PLOTLINES)).stream().filter(x -> x instanceof String && known.storylines.contains(x)).distinct().toList();
+        if (!lines.isEmpty()) as.put(StoryFields.PLOTLINES, lines);
+        List<Object> snaps = snapshots(cuts.list(Read.get(s, SceneFields.SNAPS), MOST_SNAPSHOTS, () -> "snapshots of " + named + cuts.who(key)), named, key);
+        if (!snaps.isEmpty()) as.put(SceneFields.SNAPS, snaps);
         return as;
     }
 
@@ -74,7 +77,7 @@ final class Scenes {
     /** Every scene gets a time: one without sits between its neighbours in reading order, so until the writer says otherwise things happen in the order they are read. */
     static void times(List<Object> chapters, Map<String, Object> details, String column) {
         List<Map<String, Object>> all = new ArrayList<>();
-        for (Object c : chapters) for (Object s : Json.listOrEmpty(Read.get(Read.get(details.get("episode:" + Read.get(c, "id")), "scenes"), column))) all.add(Json.map(s));
+        for (Object c : chapters) for (Object s : Json.listOrEmpty(Read.get(Read.get(details.get("episode:" + Read.get(c, "id")), DetailFields.SCENES), column))) all.add(Json.map(s));
         Double before = null;
         for (int i = 0; i < all.size(); i++) {
             Map<String, Object> s = all.get(i);

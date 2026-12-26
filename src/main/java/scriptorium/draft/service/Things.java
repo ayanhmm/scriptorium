@@ -1,5 +1,9 @@
 package scriptorium.draft.service;
 
+import scriptorium.fields.CharacterFields;
+import scriptorium.fields.DetailFields;
+import scriptorium.fields.SceneFields;
+import scriptorium.fields.StoryFields;
 import scriptorium.util.Ids;
 import scriptorium.util.Json;
 
@@ -15,10 +19,10 @@ final class Things {
     private record In(String list, String kind, String prefix) {}
 
     private static final Map<String, In> LISTS = Map.of(
-            "chapters", new In("moments", "episode", "m"), "locations", new In("places", "place", "p"),
-            "characters", new In("entities", "char", null), "belongings", new In("weapons", "weapon", null),
-            "storylines", new In("plotlines", null, "l"), "relationships", new In("relations", null, "r"),
-            "callbacks", new In("links", null, "k"), "arcs", new In("arcs", null, "a"), "subarcs", new In("subarcs", null, "a"));
+            "chapters", new In(StoryFields.MOMENTS, "episode", "m"), "locations", new In(StoryFields.PLACES, "place", "p"),
+            "characters", new In(StoryFields.ENTITIES, "char", null), "belongings", new In(StoryFields.WEAPONS, "weapon", null),
+            "storylines", new In(StoryFields.PLOTLINES, null, "l"), "relationships", new In(StoryFields.RELATIONS, null, "r"),
+            "callbacks", new In(StoryFields.LINKS, null, "k"), StoryFields.ARCS, new In(StoryFields.ARCS, null, "a"), StoryFields.SUBARCS, new In(StoryFields.SUBARCS, null, "a"));
 
     private final Map<String, Object> story;
 
@@ -38,11 +42,11 @@ final class Things {
     String change(String method, List<String> at, Map<String, Object> f) {
         String what = at.isEmpty() ? "" : at.get(0);
         if (what.equals("title") && at.size() == 1 && method.equals("PUT")) {
-            Json.map(story.get("meta")).put("title", f.get("title") instanceof String t ? t : "");
+            Json.map(story.get(StoryFields.META)).put("title", f.get("title") instanceof String t ? t : "");
             return null;
         }
         if (what.equals("positions") && at.size() == 1) return position(method, f);
-        if (what.equals("scenes") && at.size() == (method.equals("POST") ? 2 : 3)) return item(method, scenes(at.get(1)), "s", at.size() == 3 ? at.get(2) : null, f);
+        if (what.equals(DetailFields.SCENES) && at.size() == (method.equals("POST") ? 2 : 3)) return item(method, scenes(at.get(1)), "s", at.size() == 3 ? at.get(2) : null, f);
         In in = LISTS.get(what);
         if (in == null) throw new NotThere();
         if (at.size() == 4 && at.get(2).equals("texts") && method.equals("PUT") && in.kind != null) return text(in, at.get(1), at.get(3), f.get("text"));
@@ -57,7 +61,7 @@ final class Things {
     /** After the check: what was asked that a story doesn't keep (a field it doesn't have, a place that isn't there), in words; null when all of it is there. */
     String notKept(List<String> at, String id, Map<String, Object> f) {
         In in = LISTS.get(at.get(0));
-        if (id == null || at.contains("texts") || (in == null && !at.get(0).equals("scenes"))) return null;
+        if (id == null || at.contains("texts") || (in == null && !at.get(0).equals(DetailFields.SCENES))) return null;
         Map<String, Object> thing = find(in == null ? scenes(at.get(1)) : list(in.list), id);
         if (thing == null) return "that can't be added to the story: something it needs is missing or isn't there";
         for (Map.Entry<String, Object> e : f.entrySet()) {
@@ -118,7 +122,7 @@ final class Things {
 
     /** Is a character or belonging other than this one called so already, in any capitals? */
     private boolean taken(String name, String except) {
-        for (String l : List.of("entities", "weapons")) for (Object o : list(l)) if (name.equalsIgnoreCase((String) Json.map(o).get("id")) && !Json.map(o).get("id").equals(except)) return true;
+        for (String l : List.of(StoryFields.ENTITIES, StoryFields.WEAPONS)) for (Object o : list(l)) if (name.equalsIgnoreCase((String) Json.map(o).get("id")) && !Json.map(o).get("id").equals(except)) return true;
         return false;
     }
 
@@ -133,7 +137,7 @@ final class Things {
     private String position(String method, Map<String, Object> f) {
         boolean belonging = f.get("belonging") != null;
         String who = belonging ? "w" : "e";
-        List<Object> list = list(belonging ? "wkeys" : "keys");
+        List<Object> list = list(belonging ? StoryFields.WKEYS : StoryFields.KEYS);
         Map<String, Object> k = new LinkedHashMap<>();
         k.put(who, f.get(belonging ? "belonging" : "character"));
         k.put("m", f.get("chapter"));
@@ -143,7 +147,7 @@ final class Things {
             return null;
         }
         if (f.get("holder") != null) k.put("h", f.get("holder"));
-        else k.put("p", f.getOrDefault("place", ""));
+        else k.put("p", f.getOrDefault(SceneFields.PLACE, ""));
         if (f.get("scene") != null) k.put("s", f.get("scene"));
         list.add(k);
         return null;
@@ -160,26 +164,26 @@ final class Things {
 
     /** Everything that pointed at it goes too; the check drops the rest (appearances, callbacks, relationships, arcs). */
     private void takenAway(String kind, String id) {
-        Json.map(story.get("details")).remove(kind + ":" + id);
+        Json.map(story.get(StoryFields.DETAILS)).remove(kind + ":" + id);
         if (kind.equals("episode")) {
-            for (String l : List.of("keys", "wkeys")) list(l).removeIf(k -> id.equals(Json.map(k).get("m")));
+            for (String l : List.of(StoryFields.KEYS, StoryFields.WKEYS)) list(l).removeIf(k -> id.equals(Json.map(k).get("m")));
         } else if (kind.equals("char")) {
-            list("keys").removeIf(k -> id.equals(Json.map(k).get("e")));
-            list("wkeys").removeIf(k -> id.equals(Json.map(k).get("h")));
-        } else if (kind.equals("weapon")) list("wkeys").removeIf(k -> id.equals(Json.map(k).get("w")));
-        else for (String l : List.of("keys", "wkeys")) list(l).removeIf(k -> id.equals(Json.map(k).get("p")));
+            list(StoryFields.KEYS).removeIf(k -> id.equals(Json.map(k).get("e")));
+            list(StoryFields.WKEYS).removeIf(k -> id.equals(Json.map(k).get("h")));
+        } else if (kind.equals("weapon")) list(StoryFields.WKEYS).removeIf(k -> id.equals(Json.map(k).get("w")));
+        else for (String l : List.of(StoryFields.KEYS, StoryFields.WKEYS)) list(l).removeIf(k -> id.equals(Json.map(k).get("p")));
     }
 
     private void renamed(String kind, String was, String name) {
-        Map<String, Object> details = Json.map(story.get("details"));
+        Map<String, Object> details = Json.map(story.get(StoryFields.DETAILS));
         if (details.containsKey(kind + ":" + was)) details.put(kind + ":" + name, details.remove(kind + ":" + was));
-        for (Object e : details.values()) for (Object a : Json.listOrEmpty(Json.map(e).get("appears"))) if (kind.equals(Json.map(a).get("k"))) swap(a, was, name, "id");
-        for (Object k : list("keys")) if (kind.equals("char")) swap(k, was, name, "e");
-        for (Object k : list("wkeys")) swap(k, was, name, kind.equals("char") ? "h" : "w");
-        for (Object e : list("entities")) for (Object a : Json.listOrEmpty(Json.map(e).get("arms"))) if (kind.equals("weapon")) swap(a, was, name, "w");
-        for (Object r : list("relations")) swap(r, was, name, "a", "b");
-        for (Object x : list("filters")) Json.map(x).put("members", new ArrayList<>(Json.listOrEmpty(Json.map(x).get("members")).stream().map(m -> was.equals(m) ? name : m).toList()));
-        Map<String, Object> placed = Json.map(story.get("relpos"));
+        for (Object e : details.values()) for (Object a : Json.listOrEmpty(Json.map(e).get(DetailFields.APPEARS))) if (kind.equals(Json.map(a).get("k"))) swap(a, was, name, "id");
+        for (Object k : list(StoryFields.KEYS)) if (kind.equals("char")) swap(k, was, name, "e");
+        for (Object k : list(StoryFields.WKEYS)) swap(k, was, name, kind.equals("char") ? "h" : "w");
+        for (Object e : list(StoryFields.ENTITIES)) for (Object a : Json.listOrEmpty(Json.map(e).get(CharacterFields.ARMS))) if (kind.equals("weapon")) swap(a, was, name, "w");
+        for (Object r : list(StoryFields.RELATIONS)) swap(r, was, name, "a", "b");
+        for (Object x : list(StoryFields.FILTERS)) Json.map(x).put("members", new ArrayList<>(Json.listOrEmpty(Json.map(x).get("members")).stream().map(m -> was.equals(m) ? name : m).toList()));
+        Map<String, Object> placed = Json.map(story.get(StoryFields.RELPOS));
         if (placed.containsKey(was)) placed.put(name, placed.remove(was));
     }
 
@@ -188,15 +192,15 @@ final class Things {
     }
 
     private Map<String, Object> entry(String key) {
-        return Json.map(Json.map(story.get("details")).computeIfAbsent(key, k -> new LinkedHashMap<>()));
+        return Json.map(Json.map(story.get(StoryFields.DETAILS)).computeIfAbsent(key, k -> new LinkedHashMap<>()));
     }
 
     private List<Object> scenes(String chapter) {
-        if (find(list("moments"), chapter) == null) throw new NotThere();
+        if (find(list(StoryFields.MOMENTS), chapter) == null) throw new NotThere();
         String column = null;
-        for (Object c : Json.listOrEmpty(Json.map(story.get("tabs")).get("episode"))) if (column == null && "plot".equals(Json.map(c).get("type"))) column = (String) Json.map(c).get("id");
+        for (Object c : Json.listOrEmpty(Json.map(story.get(StoryFields.TABS)).get("episode"))) if (column == null && "plot".equals(Json.map(c).get("type"))) column = (String) Json.map(c).get("id");
         if (column == null) throw new NotSo("this story has no column for scenes");
-        Map<String, Object> scenes = Json.map(entry("episode:" + chapter).computeIfAbsent("scenes", k -> new LinkedHashMap<>()));
+        Map<String, Object> scenes = Json.map(entry("episode:" + chapter).computeIfAbsent(DetailFields.SCENES, k -> new LinkedHashMap<>()));
         scenes.putIfAbsent(column, new ArrayList<>());
         scenes.put(column, new ArrayList<>(Json.listOrEmpty(scenes.get(column))));
         return Json.list(scenes.get(column));

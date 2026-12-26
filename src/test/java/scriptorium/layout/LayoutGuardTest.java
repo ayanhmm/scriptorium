@@ -45,5 +45,23 @@ public final class LayoutGuardTest {
         c.check("nothing breaks the layout that wasn't already listed", fresh.isEmpty(), String.join("\n       ", fresh));
         c.check("every listed break is still there (take mended ones out of the list)", mended.isEmpty(), String.join("\n       ", mended));
         System.out.println("     (" + known.size() + " known breaks left)");
+        fieldNames(c, core, addOns);
+    }
+
+    /** The stored fields' names are written only in scriptorium.fields; the places that stay are listed, each with its reason, and the list only shrinks. */
+    private static void fieldNames(Checks c, List<Source> core, List<Source> addOns) throws IOException {
+        c.check("the field-name rule finds a stored field's name written out as text, and not one in package fields",
+                FieldRules.check(List.of(new Source("A.java", null, "A", "scriptorium.a", "", "class A { Object o = m.get(\"moments\"); String t = \"title\"; }"),
+                        new Source("F.java", null, "F", "scriptorium.fields", "", "class F { String S = \"scenes\"; }"))).equals(Set.of("A.java \"moments\"")));
+        List<Source> all = new ArrayList<>(core);
+        all.addAll(addOns);
+        Set<String> now = FieldRules.check(all), kept = new TreeSet<>();
+        Path list = AppFolder.HOME.resolve("src/test/resources/field-names-kept.txt");
+        for (String l : Files.readAllLines(list)) if (!l.isBlank() && !l.startsWith("#")) kept.add(l.replaceAll("\\s+#.*$", ""));
+        Set<String> fresh = new TreeSet<>(now), gone = new TreeSet<>(kept);
+        fresh.removeAll(kept);
+        gone.removeAll(now);
+        c.check("no stored field's name is written out as text outside package fields (use its constant)", fresh.isEmpty(), String.join("\n       ", fresh));
+        c.check("every place listed as keeping a field's name as text still does (take the others out of the list)", gone.isEmpty(), String.join("\n       ", gone));
     }
 }

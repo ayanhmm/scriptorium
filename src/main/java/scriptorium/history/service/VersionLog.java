@@ -1,5 +1,6 @@
 package scriptorium.history.service;
 
+import scriptorium.fields.SaveMarks;
 import scriptorium.config.StorageRules;
 import scriptorium.store.dao.VersionDao;
 import scriptorium.util.Fingerprints;
@@ -36,9 +37,9 @@ final class VersionLog {
         List<String> out = new ArrayList<>();
         Map<String, Object> o = Json.object(Texts.utf8(data));
         if (o == null) return out;
-        Object p = o.get("_parent");
+        Object p = o.get(SaveMarks.PARENT);
         if (p instanceof String && rules.fingerprint.matcher((String) p).matches()) out.add((String) p);
-        List<Object> merged = Json.list(o.get("_merged"));
+        List<Object> merged = Json.list(o.get(SaveMarks.MERGED));
         if (merged != null) {
             for (Object x : merged) {
                 if (x instanceof String && rules.fingerprint.matcher((String) x).matches() && !out.contains(x)) out.add((String) x);

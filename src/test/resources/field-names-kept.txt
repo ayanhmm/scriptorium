@@ -1,0 +1,9 @@
+# Places that keep a stored field's name as text, each with its reason. This list only gets shorter.
+src/main/java/scriptorium/library/service/WholeStory.java "snaps"   # the snaps/ folder of a story kept in pieces, not the field
+src/main/java/scriptorium/pages/service/PagesService.java "scenes"   # the name of the scenes board view in the page's address
+src/main/java/scriptorium/store/dao/StoryDao.java "snaps"   # the snaps/ folder, not the field
+src/main/java/scriptorium/story/check/Columns.java "aliases"   # a column's type and id in tabs (the columns a kind shows), not a field
+src/main/java/scriptorium/story/check/Columns.java "appears"   # a column's id in tabs, not a field
+src/main/java/scriptorium/story/check/Columns.java "notes"   # a column's type and id in tabs, not a field
+src/main/java/scriptorium/story/check/Columns.java "weapons"   # a column's type in tabs, and the word replaced in a column's label
+src/main/java/scriptorium/web/stories/StoriesApi.java "scenes"   # an address (/api/stories/<folder>/scenes) and its answer's own field

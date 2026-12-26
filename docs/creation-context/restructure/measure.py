@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Speed and memory of Scriptorium in Java, for the restructure's before/after table.
 
-    /usr/local/bin/python3 docs/creation-context/restructure/measure.py <a SCRATCH copy of the app folder>
+    python3 docs/creation-context/restructure/measure.py <a SCRATCH copy of the app folder>
 
 Builds it into a temporary folder, starts it several times on an invented story, and prints startup time, memory, the
 median time of each typical request, and the number of classes. Run it with nothing else heavy running.
@@ -20,7 +20,13 @@ import urllib.request
 HOME = os.path.abspath(sys.argv[1])
 if os.path.exists(os.path.join(HOME, "user-data")):
     sys.exit("That folder has user-data/ in it: measure a scratch copy, never the real app.")
-sys.path.insert(0, os.path.join(HOME, "tests"))
+# The fixtures moved from tests/ to src/test/checks/ in the restructure; an old copy still has them in tests/.
+for where in ("src/test/checks", "tests"):
+    if os.path.exists(os.path.join(HOME, where, "storyfixtures.py")):
+        sys.path.insert(0, os.path.join(HOME, where))
+        break
+else:
+    sys.exit("No storyfixtures.py in src/test/checks/ or tests/ of that folder.")
 from storyfixtures import story, write_layout4   # noqa: E402
 
 STARTS, REPEATS = 5, 40

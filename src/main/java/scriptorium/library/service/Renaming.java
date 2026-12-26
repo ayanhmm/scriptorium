@@ -1,5 +1,7 @@
 package scriptorium.library.service;
 
+import scriptorium.fields.SaveMarks;
+import scriptorium.fields.StoryFields;
 import scriptorium.history.api.Backups;
 import scriptorium.history.api.History;
 import scriptorium.library.api.StoryFiles;
@@ -49,15 +51,15 @@ public final class Renaming {
         String oldFp = history.keepUnlogged(story, "data.json", was);
         Map<String, Object> meta = NewStories.metaOf(o);
         meta.put("title", t);
-        o.put("meta", meta);
-        o.remove("_by");   // this version is the rename's, not the last save's: nobody is named for it, and its time is now
-        o.put("_at", Times.isoNow());
-        if (oldFp != null) o.put("_parent", oldFp);
+        o.put(StoryFields.META, meta);
+        o.remove(SaveMarks.BY);   // this version is the rename's, not the last save's: nobody is named for it, and its time is now
+        o.put(SaveMarks.AT, Times.isoNow());
+        if (oldFp != null) o.put(SaveMarks.PARENT, oldFp);
         stories.write(story, Json.file(o));
         byte[] now = stories.bytes(story);
         if (oldFp != null && now != null) history.log(story, "data.json", now, Fingerprints.of(now), List.of(oldFp));
         Cards.Card card = cards.read(folder);
-        List<Object> moments = Json.list(o.get("moments"));
+        List<Object> moments = Json.list(o.get(StoryFields.MOMENTS));
         cards.write(folder, t, card != null ? card.chapters() : (moments == null ? 0 : moments.size()));
         return true;
     }

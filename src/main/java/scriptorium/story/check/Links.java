@@ -1,5 +1,6 @@
 package scriptorium.story.check;
 
+import scriptorium.fields.DetailFields;
 import scriptorium.util.Js;
 import scriptorium.util.Json;
 
@@ -18,7 +19,7 @@ final class Links {
 
     /** Has the chapter a scene with this id, in any column? */
     static boolean hasScene(Map<String, Object> details, Object chapter, Object scene) {
-        Map<String, Object> scenes = Json.map(Read.get(details.get("episode:" + chapter), "scenes"));
+        Map<String, Object> scenes = Json.map(Read.get(details.get("episode:" + chapter), DetailFields.SCENES));
         return scenes != null && scenes.values().stream().anyMatch(l -> Json.listOrEmpty(l).stream().anyMatch(s -> Read.get(s, "id").equals(scene)));
     }
 
