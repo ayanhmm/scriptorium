@@ -12,6 +12,7 @@ await wait(600);
 ck('the link’s custom filter is on, its unknown id left out', !!qa('#filters .frow.on').find(r => r.querySelector('.pen') && /The crew/.test(r.textContent)) && at('filter') === 'f1');
 ck('the group it hides is hidden', qa('#filters .frow').find(r => /Allies/.test(r.textContent)).getAttribute('aria-checked') === 'false' && at('hide') === 'allies');
 ck('a chapter focus that is not in the story is left out of the address', at('focus') === null);
+await openCast();   // Cast and its groups start folded: opened as a person would
 ck('the cast list follows its order (Z–A)', qa('#cast .crow').map(r => r.getAttribute('data-id')).slice(0, 3).join() === 'Tomas,Pip,Mira' && at('castsort') === 'za');
 ck('opening the link changed nothing in the story: nothing is unsaved', !T.dirty());
 const n0 = history.length;

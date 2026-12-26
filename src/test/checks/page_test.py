@@ -43,6 +43,8 @@ from page_review_setups import (   # noqa: E402
 TESTS = [
     ("top bar, menus and help", "story", setup_story, ["topbar.js"], None),
     ("filters and cast dropdowns", "story", setup_story, ["filters_cast.js"], None),
+    ("side panels and Cast groups start folded, choices kept, older saved choices fold once", "story", setup_story, ["b2_folds1.js"], None),
+    ("side panels and Cast groups start folded on a phone", "story", setup_story, ["b2_narrow1.js"], None),
     ("writing desk and entire script", "story", setup_story, ["writing.js"], None),
     ("folding sections start folded: scenes and side notes in the panel, the entire script", "story", setup_story, ["fold1.js"], None),
     ("one order for the chart, the scenes board and the writing desk", "story", setup_split, ["order.js"], None),
@@ -178,7 +180,7 @@ def with_prelude(tmp, name):
 # Checks of the keys the page shows, which differ with the kind of computer: each says which one the page takes this one for (navigator.platform),
 # so it finds the same on a Mac, on Linux (GitHub) and on Windows.
 PLATFORM = {"dec24_keys1.js": "MacIntel", "dec24_keys2.js": "Linux x86_64", "dec24_keys3.js": "Win32"}
-SIZE = {"narrow1.js": [375, 812]}   # a phone
+SIZE = {"narrow1.js": [375, 812], "b2_narrow1.js": [375, 812]}   # a phone
 
 
 def run_java(tmp, kind, scripts):

@@ -25,6 +25,7 @@ ck('on the way she follows the road between the two pins, not a straight line', 
 await wait(900);
 const end = dot('Mira');
 ck('and arrives at the salt road\'s pin', Math.hypot(Number(end.getAttribute('cx')) - 1440, Number(end.getAttribute('cy')) - 500) <= r);
+await openCast();   // Cast and its groups start folded: opened as a person would
 // who is shown follows the chart: hide Mira in Cast (shown -> blacked out -> hidden)
 const vb = q('#side .crow button.vis[aria-label^="Mira:"]'); vb.click(); await wait(150); q('#side .crow button.vis[aria-label^="Mira:"]').click(); await wait(250);
 ck('hiding Mira in Cast takes her dot off the map', !dot('Mira') && dots().length > 0);

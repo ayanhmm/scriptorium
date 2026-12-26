@@ -4,6 +4,7 @@ const castIds = () => qa('#cast .crow').map(r => r.getAttribute('data-id'));
 const pickIn = async (box, words) => { const m = q(box + ' .pm-menu[data-menu="sort"]'); m.open = true; await wait(50); qa(box + ' .pm-menu[data-menu="sort"] .pm-opt').find(b => b.textContent.indexOf(words) >= 0).click(); await wait(250); };
 // ==== on every page
 await wait(400);
+await openCast();   // Cast and its groups start folded: opened as a person would
 const ents = JSON.stringify(T.data().entities.map(e => e.id)), weps = JSON.stringify(T.data().weapons.map(w => w.id)), start = castIds();
 ck('the cast list has a Sort button, on Story order', !!q('#castTools .pm-menu[data-menu="sort"]') && q('#castTools [data-menu="sort"] .pm-opt.on').getAttribute('data-id') === 'story');
 await pickIn('#castTools', 'Name Z–A');

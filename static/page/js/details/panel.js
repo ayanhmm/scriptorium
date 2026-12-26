@@ -91,6 +91,7 @@ function openDetail(kind, id) { setTimeout(updateRowsBtn, 0);
   if (!(DT.kind === kind && DT.id === id)) dPush();
   DT.kind = kind;
   DT.id = id;
+  if (kind === 'char' || kind === 'weapon') openCastGroupOf(id);   // arriving on someone opens the Cast group that holds them
   DT.editPlot = false;
   DT.flash = null;
   DT.readTab = null;

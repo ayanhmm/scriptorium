@@ -7,7 +7,7 @@ function rid() {
 }
 function newId(prefix) { var whole = JSON.stringify(D), id; do { id = prefix + rid(); } while (whole.indexOf('"' + id + '"') >= 0); return id; }
 function arm(id) {
-  if (id) S.sel = id;
+  if (id) { S.sel = id; openCastGroupOf(id); }   // arriving on someone opens the Cast group that holds them
   S.armed = id || null;
   renderArmed(); applyFocus(); render(); updateHint(); buildCast();
 }
@@ -108,7 +108,7 @@ function addEntity(name, group) {
     alert('There is already a character or belonging called “' + name + '”.');
     return null;
   }
-  D.entities.push({ id: name, name: name, group: group || FIRSTC, role: '' }); touch({ now: true }); return name;
+  D.entities.push({ id: name, name: name, group: group || FIRSTC, role: '' }); touch({ now: true }); openCastGroupOf(name); return name;
 }
 function remapRefs(oldId, nm) {   // a character or belonging renamed: its relationships, place on the Connections page, filters and view settings follow it
   (D.relations || []).forEach(function (r) {

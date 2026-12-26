@@ -10,7 +10,7 @@ function editHelp() {
     + (keyHint('undo') ? '\n\n' + keyHint('undo') + ' takes back the last change.' : '');
 }
 function updateHint() { setHint(hintText()); }
-function toggleFollow(id) { S.sel = id; if (S.follow.has(id)) S.follow.delete(id); else S.follow.add(id); render(); buildCast(); }
+function toggleFollow(id) { S.sel = id; openCastGroupOf(id); if (S.follow.has(id)) S.follow.delete(id); else S.follow.add(id); render(); buildCast(); }
 var visWords = { show: 'Shown', black: 'Shown, blacked out', hide: 'Hidden', out: 'Not in the filter' };
 function visState(id) { return S.hiddenEnt.has(id) ? 'hide' : (S.blackEnt.has(id) ? 'black' : 'show'); }   // blacked-out and hidden are separate flags; hidden wins
 var toastTimer = null;

@@ -12,6 +12,7 @@ qa('#filters .fhead')[3].click(); await wait(80);
 ck('only one is open at a time', qa('#filters .fbody.open').length === 1 && qa('#filters .fhead.open')[0].textContent.indexOf('Chart') >= 0);
 qa('#filters .fhead')[3].click(); await wait(80);
 ck('pressing it again closes it', qa('#filters .fbody.open').length === 0);
+await openCast();
 const heads = qa('#cast .ghead'), all = qa('#cast .crow').length;
 ck('the cast is grouped', heads.length === 5 && all === 10);
 heads[0].click(); await wait(100);

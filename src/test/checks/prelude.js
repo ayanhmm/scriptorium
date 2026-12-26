@@ -22,3 +22,7 @@ const saveAs = async (who, changes) => {   // someone else changes these files o
   if (!r.ok) throw new Error('the other writer could not save: ' + JSON.stringify(r).slice(0, 300));
 };
 const host = m => fetch('/api/test/call/story', { method: 'POST', headers: { 'X-TL': '1' }, body: JSON.stringify(m) }).then(r => r.json());   // one step of a save by itself, as another computer would make it (only a server started for the checks answers it)
+const openCast = async () => {   // the Cast panel and its groups start folded: open them as a person would (the panel's head, then Open all)
+  if (q('#side') && q('#side').classList.contains('collapsed')) { q('#side .ph').click(); await wait(150); }
+  if (q('#castFoldAll') && q('#castFoldAll').textContent === 'Open all') { q('#castFoldAll').click(); await wait(150); }
+};
