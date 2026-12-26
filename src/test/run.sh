@@ -32,10 +32,9 @@ server_checks() {
     mkdir -p "$WORK/test"
     find src/test/java -name '*.java' -print0 | xargs -0 "$JAVA_HOME/bin/javac" --release 21 -Xlint:all -Werror -encoding UTF-8 -cp "$WORK/app" -d "$WORK/test"
   fi
-  TMP="${TMPDIR:-}"
-  case "$(uname -s)" in MINGW*|MSYS*) TMP="" ;; esac   # (Windows: Java's own temporary folder; Git's bash's TMPDIR reached Java as garbage there)
-  [ -n "$TMP" ] && TMP="-Djava.io.tmpdir=$TMP"
-  "$JAVA_HOME/bin/java" $JAVA_TEST_OPTS $TMP -Dscriptorium.home="$APP" -Dscriptorium.classes="$WORK/app" -cp "$WORK/app$SEP$WORK/test" scriptorium.ServerTests "$@"
+  TMPOPT=""; [ -n "${TMPDIR:-}" ] && TMPOPT="-Djava.io.tmpdir=$TMPDIR"
+  case "$(uname -s)" in MINGW*|MSYS*) TMPOPT="" ;; esac   # (Windows: Java's own temporary folder. Never name a variable here TMP: on Windows that is the temporary folder every program reads)
+  "$JAVA_HOME/bin/java" $JAVA_TEST_OPTS $TMPOPT -Dscriptorium.home="$APP" -Dscriptorium.classes="$WORK/app" -cp "$WORK/app$SEP$WORK/test" scriptorium.ServerTests "$@"
 }
 
 export SCRIPTORIUM_PY="$PY"   # (the server group test_map runs its Python script with it)

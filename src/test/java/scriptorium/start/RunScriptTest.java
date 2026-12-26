@@ -40,18 +40,20 @@ public final class RunScriptTest {
     }
 
     /**
-     * src/test/run.sh hands the server checks TMPDIR as Java's temporary folder. On Windows, Git bash's TMPDIR reached Java
-     * as a garbled path, so every server group failed at its first scratch folder: there Java must keep its own.
+     * src/test/run.sh once kept the -Djava.io.tmpdir option in a variable called TMP. On Windows TMP is the temporary folder
+     * every program reads, so Java got the option text as its folder and every server group failed at its first scratch
+     * folder. No line may set TMP, and on Windows Java keeps its own folder.
      */
     private static void windowsTemp(Checks c) throws IOException {
         List<String> lines = Files.readAllLines(AppFolder.HOME.resolve("src/test/run.sh"));
-        int given = -1, made = -1;
+        int given = -1, made = -1, set = -1;
         for (int i = 0; i < lines.size(); i++) {
             String l = lines.get(i);
-            if (l.contains("-Djava.io.tmpdir=$TMP")) given = i;
-            if (l.contains("MINGW") && l.contains("TMP=\"\"")) made = i;
+            if (l.contains("-Djava.io.tmpdir=")) given = i;
+            if (l.contains("MINGW") && l.contains("TMPOPT=\"\"")) made = i;
+            if (l.matches("\\s*(export\\s+)?TMP=.*") || l.contains("; TMP=")) set = i;
         }
-        c.check("src/test/run.sh gives Java no TMPDIR of Git bash's on Windows", given > 0 && made >= 0 && made < given, lines.size() + " lines");
+        c.check("src/test/run.sh never sets TMP (Windows' temporary folder), and on Windows leaves Java its own", given > 0 && made > given && set < 0, lines.size() + " lines");
     }
 
     /** Git's bash on Windows and some Linuxes have sha256sum but no shasum: a PATH with only what run.sh needs, and a sha256sum of its own. */
