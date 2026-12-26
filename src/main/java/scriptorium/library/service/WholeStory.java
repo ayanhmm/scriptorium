@@ -1,5 +1,9 @@
 package scriptorium.library.service;
 
+import scriptorium.fields.DetailFields;
+import scriptorium.fields.MetaFields;
+import scriptorium.fields.SceneFields;
+import scriptorium.fields.StoryFields;
 import scriptorium.store.dao.OldLayoutDao;
 import scriptorium.store.dao.StoryDao;
 import scriptorium.util.Json;
@@ -25,26 +29,26 @@ public final class WholeStory {
     Map<String, Object> read(Path story) {
         Map<String, Object> o = stories.read(story);
         if (o == null) return null;
-        Map<String, Object> meta = Json.map(o.get("meta"));
-        Object layout = meta == null ? null : meta.get("layout");
+        Map<String, Object> meta = Json.map(o.get(StoryFields.META));
+        Object layout = meta == null ? null : meta.get(MetaFields.LAYOUT);
         if (Long.valueOf(2).equals(layout)) {
             Map<String, Object> det = new LinkedHashMap<>();
-            for (Map<String, Object> j : old.pieces(story, "details")) if (j.containsKey("entry")) det.put((String) j.get("key"), j.get("entry"));
-            o.put("details", det);
+            for (Map<String, Object> j : old.pieces(story, StoryFields.DETAILS)) if (j.containsKey("entry")) det.put((String) j.get("key"), j.get("entry"));
+            o.put(StoryFields.DETAILS, det);
             return o;
         }
         if (!Long.valueOf(3).equals(layout)) return o;
-        Map<String, Object> det = Json.map(o.get("details")) == null ? new LinkedHashMap<>() : Json.map(o.get("details"));
+        Map<String, Object> det = Json.map(o.get(StoryFields.DETAILS)) == null ? new LinkedHashMap<>() : Json.map(o.get(StoryFields.DETAILS));
         for (Map<String, Object> b : old.pieces(story, "bodies")) putBody(det, b);
         for (Map<String, Object> sn : old.pieces(story, "snaps")) {
             Map<String, Object> e = Json.map(det.get((String) sn.get("key")));
-            if (e != null) putScenes(e, Json.map(sn.get("scenes")), "snaps");
+            if (e != null) putScenes(e, Json.map(sn.get(DetailFields.SCENES)), SceneFields.SNAPS);
         }
         for (Object ev : det.values()) {
             Map<String, Object> e = Json.map(ev);
             if (e != null) tidy(e);
         }
-        o.put("details", det);
+        o.put(StoryFields.DETAILS, det);
         return o;
     }
 
@@ -53,8 +57,8 @@ public final class WholeStory {
         Map<String, Object> e = Json.map(det.computeIfAbsent((String) b.get("key"), k -> new LinkedHashMap<>()));
         if (e == null) return;
         if (Json.truthy(b.get("text"))) e.put("text", b.get("text"));
-        Map<String, Object> notes = Json.map(b.get("notes"));
-        for (Object no : Json.listOrEmpty(e.get("notes"))) {
+        Map<String, Object> notes = Json.map(b.get(DetailFields.NOTES));
+        for (Object no : Json.listOrEmpty(e.get(DetailFields.NOTES))) {
             Map<String, Object> n = Json.map(no);
             Map<String, Object> nb = n == null || notes == null ? null : Json.map(notes.get(String.valueOf(n.get("id"))));
             if (nb != null) {
@@ -62,17 +66,17 @@ public final class WholeStory {
                 if (nb.containsKey("comments")) n.put("comments", nb.get("comments"));
             }
         }
-        putScenes(e, Json.map(b.get("scenes")), "text");
+        putScenes(e, Json.map(b.get(DetailFields.SCENES)), "text");
     }
 
     /** What layout 3 left out of an entry is put in as empty, and what only its index had is taken away. */
     private static void tidy(Map<String, Object> e) {
         e.putIfAbsent("text", new LinkedHashMap<>());
-        for (Object no : Json.listOrEmpty(e.get("notes"))) {
+        for (Object no : Json.listOrEmpty(e.get(DetailFields.NOTES))) {
             Map<String, Object> n = Json.map(no);
             if (n != null) n.putIfAbsent("text", "");
         }
-        Map<String, Object> scenes = Json.map(e.get("scenes"));
+        Map<String, Object> scenes = Json.map(e.get(DetailFields.SCENES));
         for (Object lst : scenes == null ? List.of() : scenes.values()) {
             for (Object so : Json.listOrEmpty(lst)) {
                 Map<String, Object> sc = Json.map(so);
@@ -86,7 +90,7 @@ public final class WholeStory {
 
     private static void putScenes(Map<String, Object> entry, Map<String, Object> byTrack, String field) {
         if (byTrack == null) return;
-        Map<String, Object> scenes = Json.map(entry.get("scenes"));
+        Map<String, Object> scenes = Json.map(entry.get(DetailFields.SCENES));
         for (Map.Entry<String, Object> t : byTrack.entrySet()) {
             Map<String, Object> m = Json.map(t.getValue());
             List<Object> lst = scenes == null ? null : Json.list(scenes.get(t.getKey()));

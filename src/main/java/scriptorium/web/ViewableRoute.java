@@ -1,5 +1,6 @@
 package scriptorium.web;
 
+import scriptorium.fields.StoryFields;
 import scriptorium.http.Http;
 import scriptorium.http.Route;
 import scriptorium.library.api.Stories;
@@ -24,7 +25,7 @@ final class ViewableRoute implements Route {
         if (!h.path.startsWith("/api/viewable/")) return false;
         String folder = Named.story(stories, h, "/api/viewable/");
         Map<String, Object> o = folder == null ? null : Json.object(body);
-        if (o == null || Json.list(o.get("moments")) == null) {
+        if (o == null || Json.list(o.get(StoryFields.MOMENTS)) == null) {
             h.json(400, Map.of("error", "That could not be made into a viewable copy."));
             return true;
         }

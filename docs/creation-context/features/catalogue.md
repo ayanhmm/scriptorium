@@ -80,6 +80,7 @@ Every feature, where its code is, and the test that covers it. The user's descri
 | Menus: File (Export ▸, Import ▸, Compile ▸), Elements | `openFileMenu`, `subMenuItem`, `openToolsMenu`, `MENU_CMDS` | topbar, autosave1 |
 | Light / dark / match system (Mac app and browser), remembered | `setTheme`, `scriptorium:theme` (one choice for every page) | theme1 |
 | Folding sections start folded (details panel scenes and notes, entire script, Jump to…) | `allFolds`, `WRC.init` | fold1, writing |
+| Side panels (Cast, Formatting, Scene settings) and every Cast group start folded; opened ones stay open; older saved choices fold once; what is added, moved, searched or opened opens its group (2026-12-26) | `loadPrefs`/`persistPrefs` (`FOLDS_V`), `openCastGroupOf`, `UI.cfold` | b2_folds1, b2_narrow1 |
 | Legend and help (only on the chart) with For AI agents tab | `openHelp`, `buildCaption` | legend, guide1 |
 
 ## Website only

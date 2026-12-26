@@ -42,6 +42,8 @@ public final class Config {
     public final long requestsPerMinute, heavyRequestsPerMinute;
     /** How much is logged: debug, info, warn or error (util/Log). */
     public final String logLevel;
+    /** (A2) A request that takes longer than this many milliseconds is written to the log (-1: not set, so the built-in 1000; 0: off). */
+    public final long slowRequestMs;
     public final List<String> notes = new ArrayList<>();
     /**
      * (item 30, as in Pixel Studios) One add-on on its own: the id of the add-on whose view is the only one this server
@@ -103,7 +105,7 @@ public final class Config {
             JsonSettings.read(ownConfigs.resolve(file), file, notes, where).forEach((k, v) -> raw.computeIfAbsent(k, x -> new ArrayList<>()).add(new String[] {v, where}));
         }
         int p = -1;
-        long all = -1, heavy = -1;
+        long all = -1, heavy = -1, slow = -1;
         String level = "info";
         for (Map.Entry<String, List<String[]>> e : raw.entrySet()) {   // for each setting, the first source whose value is good (a bad one is named, and the next source used)
             String k = e.getKey();
@@ -122,6 +124,9 @@ public final class Config {
                     if (v.isEmpty()) continue;
                     if (k.equals("requestsPerMinute")) all = wholeNumber(v);
                     else heavy = wholeNumber(v);
+                } else if (k.equals(JsonSettings.SLOW_REQUEST_MS)) {
+                    if (v.isEmpty()) continue;
+                    slow = wholeNumber(v);
                 } else if (k.equals(JsonSettings.LOG_LEVEL)) {
                     if (v.isEmpty()) continue;
                     level = v;
@@ -135,6 +140,7 @@ public final class Config {
         this.requestsPerMinute = all;
         this.heavyRequestsPerMinute = heavy;
         this.logLevel = level;
+        this.slowRequestMs = slow;
     }
 
     /** Why this can't name an add-on to run on its own, or null when it can ("" is the whole app). */
@@ -148,6 +154,7 @@ public final class Config {
         if (v.isEmpty()) return null;
         if (k.equals("port")) return wholeNumber(v) < 0 || wholeNumber(v) > 65535 ? "not a port number" : null;
         if (LIMIT_KEYS.contains(k)) return wholeNumber(v) < 0 ? "not a whole number; 0 means no limit" : null;
+        if (k.equals(JsonSettings.SLOW_REQUEST_MS)) return wholeNumber(v) < 0 ? "not a whole number of milliseconds; 0 switches it off" : null;
         if (k.equals(JsonSettings.LOG_LEVEL)) return List.of("debug", "info", "warn", "error").contains(v) ? null : "it must be debug, info, warn or error";
         if (URL_KEYS.contains(k) && !HTTPS.matcher(v).matches()) return "it must be an https:// address";
         if (k.equals("contactEmail") && !EMAIL.matcher(v).matches()) return "not an email address";

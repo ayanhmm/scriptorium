@@ -9,7 +9,7 @@ import tempfile
 import time
 
 from storyfixtures import story, load_json, write_json
-from server_kit import stories_listed
+from server_kit import HOME, stories_listed
 
 
 def menus_group(Server, prefix):
@@ -42,7 +42,7 @@ def menus_group(Server, prefix):
 
 def logic():
     """The menus' own logic, run in node (menus/menu-logic.mjs): sorting with dates that aren't known, what is kept, the address."""
-    r = subprocess.run(["node", os.path.join(os.path.dirname(os.path.abspath(__file__)), "menus", "menu-logic.mjs")], capture_output=True, text=True, encoding="utf-8")
+    r = subprocess.run(["node", os.path.join(HOME, "src", "test", "checks", "menus", "menu-logic.mjs")], capture_output=True, text=True, encoding="utf-8")
     try:
         found = json.loads(r.stdout)
     except ValueError:

@@ -1,4 +1,5 @@
-"""The test_map group (item 16, 2026-12-25): the traced test maps (make_map.py, map_trace.py).
+"""The server group test_map (item 16, 2026-12-25), the one server group kept in Python because the map tools are Python: the
+Java runner (src/test/java/scriptorium/ServerTests.java) runs this script and reads back the JSON line it prints at its end: the traced test maps (make_map.py, map_trace.py).
 
 On a scratch Scriptorium folder of a few files: --make-map --check says 2 while a map lacks what the trace found and 0 after
 --make-map --partial; hand-written values and @all / @app entries survive a rebuild; a rebuild takes back only its own additions;
@@ -20,10 +21,9 @@ import map_trace   # noqa: E402
 from testkit import map_entry   # noqa: E402
 
 FILES = {
-    "src/test/checks/api_test.py": 'GROUPS = {"alpha": group_alpha, "beta": lambda: beta_group(1)}\n',
-    "src/test/checks/alpha_checks.py": "def group_alpha():\n    pass\n\n\ndef beta_group(n):\n    pass\n",
-    "src/test/checks/server_kit.py": "# kit\n",
-    "src/test/checks/storyfixtures.py": "# story\n",
+    "src/test/java/scriptorium/ServerTests.java": 'groups.put("alpha", scriptorium.alpha.AlphaTest::run);\ngroups.put("beta", scriptorium.alpha.AlphaTest::beta);\n',
+    "src/test/java/scriptorium/alpha/AlphaTest.java": "package scriptorium.alpha;\nclass AlphaTest {}\n",
+    "src/test/java/testsupport/Kit.java": "package testsupport;\nclass Kit {}\n",
     "src/test/checks/page_test.py": 'TESTS = [("one", "story", None, ["one.js"], None)]\n',
     "src/test/checks/scripts/one.js": "return 'ok';\n",
     "src/test/checks/prelude.js": "// helpers\n",
@@ -98,8 +98,8 @@ def map_group(prefix):
         tm = jload(top, "src/test/checks/test-map.json")["files"]
         ck["a rebuild takes back only its own additions: Hand.java is [beta] again, the made Foo.java entry goes"] = code == 0 and tm.get("src/main/java/scriptorium/Hand.java") == ["beta"] and "src/main/java/scriptorium/Foo.java" not in tm
         ck["unknown files still run everything: no entry for a file the maps don't know"] = map_entry("src/main/java/elsewhere/New.java", tm) is None
-        api = open(f"{CHECKS}/api_test.py", encoding="utf-8").read()
-        ck["unknown files still run everything: the runner's rule is unchanged"] = "if hit is None:\n            full = True" in api
+        api = open(f"{HOME}/src/test/java/testsupport/ServerRunner.java", encoding="utf-8").read()
+        ck["unknown files still run everything: the runner's rule is unchanged"] = "if (hit == null) {\n                full = true;" in api
         rec["server"]["alpha"]["files"] = {"src/main/java/scriptorium/Foo.java": map_trace.shape(f"{top}/src/main/java/scriptorium/Foo.java")}
         write(top, "src/test/checks/map-trace.json", json.dumps(rec))
         write(top, "src/main/java/scriptorium/Foo.java", "package scriptorium;\nclass Foo { Bar bar; int x = 2; }\n")
@@ -132,3 +132,7 @@ def map_group(prefix):
     js = open(f"{CHECKS}/browser-run.js", encoding="utf-8").read()
     ck["browser-run.js takes Chrome's precise coverage when make_map asks (job.trace)"] = "Profiler.startPreciseCoverage" in js and "job.trace" in js
     return ck
+
+
+if __name__ == "__main__":
+    print(json.dumps(map_group("scriptorium-java-test-"), ensure_ascii=False))

@@ -1,5 +1,6 @@
 package scriptorium.story.pieces;
 
+import scriptorium.fields.DetailFields;
 import scriptorium.util.Json;
 
 import java.util.HashSet;
@@ -35,19 +36,19 @@ final class BodyIds {
     private static Map<String, Object> each(Map<String, Object> body, Map<String, Object> base, BiFunction<Object, Object, List<Object>> make) {
         Map<String, Object> out = new LinkedHashMap<>(body), texts = new LinkedHashMap<>(), notes = new LinkedHashMap<>(), scenes = new LinkedHashMap<>();
         in(body, "text").forEach((column, t) -> texts.put(column, make.apply(t, in(base, "text").get(column))));
-        in(body, "notes").forEach((id, n) -> {
+        in(body, DetailFields.NOTES).forEach((id, n) -> {
             Map<String, Object> note = new LinkedHashMap<>(Json.map(n) == null ? Map.of() : Json.map(n));
-            note.put("text", make.apply(note.get("text"), in(in(base, "notes"), id).get("text")));
+            note.put("text", make.apply(note.get("text"), in(in(base, DetailFields.NOTES), id).get("text")));
             notes.put(id, note);
         });
-        in(body, "scenes").forEach((column, list) -> {
+        in(body, DetailFields.SCENES).forEach((column, list) -> {
             Map<String, Object> to = new LinkedHashMap<>();
-            in(in(body, "scenes"), column).forEach((id, t) -> to.put(id, make.apply(t, in(in(base, "scenes"), column).get(id))));
+            in(in(body, DetailFields.SCENES), column).forEach((id, t) -> to.put(id, make.apply(t, in(in(base, DetailFields.SCENES), column).get(id))));
             scenes.put(column, to);
         });
         out.put("text", texts);
-        out.put("notes", notes);
-        out.put("scenes", scenes);
+        out.put(DetailFields.NOTES, notes);
+        out.put(DetailFields.SCENES, scenes);
         return out;
     }
 

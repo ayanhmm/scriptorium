@@ -1,5 +1,6 @@
 package scriptorium.story.pieces;
 
+import scriptorium.fields.StoryFields;
 import scriptorium.util.Js;
 import scriptorium.util.Json;
 
@@ -50,7 +51,7 @@ public final class Merge {
         if (ours instanceof Map && theirs instanceof Map) return fields(Json.map(base) == null ? Map.of() : Json.map(base), Json.map(theirs), Json.map(ours), path);
         if (ours instanceof List && theirs instanceof List) return items(Json.listOrEmpty(base), Json.list(theirs), Json.list(ours), path);
         String last = path.isEmpty() ? "" : path.get(path.size() - 1);
-        if (piece.equals("data.json") && path.equals(List.of("meta", "id"))) return theirs;   // (the story's hidden identity: whoever saved first named it)
+        if (piece.equals("data.json") && path.equals(List.of(StoryFields.META, "id"))) return theirs;   // (the story's hidden identity: whoever saved first named it)
         if (piece.startsWith("entries/") && (last.equals("words") || last.equals("preview"))) return ours;   // (worked out again from the text after the merge)
         issues.add(new Issue(piece, path, ours, theirs, by));
         return ours;

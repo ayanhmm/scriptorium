@@ -1,6 +1,11 @@
 
 function clearDropMarks() { qa('.drop-before,.drop-after,.dropin').forEach(function (n) { n.classList.remove('drop-before', 'drop-after', 'dropin'); }); }
 function listOf(kind) { return kind === 'weapon' ? D.weapons : D.entities; }
+function openCastGroupOf(id) {   // what someone just added, moved or arrived on is never hidden in a folded group
+  var e = entOf(id); if (!e) return;
+  var key = e.kind + ':' + (e.group || '');
+  if (UI.cfold[key] !== false) { UI.cfold[key] = false; persistPrefs(); if ($('#cast')) buildCast(); }
+}
 function moveEntityTo(id, groupId, beforeId) {   // the Cast list: rearrange, and change group by dropping on another group
   var e = entOf(id); if (!e) return;
   var list = listOf(e.kind), i = list.findIndex(function (x) { return x.id === id; }); if (i < 0) return;
@@ -8,6 +13,7 @@ function moveEntityTo(id, groupId, beforeId) {   // the Cast list: rearrange, an
   var j = beforeId ? list.findIndex(function (x) { return x.id === beforeId; }) : -1;
   if (j < 0) { var last = -1; list.forEach(function (x, k) { if ((x.group || '') === (groupId || '')) last = k; }); j = last >= 0 ? last + 1 : list.length; }
   list.splice(j, 0, rec); touch({ now: true });
+  openCastGroupOf(id);
 }
 function startRename(r, e) {
   var nm = r.querySelector('.nm'); if (!nm || r.querySelector('input.rn')) return;
@@ -115,10 +121,10 @@ function buildCast() {
     var all = membersOf(kind, gid), members = sortNamed(all.filter(function (e) { return !f || e.name.toLowerCase().indexOf(f) >= 0; }), sortChoice('cast'), function (e) { return e.name; });   // (Sort shows them in another order; the story keeps its own)
     if (f && !members.length) return;
     // each group is a dropdown: fold it shut with its heading (a search opens every group that matches)
-    var key = kind + ':' + gid, folded = !f && !!UI.cfold[key];
+    var key = kind + ':' + gid, folded = !f && UI.cfold[key] !== false;   // (folded unless opened: state.js)
     foldKeys.push(key);
     var head = h('div', { 'class': 'ghead' + (folded ? ' fold' : ''), 'data-gid': gid, role: 'button', tabindex: '0', 'aria-expanded': folded ? 'false' : 'true', title: folded ? 'Open ' + label : 'Fold ' + label + ' shut' }, [h('span', { 'class': 'gchev', 'aria-hidden': 'true', text: '▾' }), iconEl, label, h('span', { 'class': 'cnt', text: String(all.length) })]);
-    var flip = function () { UI.cfold[key] = !UI.cfold[key]; persistPrefs(); buildCast(); };
+    var flip = function () { UI.cfold[key] = !folded; persistPrefs(); buildCast(); };
     head.addEventListener('click', flip);
     head.addEventListener('keydown', function (ev) {
       if (ev.key === 'Enter' || ev.key === ' ') {
@@ -158,12 +164,11 @@ function buildCast() {
   if (ct && !ct.querySelector('.pm-menu[open]')) { var was = ct.querySelector('.pm-menu'); if (was) was.remove(); if (sb) ct.appendChild(sb); }
   var fb = $('#castFoldAll');
   if (fb) {
-    var allShut = foldKeys.length > 0 && foldKeys.every(function (k) { return UI.cfold[k]; });
+    var allShut = foldKeys.length > 0 && foldKeys.every(function (k) { return UI.cfold[k] !== false; });
     fb.textContent = allShut ? 'Open all' : 'Close all';
     fb.hidden = foldKeys.length < 2;
     fb.onclick = function () {
-      if (allShut) foldKeys.forEach(function (k) { delete UI.cfold[k]; });
-      else foldKeys.forEach(function (k) { UI.cfold[k] = true; });
+      foldKeys.forEach(function (k) { UI.cfold[k] = !allShut; });   // open is saved as open: a group with no entry starts folded
       persistPrefs();
       buildCast();
     };

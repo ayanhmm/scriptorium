@@ -1,4 +1,4 @@
-// Node checks of the guide's own Markdown reader (static/page/guide/markdown.js), run by group "guide_reader" of api_test.py:
+// Node checks of the guide's own Markdown reader (static/page/guide/markdown.js), run by the Java server group "guide_reader":
 // node src/test/checks/markdown_check.js  prints one line of JSON, {check: true/false}. No browser: a small stand-in for the page's document.
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');

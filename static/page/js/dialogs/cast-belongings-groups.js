@@ -144,7 +144,7 @@ function fillWeapons() {
       alert('That name is already used.');
       return;
     }
-    D.weapons.push({ id: nm, note: '', group: '' }); touch({ now: true }); fillWeapons();
+    D.weapons.push({ id: nm, note: '', group: '' }); touch({ now: true }); openCastGroupOf(nm); fillWeapons();
   });
   body.appendChild(h('div', { 'class': 'addrow' }, [nn, nb])); sh.restore();
 }

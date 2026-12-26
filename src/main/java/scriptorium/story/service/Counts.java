@@ -1,5 +1,6 @@
 package scriptorium.story.service;
 
+import scriptorium.fields.DetailFields;
 import scriptorium.story.pieces.Paragraphs;
 import scriptorium.util.Js;
 import scriptorium.util.Json;
@@ -37,7 +38,7 @@ final class Counts {
     }
 
     private static void scenes(Map<String, Object> entry, BiConsumer<String, Map<String, Object>> each) {
-        Map<String, Object> scenes = Json.map(entry.get("scenes"));
+        Map<String, Object> scenes = Json.map(entry.get(DetailFields.SCENES));
         if (scenes != null) scenes.forEach((column, l) -> { for (Object s : Json.listOrEmpty(l)) if (Json.map(s) != null) each.accept(column, Json.map(s)); });
     }
 }

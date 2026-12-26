@@ -1,5 +1,6 @@
 package scriptorium.addon.aiagents;
 
+import scriptorium.fields.StoryFields;
 import scriptorium.addons.plugin.AddOnHost;
 import scriptorium.addons.plugin.AddOnServer;
 import scriptorium.config.StorageRules;
@@ -55,7 +56,7 @@ public final class AiAgentsAddOn implements AddOnServer {
     private List<Map<String, Object>> sets(Path story) throws IOException {
         List<Map<String, Object>> out = new ArrayList<>();
         for (String n : suggestions.sets(story)) {
-            Map<String, Object> d = suggestions.object(story, n, "data.json"), meta = d == null ? null : Json.map(d.get("meta"));
+            Map<String, Object> d = suggestions.object(story, n, "data.json"), meta = d == null ? null : Json.map(d.get(StoryFields.META));
             Map<String, Object> about = suggestions.object(story, n, "about.json");
             Map<String, Object> r = new LinkedHashMap<>();
             r.put("name", n);

@@ -6,6 +6,7 @@ const inside = (row, box) => { const b = box.getBoundingClientRect(), r = row.ge
 const lines = els => new Set(els.filter(e => e.getBoundingClientRect().height).map(e => Math.round(e.getBoundingClientRect().top))).size;
 const shownLines = box => lines(Array.from(box.children).filter(r => inside(r, box)));
 await wait(400);
+await openCast();   // Cast and its groups start folded: opened as a person would
 const groups = qa('#cast .cgrows');
 const crew = groups.find(g => g.getAttribute('data-key') === 'char:crew'), allies = groups.find(g => g.getAttribute('data-key') === 'char:allies');
 ck('each cast group has its own list of rows', !!crew && !!allies && crew.querySelectorAll('.crow').length === 25);

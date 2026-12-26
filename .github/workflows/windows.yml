@@ -51,7 +51,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          python src/test/checks/api_test.py windows basics settings library server cli website addons maps dec24 2>&1 | tee "$RUNNER_TEMP/api-output.txt"
+          src/test/run.sh server windows basics settings library server cli website addons maps dec24 2>&1 | tee "$RUNNER_TEMP/api-output.txt"
 
       # each failed group with its first lines, on the run's page (readable without signing in), as Pixel Studios' Windows run does
       - name: Each failed group, on the run's page

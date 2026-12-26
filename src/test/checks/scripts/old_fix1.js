@@ -36,6 +36,7 @@ const card2 = q('#boardView .bcard[data-sid="' + card.getAttribute('data-sid') +
 ck('Enter on a board card opens it, as a click does', !!card2 && card2.classList.contains('open') !== wasOpen);
 await goMenu('board');
 // ==== next page
+await openCast();
 const sw = q('.sw');
 ck('a cast colour swatch is in the Tab order', !!sw && sw.tabIndex === 0 && sw.getAttribute('role') === 'button');
 note();

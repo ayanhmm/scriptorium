@@ -1,5 +1,6 @@
 package scriptorium.draft.service;
 
+import scriptorium.fields.StoryFields;
 import scriptorium.config.StorageRules;
 import scriptorium.draft.api.Drafts;
 import scriptorium.http.Reply;
@@ -278,7 +279,7 @@ public final class DraftService implements Drafts {
     }
 
     private String storyId(String folder) {
-        Map<String, Object> data = Json.object(files.piece(stories.path(folder), "data.json")), meta = data == null ? null : Json.map(data.get("meta"));
+        Map<String, Object> data = Json.object(files.piece(stories.path(folder), "data.json")), meta = data == null ? null : Json.map(data.get(StoryFields.META));
         return meta != null && meta.get("id") instanceof String s ? s : "";
     }
 

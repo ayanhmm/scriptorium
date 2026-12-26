@@ -1,0 +1,3 @@
+# fields
+
+The names of the fields that are **stored** in a story's files, in one place: the story itself (`StoryFields`, `MetaFields`), its chapters, details and scenes (`ChapterFields`, `DetailFields`, `SceneFields`), its characters and positions (`CharacterFields`, `PositionFields`), the marks every saved file carries (`SaveMarks`) and the card (`CardFields`). Every layer may use this package, the add-ons too; it uses nothing. The layout guard fails when one of these names is written out as text again outside it (see `src/test/resources/field-names-kept.txt` for the few places that stay, each with its reason). Names used only in one request's answer stay beside that code. Since 2026-12-26 (A3).

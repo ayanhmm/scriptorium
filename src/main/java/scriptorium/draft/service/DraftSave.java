@@ -1,5 +1,7 @@
 package scriptorium.draft.service;
 
+import scriptorium.fields.CardFields;
+import scriptorium.fields.SaveMarks;
 import scriptorium.library.api.StoryFiles;
 import scriptorium.restore.api.Restores;
 import scriptorium.saving.api.Saving;
@@ -152,7 +154,7 @@ final class DraftSave {
                     if (!Boolean.TRUE.equals(r.get("ok"))) return new Outcome(Replies.no("error", r.getOrDefault("error", "a file could not be written")), null);
                     note(m, r);
                 }
-                Map<String, Object> end = saving.call(folder, Map.of("op", "end", "card", Map.of("title", all.title, "chapters", (long) all.chapters), "writer", by, "lock", lock));
+                Map<String, Object> end = saving.call(folder, Map.of("op", "end", "card", Map.of("title", all.title, CardFields.CHAPTERS, (long) all.chapters), "writer", by, "lock", lock));
                 over = true;
                 return Boolean.TRUE.equals(end.get("ok")) ? done(end, begun) : new Outcome(end, null);
             } finally {
@@ -179,10 +181,10 @@ final class DraftSave {
             Map<String, Object> file = new LinkedHashMap<>(all.pieces.get(path)), m = step("write", path);
             String fp = disk.raw.get(path) == null ? null : Fingerprints.of(disk.raw.get(path));
             List<Object> broughtBack = Json.listOrEmpty(merged.get(path)).stream().limit(4).toList();
-            file.put("_by", by);
-            file.put("_at", Times.isoNow());
-            if (fp != null) file.put("_parent", fp);
-            if (!broughtBack.isEmpty()) file.put("_merged", broughtBack);
+            file.put(SaveMarks.BY, by);
+            file.put(SaveMarks.AT, Times.isoNow());
+            if (fp != null) file.put(SaveMarks.PARENT, fp);
+            if (!broughtBack.isEmpty()) file.put(SaveMarks.MERGED, broughtBack);
             m.put("text", Js.file(file));
             m.put("fresh", !disk.split);
             if (!broughtBack.isEmpty()) m.put("merged", broughtBack);

@@ -16,6 +16,7 @@ key('l', { metaKey: true, ctrlKey: false, shiftKey: true }); over(sb); await wai
 ck('the shortcut turns the names off, the browser’s own too', !tip() && !sb.hasAttribute('title') && localStorage.getItem('scriptorium:hover') === 'off');
 over(document.body); key('l', { metaKey: true, shiftKey: true });
 ck('and on again', !localStorage.getItem('scriptorium:hover'));
+await openCast();   // Cast and its groups start folded: opened as a person would
 q('#side .foldic').click(); await wait(50);
 ck('the symbol on Cast folds it to a strip, and the strip opens it', q('#side').classList.contains('collapsed') && !!q('#side .foldic svg'));
 q('#side .ph').click(); ck('(open again)', !q('#side').classList.contains('collapsed'));

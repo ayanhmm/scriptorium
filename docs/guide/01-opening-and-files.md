@@ -36,12 +36,13 @@ If you used an older version that kept one story directly in `user-data/`, it is
 | `start.command`, `run.sh` | Start it (double-click), or build if needed and start (`./run.sh [--open] [--port N]`). |
 | `start.bat`, `run.bat` | The same two on Windows. |
 | **`user-data/`** | **Your stories: one folder per story** (not in git). The same format as the old Mac app's and web version's, so a story folder opens in any of them. |
-| `user-data/.settings/configs/` | This computer's settings as JSON (`server.json`: the port and request limits; `addresses.json`: the website's outside addresses), only the values that differ from the built-in ones in `src/main/resources/configs/`. An older `settings.txt` is still read; it is no longer made. Not in git. |
+| `user-data/.settings/configs/` | This computer's settings as JSON (`server.json`: the port, the request limits, how much the log says and `slowRequestMs`; `addresses.json`: the website's outside addresses), only the values that differ from the built-in ones in `src/main/resources/configs/`. An older `settings.txt` is still read; it is no longer made. Not in git. |
+| `user-data/.settings/logs/` | The server's log (`scriptorium.0.log`, the last 3 files of 1 MB kept): what it did at start, problems, and every request that took longer than `slowRequestMs` in `server.json` (1000 milliseconds unless you change it; `0` switches it off), as `Slow: GET /api/stories 1532 ms (200)`. It never holds the secret link, a story's text or what a request sent. Not in git. |
 | `src/main/java/scriptorium/` | The server, in Java, a folder per feature ([its map](../../src/main/java/scriptorium/README.md)). |
 | `src/test/` | The checks; `src/test/run.sh` runs them all. |
 | `static/` | The pages: the story page in parts (`page/`), the stories screen (`home.html`), the website pages, icons, pictures and clips. |
 | `src/main/resources/configs/` | The settings template, the story format's rules (`storage-rules.json`), the example story. |
 | `user-additional-features/` | The add-ons (optional features, one folder each). |
-| `src/test/checks/` | The checks: `python3 src/test/checks/api_test.py --changed` (the server) and `python3 src/test/checks/page_test.py --changed` (the page, in Chrome); see [src/test/checks/README.md](../../tests/README.md). |
+| `src/test/checks/` | The checks: `src/test/run.sh server --changed` (the server) and `python3 src/test/checks/page_test.py --changed` (the page, in Chrome); see [src/test/checks/README.md](../../tests/README.md). |
 | `docs/` | The guide (this) and the creation notes; the plan is in `docs/creation-context/`. |
 | `build/` | The compiled Java (made by `run.sh`; not in git). |

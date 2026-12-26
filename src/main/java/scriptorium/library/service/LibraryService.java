@@ -1,5 +1,6 @@
 package scriptorium.library.service;
 
+import scriptorium.fields.StoryFields;
 import scriptorium.config.StorageRules;
 import scriptorium.library.api.Stories;
 import scriptorium.store.dao.StoryDao;
@@ -76,7 +77,7 @@ public final class LibraryService implements Stories {
     public void migrateOldest() throws IOException {
         if (!folders.oldestStoryThere()) return;
         Map<String, Object> o = folders.oldestStory();
-        Map<String, Object> meta = o == null ? null : Json.map(o.get("meta"));
+        Map<String, Object> meta = o == null ? null : Json.map(o.get(StoryFields.META));
         String title = meta != null && meta.get("title") != null ? String.valueOf(meta.get("title")) : "";
         String folder = made.freeFolder(title.isEmpty() ? "story" : title);
         folders.moveOldestInto(folder);

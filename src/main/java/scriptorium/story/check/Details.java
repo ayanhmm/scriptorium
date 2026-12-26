@@ -1,5 +1,6 @@
 package scriptorium.story.check;
 
+import scriptorium.fields.DetailFields;
 import scriptorium.story.check.StoryCheck.Limits;
 import scriptorium.util.Js;
 import scriptorium.util.Json;
@@ -44,11 +45,11 @@ final class Details {
     }
 
     private Map<String, Object> one(Map<String, Object> v, String key, String kind) {
-        Map<String, Object> scenes = new Scenes(known, cuts, limits).all(v.get("scenes"), key), text = texts(v.get("text"), key);
-        List<Object> notes = notes(v.get("notes"), key), images = pictures(v.get("images"), key);
+        Map<String, Object> scenes = new Scenes(known, cuts, limits).all(v.get(DetailFields.SCENES), key), text = texts(v.get("text"), key);
+        List<Object> notes = notes(v.get(DetailFields.NOTES), key), images = pictures(v.get(DetailFields.IMAGES), key);
         if (columns.premiseMoved.contains(kind)) move(text, "summary", "premise");
         if (columns.ownersMoved && kind.equals("weapon")) move(text, "history", "owners");
-        return Read.of("text", text, "notes", notes, "images", images, "scenes", scenes, "appears", appearances(v.get("appears"), key));
+        return Read.of("text", text, DetailFields.NOTES, notes, DetailFields.IMAGES, images, DetailFields.SCENES, scenes, DetailFields.APPEARS, appearances(v.get(DetailFields.APPEARS), key));
     }
 
     private static void move(Map<String, Object> text, String from, String to) {

@@ -10,4 +10,4 @@ The app's built-in settings and data, one small file each, read once when the se
 | `features/feature-flags.json` | The add-ons and whether each is allowed on this copy, and the app's own parts it allows (`builtin`: Developer tools) (Site Settings ▸ Feature flags; `scriptorium.flags`). |
 | `demo-story.json` | The example story a new story can start from. |
 
-Moved here from `defaults/` on 2026-12-24, as Pixel Studios keeps its configs (`src/main/resources/configs/`). Tests: `src/test/checks/api_test.py` (groups `settings`, `basics`, `library`).
+Moved here from `defaults/` on 2026-12-24, as Pixel Studios keeps its configs (`src/main/resources/configs/`). Tests: `src/test/run.sh server settings basics library`.

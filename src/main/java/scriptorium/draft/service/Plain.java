@@ -1,5 +1,7 @@
 package scriptorium.draft.service;
 
+import scriptorium.fields.DetailFields;
+import scriptorium.fields.SaveMarks;
 import scriptorium.util.Js;
 import scriptorium.util.Json;
 
@@ -10,7 +12,7 @@ import java.util.Objects;
 
 /** A story file as a draft keeps it: its words only, always written the same way, so two are the same when their texts are. */
 final class Plain {
-    private static final List<String> LEFT_OUT = List.of("_by", "_at", "_parent", "_merged");
+    private static final List<String> LEFT_OUT = List.of(SaveMarks.BY, SaveMarks.AT, SaveMarks.PARENT, SaveMarks.MERGED);
 
     private Plain() {}
 
@@ -19,11 +21,11 @@ final class Plain {
         if (file == null) return null;
         Map<String, Object> o = new LinkedHashMap<>(file);
         LEFT_OUT.forEach(o::remove);
-        Map<String, Object> scenes = path.startsWith("entries/") ? Json.map(o.get("scenes")) : null;
+        Map<String, Object> scenes = path.startsWith("entries/") ? Json.map(o.get(DetailFields.SCENES)) : null;
         if (scenes != null) {
             Map<String, Object> bare = new LinkedHashMap<>();
             scenes.forEach((column, l) -> bare.put(column, Json.listOrEmpty(l).stream().map(Plain::bare).toList()));
-            o.put("scenes", bare);
+            o.put(DetailFields.SCENES, bare);
         }
         return Js.file(o);
     }

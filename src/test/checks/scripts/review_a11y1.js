@@ -4,6 +4,7 @@ const T = window.__tlTest;
 try {
 await wait(400);
 ck('#37 the writing bar\'s and panel buttons have spoken names, not their symbols', ['#wrPrev', '#wrNext', '#wrZoomOut', '#wrZoomIn', '#focusBtn2'].every(s => q(s) && (q(s).getAttribute('aria-label') || '').length > 3));
+await openCast();   // Cast and its groups start folded: opened as a person would
 const row = q('.crow');
 ck('#37 a cast row is not itself a button; its name is', !!row && row.getAttribute('role') === null && row.querySelector('.nm').getAttribute('role') === 'button' && row.querySelector('.nm').tabIndex === 0);
 T.search(); for (let i = 0; i < 30 && q('#search').hidden; i++) await wait(100);

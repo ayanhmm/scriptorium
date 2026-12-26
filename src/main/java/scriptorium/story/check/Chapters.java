@@ -1,5 +1,6 @@
 package scriptorium.story.check;
 
+import scriptorium.fields.StoryFields;
 import scriptorium.util.Js;
 import scriptorium.util.Json;
 
@@ -42,7 +43,7 @@ final class Chapters {
         for (Object c : chapters) at.put((String) Read.get(c, "id"), at.size());
         List<Span> a = row(arcs, chapters, at), s = row(subarcs, chapters, at);
         s.removeIf(x -> a.stream().anyMatch(y -> x.from <= y.to && x.to >= y.from && !(x.from >= y.from && x.to <= y.to)));
-        return Read.of("arcs", a.stream().map(Span::as).toList(), "subarcs", s.stream().map(Span::as).toList());
+        return Read.of(StoryFields.ARCS, a.stream().map(Span::as).toList(), StoryFields.SUBARCS, s.stream().map(Span::as).toList());
     }
 
     private static List<Span> row(Object raw, List<Object> chapters, Map<String, Integer> at) {

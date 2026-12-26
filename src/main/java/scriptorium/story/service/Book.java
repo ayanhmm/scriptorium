@@ -1,5 +1,7 @@
 package scriptorium.story.service;
 
+import scriptorium.fields.DetailFields;
+import scriptorium.fields.StoryFields;
 import scriptorium.util.Json;
 
 import java.util.ArrayList;
@@ -14,7 +16,7 @@ record Book(Map<String, Object> story, List<String> leftOut) {
         return null;
     }
 
-    Map<String, Object> columns() { return Json.map(story.get("tabs")); }
+    Map<String, Object> columns() { return Json.map(story.get(StoryFields.TABS)); }
 
     List<Map<String, Object>> list(String name) { return maps(story.get(name)); }
 
@@ -25,13 +27,13 @@ record Book(Map<String, Object> story, List<String> leftOut) {
     }
 
     /** What is written on one thing ("char:Mira"); null when nothing is. */
-    Map<String, Object> entry(String key) { return Json.map(Json.map(story.get("details")).get(key)); }
+    Map<String, Object> entry(String key) { return Json.map(Json.map(story.get(StoryFields.DETAILS)).get(key)); }
 
     /** A chapter's scenes, in order. */
     List<Map<String, Object>> scenesOf(String chapter) {
         Map<String, Object> entry = entry("episode:" + chapter);
         String column = scenesColumn();
-        return entry == null || column == null ? List.of() : maps(Json.map(entry.get("scenes")).get(column));
+        return entry == null || column == null ? List.of() : maps(Json.map(entry.get(DetailFields.SCENES)).get(column));
     }
 
     private static List<Map<String, Object>> maps(Object list) {

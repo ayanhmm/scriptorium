@@ -5,7 +5,7 @@ import json
 import os
 import subprocess
 
-CHECKS = os.path.dirname(os.path.abspath(__file__))
+CHECKS = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))), "src", "test", "checks")   # (archived: the scripts stay there)
 
 
 def page_logic_group():

@@ -41,12 +41,21 @@ def save(p, data):
         f.write(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
 
 
+RUNNER = "src/test/java/scriptorium/ServerTests.java"   # the server's groups, one "groups.put(name, Class::method)" a line
+GROUP_LINE = re.compile(r'groups\.put\("([a-z0-9_]+)",\s*(?:([\w.]+)::\w+|Script\.of\("([\w.-]+)"\))\)')
+
+
 def server_groups(checks):
-    """{group: the check file that holds its code}, from api_test.py's GROUPS line (read as text, nothing is run)."""
-    line = next((x for x in read(f"{checks}/api_test.py").splitlines() if x.startswith("GROUPS = {")), "")
+    """{group: the files that hold its code}, from ServerTests.java's group lines (read as text, nothing is run): a Java group's
+    whole package folder (a group may be split into several classes there), or a group's own script in src/test/checks."""
+    top = os.path.dirname(os.path.dirname(os.path.dirname(checks)))
     out = {}
-    for g, call in re.findall(r'"([a-z0-9_]+)":\s*(?:lambda[^:]*:\s*)?([A-Za-z_]\w*)', line):
-        out[g] = next((f for f in sorted(os.listdir(checks)) if f.endswith(".py") and re.search(rf"^def {call}\(", read(f"{checks}/{f}"), re.M)), "api_test.py")
+    for g, cls, script in GROUP_LINE.findall(read(f"{top}/{RUNNER}") if os.path.isfile(f"{top}/{RUNNER}") else ""):
+        if script:
+            out[g] = [f"{checks}/{script}"]
+        else:
+            folder = f"{top}/src/test/java/" + "/".join(cls.split(".")[:-1])
+            out[g] = sorted(f"{folder}/{f}" for f in os.listdir(folder) if f.endswith(".java")) if os.path.isdir(folder) else [f"{folder}/gone"]
     return out
 
 
@@ -61,8 +70,9 @@ def read(p):
 
 def codes(top, checks):
     """{"server": {group: hash of its check code}, "page": {script: hash of it and prelude.js}}."""
-    shared = [f"{checks}/server_kit.py", f"{checks}/storyfixtures.py"]
-    return {"server": {g: map_trace.code_hash([f"{checks}/{f}"] + shared) for g, f in server_groups(checks).items()},
+    kit = f"{top}/src/test/java/testsupport"
+    shared = sorted(f"{kit}/{f}" for f in os.listdir(kit) if f.endswith(".java")) if os.path.isdir(kit) else []
+    return {"server": {g: map_trace.code_hash(fs + shared) for g, fs in server_groups(checks).items()},
             "page": {s: map_trace.code_hash([f"{checks}/scripts/{s}", f"{checks}/prelude.js"]) for s in page_scripts(checks)}}
 
 

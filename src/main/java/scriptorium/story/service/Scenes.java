@@ -1,5 +1,6 @@
 package scriptorium.story.service;
 
+import scriptorium.fields.SceneFields;
 import scriptorium.util.Json;
 
 import java.util.LinkedHashMap;
@@ -15,8 +16,8 @@ final class Scenes {
         Map<String, Object> out = named(chapter, number);
         out.putAll(scene);
         out.remove("text");
-        out.remove("snaps");
-        out.put("snapshots", Json.listOrEmpty(scene.get("snaps")).size());
+        out.remove(SceneFields.SNAPS);
+        out.put("snapshots", Json.listOrEmpty(scene.get(SceneFields.SNAPS)).size());
         return out;
     }
 
@@ -24,7 +25,7 @@ final class Scenes {
         Map<String, Object> out = named(chapter, number);
         out.putAll(scene);
         out.remove("preview");
-        out.put("snaps", Json.listOrEmpty(scene.get("snaps")));
+        out.put(SceneFields.SNAPS, Json.listOrEmpty(scene.get(SceneFields.SNAPS)));
         return out;
     }
 

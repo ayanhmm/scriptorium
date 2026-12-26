@@ -1,5 +1,6 @@
 package scriptorium.story.service;
 
+import scriptorium.fields.StoryFields;
 import scriptorium.library.api.StoryFiles;
 import scriptorium.story.api.StoryReading.Unreadable;
 import scriptorium.story.check.BadStory;
@@ -34,7 +35,7 @@ final class BookFiles {
         if (doc == null) throw new Unreadable("This story could not be opened: its data.json is not a story file.");
         try {
             StoryCheck.Checked checked = check.check(doc);
-            counts.putBack(Json.map(checked.story().get("details")), read, !split);
+            counts.putBack(Json.map(checked.story().get(StoryFields.DETAILS)), read, !split);
             return new Book(checked.story(), checked.cuts());
         } catch (BadStory bad) {
             throw new Unreadable("This story could not be opened: " + bad.getMessage() + ".");

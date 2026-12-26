@@ -18,6 +18,7 @@ public final class RunScriptTest {
      * take a second once there were a hundred files. A stand-in shasum counts how often it is run.
      */
     public static void run(Checks c) throws Exception {
+        windowsTemp(c);
         if (System.getProperty("os.name").startsWith("Windows")) return;   // (Windows has run.bat: the group windows_start)
         Path scratch = AppFolder.scratch();
         try {
@@ -36,6 +37,23 @@ public final class RunScriptTest {
         } finally {
             AppFolder.delete(scratch);
         }
+    }
+
+    /**
+     * src/test/run.sh once kept the -Djava.io.tmpdir option in a variable called TMP. On Windows TMP is the temporary folder
+     * every program reads, so Java got the option text as its folder and every server group failed at its first scratch
+     * folder. No line may set TMP, and on Windows Java keeps its own folder.
+     */
+    private static void windowsTemp(Checks c) throws IOException {
+        List<String> lines = Files.readAllLines(AppFolder.HOME.resolve("src/test/run.sh"));
+        int given = -1, made = -1, set = -1;
+        for (int i = 0; i < lines.size(); i++) {
+            String l = lines.get(i);
+            if (l.contains("-Djava.io.tmpdir=")) given = i;
+            if (l.contains("MINGW") && l.contains("TMPOPT=\"\"")) made = i;
+            if (l.matches("\\s*(export\\s+)?TMP=.*") || l.contains("; TMP=")) set = i;
+        }
+        c.check("src/test/run.sh never sets TMP (Windows' temporary folder), and on Windows leaves Java its own", given > 0 && made > given && set < 0, lines.size() + " lines");
     }
 
     /** Git's bash on Windows and some Linuxes have sha256sum but no shasum: a PATH with only what run.sh needs, and a sha256sum of its own. */

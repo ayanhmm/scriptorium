@@ -93,7 +93,8 @@ public final class Main {
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(secret);
         RequestExecutor requests = new RequestExecutor(Routes.router(app.parts, token), new RateLimit(
                 cfg.requestsPerMinute >= 0 ? cfg.requestsPerMinute : RateLimit.DEFAULT_ALL,
-                cfg.heavyRequestsPerMinute >= 0 ? cfg.heavyRequestsPerMinute : RateLimit.DEFAULT_HEAVY));
+                cfg.heavyRequestsPerMinute >= 0 ? cfg.heavyRequestsPerMinute : RateLimit.DEFAULT_HEAVY),
+                new RequestExecutor.SlowRequests(cfg.slowRequestMs >= 0 ? cfg.slowRequestMs : RequestExecutor.SlowRequests.DEFAULT_MS));
         server.createContext("/", ex -> requests.handle(new Http(ex)));
         server.setExecutor(Executors.newFixedThreadPool(8));
         server.start();

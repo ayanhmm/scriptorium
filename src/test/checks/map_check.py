@@ -4,7 +4,7 @@
     python3 src/test/checks/map_check.py            what the maps don't know, and names in them that no longer exist
     python3 src/test/checks/map_check.py --strict   the same, and exit 1 when anything is found
 
-The maps: test-map.json (the server's groups in api_test.py) and page-map.json (the page's scripts).
+The maps: test-map.json (the server's groups in src/test/java/scriptorium/ServerTests.java) and page-map.json (the page's scripts).
 A file a map doesn't know is never skipped: it runs everything. So an unknown file only costs time, and this says which
 ones to add. On GitHub it is a warning on the run's page. Standard library only; never runs a check.
 """
@@ -35,10 +35,9 @@ def repo_files():
 
 
 def api_groups():
-    """The group names in api_test.py's GROUPS line, read as text (nothing is imported or run)."""
-    src = open(f"{CHECKS}/api_test.py", encoding="utf-8").read()
-    line = next((l for l in src.splitlines() if l.startswith("GROUPS = {")), "")
-    return set(re.findall(r'"([a-z0-9_]+)":', line))
+    """The server's group names in ServerTests.java's group lines, read as text (nothing is compiled or run)."""
+    src = open(f"{HOME}/src/test/java/scriptorium/ServerTests.java", encoding="utf-8").read()
+    return set(re.findall(r'groups\.put\("([a-z0-9_]+)",', src))
 
 
 def problems():
@@ -55,7 +54,7 @@ def problems():
         if miss:
             out.append(f"{p}: not in {' or '.join(miss)} (it runs everything)")
     for k, v in tm.items():
-        out += [f"test-map.json: {k} names {g}, which is not a group in api_test.py" for g in v if g != "@all" and g not in groups]
+        out += [f"test-map.json: {k} names {g}, which is not a server group in ServerTests.java" for g in v if g != "@all" and g not in groups]
     names = lambda v: [x for x in v if not x.startswith("@") and x not in pgroups and x not in scripts]
     for k, v in pfiles.items():
         out += [f"page-map.json: {k} names {x}, which is no script or group" for x in names(v)]

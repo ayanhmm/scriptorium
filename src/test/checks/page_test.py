@@ -9,14 +9,14 @@ and reads back what they found and what ended up on disk. Your own stories are n
     python3 src/test/checks/page_test.py --keep      keep the scratch folders (their paths are printed)
     python3 src/test/checks/page_test.py --files a b …   the tests page-map.json gives these files (GitHub's runs on a PR; --list only says which)
 
-Needs Node 22 and Google Chrome. The server's own checks are src/test/checks/api_test.py.
+Needs Node 22 and Google Chrome. The server's own checks are src/test/run.sh server (src/test/java/scriptorium/ServerTests.java).
 """
 import copy, glob, hashlib, json, os, re, shutil, socket, subprocess, sys, tempfile, time
 
 
 from page_kit import ROOT, SCRIPTS   # noqa: E402
 CHROME = os.environ.get("SCRIPTORIUM_CHROME") or "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-CLASSES = os.path.join(tempfile.gettempdir(), "scriptorium-java-classes-page")   # this runner's own build (review 2026-12-09 #10: api_test.py builds its own, so the two never swap each other's)
+CLASSES = os.path.join(tempfile.gettempdir(), "scriptorium-java-classes-page")   # this runner's own build (review 2026-12-09 #10: the server's checks build their own, so the two never swap each other's)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from testkit import map_entry   # noqa: E402
 import restore_page_checks   # noqa: E402  (File ▸ Restore a Previous Version… in a browser)
@@ -43,6 +43,8 @@ from page_review_setups import (   # noqa: E402
 TESTS = [
     ("top bar, menus and help", "story", setup_story, ["topbar.js"], None),
     ("filters and cast dropdowns", "story", setup_story, ["filters_cast.js"], None),
+    ("side panels and Cast groups start folded, choices kept, older saved choices fold once", "story", setup_story, ["b2_folds1.js"], None),
+    ("side panels and Cast groups start folded on a phone", "story", setup_story, ["b2_narrow1.js"], None),
     ("writing desk and entire script", "story", setup_story, ["writing.js"], None),
     ("folding sections start folded: scenes and side notes in the panel, the entire script", "story", setup_story, ["fold1.js"], None),
     ("one order for the chart, the scenes board and the writing desk", "story", setup_split, ["order.js"], None),
@@ -178,7 +180,7 @@ def with_prelude(tmp, name):
 # Checks of the keys the page shows, which differ with the kind of computer: each says which one the page takes this one for (navigator.platform),
 # so it finds the same on a Mac, on Linux (GitHub) and on Windows.
 PLATFORM = {"dec24_keys1.js": "MacIntel", "dec24_keys2.js": "Linux x86_64", "dec24_keys3.js": "Win32"}
-SIZE = {"narrow1.js": [375, 812]}   # a phone
+SIZE = {"narrow1.js": [375, 812], "b2_narrow1.js": [375, 812]}   # a phone
 
 
 def run_java(tmp, kind, scripts):

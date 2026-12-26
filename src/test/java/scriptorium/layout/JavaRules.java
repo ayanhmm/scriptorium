@@ -13,8 +13,8 @@ import java.util.regex.Pattern;
 final class JavaRules {
     private JavaRules() {}
 
-    private static final Set<String> BOTTOM = Set.of("scriptorium.util", "scriptorium.config", "scriptorium.http");
-    private static final Set<String> FOR_API = Set.of("scriptorium.util", "scriptorium.http");
+    private static final Set<String> BOTTOM = Set.of("scriptorium.util", "scriptorium.config", "scriptorium.http", "scriptorium.fields");
+    private static final Set<String> FOR_API = Set.of("scriptorium.util", "scriptorium.http", "scriptorium.fields");
     private static final Pattern PATH_BUILT = Pattern.compile("\\.resolve(Sibling)?\\(|\\bPath\\.of\\(|\\bPaths\\.get\\(");
     private static final Pattern ROUTE = Pattern.compile("\\.path\\.(startsWith|equals)\\(\"/|\\bcase \"/");
     private static final Pattern DAO = Pattern.compile("\\b([A-Z]\\w*Dao)\\b");
@@ -41,7 +41,7 @@ final class JavaRules {
             uses.computeIfAbsent(s.declared(), k -> new TreeSet<>()).addAll(s.uses());
             for (String other : s.uses()) {
                 if (BOTTOM.contains(s.declared()) && !BOTTOM.contains(other)) out.add("a bottom package uses one above it: " + s.path() + " uses " + other);
-                if (s.declared().endsWith(".api") && !FOR_API.contains(other)) out.add("an api package may only use util and http: " + s.path() + " uses " + other);
+                if (s.declared().endsWith(".api") && !FOR_API.contains(other)) out.add("an api package may only use util, http and fields: " + s.path() + " uses " + other);
                 if (s.addOn() != null && other.startsWith("scriptorium.addon.") && !other.startsWith("scriptorium.addon." + s.addOn().replace("-", ""))) out.add("an add-on uses another add-on: " + s.path() + " uses " + other);
             }
             String bare = Source.strip(s.code(), false);

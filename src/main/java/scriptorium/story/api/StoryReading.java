@@ -1,5 +1,6 @@
 package scriptorium.story.api;
 
+import scriptorium.fields.StoryFields;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -8,7 +9,7 @@ import java.util.Map;
 public interface StoryReading {
     /** The things a story has a list and descriptions of. The key is what its files call it. */
     enum Kind {
-        CHARACTER("char", "entities"), BELONGING("weapon", "weapons"), LOCATION("place", "places");
+        CHARACTER("char", StoryFields.ENTITIES), BELONGING("weapon", StoryFields.WEAPONS), LOCATION("place", StoryFields.PLACES);
 
         public final String key, list;
 
