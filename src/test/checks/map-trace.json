@@ -2,7 +2,7 @@
   "_about": "The test maps' trace (src/test/run.sh --make-map, src/test/checks/make_map.py): what each server group and page check ran, each file with the shape it had when traced, and what the trace added to the maps (taken back at the next rebuild). Do not edit by hand.",
   "server": {
     "basics": {
-      "code": "e7141e75c9e309ed",
+      "code": "d23ae967886a3e1d",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -150,15 +150,15 @@
       }
     },
     "settings": {
-      "code": "e7141e75c9e309ed",
+      "code": "d23ae967886a3e1d",
       "files": {}
     },
     "sources": {
-      "code": "e7141e75c9e309ed",
+      "code": "d23ae967886a3e1d",
       "files": {}
     },
     "library": {
-      "code": "e7141e75c9e309ed",
+      "code": "d23ae967886a3e1d",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -313,7 +313,7 @@
       }
     },
     "server": {
-      "code": "9aba5d9706bac9a2",
+      "code": "618209415184a159",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -470,7 +470,7 @@
       }
     },
     "edges": {
-      "code": "785ce9c7acd439b8",
+      "code": "b89ade241536dcf9",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -625,7 +625,7 @@
       }
     },
     "cli": {
-      "code": "de6cdd7a3da31806",
+      "code": "1085cfd15a2465c4",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/CommandLine.java": "b8b8dda8b9370548",
@@ -753,7 +753,7 @@
       }
     },
     "website": {
-      "code": "73e6a9601f4984ee",
+      "code": "de19ed100dac8fa7",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -901,7 +901,7 @@
       }
     },
     "addons": {
-      "code": "88184a9de72b1ab1",
+      "code": "2570bd4b832789a6",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -1052,7 +1052,7 @@
       }
     },
     "review": {
-      "code": "4b45912a2de222fb",
+      "code": "d32cdcc15bbb5dfb",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -1208,11 +1208,11 @@
       }
     },
     "runner": {
-      "code": "4538e0639430e654",
+      "code": "0e7b75ef86f2286c",
       "files": {}
     },
     "review2": {
-      "code": "4b45912a2de222fb",
+      "code": "d32cdcc15bbb5dfb",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -1367,7 +1367,7 @@
       }
     },
     "mac_web": {
-      "code": "8618629c69e29f29",
+      "code": "5bd4aea680e5fea3",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -1522,7 +1522,7 @@
       }
     },
     "maps": {
-      "code": "8618629c69e29f29",
+      "code": "5bd4aea680e5fea3",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -1677,7 +1677,7 @@
       }
     },
     "dec24": {
-      "code": "8618629c69e29f29",
+      "code": "5bd4aea680e5fea3",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -1830,7 +1830,7 @@
       }
     },
     "windows": {
-      "code": "86846ecf24a5a5a2",
+      "code": "7d56200a27817eaa",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -1984,7 +1984,7 @@
       }
     },
     "restore": {
-      "code": "ac3e253294da02f3",
+      "code": "fe9ef2e508a3edd3",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -2139,7 +2139,7 @@
       }
     },
     "restore_repair": {
-      "code": "ac3e253294da02f3",
+      "code": "fe9ef2e508a3edd3",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -2294,7 +2294,7 @@
       }
     },
     "read_api": {
-      "code": "86846ecf24a5a5a2",
+      "code": "7d56200a27817eaa",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -2469,7 +2469,7 @@
       }
     },
     "pages": {
-      "code": "498c0c30d87f6a1c",
+      "code": "517208c2b2281cda",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -2618,7 +2618,7 @@
       }
     },
     "flags_api": {
-      "code": "9eee11d7e513fe58",
+      "code": "842404c48612ef77",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -2767,11 +2767,11 @@
       }
     },
     "rules": {
-      "code": "9aba5d9706bac9a2",
+      "code": "618209415184a159",
       "files": {}
     },
     "drafts": {
-      "code": "577eb935dc9cbc85",
+      "code": "c2b56a900a2b25d1",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -2958,7 +2958,7 @@
       }
     },
     "window": {
-      "code": "839fdae9b9d2883b",
+      "code": "f8f38debca819343",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -3143,7 +3143,7 @@
       }
     },
     "log_server": {
-      "code": "81af94e0847f6f45",
+      "code": "2ea24e78b298f1a7",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -3291,7 +3291,7 @@
       }
     },
     "etag": {
-      "code": "785ce9c7acd439b8",
+      "code": "b89ade241536dcf9",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -3441,15 +3441,15 @@
       }
     },
     "test_map": {
-      "code": "5bdf47b251d279d8",
+      "code": "48844b76adc1a431",
       "files": {}
     },
     "page_logic": {
-      "code": "498c0c30d87f6a1c",
+      "code": "517208c2b2281cda",
       "files": {}
     },
     "access": {
-      "code": "785ce9c7acd439b8",
+      "code": "b89ade241536dcf9",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -3597,7 +3597,7 @@
       }
     },
     "guide": {
-      "code": "342d320ca7fe2e7b",
+      "code": "6e323672c60d3c8f",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -3744,11 +3744,11 @@
       }
     },
     "guide_reader": {
-      "code": "342d320ca7fe2e7b",
+      "code": "6e323672c60d3c8f",
       "files": {}
     },
     "menus": {
-      "code": "498c0c30d87f6a1c",
+      "code": "517208c2b2281cda",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -3902,7 +3902,7 @@
       }
     },
     "backup": {
-      "code": "3ad32e18c3fe18b5",
+      "code": "99126036495c7803",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -4059,7 +4059,7 @@
       }
     },
     "limit": {
-      "code": "785ce9c7acd439b8",
+      "code": "b89ade241536dcf9",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -4210,7 +4210,7 @@
   },
   "page": {
     "access1.js": {
-      "code": "d4f6eb61e904c6b2",
+      "code": "86a45860690ee7af",
       "files": {
         "static/page/home/basics.js": "67c39ad5cf20a943",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -4280,7 +4280,7 @@
       }
     },
     "access2.js": {
-      "code": "5c341c8b2450ab36",
+      "code": "dcb02f6f72d993f9",
       "files": {
         "static/page/home/basics.js": "67c39ad5cf20a943",
         "static/page/home/help-and-covers.js": "8eafe78bbd7f86cb",
@@ -4296,7 +4296,7 @@
       }
     },
     "alone1.js": {
-      "code": "2a2159d1fd1fb861",
+      "code": "23452b6fac68cf8e",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -4362,7 +4362,7 @@
       }
     },
     "alone2.js": {
-      "code": "34eb5b3acabc41f5",
+      "code": "7607c4779ea9f44a",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -4433,7 +4433,7 @@
       }
     },
     "api_read1.js": {
-      "code": "d91f7549757f15a2",
+      "code": "366cc7ce4a99a776",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -4496,7 +4496,7 @@
       }
     },
     "autosave1.js": {
-      "code": "2ed7eddbffcceb1f",
+      "code": "1937b473569c94c8",
       "files": {
         "static/page/home/basics.js": "67c39ad5cf20a943",
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
@@ -4543,7 +4543,6 @@
         "static/page/js/shell/dev-tools.js": "56aaee3287d6cafd",
         "static/page/js/shell/error-box.js": "8f4d9bdb54448169",
         "static/page/js/shell/help-button.js": "745e0f9eed97e32e",
-        "static/page/js/shell/hover-names.js": "04a586c8a84cffa5",
         "static/page/js/shell/icons.js": "0daf8cbc9c7dc340",
         "static/page/js/shell/long-lists.js": "6eb9fa3966d4bc31",
         "static/page/js/shell/page-access.js": "bb3dfa7807b727ee",
@@ -4565,14 +4564,13 @@
         "static/page/js/views/zoom.js": "016924151cbaefe4",
         "static/page/settings/backup.js": "b8cc64aca302b366",
         "static/page/settings/page.js": "3839c7f27955888e",
-        "user-additional-features/pictures/page/pictures.js": "68fc2304e78af1b8",
         "user-additional-features/timeline-chart/page/draw.js": "521bf9e53a89f127",
         "user-additional-features/timeline-chart/page/empty.js": "065438bed8fb098f",
         "user-additional-features/timeline-chart/page/tips-focus.js": "175189d297611240"
       }
     },
     "b2_folds1.js": {
-      "code": "e788d9469eaa35b6",
+      "code": "68a601ce20d429f5",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -4644,7 +4642,7 @@
       }
     },
     "b2_narrow1.js": {
-      "code": "1f094acc5cd2ff21",
+      "code": "a75a47fa4b1a0cdd",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -4703,7 +4701,7 @@
       }
     },
     "backup_page1.js": {
-      "code": "ec6dca6151c3582b",
+      "code": "fc632e6662cf9298",
       "files": {
         "static/page/home/basics.js": "67c39ad5cf20a943",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -4727,8 +4725,11 @@
         "static/page/js/merging/merge.js": "136adb419c4d6a40",
         "static/page/js/merging/paragraphs.js": "813a4c934a4b42df",
         "static/page/js/saving/autosave.js": "f546d0ee1319d052",
+        "static/page/js/saving/disk-state.js": "a270eed28b8900a8",
         "static/page/js/saving/draft.js": "6de9d3becbfaaa45",
+        "static/page/js/saving/left-behind.js": "17d32de7802f4cd7",
         "static/page/js/saving/pieces.js": "9fa09e19b773f50d",
+        "static/page/js/saving/presence.js": "0b0cfc99f9cf9758",
         "static/page/js/saving/undo.js": "a73ceb73c555b676",
         "static/page/js/scenes/helpers.js": "aa723d0b86a91ad4",
         "static/page/js/scenes/writing-mode.js": "11ec6bca331ac284",
@@ -4761,7 +4762,7 @@
       }
     },
     "cards.js": {
-      "code": "08b1cf3e99f50270",
+      "code": "bc56781eb458bdaa",
       "files": {
         "static/page/home/basics.js": "67c39ad5cf20a943",
         "static/page/home/help-and-covers.js": "8eafe78bbd7f86cb",
@@ -4777,7 +4778,7 @@
       }
     },
     "compare1.js": {
-      "code": "a4c85b1fbe6d733e",
+      "code": "c32811b854cbd664",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -4850,7 +4851,7 @@
       }
     },
     "dec24_keys1.js": {
-      "code": "def0f60fe2be5497",
+      "code": "25feef25e69e2074",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -4914,7 +4915,7 @@
       }
     },
     "dec24_keys2.js": {
-      "code": "4b8c954390323241",
+      "code": "a34e0943a1e7b792",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -4978,7 +4979,7 @@
       }
     },
     "dec24_keys3.js": {
-      "code": "0d455b4ec64db22e",
+      "code": "156005cd3c0fd578",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -5042,7 +5043,7 @@
       }
     },
     "dec24_look1.js": {
-      "code": "1b6ed6d6aa5efc53",
+      "code": "82161eb20c0eb638",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -5110,7 +5111,7 @@
       }
     },
     "dec24_maps1.js": {
-      "code": "59ff1a52e542da7a",
+      "code": "63b7ef41fe964bf9",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -5186,7 +5187,7 @@
       }
     },
     "dec24_pictures1.js": {
-      "code": "eda9e80100156a85",
+      "code": "5b3a9fce64272e25",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -5254,7 +5255,7 @@
       }
     },
     "dec24_removed1.js": {
-      "code": "79a7a2f008c414a4",
+      "code": "586f9415a70af53e",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -5319,7 +5320,7 @@
       }
     },
     "dec24_scenes1.js": {
-      "code": "8796096eb8595eec",
+      "code": "ffb0abe25c5551d2",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -5400,7 +5401,7 @@
       }
     },
     "dec24_small1.js": {
-      "code": "a2f9f3dba9f0da39",
+      "code": "6763d26f9c32dce7",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -5465,7 +5466,7 @@
       }
     },
     "dec24_undo1.js": {
-      "code": "8219e06f78a67bba",
+      "code": "1747da7398cd6c24",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -5531,7 +5532,7 @@
       }
     },
     "dec24_unread1.js": {
-      "code": "52da942171252049",
+      "code": "c7b1c1d7607e0314",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -5603,7 +5604,7 @@
       }
     },
     "devtools1.js": {
-      "code": "4e6bcd5662ceafca",
+      "code": "59f621269a45189c",
       "files": {
         "static/page/home/basics.js": "67c39ad5cf20a943",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -5669,7 +5670,7 @@
       }
     },
     "draft_page1.js": {
-      "code": "dacea4619ae34eab",
+      "code": "cd207dc8362aaa0d",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -5744,7 +5745,7 @@
       }
     },
     "draft_page2.js": {
-      "code": "29e688ac726f5648",
+      "code": "8fb502fb8b851bca",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -5806,7 +5807,7 @@
       }
     },
     "errbox1.js": {
-      "code": "f85f82357b3b021d",
+      "code": "d9a32876b9e2c624",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -5866,7 +5867,7 @@
       }
     },
     "errbox2.js": {
-      "code": "4794246a8f6b4f39",
+      "code": "224ce580b16d8b50",
       "files": {
         "static/page/home/basics.js": "67c39ad5cf20a943",
         "static/page/home/help-and-covers.js": "8eafe78bbd7f86cb",
@@ -5887,7 +5888,7 @@
       }
     },
     "filters_cast.js": {
-      "code": "9c8568eed553e06a",
+      "code": "3f63679b71f4c181",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -5946,7 +5947,7 @@
       }
     },
     "fix_damaged1.js": {
-      "code": "2c63c37958a951a1",
+      "code": "448ff0ebe63547ac",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -6020,7 +6021,7 @@
       }
     },
     "fix_merge1.js": {
-      "code": "243e923a56c4a652",
+      "code": "18428b4966087fdb",
       "files": {
         "static/page/home/basics.js": "67c39ad5cf20a943",
         "static/page/home/help-and-covers.js": "8eafe78bbd7f86cb",
@@ -6091,7 +6092,7 @@
       }
     },
     "fix_merge2.js": {
-      "code": "efe9ff578cae2fd1",
+      "code": "dc0bd37077b76a0b",
       "files": {
         "static/page/home/basics.js": "67c39ad5cf20a943",
         "static/page/home/help-and-covers.js": "8eafe78bbd7f86cb",
@@ -6162,7 +6163,7 @@
       }
     },
     "fix_open1.js": {
-      "code": "54c38fa722915c98",
+      "code": "4f2b93ac9f0e2eaa",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -6223,7 +6224,7 @@
       }
     },
     "fix_page1.js": {
-      "code": "c755fee6f8b51529",
+      "code": "fc406f5411dca36c",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -6288,7 +6289,7 @@
       }
     },
     "fix_sugg1.js": {
-      "code": "66f07093ec21588c",
+      "code": "dd84af59e3397090",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -6356,7 +6357,7 @@
       }
     },
     "fold1.js": {
-      "code": "d415b27d39151b45",
+      "code": "9e8f407468548566",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -6433,7 +6434,7 @@
       }
     },
     "found1.js": {
-      "code": "a2b48340c7215023",
+      "code": "54c287a592503bec",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -6497,7 +6498,7 @@
       }
     },
     "guide1.js": {
-      "code": "825da1f38787b8f4",
+      "code": "5c513c4afb24429a",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -6561,7 +6562,7 @@
       }
     },
     "guide_page1.js": {
-      "code": "1e7156fc4d2ac740",
+      "code": "8f112f502ae754de",
       "files": {
         "static/page/guide/guide.js": "33e404d033e6a62c",
         "static/page/guide/markdown.js": "c6b8c5c9e06caaa9",
@@ -6587,6 +6588,7 @@
         "static/page/js/filters/filters.js": "cd16dd74e23e986a",
         "static/page/js/merging/merge.js": "136adb419c4d6a40",
         "static/page/js/merging/paragraphs.js": "813a4c934a4b42df",
+        "static/page/js/merging/who-changed-what.js": "38dd4e6c625b1c8c",
         "static/page/js/saving/autosave.js": "f546d0ee1319d052",
         "static/page/js/saving/disk-state.js": "a270eed28b8900a8",
         "static/page/js/saving/draft.js": "6de9d3becbfaaa45",
@@ -6600,7 +6602,6 @@
         "static/page/js/shell/dev-tools.js": "56aaee3287d6cafd",
         "static/page/js/shell/error-box.js": "8f4d9bdb54448169",
         "static/page/js/shell/help-button.js": "745e0f9eed97e32e",
-        "static/page/js/shell/hover-names.js": "04a586c8a84cffa5",
         "static/page/js/shell/icons.js": "0daf8cbc9c7dc340",
         "static/page/js/shell/long-lists.js": "6eb9fa3966d4bc31",
         "static/page/js/shell/page-access.js": "bb3dfa7807b727ee",
@@ -6627,7 +6628,7 @@
       }
     },
     "help1.js": {
-      "code": "f7e00383af222ae0",
+      "code": "2ac87616a283330e",
       "files": {
         "static/page/home/basics.js": "67c39ad5cf20a943",
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
@@ -6719,7 +6720,7 @@
       }
     },
     "help2.js": {
-      "code": "e929ee92148ca47d",
+      "code": "4714cff46e711f9a",
       "files": {
         "static/page/home/basics.js": "67c39ad5cf20a943",
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
@@ -6811,7 +6812,7 @@
       }
     },
     "help3.js": {
-      "code": "341d7f86f3d71baa",
+      "code": "7e52ef997df04062",
       "files": {
         "static/page/home/basics.js": "67c39ad5cf20a943",
         "static/page/home/help-and-covers.js": "8eafe78bbd7f86cb",
@@ -6833,7 +6834,7 @@
       }
     },
     "idle1.js": {
-      "code": "a087592619d45b82",
+      "code": "4ffc7e62a7d8fe2b",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -6900,7 +6901,7 @@
       }
     },
     "layout2.js": {
-      "code": "773c2c8737bde120",
+      "code": "e9d6f1af9978b8ca",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -6964,7 +6965,7 @@
       }
     },
     "lazy1.js": {
-      "code": "774d481a743532f7",
+      "code": "f163ed6d2ce4b174",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -7041,7 +7042,7 @@
       }
     },
     "lazy2.js": {
-      "code": "6d1b05114b84576e",
+      "code": "678adc76cf9be5c8",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -7111,7 +7112,7 @@
       }
     },
     "left1.js": {
-      "code": "8d92794f9aace004",
+      "code": "994da1468d51f158",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -7172,7 +7173,7 @@
       }
     },
     "legend.js": {
-      "code": "9b4a1ebb833fdd17",
+      "code": "2d7a1750634515d8",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -7247,7 +7248,7 @@
       }
     },
     "lists1.js": {
-      "code": "2b36ad6e670b578f",
+      "code": "6fb2fa37cb6926d0",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -7313,7 +7314,7 @@
       }
     },
     "maps1.js": {
-      "code": "c90cb3d167a5568e",
+      "code": "8f45a3a865cfeecf",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -7393,7 +7394,7 @@
       }
     },
     "maps2.js": {
-      "code": "f2f69594d7dd9052",
+      "code": "a8317b2d56d17a7f",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -7458,7 +7459,7 @@
       }
     },
     "maps3.js": {
-      "code": "0768041dab5782c0",
+      "code": "0c8558ca8d47c196",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -7532,7 +7533,7 @@
       }
     },
     "maps4.js": {
-      "code": "3e57b812928ec400",
+      "code": "c937b1db825c9d23",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -7615,7 +7616,7 @@
       }
     },
     "maps5.js": {
-      "code": "7914ee8e46ef57d6",
+      "code": "ee5012b3dbc4bfaa",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -7692,7 +7693,7 @@
       }
     },
     "maps6.js": {
-      "code": "c909abd205114d10",
+      "code": "214fe4a94715892f",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -7762,7 +7763,7 @@
       }
     },
     "maps7.js": {
-      "code": "bf891ac4e6c2ff83",
+      "code": "93616a2418cfdd70",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -7835,7 +7836,7 @@
       }
     },
     "menus_address1.js": {
-      "code": "fed2970167cee6ed",
+      "code": "e21d396cc54ad30a",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -7902,7 +7903,7 @@
       }
     },
     "menus_address2.js": {
-      "code": "5dde2726ce312b12",
+      "code": "e4280efd1cb22084",
       "files": {
         "static/page/home/basics.js": "67c39ad5cf20a943",
         "static/page/home/help-and-covers.js": "8eafe78bbd7f86cb",
@@ -7918,7 +7919,7 @@
       }
     },
     "menus_contents1.js": {
-      "code": "6b5e08f2b656c838",
+      "code": "c6c6c2850a2c6f99",
       "files": {
         "static/page/home/basics.js": "67c39ad5cf20a943",
         "static/page/home/help-and-covers.js": "8eafe78bbd7f86cb",
@@ -7934,7 +7935,7 @@
       }
     },
     "menus_contents2.js": {
-      "code": "0df8c9b7559a6fde",
+      "code": "a952d4f5ccbfbd7f",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -8004,7 +8005,7 @@
       }
     },
     "menus_settings1.js": {
-      "code": "f3eefb1dda745010",
+      "code": "2092b312efb669dc",
       "files": {
         "static/page/home/basics.js": "67c39ad5cf20a943",
         "static/page/home/help-and-covers.js": "8eafe78bbd7f86cb",
@@ -8022,7 +8023,7 @@
       }
     },
     "menus_settings2.js": {
-      "code": "c53d5363fd5943cc",
+      "code": "1cf2a3acbf3853a3",
       "files": {
         "static/page/home/basics.js": "67c39ad5cf20a943",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -8061,10 +8062,8 @@
         "static/page/js/shell/page-access.js": "bb3dfa7807b727ee",
         "static/page/js/shell/page-menus.js": "c8f59f663aa6e9bf",
         "static/page/js/shell/popup-addresses.js": "7606bf07384dbc47",
-        "static/page/js/shell/select-search.js": "55bac2703abbea02",
         "static/page/js/shell/side-menu.js": "078006c3b68e65b6",
         "static/page/js/shell/site-settings.js": "e4d53dd6237fe4aa",
-        "static/page/js/text/detail-body.js": "a1591a0ac3e1b226",
         "static/page/js/text/markup.js": "66e2729ec4307f6e",
         "static/page/js/views/addresses-menus.js": "7edc9d66f97d145d",
         "static/page/js/views/menu-addresses.js": "d89f639abc8a3e1c",
@@ -8083,7 +8082,7 @@
       }
     },
     "menus_sort1.js": {
-      "code": "4a521c704ffb3c49",
+      "code": "1368b912dd2cf446",
       "files": {
         "static/page/home/basics.js": "67c39ad5cf20a943",
         "static/page/home/help-and-covers.js": "8eafe78bbd7f86cb",
@@ -8099,7 +8098,7 @@
       }
     },
     "menus_sort2.js": {
-      "code": "4010609fc00bb9ca",
+      "code": "97d4c421d2232ad5",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -8163,7 +8162,7 @@
       }
     },
     "merge4.js": {
-      "code": "db4db205850e6648",
+      "code": "f31e84df00eab570",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -8238,7 +8237,7 @@
       }
     },
     "migration.js": {
-      "code": "fd7642946f547bb9",
+      "code": "89f7c6ffd29afa28",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -8294,7 +8293,7 @@
       }
     },
     "narrow1.js": {
-      "code": "f09c23201a00fc40",
+      "code": "834d7e4bbf9b5eb5",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -8334,7 +8333,9 @@
         "static/page/js/scenes/helpers.js": "aa723d0b86a91ad4",
         "static/page/js/scenes/status-plotlines.js": "35e65583e1ab955b",
         "static/page/js/scenes/writing-mode.js": "11ec6bca331ac284",
+        "static/page/js/shell/ask-again.js": "279f3666b6b066f9",
         "static/page/js/shell/dev-tools.js": "56aaee3287d6cafd",
+        "static/page/js/shell/error-box.js": "8f4d9bdb54448169",
         "static/page/js/shell/help-button.js": "745e0f9eed97e32e",
         "static/page/js/shell/icons.js": "0daf8cbc9c7dc340",
         "static/page/js/shell/long-lists.js": "6eb9fa3966d4bc31",
@@ -8376,7 +8377,7 @@
       }
     },
     "noaddon_ai.js": {
-      "code": "e6ac882b0104ae76",
+      "code": "8814bc35340f2ba2",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -8444,7 +8445,7 @@
       }
     },
     "noaddon_ai_lib.js": {
-      "code": "fcdd9e00a3ed3f47",
+      "code": "39f047dadb5af7b8",
       "files": {
         "static/page/home/basics.js": "67c39ad5cf20a943",
         "static/page/home/help-and-covers.js": "8eafe78bbd7f86cb",
@@ -8460,7 +8461,7 @@
       }
     },
     "noaddon_board.js": {
-      "code": "5bb80155cee9fc50",
+      "code": "1a589c0b4ff96db0",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -8528,7 +8529,7 @@
       }
     },
     "noaddon_chart.js": {
-      "code": "11eb7e85c2b87c2f",
+      "code": "ce6567f71837a054",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -8593,7 +8594,7 @@
       }
     },
     "noaddon_connections.js": {
-      "code": "0ccf2b3e5ef54388",
+      "code": "1afa05d41fead246",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -8658,7 +8659,7 @@
       }
     },
     "noaddon_maps.js": {
-      "code": "0ee69d0388bf8f24",
+      "code": "3ac165f34c31a49a",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -8681,7 +8682,6 @@
         "static/page/js/filters/filters.js": "cd16dd74e23e986a",
         "static/page/js/merging/merge.js": "136adb419c4d6a40",
         "static/page/js/merging/paragraphs.js": "813a4c934a4b42df",
-        "static/page/js/merging/who-changed-what.js": "38dd4e6c625b1c8c",
         "static/page/js/saving/autosave.js": "f546d0ee1319d052",
         "static/page/js/saving/disk-state.js": "a270eed28b8900a8",
         "static/page/js/saving/draft.js": "6de9d3becbfaaa45",
@@ -8721,8 +8721,9 @@
       }
     },
     "noaddon_pictures.js": {
-      "code": "0272b5ab5a8c3c1f",
+      "code": "a1b171f0e7e3875c",
       "files": {
+        "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
         "static/page/js/chart/drawing.js": "e790021d830152f3",
@@ -8758,6 +8759,7 @@
         "static/page/js/saving/save.js": "ec1d92cd4411dbb6",
         "static/page/js/saving/undo.js": "a73ceb73c555b676",
         "static/page/js/scenes/helpers.js": "aa723d0b86a91ad4",
+        "static/page/js/scenes/status-plotlines.js": "35e65583e1ab955b",
         "static/page/js/scenes/writing-mode.js": "11ec6bca331ac284",
         "static/page/js/shell/ask-again.js": "279f3666b6b066f9",
         "static/page/js/shell/dev-tools.js": "56aaee3287d6cafd",
@@ -8798,7 +8800,7 @@
       }
     },
     "noaddon_storylines.js": {
-      "code": "e5aa56be6a4316c0",
+      "code": "f1b39a2df109afd0",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -8865,7 +8867,7 @@
       }
     },
     "noaddon_writing.js": {
-      "code": "1c177fb39f298727",
+      "code": "be5f267bc4ccad44",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -8889,6 +8891,7 @@
         "static/page/js/merging/merge.js": "136adb419c4d6a40",
         "static/page/js/merging/paragraphs.js": "813a4c934a4b42df",
         "static/page/js/merging/review-and-undo.js": "30adbf20fd28900a",
+        "static/page/js/merging/who-changed-what.js": "38dd4e6c625b1c8c",
         "static/page/js/saving/autosave.js": "f546d0ee1319d052",
         "static/page/js/saving/disk-state.js": "a270eed28b8900a8",
         "static/page/js/saving/draft.js": "6de9d3becbfaaa45",
@@ -8930,7 +8933,7 @@
       }
     },
     "old_fix1.js": {
-      "code": "925de1bcb6f83c98",
+      "code": "36fa516a48f0530b",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -9007,7 +9010,7 @@
       }
     },
     "old_fix2.js": {
-      "code": "be91cb640352cb09",
+      "code": "d80834754231a880",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -9066,7 +9069,7 @@
       }
     },
     "old_fix3.js": {
-      "code": "257e5a88584a2dd7",
+      "code": "9bc802606d3c9be9",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -9127,7 +9130,7 @@
       }
     },
     "order.js": {
-      "code": "c3008cd0c45d8799",
+      "code": "1fa1d764d9f933ee",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -9207,7 +9210,7 @@
       }
     },
     "pages1.js": {
-      "code": "ead9f1de16f8525e",
+      "code": "689588444fd722da",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -9240,6 +9243,7 @@
         "static/page/js/saving/disk-state.js": "a270eed28b8900a8",
         "static/page/js/saving/draft.js": "6de9d3becbfaaa45",
         "static/page/js/saving/lazy-loading.js": "37b7e4011600a044",
+        "static/page/js/saving/left-behind.js": "17d32de7802f4cd7",
         "static/page/js/saving/pieces.js": "9fa09e19b773f50d",
         "static/page/js/saving/undo.js": "a73ceb73c555b676",
         "static/page/js/scenes/foreshadowing.js": "697cd9ab5792e4a3",
@@ -9293,7 +9297,7 @@
       }
     },
     "paras1.js": {
-      "code": "f618c5fd2a6df50e",
+      "code": "2ab40fa89c27227c",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -9363,7 +9367,7 @@
       }
     },
     "pictures.js": {
-      "code": "fa5b51e4eed6544c",
+      "code": "0db49a99a7013354",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -9429,7 +9433,7 @@
       }
     },
     "pieces1.js": {
-      "code": "5ac875e92b9b9cb1",
+      "code": "1db9a33fc9550a71",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -9493,7 +9497,7 @@
       }
     },
     "presence1.js": {
-      "code": "22e16dc7b1b1c527",
+      "code": "89e2440673995619",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -9565,7 +9569,7 @@
       }
     },
     "quick1.js": {
-      "code": "9127ccae60710699",
+      "code": "2c07d537b7bd5826",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -9644,7 +9648,7 @@
       }
     },
     "quick2.js": {
-      "code": "d5f4f8190cdcf7af",
+      "code": "09a9fa523bf28647",
       "files": {
         "static/page/guide/guide.js": "33e404d033e6a62c",
         "static/page/guide/markdown.js": "c6b8c5c9e06caaa9",
@@ -9708,7 +9712,7 @@
       }
     },
     "review1.js": {
-      "code": "7858ba12202543b7",
+      "code": "3cc4e7303efb2d44",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -9791,7 +9795,7 @@
       }
     },
     "review2.js": {
-      "code": "a76d930e31b99623",
+      "code": "300e1a83348fdbd7",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -9863,7 +9867,7 @@
       }
     },
     "review3.js": {
-      "code": "acb3d2372bebe7c6",
+      "code": "7162ba3e187614ee",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -9929,7 +9933,7 @@
       }
     },
     "review5.js": {
-      "code": "9de12f68f185a46f",
+      "code": "30444cdab48155d4",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -9999,7 +10003,7 @@
       }
     },
     "review6.js": {
-      "code": "b7ebc5c64acb3125",
+      "code": "7025978682de4ac6",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -10067,7 +10071,7 @@
       }
     },
     "review_a11y1.js": {
-      "code": "668153a237e6d3cb",
+      "code": "abac5951ffc3bf73",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -10136,7 +10140,7 @@
       }
     },
     "review_chap_move1.js": {
-      "code": "0604cac726742c05",
+      "code": "38f6ead9f10cedd7",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -10201,7 +10205,7 @@
       }
     },
     "review_colour1.js": {
-      "code": "8584a11e50067a8a",
+      "code": "62500b617114665b",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -10258,7 +10262,7 @@
       }
     },
     "review_fresh1.js": {
-      "code": "897b8482d1ff3756",
+      "code": "8286543a9a2dbd7e",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -10322,7 +10326,7 @@
       }
     },
     "review_keyboard1.js": {
-      "code": "7c235a40662d132e",
+      "code": "5c81ce0f8cccb4d6",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -10398,7 +10402,7 @@
       }
     },
     "review_merge_now1.js": {
-      "code": "2efaf3ae06b87d63",
+      "code": "3ce05349aec4a4f9",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -10466,7 +10470,7 @@
       }
     },
     "review_page_low1.js": {
-      "code": "07d6173199a3c0de",
+      "code": "49ca84b20c01a5ab",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -10487,6 +10491,7 @@
         "static/page/js/details/appears.js": "4729665565b7480e",
         "static/page/js/details/head-tabs-columns.js": "7c0da990e1a29cca",
         "static/page/js/details/panel.js": "3406f751e77f7a6f",
+        "static/page/js/dialogs/chapters-places.js": "50a081020ba6b04e",
         "static/page/js/export/bible.js": "818a9ae5ceb97c22",
         "static/page/js/export/search.js": "cfad19b1bcd46250",
         "static/page/js/filters/caption-table.js": "f81d7afb77c00ce3",
@@ -10546,7 +10551,7 @@
       }
     },
     "review_proto1.js": {
-      "code": "aa75ccba960e72bb",
+      "code": "db55f3ba3c4c7939",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -10616,7 +10621,7 @@
       }
     },
     "review_sugg_a11y1.js": {
-      "code": "6f845252445de535",
+      "code": "a6e2740f2f7d0244",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -10680,7 +10685,7 @@
       }
     },
     "review_sugg_now1.js": {
-      "code": "9cb498d27b7e558a",
+      "code": "8623a8eff8f97042",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -10746,7 +10751,7 @@
       }
     },
     "review_undo_dlg1.js": {
-      "code": "cae6e8ebc0914cf0",
+      "code": "5a182de49509ed28",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -10815,7 +10820,7 @@
       }
     },
     "rowsbtn.js": {
-      "code": "c67bd705af8dea0b",
+      "code": "5ac96992aae03fa2",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -10882,7 +10887,7 @@
       }
     },
     "savebtn.js": {
-      "code": "d60eb7c8d2226d6f",
+      "code": "fccbb7ae3dccb84b",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -10946,7 +10951,7 @@
       }
     },
     "select1.js": {
-      "code": "8bb2bb0cd69e6a8c",
+      "code": "d077b228d6c5c9f2",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -11010,7 +11015,7 @@
       }
     },
     "shell1.js": {
-      "code": "f8b79cb527b91c1e",
+      "code": "a7e9ef972fbf7b89",
       "files": {
         "static/page/home/basics.js": "67c39ad5cf20a943",
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
@@ -11113,7 +11118,7 @@
       }
     },
     "shell2.js": {
-      "code": "6c641422ae701d9c",
+      "code": "efa1f6e36584652f",
       "files": {
         "static/page/home/basics.js": "67c39ad5cf20a943",
         "static/page/home/help-and-covers.js": "8eafe78bbd7f86cb",
@@ -11131,7 +11136,7 @@
       }
     },
     "shell3.js": {
-      "code": "911f10b0625d1abd",
+      "code": "c40f06bc50b35457",
       "files": {
         "static/page/home/basics.js": "67c39ad5cf20a943",
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
@@ -11234,7 +11239,7 @@
       }
     },
     "snaps1.js": {
-      "code": "6666be0eaab5d40f",
+      "code": "30b560abe4d7557f",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -11311,7 +11316,7 @@
       }
     },
     "split.js": {
-      "code": "56b95d2deaee775f",
+      "code": "952e16dc35d98ed5",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -11378,7 +11383,7 @@
       }
     },
     "splitlib1.js": {
-      "code": "ae3206324bbbe78d",
+      "code": "06b7fe39f0aed3c4",
       "files": {
         "static/page/home/basics.js": "67c39ad5cf20a943",
         "static/page/home/help-and-covers.js": "8eafe78bbd7f86cb",
@@ -11394,7 +11399,7 @@
       }
     },
     "splitlib2.js": {
-      "code": "ea1412b7f800dd2e",
+      "code": "c9862e26272fed50",
       "files": {
         "static/page/home/basics.js": "67c39ad5cf20a943",
         "static/page/home/help-and-covers.js": "8eafe78bbd7f86cb",
@@ -11410,7 +11415,7 @@
       }
     },
     "splitlib3.js": {
-      "code": "838433d97028fa72",
+      "code": "ccfcf6ca459e43c7",
       "files": {
         "static/page/home/basics.js": "67c39ad5cf20a943",
         "static/page/home/help-and-covers.js": "8eafe78bbd7f86cb",
@@ -11426,7 +11431,7 @@
       }
     },
     "suggest1.js": {
-      "code": "a718892738cde47b",
+      "code": "f39abdb5ebde13aa",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -11501,7 +11506,7 @@
       }
     },
     "theme1.js": {
-      "code": "c01088287fd8a8ec",
+      "code": "fa9a7fd35c6f711f",
       "files": {
         "static/page/home/basics.js": "67c39ad5cf20a943",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -11559,7 +11564,7 @@
       }
     },
     "topbar.js": {
-      "code": "44b2e0baf19cfc21",
+      "code": "166652a7af2d1012",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -11590,6 +11595,7 @@
         "static/page/js/saving/draft.js": "6de9d3becbfaaa45",
         "static/page/js/saving/left-behind.js": "17d32de7802f4cd7",
         "static/page/js/saving/pieces.js": "9fa09e19b773f50d",
+        "static/page/js/saving/presence.js": "0b0cfc99f9cf9758",
         "static/page/js/saving/undo.js": "a73ceb73c555b676",
         "static/page/js/scenes/helpers.js": "aa723d0b86a91ad4",
         "static/page/js/scenes/status-plotlines.js": "35e65583e1ab955b",
@@ -11624,7 +11630,7 @@
       }
     },
     "turns1.js": {
-      "code": "e17c1845de1c9390",
+      "code": "ea74b3f045f6c1a5",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -11687,7 +11693,7 @@
       }
     },
     "ui25.js": {
-      "code": "b8e415fa73a980ca",
+      "code": "c39ab0adf0dfee1c",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -11696,6 +11702,7 @@
         "static/page/js/chart/editing.js": "dea439b32319d654",
         "static/page/js/chart/geometry.js": "f617342f831ab127",
         "static/page/js/chart/marks.js": "f2525a0691b14118",
+        "static/page/js/checks/limits.js": "51d4ecd189aff967",
         "static/page/js/checks/map-checks.js": "fe4896ff8309c282",
         "static/page/js/checks/story-checks.js": "92d152b98f93a9cc",
         "static/page/js/core/arcs.js": "433b8d330a9b3f5e",
@@ -11704,6 +11711,7 @@
         "static/page/js/core/state.js": "bc03ecef472bcf18",
         "static/page/js/core/story-order.js": "1bae6569b676eec2",
         "static/page/js/core/validation.js": "49f5d1950c63a3f1",
+        "static/page/js/details/appears-tab.js": "962d015c7ddd3394",
         "static/page/js/details/appears.js": "4729665565b7480e",
         "static/page/js/details/head-tabs-columns.js": "7c0da990e1a29cca",
         "static/page/js/details/panel.js": "3406f751e77f7a6f",
@@ -11750,6 +11758,7 @@
         "static/page/js/views/startup-wiring.js": "5ba8dbd1a13fce89",
         "static/page/js/views/story-menu.js": "86b924203f28b742",
         "static/page/js/views/switching.js": "9ed77d81e7015adf",
+        "static/page/js/views/test-hooks.js": "47f902011158c1e5",
         "static/page/js/views/top-bar.js": "217e9d9ede591a6d",
         "static/page/js/views/view-help.js": "a80d0fe646c516b3",
         "static/page/js/views/zoom.js": "016924151cbaefe4",
@@ -11768,7 +11777,7 @@
       }
     },
     "viewcopy.js": {
-      "code": "af9c9f6b6ae0cd42",
+      "code": "6496300fd5660cbc",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -11835,7 +11844,7 @@
       }
     },
     "writing.js": {
-      "code": "ae99d389ec25d89b",
+      "code": "a93ae62e01ed92b6",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -15019,6 +15028,7 @@
           "maps7.js",
           "narrow1.js",
           "noaddon_connections.js",
+          "noaddon_pictures.js",
           "noaddon_storylines.js",
           "order.js",
           "pages1.js",
@@ -16009,6 +16019,7 @@
           "split.js",
           "suggest1.js",
           "turns1.js",
+          "ui25.js",
           "viewcopy.js",
           "writing.js"
         ],
@@ -16843,6 +16854,7 @@
           "fold1.js",
           "found1.js",
           "guide1.js",
+          "guide_page1.js",
           "help1.js",
           "help2.js",
           "idle1.js",
@@ -16866,9 +16878,9 @@
           "noaddon_board.js",
           "noaddon_chart.js",
           "noaddon_connections.js",
-          "noaddon_maps.js",
           "noaddon_pictures.js",
           "noaddon_storylines.js",
+          "noaddon_writing.js",
           "old_fix1.js",
           "old_fix2.js",
           "old_fix3.js",
@@ -17087,6 +17099,7 @@
           "autosave1.js",
           "b2_folds1.js",
           "b2_narrow1.js",
+          "backup_page1.js",
           "compare1.js",
           "dec24_keys1.js",
           "dec24_keys2.js",
@@ -17148,6 +17161,7 @@
           "old_fix2.js",
           "old_fix3.js",
           "order.js",
+          "pages1.js",
           "paras1.js",
           "pictures.js",
           "pieces1.js",
@@ -17240,6 +17254,7 @@
           "autosave1.js",
           "b2_folds1.js",
           "b2_narrow1.js",
+          "backup_page1.js",
           "compare1.js",
           "dec24_keys1.js",
           "dec24_keys2.js",
@@ -17315,6 +17330,7 @@
           "snaps1.js",
           "split.js",
           "suggest1.js",
+          "topbar.js",
           "ui25.js",
           "viewcopy.js",
           "writing.js"
@@ -17487,6 +17503,7 @@
           "maps7.js",
           "menus_address1.js",
           "narrow1.js",
+          "noaddon_pictures.js",
           "old_fix1.js",
           "order.js",
           "pages1.js",
@@ -17734,6 +17751,7 @@
           "menus_contents2.js",
           "menus_sort2.js",
           "merge4.js",
+          "narrow1.js",
           "noaddon_ai.js",
           "noaddon_board.js",
           "noaddon_chart.js",
@@ -17882,7 +17900,6 @@
           "dec24_maps1.js",
           "dec24_pictures1.js",
           "devtools1.js",
-          "guide_page1.js",
           "lazy1.js",
           "maps1.js",
           "maps4.js",
@@ -18458,7 +18475,6 @@
           "maps4.js",
           "maps5.js",
           "maps7.js",
-          "menus_settings2.js",
           "merge4.js",
           "narrow1.js",
           "noaddon_ai.js",
@@ -18745,7 +18761,6 @@
           "maps7.js",
           "menus_address1.js",
           "menus_contents2.js",
-          "menus_settings2.js",
           "menus_sort2.js",
           "merge4.js",
           "narrow1.js",
@@ -19662,7 +19677,6 @@
       },
       "user-additional-features/pictures/page/pictures.js": {
         "values": [
-          "autosave1.js",
           "b2_folds1.js",
           "dec24_keys1.js",
           "dec24_keys2.js",
