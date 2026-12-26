@@ -33,7 +33,7 @@ server_checks() {
     find src/test/java -name '*.java' -print0 | xargs -0 "$JAVA_HOME/bin/javac" --release 21 -Xlint:all -Werror -encoding UTF-8 -cp "$WORK/app" -d "$WORK/test"
   fi
   TMP="${TMPDIR:-}"
-  case "$(uname -s)" in MINGW*|MSYS*) [ -n "$TMP" ] && TMP="$(cygpath -m "$TMP")" ;; esac   # (Git's bash says /tmp, which Java on Windows can't find)
+  case "$(uname -s)" in MINGW*|MSYS*) TMP="" ;; esac   # (Windows: Java's own temporary folder; Git's bash's TMPDIR reached Java as garbage there)
   [ -n "$TMP" ] && TMP="-Djava.io.tmpdir=$TMP"
   "$JAVA_HOME/bin/java" $JAVA_TEST_OPTS $TMP -Dscriptorium.home="$APP" -Dscriptorium.classes="$WORK/app" -cp "$WORK/app$SEP$WORK/test" scriptorium.ServerTests "$@"
 }

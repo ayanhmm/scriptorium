@@ -40,8 +40,8 @@ public final class RunScriptTest {
     }
 
     /**
-     * src/test/run.sh hands the server checks Git bash's TMPDIR as Java's temporary folder. On Windows that is /tmp, which
-     * Java can't find, so every server group failed at its first scratch folder: the line must make it a Windows path first.
+     * src/test/run.sh hands the server checks TMPDIR as Java's temporary folder. On Windows, Git bash's TMPDIR reached Java
+     * as a garbled path, so every server group failed at its first scratch folder: there Java must keep its own.
      */
     private static void windowsTemp(Checks c) throws IOException {
         List<String> lines = Files.readAllLines(AppFolder.HOME.resolve("src/test/run.sh"));
@@ -49,9 +49,9 @@ public final class RunScriptTest {
         for (int i = 0; i < lines.size(); i++) {
             String l = lines.get(i);
             if (l.contains("-Djava.io.tmpdir=$TMP")) given = i;
-            if (l.contains("MINGW") && l.contains("cygpath") && l.contains("\"$TMP\"")) made = i;
+            if (l.contains("MINGW") && l.contains("TMP=\"\"")) made = i;
         }
-        c.check("src/test/run.sh makes TMPDIR a Windows path before it gives it to Java", given > 0 && made >= 0 && made < given, lines.size() + " lines");
+        c.check("src/test/run.sh gives Java no TMPDIR of Git bash's on Windows", given > 0 && made >= 0 && made < given, lines.size() + " lines");
     }
 
     /** Git's bash on Windows and some Linuxes have sha256sum but no shasum: a PATH with only what run.sh needs, and a sha256sum of its own. */
