@@ -32,7 +32,9 @@ server_checks() {
     mkdir -p "$WORK/test"
     find src/test/java -name '*.java' -print0 | xargs -0 "$JAVA_HOME/bin/javac" --release 21 -Xlint:all -Werror -encoding UTF-8 -cp "$WORK/app" -d "$WORK/test"
   fi
-  TMP="${TMPDIR:-}"; [ -n "$TMP" ] && TMP="-Djava.io.tmpdir=$TMP"
+  TMP="${TMPDIR:-}"
+  case "$(uname -s)" in MINGW*|MSYS*) [ -n "$TMP" ] && TMP="$(cygpath -m "$TMP")" ;; esac   # (Git's bash says /tmp, which Java on Windows can't find)
+  [ -n "$TMP" ] && TMP="-Djava.io.tmpdir=$TMP"
   "$JAVA_HOME/bin/java" $JAVA_TEST_OPTS $TMP -Dscriptorium.home="$APP" -Dscriptorium.classes="$WORK/app" -cp "$WORK/app$SEP$WORK/test" scriptorium.ServerTests "$@"
 }
 
