@@ -197,6 +197,7 @@ public final class ServerRunner {
             grp.run(c);
         } catch (Exception | AssertionError e) {   // a group that stops part way is a failure, never a stop of the run
             String m = String.valueOf(e.getMessage());
+            e.printStackTrace();   // (where it stopped, in the run's output: a one-line reason is often not enough to mend it)
             c.check("the group ran to the end (" + e.getClass().getSimpleName() + ": " + (m.length() > 160 ? m.substring(0, 160) : m) + ")", false);
         } finally {
             Sweep.started();

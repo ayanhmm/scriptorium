@@ -15,7 +15,7 @@ PY=/usr/local/bin/python3; [ -x "$PY" ] || PY=python3   # (the Mac's Python with
 SEP=":"
 APP="$PWD"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/scriptorium-java-run-XXXXXX")"
-case "$(uname -s)" in MINGW*|MSYS*) WORK="$(cygpath -m "$WORK")"; APP="$(cygpath -m "$APP")"; SEP=";"; PY=python ;; esac   # (Git's bash on Windows: Java wants Windows' own paths)
+case "$(uname -s)" in MINGW*|MSYS*) WORK="$(cygpath -m "$WORK")"; APP="$(cygpath -m "$APP")"; SEP=";"; PY=python; JAVA_TEST_OPTS="$JAVA_TEST_OPTS -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8" ;; esac   # (Git's bash on Windows: Java wants Windows' own paths, and writes ✗ and other letters as ? unless told UTF-8)
 trap 'rm -rf "$WORK"' EXIT
 
 java_checks() {
