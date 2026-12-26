@@ -41,6 +41,12 @@ public final class RunnerTest {
             "ok13 = 'src/test/checks/fixtures/salt-road.json' in now and 'run.sh' in now and sel[3] is True",
             "print(json.dumps({'ok8': ok8, 'ok13': ok13, 'classes': pt.CLASSES}))");
 
+    /** One of Java's own errors, as a group running out of memory meets (without a long trace in the run's output). */
+    private static final class Broken extends Error {
+        private static final long serialVersionUID = 1;
+        Broken() { super("made up by the runner's checks", null, false, false); }
+    }
+
     public static void run(Checks c) throws Exception {
         Map<String, Object> tm = Py.asMap(Py.asMap(Kit.load(Kit.HOME.resolve("src/test/checks/test-map.json"), Map.of())).get("files"));
         boolean all = true;
@@ -73,5 +79,21 @@ public final class RunnerTest {
         c.check("#11 a pass records the files as they were when the run began (fingerprinted before building)",
                 src.contains("Map<String, Object> tested = Kit.fingerprints();   // the files as they are tested") && src.contains("recordPass(tested, changed, full)")
                         && src.contains("    tested = source_files()   # the files as they are tested") && src.contains("        now, last = tested, load_json"));
+        boolean said;
+        try {
+            said = ServerRunner.one(x -> { throw new Broken(); }).checks().results().containsValue(false);
+        } catch (Broken e) {
+            said = false;
+        }
+        c.check("a group stopped by one of Java's own errors is a failure", said);
+        c.check("a group beside the others that left no result is a failure, not passed with 0 checks", ServerRunner.ended(Map.of(), "x").checks().results().containsValue(false));
+        Path spaced = AppFolder.scratch().resolve("a folder with spaces");
+        try {
+            Files.createDirectories(spaced);
+            Kit.Ran list = Kit.run(List.of("bash", Kit.HOME.resolve("src/test/run.sh").toString(), "server", "--list"), Map.of("TMPDIR", spaced.toString()), null, 120);
+            c.check("run.sh server starts when the temporary folder's path has spaces", list.out().contains("restore_repair"), list.out());
+        } finally {
+            AppFolder.delete(spaced.getParent());
+        }
     }
 }

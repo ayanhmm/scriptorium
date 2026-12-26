@@ -159,7 +159,7 @@ public final class ServerRunner {
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                 }
-                r = done.getOrDefault(g, new Ran(new Checks(true), 0));
+                r = ended(done, g);
             } else {
                 if (trace != null) {
                     Path dir = Path.of(trace, g);
@@ -188,14 +188,24 @@ public final class ServerRunner {
      *  folders and ports, and Sweep stops only the programs of the group that started them. */
     static final Set<String> BESIDE = Set.of("restore_repair");
 
-    record Ran(Checks checks, double seconds) {}
+    public record Ran(Checks checks, double seconds) {}
 
-    static Ran one(Group grp) {
+    /** What a group beside the others came to. One that left no result is a failure, never "passed" with no checks. */
+    public static Ran ended(Map<String, Ran> done, String group) {
+        Ran r = done.get(group);
+        if (r != null) return r;
+        Checks c = new Checks(true);
+        c.check("the group ran to the end (it left no result)", false);
+        return new Ran(c, 0);
+    }
+
+    /** Runs one group; whatever stops it part way (Java's own errors too, as out of memory) is a failed check of its own. */
+    public static Ran one(Group grp) {
         Checks c = new Checks(true);
         long began = System.nanoTime();
         try {
             grp.run(c);
-        } catch (Exception | AssertionError e) {   // a group that stops part way is a failure, never a stop of the run
+        } catch (Throwable e) {   // a group that stops part way is a failure, never a stop of the run
             String m = String.valueOf(e.getMessage());
             e.printStackTrace();   // (where it stopped, in the run's output: a one-line reason is often not enough to mend it)
             c.check("the group ran to the end (" + e.getClass().getSimpleName() + ": " + (m.length() > 160 ? m.substring(0, 160) : m) + ")", false);

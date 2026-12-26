@@ -50,7 +50,7 @@ public final class RunScriptTest {
         for (int i = 0; i < lines.size(); i++) {
             String l = lines.get(i);
             if (l.contains("-Djava.io.tmpdir=")) given = i;
-            if (l.contains("MINGW") && l.contains("TMPOPT=\"\"")) made = i;
+            if (l.contains("MINGW") && l.contains("TMPOPT=()")) made = i;
             if (l.matches("\\s*(export\\s+)?TMP=.*") || l.contains("; TMP=")) set = i;
         }
         c.check("src/test/run.sh never sets TMP (Windows' temporary folder), and on Windows leaves Java its own", given > 0 && made > given && set < 0, lines.size() + " lines");

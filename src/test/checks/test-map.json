@@ -784,7 +784,9 @@
     "src/main/java/scriptorium/README.md": [],
     "src/main/java/scriptorium/config/README.md": [],
     "src/main/resources/configs/README.md": [],
-    "src/test/run.sh": [],
+    "src/test/run.sh": [
+      "runner"
+    ],
     "start.command": [],
     "src/main/java/scriptorium/story/": [
       "read_api",

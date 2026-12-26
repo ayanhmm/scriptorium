@@ -2,6 +2,12 @@
 
 Every step of building it, dated, with what it gives you. The plan is [docs/creation-context/plan-2026-12-09-java-app.md](docs/creation-context/plan-2026-12-09-java-app.md). The changelog moved here from the Scriptorium folder's top on 2026-12-24 (as Pixel Studios keeps its notes in `docs/creation-context/`). Entries before 2026-12-16 say `web-java/` for the folder that is now the Scriptorium folder itself.
 
+## 2026-12-26 · Two faults in the test tools
+- The five leftovers were run on the owner's Mac after they were merged: Java 203 of 203, server 733 of 733, page 1190 of 1190, and the folded panels and the slow log by hand. Nothing wrong in the app; two small faults in the test tools, both mended:
+- **`src/test/run.sh server` starts when the temporary folder's path has a space** (the path was cut at the space, so Java looked for a class of that name).
+- **A group that dies of one of Java's own errors (out of memory, say) is a failure.** `restore_repair`, which runs beside the others, was then reported as passed with 0 checks; any other group stopped the whole run (`testsupport/ServerRunner`: `one`, `ended`).
+- Checks: three more in the group `runner`; a change to `src/test/run.sh` now runs that group.
+
 ## 2026-12-26 · Side panels and Cast groups start folded (B2)
 - **Cast, Formatting and Scene settings start folded**, as Filters did, and so does **every Cast group**: a story opens with the chart at its widest. Editing and the chart's cap are as they were. Open a panel or a group and it stays open, after a reload too; *Open all* and *Close all* are kept the same way.
 - **What is shown opens by itself**: adding a character or belonging, moving one into another group, opening one's details, following one, or a search opens the group that holds them.
