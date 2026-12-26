@@ -1,4 +1,4 @@
-# The tests on GitHub, on Linux: the Java groups, the server checks (src/test/checks/api_test.py) and the page checks
+# The tests on GitHub, on Linux: the Java groups, the server checks (Java: src/test/run.sh server) and the page checks
 # (src/test/checks/page_test.py, in headless Chrome). Tests of the Mac app's own window are left out by the runner.
 # Modelled on Pixel Studios' .github/workflows/tests.yml. See docs/creation-context/process/tests.md, "On GitHub".
 # How much runs (2026-12-24, the owner's ask, as in Pixel Studios): a PR whose number is a multiple of 5 (#5, #10, #15, …)
@@ -240,7 +240,7 @@ jobs:
         run: |
           set -o pipefail
           if [ "$FULL" = "true" ]; then pick=(); else mapfile -t files < "$RUNNER_TEMP/files.txt"; pick=($GROUPS --files "${files[@]}"); fi
-          python3 src/test/checks/api_test.py "${pick[@]}" 2>&1 | tee "$RUNNER_TEMP/api-output.txt"
+          src/test/run.sh server "${pick[@]}" 2>&1 | tee "$RUNNER_TEMP/api-output.txt"
 
       - name: Page checks
         if: ${{ !cancelled() }}

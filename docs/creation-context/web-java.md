@@ -19,7 +19,7 @@ The code is being reorganised: **[restructure/progress.md](restructure/progress.
 - Before moving a feature: `node --expose-internals tools/addon-uses.js <parts>` lists every core use of its names (Node's own parser). Lesson: a value read at load (an event handler given as a function name, a test hook) breaks the whole page when the add-on is missing; those belong in the add-on or behind a check. The chart's widely used entry points became core fronts (`render` → `renderChart` when installed).
 
 ## Tests
-- `src/test/checks/api_test.py`: basics, settings, sources, library, **server** (the local Python server's scenario; its fresh-save check split in two by review fix 1), edges, cli, website, addons, review, runner, review2, addons (a test add-on in `tests/fixtures/addons/`).
+- The server groups (in Python `src/test/checks/api_test.py` until 2026-12-26, now in Java: `src/test/java/scriptorium/ServerTests.java`, run by `src/test/run.sh server`): basics, settings, sources, library, **server** (the local Python server's scenario; its fresh-save check split in two by review fix 1), edges, cli, website, addons, review, runner, review2, addons (a test add-on in `tests/fixtures/addons/`).
 - `src/test/checks/page_test.py`: the Mac app's page tests in headless Chrome against the Java server (54 of 65 run; 11 are the Mac app's own), plus one "taken out" test per add-on (`setup_without(id)`), each proven to fail with the add-on installed. Two page tests adapted to this host (reads at /api/call, pictures from /img/).
 - Both have `--changed` with their own maps; the writer is Tester in checks (`SCRIPTORIUM_WRITER`).
 

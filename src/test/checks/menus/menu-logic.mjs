@@ -1,4 +1,4 @@
-// The page menus' own logic (static/page/js/shell/page-menus.js), run outside a browser by api_test.py's group "menus":
+// The page menus' own logic (static/page/js/shell/page-menus.js), run outside a browser by the Java server group "menus":
 // node menu-logic.mjs prints {check: true/false, …} as JSON. A fresh copy of the file is loaded for each part, with its own storage.
 import fs from 'node:fs';
 import path from 'node:path';

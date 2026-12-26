@@ -1,6 +1,6 @@
 # page_logic
 
-Parts of the pages' scripts checked under plain Node, without a browser (group `page_logic` of `api_test.py`, run by `page_logic_checks.py`).
+Parts of the pages' scripts checked under plain Node, without a browser (server group `page_logic`, run by `src/test/java/scriptorium/pages/PageLogicTest.java`).
 
 - `fake-dom.mjs`: a small stand-in for a page (elements, listeners, a few selectors, timers moved on by hand) and `report(checks)`.
 - `error-box.mjs`: the error box (`static/page/js/shell/error-box.js`).

@@ -9,14 +9,14 @@ and reads back what they found and what ended up on disk. Your own stories are n
     python3 src/test/checks/page_test.py --keep      keep the scratch folders (their paths are printed)
     python3 src/test/checks/page_test.py --files a b …   the tests page-map.json gives these files (GitHub's runs on a PR; --list only says which)
 
-Needs Node 22 and Google Chrome. The server's own checks are src/test/checks/api_test.py.
+Needs Node 22 and Google Chrome. The server's own checks are src/test/run.sh server (src/test/java/scriptorium/ServerTests.java).
 """
 import copy, glob, hashlib, json, os, re, shutil, socket, subprocess, sys, tempfile, time
 
 
 from page_kit import ROOT, SCRIPTS   # noqa: E402
 CHROME = os.environ.get("SCRIPTORIUM_CHROME") or "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-CLASSES = os.path.join(tempfile.gettempdir(), "scriptorium-java-classes-page")   # this runner's own build (review 2026-12-09 #10: api_test.py builds its own, so the two never swap each other's)
+CLASSES = os.path.join(tempfile.gettempdir(), "scriptorium-java-classes-page")   # this runner's own build (review 2026-12-09 #10: the server's checks build their own, so the two never swap each other's)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from testkit import map_entry   # noqa: E402
 import restore_page_checks   # noqa: E402  (File ▸ Restore a Previous Version… in a browser)

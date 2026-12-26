@@ -2,6 +2,7 @@
 # The one command for Scriptorium's checks. Everything runs on scratch folders; user-data/ is never touched.
 #   src/test/run.sh                  every check: the Java groups, the server's checks, the page's checks
 #   src/test/run.sh java [group …]   only the Java groups (layout_guard, read_counts)
+#   src/test/run.sh server [group …] only the server's groups (also --changed, --list, --files a b …)
 #   src/test/run.sh --changed        the Java groups, then the other checks for what changed since they last passed here
 #   src/test/run.sh --files a b …    the Java groups, then the checks the test maps give these files (GitHub's runs on a PR)
 #   src/test/run.sh --list --files a b …   only say which checks those files would run
@@ -24,16 +25,29 @@ java_checks() {
   "$JAVA_HOME/bin/java" $JAVA_TEST_OPTS -Dscriptorium.home="$APP" -Dscriptorium.classes="$WORK/app" -cp "$WORK/app$SEP$WORK/test" scriptorium.AllTests "$@"
 }
 
+# the server's groups (src/test/java/scriptorium/ServerTests.java), built by java_checks or here
+server_checks() {
+  if [ ! -d "$WORK/test" ]; then
+    SCRIPTORIUM_CLASSES="$WORK/app" ./run.sh --build-only
+    mkdir -p "$WORK/test"
+    find src/test/java -name '*.java' -print0 | xargs -0 "$JAVA_HOME/bin/javac" --release 21 -Xlint:all -Werror -encoding UTF-8 -cp "$WORK/app" -d "$WORK/test"
+  fi
+  TMP="${TMPDIR:-}"; [ -n "$TMP" ] && TMP="-Djava.io.tmpdir=$TMP"
+  "$JAVA_HOME/bin/java" $JAVA_TEST_OPTS $TMP -Dscriptorium.home="$APP" -Dscriptorium.classes="$WORK/app" -cp "$WORK/app$SEP$WORK/test" scriptorium.ServerTests "$@"
+}
+
+export SCRIPTORIUM_PY="$PY"   # (the server group test_map runs its Python script with it)
 case "$1" in
   java) shift; java_checks "$@" ;;
-  --changed) java_checks; "$PY" src/test/checks/api_test.py --changed; "$PY" src/test/checks/page_test.py --changed ;;
+  server) shift; server_checks "$@" ;;
+  --changed) java_checks; server_checks --changed; "$PY" src/test/checks/page_test.py --changed ;;
   --list) shift; [ "$1" = "--files" ] || { echo "usage: src/test/run.sh --list --files a b …"; exit 2; }
-          "$PY" src/test/checks/api_test.py --list "$@"; "$PY" src/test/checks/page_test.py --list "$@" ;;
+          server_checks --list "$@"; "$PY" src/test/checks/page_test.py --list "$@" ;;
   --files) java_checks; code=0
-           "$PY" src/test/checks/api_test.py "$@" || code=1
+           server_checks "$@" || code=1
            "$PY" src/test/checks/page_test.py "$@" || code=1
            exit $code ;;
   --make-map) shift; exec "$PY" src/test/checks/make_map.py "$@" ;;
-  "") java_checks; "$PY" src/test/checks/api_test.py; "$PY" src/test/checks/page_test.py ;;
-  *) echo "usage: src/test/run.sh [java [group …] | --changed | [--list] --files a b … | --make-map [--partial | --check]]"; exit 2 ;;
+  "") java_checks; server_checks; "$PY" src/test/checks/page_test.py ;;
+  *) echo "usage: src/test/run.sh [java [group …] | server [group …] | --changed | [--list] --files a b … | --make-map [--partial | --check]]"; exit 2 ;;
 esac

@@ -1,6 +1,6 @@
 """Traces what each check runs, for the test maps (item 16, 2026-12-25, after Pixel Studios' MapTracer). Used by make_map.py.
 
-- A server group (api_test.py): every Java class its servers loaded. run.sh (and run.bat) add the JVM's class-load log when
+- A server group (src/test/java/scriptorium/ServerTests.java): every Java class its servers loaded. run.sh (and run.bat) add the JVM's class-load log when
   SCRIPTORIUM_CLASS_LOG names a file (`%p` in it becomes the process id); each loaded scriptorium class is turned back into its
   source file (src/main/java/... or an add-on's server/*.java). Runs anywhere Java runs.
 - A page check (page_test.py): every page or add-on file that had a function run in Chrome (precise coverage over browser-run.js's
@@ -82,27 +82,28 @@ def classes_in_log(text, sources):
     return out
 
 
-def trace_server(groups, py=sys.executable):
-    """{group: set of Java source files its servers loaded}. Each group runs on its own (api_test.py <group>); None when one fails."""
+def trace_server(groups):
+    """{group: set of Java source files its servers loaded}. The groups run in one go (src/test/run.sh server --trace DIR …), each
+    group's servers writing their class-load log to DIR/<group>/; None when one fails."""
     top = home()
     sources = java_sources(top)
     out = {}
-    for g in groups:
-        logs = tempfile.mkdtemp(prefix="scriptorium-map-")
-        try:
-            env = dict(os.environ, SCRIPTORIUM_CLASS_LOG=os.path.join(logs, "class-%p.log"))
-            print(f"tracing server group {g}", flush=True)
-            r = subprocess.run([py, f"{top}/src/test/checks/api_test.py", g], env=env, capture_output=True, text=True)
-            if r.returncode != 0:
-                print(r.stdout[-3000:] + r.stderr[-1500:])
-                print(f"group {g} failed: fix it, then trace again (the saved trace is untouched)")
-                return None
+    logs = tempfile.mkdtemp(prefix="scriptorium-map-")
+    try:
+        print(f"tracing server group(s): {' '.join(groups)}", flush=True)
+        shell = ["bash"] if os.name == "nt" else []
+        r = subprocess.run(shell + [f"{top}/src/test/run.sh", "server", "--trace", logs, *groups], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if r.returncode != 0:
+            print(r.stdout[-3000:] + r.stderr[-1500:])
+            print("a group failed: fix it, then trace again (the saved trace is untouched)")
+            return None
+        for g in groups:
             found = set()
-            for p in glob.glob(os.path.join(logs, "*.log")):
+            for p in glob.glob(os.path.join(logs, g, "*.log")):
                 found |= classes_in_log(read(p), sources)
             out[g] = found
-        finally:
-            shutil.rmtree(logs, ignore_errors=True)
+    finally:
+        shutil.rmtree(logs, ignore_errors=True)
     return out
 
 

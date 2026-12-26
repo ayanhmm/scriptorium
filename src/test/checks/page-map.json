@@ -3371,7 +3371,6 @@
     "start.bat": [],
     "src/main/windows/": [],
     "src/test/windows/": [],
-    "src/test/checks/windows_checks.py": [],
     "static/page/js/saving/restore.js": [
       "restore",
       "autosave1.js",
@@ -3400,8 +3399,6 @@
     "src/main/java/scriptorium/store/dao/BackupReadDao.java": [
       "restore"
     ],
-    "src/test/checks/restore_checks.py": [],
-    "src/test/checks/restore_repair_checks.py": [],
     "src/test/checks/restore_page_checks.py": [
       "restore"
     ],
@@ -3434,7 +3431,6 @@
     "src/test/run.sh": [],
     "start.command": [],
     "src/test/checks/README.md": [],
-    "src/test/checks/api_test.py": [],
     "src/test/checks/test-map.json": [],
     "src/test/checks/storyfixtures.py": [
       "@app"
@@ -3968,12 +3964,10 @@
     "src/main/java/scriptorium/web/stories/": [
       "api_read1.js"
     ],
-    "src/test/checks/read_checks.py": [],
     "src/test/checks/scripts/api_read1.js": [
       "api_read1.js"
     ],
     "src/test/checks/rules/": [],
-    "src/test/checks/rules_checks.py": [],
     "static/page/js/shell/help-button.js": [
       "shell",
       "chart",
@@ -4261,16 +4255,12 @@
       "draft_page1.js",
       "draft_page2.js"
     ],
-    "src/test/checks/drafts_checks.py": [],
-    "src/test/checks/window_checks.py": [],
     "src/main/java/scriptorium/web/StoryRoute.java": [
       "@shell"
     ],
     "static/page/open-story.html": [
       "@shell"
     ],
-    "src/test/checks/flags_checks.py": [],
-    "src/test/checks/pages_checks.py": [],
     "src/main/resources/configs/features/": [
       "shell"
     ],
@@ -4325,12 +4315,6 @@
       "chart",
       "ui25.js"
     ],
-    "src/test/checks/server_kit.py": [],
-    "src/test/checks/basics_checks.py": [],
-    "src/test/checks/scenario_checks.py": [],
-    "src/test/checks/edges_checks.py": [],
-    "src/test/checks/review_checks.py": [],
-    "src/test/checks/older_checks.py": [],
     "src/test/checks/page_kit.py": [
       "@all"
     ],
@@ -4341,8 +4325,6 @@
       "@app"
     ],
     "src/main/java/scriptorium/util/Log.java": [],
-    "src/test/checks/log_checks.py": [],
-    "src/test/checks/etag_checks.py": [],
     "src/test/checks/make_map.py": [],
     "src/test/checks/map_trace.py": [],
     "src/test/checks/map_checks.py": [],
@@ -4669,8 +4651,6 @@
     "docs/guide/": [
       "guide"
     ],
-    "src/test/checks/access_checks.py": [],
-    "src/test/checks/guide_checks.py": [],
     "src/test/checks/markdown_check.js": [],
     "static/page/js/shell/long-lists.js": [
       "lists1.js",
@@ -5082,25 +5062,19 @@
     "src/main/java/scriptorium/web/backup/": [
       "backup_page1.js"
     ],
-    "src/test/checks/backup_checks.py": [],
-    "src/test/checks/backup_hostile_checks.py": [],
-    "src/test/checks/backup_kit.py": [],
     "src/main/resources/configs/server.json": [],
     "src/main/resources/configs/addresses.json": [
       "shell"
     ],
-    "src/test/checks/limit_checks.py": [],
     "static/page/js/shell/ask-again.js": [
       "@all"
     ],
     "src/test/checks/menus/README.md": [],
     "src/test/checks/menus/menu-logic.mjs": [],
-    "src/test/checks/menus_checks.py": [],
     "src/test/checks/page_logic/README.md": [],
     "src/test/checks/page_logic/dev-tools.mjs": [],
     "src/test/checks/page_logic/error-box.mjs": [],
     "src/test/checks/page_logic/fake-dom.mjs": [],
-    "src/test/checks/page_logic_checks.py": [],
     "static/page/js/shell/quick-open.js": [
       "quick1.js",
       "quick2.js"

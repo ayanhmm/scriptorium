@@ -2,7 +2,7 @@
 
 ## The Java app (the one kept up)
 - **Build and start:** `./run.sh` (compiles with javac when a source changed; `--build-only`, `--port <n>`, `--no-open`). Needs Java 21.
-- **Checks:** `src/test/run.sh` (all), `src/test/run.sh --changed`, `src/test/checks/api_test.py <group>`, `src/test/checks/page_test.py -k <words>`. Two runs at once need a `TMPDIR` each.
+- **Checks:** `src/test/run.sh` (all), `src/test/run.sh --changed`, `src/test/run.sh server <group>`, `src/test/checks/page_test.py -k <words>`. Two runs at once need a `TMPDIR` each.
 - **By hand:** a scratch stories folder and a free port, as in [../start-here.md](../start-here.md).
 
 > **Since 2026-12-16 the Java app is the only version kept up** (see [../start-here.md](../start-here.md) for its layout and [../web-java.md](../web-java.md) for how it is made). What follows describes the frozen Mac app and website in `archive/`; what it says about the page and the story files still holds, with the page's parts now in `static/page/js/<folder>/`.
