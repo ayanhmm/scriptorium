@@ -64,10 +64,10 @@ def shape(path):
     return hashlib.sha256("\n".join(sorted(set(names))).encode()).hexdigest()[:16]
 
 
-def code_hash(paths):
+def code_hash(paths):   # by name, not by where the folder is: a map made in a copy, or on GitHub, is good everywhere
     h = hashlib.sha256()
     for p in paths:
-        h.update(p.encode() + b"\0")
+        h.update(os.path.basename(p).encode() + b"\0")
         h.update(open(p, "rb").read() if os.path.isfile(p) else b"gone")
     return h.hexdigest()[:16]
 

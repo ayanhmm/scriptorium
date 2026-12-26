@@ -11,6 +11,9 @@ Every step of building it, dated, with what it gives you. The plan is [docs/crea
 - The guide's first part said the same paragraph about Home five times; once now.
 - Checks: `savebtn2`, `transfer1`, `maps_landmarks`; the Site Settings, menu and restore checks follow the new places; `PagesTest` checks that every page has all of Site Settings and where the old address leads.
 
+## 2026-12-26 · The test maps are good in every folder
+- `--make-map --check` said every check needed a new trace when the maps had been made in another folder (a scratch copy, GitHub): the folder's full path was part of each fingerprint. Now only the files' names and contents are (`map_trace.code_hash`). One more check in the group `test_map`.
+
 ## 2026-12-26 · Two faults in the test tools
 - The five leftovers were run on the owner's Mac after they were merged: Java 203 of 203, server 733 of 733, page 1190 of 1190, and the folded panels and the slow log by hand. Nothing wrong in the app; two small faults in the test tools, both mended:
 - **`src/test/run.sh server` starts when the temporary folder's path has a space** (the path was cut at the space, so Java looked for a class of that name).

@@ -2,7 +2,7 @@
   "_about": "The test maps' trace (src/test/run.sh --make-map, src/test/checks/make_map.py): what each server group and page check ran, each file with the shape it had when traced, and what the trace added to the maps (taken back at the next rebuild). Do not edit by hand.",
   "server": {
     "basics": {
-      "code": "3a9b36bcbf0455b6",
+      "code": "1b38ad48ca84a544",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -150,15 +150,15 @@
       }
     },
     "settings": {
-      "code": "3a9b36bcbf0455b6",
+      "code": "1b38ad48ca84a544",
       "files": {}
     },
     "sources": {
-      "code": "3a9b36bcbf0455b6",
+      "code": "1b38ad48ca84a544",
       "files": {}
     },
     "library": {
-      "code": "3a9b36bcbf0455b6",
+      "code": "1b38ad48ca84a544",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -313,7 +313,7 @@
       }
     },
     "server": {
-      "code": "5f88420fe325f0b2",
+      "code": "b0852a41d61123ab",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -470,7 +470,7 @@
       }
     },
     "edges": {
-      "code": "24d48e4ea988f264",
+      "code": "9302d1ce51d2325a",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -625,7 +625,7 @@
       }
     },
     "cli": {
-      "code": "6056f070dc0450a1",
+      "code": "17482501b7ae8492",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/CommandLine.java": "b8b8dda8b9370548",
@@ -753,7 +753,7 @@
       }
     },
     "website": {
-      "code": "ac2426e4685872e7",
+      "code": "bffd14cf30648257",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -901,7 +901,7 @@
       }
     },
     "addons": {
-      "code": "24352030d33a1906",
+      "code": "24b26935661c6120",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -1052,7 +1052,7 @@
       }
     },
     "review": {
-      "code": "d5fbf2d5bb9b9fc3",
+      "code": "e140bb0999c5072b",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -1208,11 +1208,11 @@
       }
     },
     "runner": {
-      "code": "565300791a48c035",
+      "code": "74d47b2766c03364",
       "files": {}
     },
     "review2": {
-      "code": "d5fbf2d5bb9b9fc3",
+      "code": "e140bb0999c5072b",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -1367,7 +1367,7 @@
       }
     },
     "mac_web": {
-      "code": "3e5fcd186de24c76",
+      "code": "e4d8225f1021b382",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -1522,7 +1522,7 @@
       }
     },
     "maps": {
-      "code": "3e5fcd186de24c76",
+      "code": "e4d8225f1021b382",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -1677,7 +1677,7 @@
       }
     },
     "dec24": {
-      "code": "3e5fcd186de24c76",
+      "code": "e4d8225f1021b382",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -1830,7 +1830,7 @@
       }
     },
     "windows": {
-      "code": "84c6e5d0ecde2409",
+      "code": "3bbb95ac2b744ae0",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -1984,7 +1984,7 @@
       }
     },
     "restore": {
-      "code": "57d2fe4cd457650a",
+      "code": "23f25e3b7569ec96",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -2139,7 +2139,7 @@
       }
     },
     "restore_repair": {
-      "code": "57d2fe4cd457650a",
+      "code": "23f25e3b7569ec96",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -2294,7 +2294,7 @@
       }
     },
     "read_api": {
-      "code": "84c6e5d0ecde2409",
+      "code": "3bbb95ac2b744ae0",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -2469,7 +2469,7 @@
       }
     },
     "pages": {
-      "code": "eea145b2a08e2df7",
+      "code": "4c9da77e0def54f7",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -2618,7 +2618,7 @@
       }
     },
     "flags_api": {
-      "code": "ce1defe113ce7777",
+      "code": "ca96fa703efdf9c3",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -2767,11 +2767,11 @@
       }
     },
     "rules": {
-      "code": "5f88420fe325f0b2",
+      "code": "b0852a41d61123ab",
       "files": {}
     },
     "drafts": {
-      "code": "b3cdd092b096c2e8",
+      "code": "fe0b79c23f9af679",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -2958,7 +2958,7 @@
       }
     },
     "window": {
-      "code": "7fb4c5e5689011e3",
+      "code": "505323e2e4edb551",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -3143,7 +3143,7 @@
       }
     },
     "log_server": {
-      "code": "eb0bac18c59c868e",
+      "code": "7b885e431448bac4",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -3291,7 +3291,7 @@
       }
     },
     "etag": {
-      "code": "24d48e4ea988f264",
+      "code": "9302d1ce51d2325a",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -3441,15 +3441,15 @@
       }
     },
     "test_map": {
-      "code": "c51a12a09482820b",
+      "code": "fa6f2475f72363d1",
       "files": {}
     },
     "page_logic": {
-      "code": "eea145b2a08e2df7",
+      "code": "4c9da77e0def54f7",
       "files": {}
     },
     "access": {
-      "code": "24d48e4ea988f264",
+      "code": "9302d1ce51d2325a",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -3597,7 +3597,7 @@
       }
     },
     "guide": {
-      "code": "e909c8e90fa3098e",
+      "code": "af5e62c41f9cf016",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -3744,11 +3744,11 @@
       }
     },
     "guide_reader": {
-      "code": "e909c8e90fa3098e",
+      "code": "af5e62c41f9cf016",
       "files": {}
     },
     "menus": {
-      "code": "eea145b2a08e2df7",
+      "code": "4c9da77e0def54f7",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -3902,7 +3902,7 @@
       }
     },
     "backup": {
-      "code": "7b4acb7de6cf588a",
+      "code": "3edf20596689a0e1",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -4059,7 +4059,7 @@
       }
     },
     "limit": {
-      "code": "24d48e4ea988f264",
+      "code": "9302d1ce51d2325a",
       "files": {
         "src/main/java/scriptorium/App.java": "53a3c94af6aeccdf",
         "src/main/java/scriptorium/Host.java": "f8873982fe3084dc",
@@ -4210,7 +4210,7 @@
   },
   "page": {
     "access1.js": {
-      "code": "925f8d22bc11a632",
+      "code": "a57035a8904fd791",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -4281,7 +4281,7 @@
       }
     },
     "access2.js": {
-      "code": "2e8cd765aeb7efd5",
+      "code": "66b2321cb0ce6403",
       "files": {
         "static/page/home/basics.js": "4a3b99b0f65fc83a",
         "static/page/home/help-and-covers.js": "8eafe78bbd7f86cb",
@@ -4297,7 +4297,7 @@
       }
     },
     "alone1.js": {
-      "code": "9183ca7c0626ef68",
+      "code": "59ccee7b8267138c",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -4363,7 +4363,7 @@
       }
     },
     "alone2.js": {
-      "code": "7035770fa6caf1a6",
+      "code": "6daedc9bbfb59ba1",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -4434,7 +4434,7 @@
       }
     },
     "api_read1.js": {
-      "code": "45eef3b6d4c71e18",
+      "code": "7bb3622d00510978",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -4497,7 +4497,7 @@
       }
     },
     "autosave1.js": {
-      "code": "d37f9884d3ea3685",
+      "code": "41c4fa0fa9c2780e",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -4571,7 +4571,7 @@
       }
     },
     "b2_folds1.js": {
-      "code": "52b08f9879c3b0bf",
+      "code": "7a1b39fce58dde5b",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -4643,7 +4643,7 @@
       }
     },
     "b2_narrow1.js": {
-      "code": "ca47505d627501e8",
+      "code": "f271b195b887009c",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -4702,7 +4702,7 @@
       }
     },
     "backup_page1.js": {
-      "code": "00cbfc1e0a5e45e5",
+      "code": "d2af86628a93aec6",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -4766,7 +4766,7 @@
       }
     },
     "cards.js": {
-      "code": "3532b30fa597f28d",
+      "code": "a715077a6314143c",
       "files": {
         "static/page/home/basics.js": "4a3b99b0f65fc83a",
         "static/page/home/help-and-covers.js": "8eafe78bbd7f86cb",
@@ -4782,7 +4782,7 @@
       }
     },
     "compare1.js": {
-      "code": "599cdb13f309baea",
+      "code": "44973f2b683eb4c1",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -4855,7 +4855,7 @@
       }
     },
     "dec24_keys1.js": {
-      "code": "f8726ca67442ddc9",
+      "code": "f230a1e4772e0c19",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -4919,7 +4919,7 @@
       }
     },
     "dec24_keys2.js": {
-      "code": "71c59483d6bc00fd",
+      "code": "e3283a68ef6fdae7",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -4983,7 +4983,7 @@
       }
     },
     "dec24_keys3.js": {
-      "code": "88df11e463872787",
+      "code": "12f03c609187fee4",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -5047,7 +5047,7 @@
       }
     },
     "dec24_look1.js": {
-      "code": "19bacc1f521fa1e1",
+      "code": "965a49ad366eb6aa",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -5109,7 +5109,7 @@
       }
     },
     "dec24_maps1.js": {
-      "code": "1c439eff93081b56",
+      "code": "db3564b8bb666678",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -5185,7 +5185,7 @@
       }
     },
     "dec24_pictures1.js": {
-      "code": "c80c0fed23cfb637",
+      "code": "57f2e42431bf192c",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -5253,7 +5253,7 @@
       }
     },
     "dec24_removed1.js": {
-      "code": "902695dff91b17a2",
+      "code": "7cac0c1cf8fdecc3",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -5318,7 +5318,7 @@
       }
     },
     "dec24_scenes1.js": {
-      "code": "343d616b48ba41cb",
+      "code": "6b272cf38d8217c9",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -5399,7 +5399,7 @@
       }
     },
     "dec24_small1.js": {
-      "code": "1fd4f5dfc7c5318d",
+      "code": "714b88c442469419",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -5464,7 +5464,7 @@
       }
     },
     "dec24_undo1.js": {
-      "code": "f190ddeab1259b35",
+      "code": "8b122365f18ed70f",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -5530,7 +5530,7 @@
       }
     },
     "dec24_unread1.js": {
-      "code": "bc476532a9054a19",
+      "code": "05fe3ac4f391bdb4",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -5602,7 +5602,7 @@
       }
     },
     "devtools1.js": {
-      "code": "16c3d10bca42940a",
+      "code": "5a3cc3beb433ce77",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -5668,7 +5668,7 @@
       }
     },
     "draft_page1.js": {
-      "code": "7cbdf5da5948771f",
+      "code": "e3f4e0f072bd2473",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -5743,7 +5743,7 @@
       }
     },
     "draft_page2.js": {
-      "code": "614dc420e74a4840",
+      "code": "a0f9422d9a14d867",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -5805,7 +5805,7 @@
       }
     },
     "errbox1.js": {
-      "code": "a8d07a1962aab335",
+      "code": "91bee00828b304c1",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -5865,7 +5865,7 @@
       }
     },
     "errbox2.js": {
-      "code": "617549aad8421643",
+      "code": "497da3a648e813fa",
       "files": {
         "static/page/home/basics.js": "4a3b99b0f65fc83a",
         "static/page/home/help-and-covers.js": "8eafe78bbd7f86cb",
@@ -5886,7 +5886,7 @@
       }
     },
     "filters_cast.js": {
-      "code": "44d78d2d38109233",
+      "code": "cf3ec4efbc0ab808",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -5945,7 +5945,7 @@
       }
     },
     "fix_damaged1.js": {
-      "code": "b1550c4db9f84dfc",
+      "code": "752bbe02c7168713",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -6019,7 +6019,7 @@
       }
     },
     "fix_merge1.js": {
-      "code": "a1e0f1a390f2cf8d",
+      "code": "b4e0c56fd0128505",
       "files": {
         "static/page/home/basics.js": "4a3b99b0f65fc83a",
         "static/page/home/help-and-covers.js": "8eafe78bbd7f86cb",
@@ -6090,7 +6090,7 @@
       }
     },
     "fix_merge2.js": {
-      "code": "666f1e8d199864bc",
+      "code": "5ea9968aae339bf0",
       "files": {
         "static/page/home/basics.js": "4a3b99b0f65fc83a",
         "static/page/home/help-and-covers.js": "8eafe78bbd7f86cb",
@@ -6161,7 +6161,7 @@
       }
     },
     "fix_open1.js": {
-      "code": "c7285cc904a286ff",
+      "code": "dcd7f990d36e3a60",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -6222,7 +6222,7 @@
       }
     },
     "fix_page1.js": {
-      "code": "1a293669b9423279",
+      "code": "55671ece6aa37fff",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -6287,7 +6287,7 @@
       }
     },
     "fix_sugg1.js": {
-      "code": "8b84255dc35ca295",
+      "code": "d5d242c8a555cbde",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -6355,7 +6355,7 @@
       }
     },
     "fold1.js": {
-      "code": "79b1aa5f94f22182",
+      "code": "3669a4bc44ec8176",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -6432,7 +6432,7 @@
       }
     },
     "found1.js": {
-      "code": "ef168ebe0944301e",
+      "code": "f4f6c60efc225180",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -6496,7 +6496,7 @@
       }
     },
     "guide1.js": {
-      "code": "6ffcb92c8de88351",
+      "code": "7e99de830de049e9",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -6560,7 +6560,7 @@
       }
     },
     "guide_page1.js": {
-      "code": "add69246c79139a9",
+      "code": "54d54b8c27a32f71",
       "files": {
         "static/page/guide/guide.js": "a548013929fe121e",
         "static/page/guide/markdown.js": "c6b8c5c9e06caaa9",
@@ -6629,7 +6629,7 @@
       }
     },
     "help1.js": {
-      "code": "943b95e5d8e3032c",
+      "code": "1c9d3ed2365d6fe6",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -6720,7 +6720,7 @@
       }
     },
     "help2.js": {
-      "code": "9728e7d5f2e878da",
+      "code": "6d009bef32cdb449",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -6811,7 +6811,7 @@
       }
     },
     "help3.js": {
-      "code": "c8eb62460befc5fa",
+      "code": "44523a6c8c171988",
       "files": {
         "static/page/home/basics.js": "4a3b99b0f65fc83a",
         "static/page/home/help-and-covers.js": "8eafe78bbd7f86cb",
@@ -6833,7 +6833,7 @@
       }
     },
     "idle1.js": {
-      "code": "ea5f14c98670e384",
+      "code": "2d5d656d08ea2df0",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -6900,7 +6900,7 @@
       }
     },
     "layout2.js": {
-      "code": "c391fcb2a8eb4595",
+      "code": "bcf281b9a41afc73",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -6964,7 +6964,7 @@
       }
     },
     "lazy1.js": {
-      "code": "769db65cc0b03e33",
+      "code": "ffc4960d31b89b4c",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -7041,7 +7041,7 @@
       }
     },
     "lazy2.js": {
-      "code": "559d665851e66a06",
+      "code": "b2ad0bc7a9296238",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -7111,7 +7111,7 @@
       }
     },
     "left1.js": {
-      "code": "54fe9a1a63a985e6",
+      "code": "a7f33c6d36e72864",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -7172,7 +7172,7 @@
       }
     },
     "legend.js": {
-      "code": "2b94681fa54548a5",
+      "code": "a7fa327f283e2d85",
       "files": {
         "static/page/home/basics.js": "4a3b99b0f65fc83a",
         "static/page/home/help-and-covers.js": "8eafe78bbd7f86cb",
@@ -7249,7 +7249,7 @@
       }
     },
     "lists1.js": {
-      "code": "b95da0a78ec9d93a",
+      "code": "9c0970b560bfc30a",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -7315,7 +7315,7 @@
       }
     },
     "maps1.js": {
-      "code": "89da389003f73990",
+      "code": "e9206fe3940a3ec3",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -7395,7 +7395,7 @@
       }
     },
     "maps2.js": {
-      "code": "023ccf055fc7bd4c",
+      "code": "425aae6ee21953f9",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -7460,7 +7460,7 @@
       }
     },
     "maps3.js": {
-      "code": "bcafb6aaf9c12cd6",
+      "code": "802943a8254d3922",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -7534,7 +7534,7 @@
       }
     },
     "maps4.js": {
-      "code": "4fb7ff8c90d57b6e",
+      "code": "2d7140bd065d8575",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -7617,7 +7617,7 @@
       }
     },
     "maps5.js": {
-      "code": "8687cfec981e07d4",
+      "code": "26aba27425dbadbf",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -7694,7 +7694,7 @@
       }
     },
     "maps6.js": {
-      "code": "c525f8ba857596f4",
+      "code": "7f6cb51c0c7e66ca",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -7764,7 +7764,7 @@
       }
     },
     "maps7.js": {
-      "code": "0d07afcf3bfbbbd9",
+      "code": "45ca71ccb99cb721",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -7837,7 +7837,7 @@
       }
     },
     "maps_landmarks.js": {
-      "code": "1caa12c2ba3469c2",
+      "code": "49f5d5278d238b84",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -7913,7 +7913,7 @@
       }
     },
     "menus_address1.js": {
-      "code": "97260b057a7ccf94",
+      "code": "f7bdbca0071f245c",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -7980,7 +7980,7 @@
       }
     },
     "menus_address2.js": {
-      "code": "1eeaef528bdfabde",
+      "code": "5e7e2e249594fd85",
       "files": {
         "static/page/home/basics.js": "4a3b99b0f65fc83a",
         "static/page/home/help-and-covers.js": "8eafe78bbd7f86cb",
@@ -7996,7 +7996,7 @@
       }
     },
     "menus_contents1.js": {
-      "code": "2f67d6bfd8db2955",
+      "code": "783b8ba650ec492c",
       "files": {
         "static/page/home/basics.js": "4a3b99b0f65fc83a",
         "static/page/home/help-and-covers.js": "8eafe78bbd7f86cb",
@@ -8012,7 +8012,7 @@
       }
     },
     "menus_contents2.js": {
-      "code": "154232c2d70a7505",
+      "code": "a6ca75e362c65b0d",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -8082,7 +8082,7 @@
       }
     },
     "menus_settings1.js": {
-      "code": "356d23be5f316c6f",
+      "code": "a22780e01ded0f58",
       "files": {
         "static/page/home/basics.js": "4a3b99b0f65fc83a",
         "static/page/home/help-and-covers.js": "8eafe78bbd7f86cb",
@@ -8103,7 +8103,7 @@
       }
     },
     "menus_settings2.js": {
-      "code": "5e853b448e8a5469",
+      "code": "6cdebe3cec4a9ffc",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -8168,7 +8168,7 @@
       }
     },
     "menus_sort1.js": {
-      "code": "c0aab60a3a2ca122",
+      "code": "5ce220d36d9e97fe",
       "files": {
         "static/page/home/basics.js": "4a3b99b0f65fc83a",
         "static/page/home/help-and-covers.js": "8eafe78bbd7f86cb",
@@ -8184,7 +8184,7 @@
       }
     },
     "menus_sort2.js": {
-      "code": "cd7a18bbcf436aaf",
+      "code": "ebab0e9f7dc4dfa2",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -8248,7 +8248,7 @@
       }
     },
     "merge4.js": {
-      "code": "b7c3332aa118fe60",
+      "code": "5e7d38258d4773b2",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -8323,7 +8323,7 @@
       }
     },
     "migration.js": {
-      "code": "67a92a4bde1af07d",
+      "code": "f2e0ee3e5841204c",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -8379,7 +8379,7 @@
       }
     },
     "narrow1.js": {
-      "code": "c51d57495b9169c0",
+      "code": "c06d8a5624f823b1",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -8463,7 +8463,7 @@
       }
     },
     "noaddon_ai.js": {
-      "code": "a26827d63af1a454",
+      "code": "10a1fccddbaec408",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -8531,7 +8531,7 @@
       }
     },
     "noaddon_ai_lib.js": {
-      "code": "80f8c5d9e967f43d",
+      "code": "aef665bb365a64f3",
       "files": {
         "static/page/home/basics.js": "4a3b99b0f65fc83a",
         "static/page/home/help-and-covers.js": "8eafe78bbd7f86cb",
@@ -8547,7 +8547,7 @@
       }
     },
     "noaddon_board.js": {
-      "code": "e62847763292066f",
+      "code": "ed7cff5559d69e2d",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -8615,7 +8615,7 @@
       }
     },
     "noaddon_chart.js": {
-      "code": "c70e24f90159ee19",
+      "code": "926f0b1fbcce6de0",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -8680,7 +8680,7 @@
       }
     },
     "noaddon_connections.js": {
-      "code": "b56dd8a1743913d9",
+      "code": "518d860996184b75",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -8745,7 +8745,7 @@
       }
     },
     "noaddon_maps.js": {
-      "code": "ea0ec44ae1a41cbb",
+      "code": "f2178ee4254e23ab",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -8808,7 +8808,7 @@
       }
     },
     "noaddon_pictures.js": {
-      "code": "f9bc5b327821e537",
+      "code": "96f8255217064563",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -8885,7 +8885,7 @@
       }
     },
     "noaddon_storylines.js": {
-      "code": "b2b3e96b397cba96",
+      "code": "e8b47b7772b6682f",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -8952,7 +8952,7 @@
       }
     },
     "noaddon_writing.js": {
-      "code": "efccfe86e58bb928",
+      "code": "3d6b12c741789b4c",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -9018,7 +9018,7 @@
       }
     },
     "old_fix1.js": {
-      "code": "649d8f1d66e90f69",
+      "code": "6caf97e094b6c8c9",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -9095,7 +9095,7 @@
       }
     },
     "old_fix2.js": {
-      "code": "914505e2a3ad7d2c",
+      "code": "383da8d2f6deb759",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -9154,7 +9154,7 @@
       }
     },
     "old_fix3.js": {
-      "code": "6d1a01ba330d1274",
+      "code": "046419084701ca25",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -9215,7 +9215,7 @@
       }
     },
     "order.js": {
-      "code": "60db5e2dc9eb3132",
+      "code": "798ecf0971e5cea3",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -9295,7 +9295,7 @@
       }
     },
     "pages1.js": {
-      "code": "6e2b34a6d781875c",
+      "code": "4982c12fb889b39b",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -9382,7 +9382,7 @@
       }
     },
     "paras1.js": {
-      "code": "7539f3718db7cac2",
+      "code": "9ae3d179e17132e6",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -9452,7 +9452,7 @@
       }
     },
     "pictures.js": {
-      "code": "5e9c9491e7725892",
+      "code": "ad24c53c76c17e99",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -9518,7 +9518,7 @@
       }
     },
     "pieces1.js": {
-      "code": "92d4056394cbf0a5",
+      "code": "6ed522ba245f8320",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -9582,7 +9582,7 @@
       }
     },
     "presence1.js": {
-      "code": "6df595a5ef1766db",
+      "code": "c7a7f98da010e848",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -9654,7 +9654,7 @@
       }
     },
     "quick1.js": {
-      "code": "a15345548f741e99",
+      "code": "3c38f1a5dece2987",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -9734,7 +9734,7 @@
       }
     },
     "quick2.js": {
-      "code": "1159166cc7379b6d",
+      "code": "48152675f08c7f10",
       "files": {
         "static/page/guide/guide.js": "a548013929fe121e",
         "static/page/guide/markdown.js": "c6b8c5c9e06caaa9",
@@ -9799,7 +9799,7 @@
       }
     },
     "review1.js": {
-      "code": "5ab10d92627bea34",
+      "code": "27590d526ba68343",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -9882,7 +9882,7 @@
       }
     },
     "review2.js": {
-      "code": "c9e1146db6b8cff4",
+      "code": "54d06b63851bf0fa",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -9954,7 +9954,7 @@
       }
     },
     "review3.js": {
-      "code": "b9990749d11d8d5e",
+      "code": "0b3979abef466020",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -10020,7 +10020,7 @@
       }
     },
     "review5.js": {
-      "code": "a4b78832cc16af7e",
+      "code": "10dfc5cbac28fa4f",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -10090,7 +10090,7 @@
       }
     },
     "review6.js": {
-      "code": "0627ce3d2e7b0aec",
+      "code": "e51013f71d5d6c23",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -10158,7 +10158,7 @@
       }
     },
     "review_a11y1.js": {
-      "code": "3fdd5135ffedabb7",
+      "code": "514f498072256c8b",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -10227,7 +10227,7 @@
       }
     },
     "review_chap_move1.js": {
-      "code": "46d9003271f9c741",
+      "code": "f54197f9e3cfa936",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -10292,7 +10292,7 @@
       }
     },
     "review_colour1.js": {
-      "code": "342e1625e9e8af42",
+      "code": "03a973ee9916be02",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -10349,7 +10349,7 @@
       }
     },
     "review_fresh1.js": {
-      "code": "d8e5a3d0b073d0ca",
+      "code": "c05fa324d9f79827",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -10413,7 +10413,7 @@
       }
     },
     "review_keyboard1.js": {
-      "code": "a9b0b782a8cc6c1a",
+      "code": "e4e6420873699cfa",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -10489,7 +10489,7 @@
       }
     },
     "review_merge_now1.js": {
-      "code": "b463d1e7eae20ff3",
+      "code": "df9a62deeb252c9b",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -10557,7 +10557,7 @@
       }
     },
     "review_page_low1.js": {
-      "code": "6c6b44a5f839ac83",
+      "code": "20a09943e841811e",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -10637,7 +10637,7 @@
       }
     },
     "review_proto1.js": {
-      "code": "3efe5faf99963bed",
+      "code": "7e7947c41c8d682d",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -10707,7 +10707,7 @@
       }
     },
     "review_sugg_a11y1.js": {
-      "code": "4c70b713d0614d80",
+      "code": "7f862a0789528fca",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -10771,7 +10771,7 @@
       }
     },
     "review_sugg_now1.js": {
-      "code": "03dc103b71b34314",
+      "code": "831881fcde9f153f",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -10837,7 +10837,7 @@
       }
     },
     "review_undo_dlg1.js": {
-      "code": "ce0b86c2690360f7",
+      "code": "e3e21428002a78ad",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -10906,7 +10906,7 @@
       }
     },
     "rowsbtn.js": {
-      "code": "f07641d13074b182",
+      "code": "8c215cb829d6c339",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -10973,7 +10973,7 @@
       }
     },
     "savebtn.js": {
-      "code": "cafcf88caaccd7ae",
+      "code": "85e3dc54a6a2afbe",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -11037,7 +11037,7 @@
       }
     },
     "savebtn2.js": {
-      "code": "d54e06ff61564e1c",
+      "code": "79da435c6cd6de7f",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -11106,7 +11106,7 @@
       }
     },
     "select1.js": {
-      "code": "3790f62094f246a7",
+      "code": "a54d1bae088522cd",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -11170,7 +11170,7 @@
       }
     },
     "shell1.js": {
-      "code": "2436008ad4c4f459",
+      "code": "cb8eaa49933f51a6",
       "files": {
         "static/page/home/basics.js": "4a3b99b0f65fc83a",
         "static/page/home/help-and-covers.js": "8eafe78bbd7f86cb",
@@ -11274,7 +11274,7 @@
       }
     },
     "shell2.js": {
-      "code": "ca8c2545eed88adc",
+      "code": "64c27ac407fe6c87",
       "files": {
         "static/page/home/basics.js": "4a3b99b0f65fc83a",
         "static/page/home/help-and-covers.js": "8eafe78bbd7f86cb",
@@ -11293,7 +11293,7 @@
       }
     },
     "shell3.js": {
-      "code": "f70032950e45bc20",
+      "code": "af11f608425e1ac2",
       "files": {
         "static/page/home/basics.js": "4a3b99b0f65fc83a",
         "static/page/home/help-and-covers.js": "8eafe78bbd7f86cb",
@@ -11397,7 +11397,7 @@
       }
     },
     "snaps1.js": {
-      "code": "afe386b24897cddd",
+      "code": "05d77b4093f3a7f5",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -11474,7 +11474,7 @@
       }
     },
     "split.js": {
-      "code": "5784a896541526fc",
+      "code": "fc5d13b7b99c29e1",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -11541,7 +11541,7 @@
       }
     },
     "splitlib1.js": {
-      "code": "2f47bf0948de6dcc",
+      "code": "7beaeeb1019777c8",
       "files": {
         "static/page/home/basics.js": "4a3b99b0f65fc83a",
         "static/page/home/help-and-covers.js": "8eafe78bbd7f86cb",
@@ -11557,7 +11557,7 @@
       }
     },
     "splitlib2.js": {
-      "code": "fe5d4f94e33385a2",
+      "code": "103602e3dbe8eb67",
       "files": {
         "static/page/home/basics.js": "4a3b99b0f65fc83a",
         "static/page/home/help-and-covers.js": "8eafe78bbd7f86cb",
@@ -11573,7 +11573,7 @@
       }
     },
     "splitlib3.js": {
-      "code": "252b2cf992974524",
+      "code": "3eba1ae5cae1e3cc",
       "files": {
         "static/page/home/basics.js": "4a3b99b0f65fc83a",
         "static/page/home/help-and-covers.js": "8eafe78bbd7f86cb",
@@ -11589,7 +11589,7 @@
       }
     },
     "suggest1.js": {
-      "code": "3a1eaac78cff4ab7",
+      "code": "fa9df543fb9c7dce",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -11664,7 +11664,7 @@
       }
     },
     "theme1.js": {
-      "code": "0a0f6cbe27eabb66",
+      "code": "845e01c5bad92be4",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -11729,7 +11729,7 @@
       }
     },
     "topbar.js": {
-      "code": "aad1eab07b85e20d",
+      "code": "28fa23879410611f",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -11795,7 +11795,7 @@
       }
     },
     "transfer1.js": {
-      "code": "e1ef236e79ae0b52",
+      "code": "22a340a6fac956b5",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -11864,7 +11864,7 @@
       }
     },
     "turns1.js": {
-      "code": "2ec5c6699f400469",
+      "code": "a8c32f67df96a044",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -11927,7 +11927,7 @@
       }
     },
     "ui25.js": {
-      "code": "d48371527be1996e",
+      "code": "ee1beb37885d1caa",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
@@ -12009,7 +12009,7 @@
       }
     },
     "viewcopy.js": {
-      "code": "9f7859df722e5e50",
+      "code": "b6d170e03896d857",
       "files": {
         "static/page/js/cast/list.js": "318c370da2f4fbe2",
         "static/page/js/cast/tools.js": "cc3b20264e5225e9",
@@ -12076,7 +12076,7 @@
       }
     },
     "writing.js": {
-      "code": "07d3f4ecc636437c",
+      "code": "0b6a94409d8118e4",
       "files": {
         "static/page/js/cast/colour-popups.js": "91c37fc75afd0997",
         "static/page/js/cast/list.js": "318c370da2f4fbe2",

@@ -111,6 +111,10 @@ def map_group(prefix):
         write(top, "src/test/checks/scripts/one.js", "return 'changed';\n")
         code, out = run(top, "--check")
         ck["a changed page script needs a new trace, and --check says that needs Chrome"] = code == 2 and "page check one.js needs a trace (needs Chrome)" in out
+        with tempfile.TemporaryDirectory(prefix=prefix + "map-else-") as other:
+            moved = shutil.copytree(top, f"{other}/moved")
+            ck["the same code in another folder has the same fingerprints (a map made in a copy, or on GitHub, is good here too)"] = \
+                make_map.codes(top, f"{top}/src/test/checks") == make_map.codes(moved, f"{moved}/src/test/checks")
     finally:
         shutil.rmtree(top, ignore_errors=True)
 
