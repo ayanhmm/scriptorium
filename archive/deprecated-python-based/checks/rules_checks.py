@@ -5,7 +5,7 @@ import shutil
 import subprocess
 import tempfile
 
-CHECKS = os.path.dirname(os.path.abspath(__file__))
+CHECKS = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))), "src", "test", "checks")   # (archived: the scripts stay there)
 KEPT = os.path.join(os.path.dirname(CHECKS), "resources", "rules", "cases.jsonl")
 
 

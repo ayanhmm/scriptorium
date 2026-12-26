@@ -99,7 +99,7 @@ def group_review2():
     lib = tempfile.mkdtemp(prefix=TMP_PREFIX)
     outside = tempfile.mkdtemp(prefix=TMP_PREFIX)
     write_layout4(f"{lib}/tale", story())
-    tests = "".join(open(f, encoding="utf-8").read() for f in sorted(glob.glob(f"{HOME}/src/test/checks/*.py")) if not f.endswith("/map_check.py"))   # (the runners and every group file; map_check.py is the map tool the workflow runs, not a check, and lists the files git knows)
+    tests = "".join(open(f, encoding="utf-8").read() for f in sorted(glob.glob(f"{HOME}/archive/deprecated-python-based/checks/*.py") + glob.glob(f"{HOME}/src/test/checks/*.py")) if not f.endswith("/map_check.py"))   # (the runners and every group file; map_check.py is the map tool the workflow runs, not a check, and lists the files git knows)
     git_call, git_ignore = '["' + 'git"', "check" + "-ignore"   # (built up, so this line doesn't find itself)
     ck["#15 the checks never run git"] = git_call not in tests and git_ignore not in tests
     # 32: a port that is taken: the server takes another, and the checks follow the link it prints

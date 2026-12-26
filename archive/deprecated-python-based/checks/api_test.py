@@ -2,12 +2,12 @@
 """Black-box tests for Scriptorium in Java: they start the real server on a throwaway stories folder and port, talk to it
 the way the pages do, and check its answers and the files it leaves.
 
-    python3 src/test/checks/api_test.py                 every group
-    python3 src/test/checks/api_test.py basics library  only some groups
-    python3 src/test/checks/api_test.py --changed       only the groups of the files changed since the tests last passed
+    python3 archive/deprecated-python-based/checks/api_test.py                 every group
+    python3 archive/deprecated-python-based/checks/api_test.py basics library  only some groups
+    python3 archive/deprecated-python-based/checks/api_test.py --changed       only the groups of the files changed since the tests last passed
                                                        (everything once in a while: after 10 such runs, or 7 days)
-    python3 src/test/checks/api_test.py --list          the groups
-    python3 src/test/checks/api_test.py --files a b …   the groups test-map.json gives these files (GitHub's runs on a PR;
+    python3 archive/deprecated-python-based/checks/api_test.py --list          the groups
+    python3 archive/deprecated-python-based/checks/api_test.py --files a b …   the groups test-map.json gives these files (GitHub's runs on a PR;
                                                        groups named before --files run too; --list only says which)
 
 Needs Python 3.9+ (standard library) and Java 21. Never touches user-data/. Builds into its own classes folder.
@@ -39,7 +39,8 @@ from restore_checks import restore_group   # noqa: E402
 from restore_repair_checks import restore_repair_group   # noqa: E402
 from rules_checks import rules_group   # noqa: E402
 from window_checks import window_group   # noqa: E402
-from map_checks import map_group   # noqa: E402
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'src', 'test', 'checks'))
+from map_checks import map_group   # noqa: E402  (still lives in src/test/checks)
 from log_checks import log_group   # noqa: E402
 from etag_checks import etag_group   # noqa: E402
 from limit_checks import limit_group   # noqa: E402
@@ -56,8 +57,8 @@ from testkit import end, in_trash, inside, map_entry, starter   # noqa: E402
 from storyfixtures import AREAS, story, split3, split4, write_json, write_layout4, write_layout3, write_layout2, load_json, detail_file, disk_stamp, save4, pieces, pt   # noqa: E402
 from server_kit import HOME, CLASSES, JAVA, TMP_PREFIX, SHELF, Server, shelf, stop, build, page_css, java_sources, ignore_rules, stories_listed, source_files, fingerprints, load, sweep   # noqa: E402,F401
 
-LAST_PASS = f"{HOME}/src/test/checks/.last-pass.json"
-LAST_FULL = f"{HOME}/src/test/checks/.last-full.json"
+LAST_PASS = f"{HOME}/archive/deprecated-python-based/checks/.last-pass.json"   # (archived 2026-12-26: its own records, not the Java runner's)
+LAST_FULL = f"{HOME}/archive/deprecated-python-based/checks/.last-full.json"
 FULL_EVERY_RUNS, FULL_EVERY_DAYS = 10, 7   # the owner: mostly only the tests of what changed, everything once in a while
 
 
@@ -100,7 +101,7 @@ def group_runner():
     ck["#13 a change to the test story or run.sh re-runs every page check"] = "src/test/checks/fixtures/salt-road.json" in pnow and "run.sh" in pnow and sel[3] is True
     ck["#9 the build folder is not one the clean-up sweeps"] = not os.path.basename(CLASSES).startswith(TMP_PREFIX)
     ck["#10 each runner builds into its own folder"] = CLASSES != pt_mod.CLASSES
-    src = open(f"{HOME}/src/test/checks/api_test.py", encoding="utf-8").read() + open(f"{HOME}/src/test/checks/page_test.py", encoding="utf-8").read()
+    src = open(f"{HOME}/archive/deprecated-python-based/checks/api_test.py", encoding="utf-8").read() + open(f"{HOME}/src/test/checks/page_test.py", encoding="utf-8").read()
     ck["#11 a pass records the files as they were when the run began (fingerprinted before building)"] = "    tested = fingerprints()   # the files as they are tested" in src and "        now = tested\n" in src and "    tested = source_files()   # the files as they are tested" in src and "        now, last = tested, load_json" in src
     shutil.rmtree(tmpd, ignore_errors=True)
     return ck
