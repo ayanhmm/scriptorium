@@ -2,6 +2,10 @@
 
 Every step of building it, dated, with what it gives you. The plan is [docs/creation-context/plan-2026-12-09-java-app.md](docs/creation-context/plan-2026-12-09-java-app.md). The changelog moved here from the Scriptorium folder's top on 2026-12-24 (as Pixel Studios keeps its notes in `docs/creation-context/`). Entries before 2026-12-16 say `web-java/` for the folder that is now the Scriptorium folder itself.
 
+## 2026-12-26 · Slow requests in the log (A2)
+- **A request that takes longer than `slowRequestMs`** (server.json, 1000 milliseconds unless the owner changes it in `user-data/.settings/configs/server.json`; `0` switches it off) writes one line to the log file, as `Slow: GET /api/stories 1532 ms (200)`. It is timed from its arrival to the end of its answer, refused and failed requests too. The terminal stays as it was; the line never holds the query, a body or the secret link. A wrong value is named and 1000 used (`web/RequestExecutor.SlowRequests`, `config/Config`).
+- Checks: Java group `slow_requests` (a clock of its own, no waits).
+
 ## 2026-12-25 · Edits a closed window left
 - **Close a window with unsaved edits, and the story offers them back** the next time it opens: *Bring them back* (with every Undo step), *Not now* (asked again in the next window) or *Throw away…*. They were always on the server; no page showed them. Not offered: what a window still open holds, someone else's in a shared folder, or edits from before a restore. Nothing is deleted without being asked (`js/saving/left-behind.js`).
 - `POST /api/stories/<story>/drafts/<id>/take` gives the draft a new id; a window that still had the old one is told it is gone and sends its edits again as its own, so two windows never write into one draft.

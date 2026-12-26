@@ -19,13 +19,13 @@ public final class JsonSettings {
     private JsonSettings() {}
 
     /** The names in server.json. */
-    public static final String SERVER = "server.json", PORT = "port", REQUESTS_PER_MINUTE = "requestsPerMinute", HEAVY_REQUESTS_PER_MINUTE = "heavyRequestsPerMinute", LOG_LEVEL = "logLevel";
+    public static final String SERVER = "server.json", PORT = "port", REQUESTS_PER_MINUTE = "requestsPerMinute", HEAVY_REQUESTS_PER_MINUTE = "heavyRequestsPerMinute", LOG_LEVEL = "logLevel", SLOW_REQUEST_MS = "slowRequestMs";
     /** The names in addresses.json (the same as the page settings, Config.PAGE_KEYS). */
     public static final String ADDRESSES = "addresses.json", GOOGLE_CLIENT_ID = "googleClientId", FEEDBACK_URL = "feedbackUrl", CONTACT_EMAIL = "contactEmail",
             GOOGLE_SIGN_IN_SCRIPT = "googleSignInScript", GOOGLE_DRIVE_API = "googleDriveApi", GOOGLE_DRIVE_UPLOAD = "googleDriveUpload";
     /** Every file, and the names each may hold. */
     public static final Map<String, List<String>> FILES = Map.of(
-            SERVER, List.of(PORT, REQUESTS_PER_MINUTE, HEAVY_REQUESTS_PER_MINUTE, LOG_LEVEL),
+            SERVER, List.of(PORT, REQUESTS_PER_MINUTE, HEAVY_REQUESTS_PER_MINUTE, LOG_LEVEL, SLOW_REQUEST_MS),
             ADDRESSES, List.of(GOOGLE_CLIENT_ID, FEEDBACK_URL, CONTACT_EMAIL, GOOGLE_SIGN_IN_SCRIPT, GOOGLE_DRIVE_API, GOOGLE_DRIVE_UPLOAD));
 
     /**
