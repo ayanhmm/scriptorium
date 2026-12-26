@@ -59,6 +59,7 @@ public final class ServerTests {
         groups.put("menus", scriptorium.pages.MenusTest::run);
         groups.put("backup", scriptorium.wholebackup.BackupTest::run);
         groups.put("limit", scriptorium.web.LimitTest::run);
+        groups.put("link", scriptorium.link.SecretLinkTest::run);
         return groups;
     }
 

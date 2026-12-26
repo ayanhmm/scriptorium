@@ -29,7 +29,7 @@ public final class LimitTest {
         TestServer s = TestServer.start(lib);
         try {
             Answer a = s.req("POST", "/api/stories/tale/people", Map.of(), Map.of("X-TL", "1"), false, null);
-            c.check("a page from before a restart is told how to go on, not only that it is not allowed", a.status() == 403 && a.text().contains("started again since this page was opened"));
+            c.check("a page without the secret now in force is told how to go on, not only that it is not allowed", a.status() == 403 && a.text().contains("another link now than when this page was opened"));
             List<Integer> without = new ArrayList<>();
             for (int i = 0; i < 40; i++) without.add(s.getNoCookie("/favicon.png").status());
             c.check("what comes without the secret is limited too", without.get(0) == 200 && without.get(39) == 429, without);

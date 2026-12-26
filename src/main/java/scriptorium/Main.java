@@ -2,9 +2,13 @@ package scriptorium;
 
 import scriptorium.config.Config;
 import scriptorium.http.Http;
+import scriptorium.link.api.SecretLink;
+import scriptorium.link.service.SecretLinkService;
+import scriptorium.store.dao.app.SecretLinkDao;
 import scriptorium.web.RateLimit;
 import scriptorium.web.RequestExecutor;
 import scriptorium.web.Routes;
+import scriptorium.web.link.SecretLinkRoute;
 import scriptorium.util.Computer;
 import scriptorium.util.Log;
 import com.sun.net.httpserver.HttpServer;
@@ -13,8 +17,6 @@ import java.io.IOException;
 import java.net.BindException;
 import java.net.InetSocketAddress;
 import java.nio.file.Files;
-import java.security.SecureRandom;
-import java.util.Base64;
 import java.util.concurrent.Executors;
 
 /**
@@ -88,17 +90,15 @@ public final class Main {
             Log.error("Could not start the server (the port is busy).");
             System.exit(1);
         }
-        byte[] secret = new byte[24];
-        new SecureRandom().nextBytes(secret);
-        String token = Base64.getUrlEncoder().withoutPadding().encodeToString(secret);
-        RequestExecutor requests = new RequestExecutor(Routes.router(app.parts, token), new RateLimit(
+        SecretLink link = new SecretLinkService(new SecretLinkDao(cfg.library));   // (the same as at the last start, until a new one is asked for)
+        RequestExecutor requests = new RequestExecutor(Routes.router(app.parts, link), new RateLimit(
                 cfg.requestsPerMinute >= 0 ? cfg.requestsPerMinute : RateLimit.DEFAULT_ALL,
                 cfg.heavyRequestsPerMinute >= 0 ? cfg.heavyRequestsPerMinute : RateLimit.DEFAULT_HEAVY),
                 new RequestExecutor.SlowRequests(cfg.slowRequestMs >= 0 ? cfg.slowRequestMs : RequestExecutor.SlowRequests.DEFAULT_MS));
         server.createContext("/", ex -> requests.handle(new Http(ex)));
         server.setExecutor(Executors.newFixedThreadPool(8));
         server.start();
-        String url = "http://" + Http.SITE_HOST + ":" + server.getAddress().getPort() + "/?t=" + token;
+        String url = SecretLinkRoute.address(server.getAddress().getPort(), link.secret());
         Log.fileOnly("Scriptorium started on port " + server.getAddress().getPort() + ".");   // (the log never holds the secret link: it is printed below, to the terminal only)
         System.out.println("Scriptorium is running in your browser: " + url);
         System.out.println("It only answers this computer. Press Ctrl+C here (or close this window) to stop it.");

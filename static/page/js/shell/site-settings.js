@@ -82,6 +82,7 @@ function drawSettings(focusId, focusAt) {   // focusId, focusAt: the button just
       if (!s.rows) { if (has(s.title + ' ' + s.tip + ' ' + (s.options || []).map(function (o) { return o[1]; }).join(' '))) out.push(settingRow(s, drawSettings)); return; }
       var rows = s.rows(drawSettings).filter(function (r) { return has(typeof r[0] === 'string' ? r[0] : r[0].textContent); });
       if (rows.length) out.push(settingRow({ id: s.id, rows: function () { return rows; } }));
+      else if (s.heading && !s.rows(drawSettings).length && has(s.heading + ' ' + s.tip)) out.push(settingRow(s, drawSettings));   // (one with buttons and no lines: Your link, the backups)
     });
     if (!out.length) out = [h('p', { 'class': 'ss-none', text: 'Nothing is called that.' })];
   } else out = list.filter(function (s) { return s.group === SETT.group; }).map(function (s) { return settingRow(s, drawSettings); });

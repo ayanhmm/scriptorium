@@ -3,6 +3,7 @@ package scriptorium.web;
 import scriptorium.addons.api.AddOnRoutes;
 import scriptorium.http.Http;
 import scriptorium.http.Route;
+import scriptorium.link.api.SecretLink;
 import scriptorium.store.ReadCounter;
 import scriptorium.website.api.Website;
 
@@ -17,13 +18,13 @@ import java.util.Set;
  * private in them).
  */
 public final class Router {
-    private static final String NEEDS_LINK = "<p style='font:16px system-ui;margin:40px'>Open the link that was printed in the terminal when Scriptorium started (it carries a secret, so only you can use it). <a href='/homepage'>What is Scriptorium?</a></p>";
+    private static final String NEEDS_LINK = "<p style='font:16px system-ui;margin:40px'>Open the link printed in the window Scriptorium runs in (it carries a secret, so only you can use it). <a href='/homepage'>What is Scriptorium?</a></p>";
 
-    static final String RESTARTED = "Scriptorium was started again since this page was opened. Open it once from its start window (or the link printed there), then try again here: what is on this page is still here.";
+    static final String RESTARTED = "Scriptorium has another link now than when this page was opened. Open the link printed in the window it runs in once, then try again here: what is on this page is still here.";
 
     private static final Set<String> EDITS = Set.of("PUT", "DELETE");
 
-    private final String token;
+    private final SecretLink link;
     private final List<Route> open, reading, writing, editing;
     /** Requests whose body is read a little at a time by the route itself (a backup sent back in): answered before the body is read. */
     private final List<Route> streaming;
@@ -31,9 +32,9 @@ public final class Router {
     private final Website website;
 
     /** open: needs no secret (GET); reading: GET with it; writing: POST with it; editing: PUT and DELETE with it; streaming: POST with it, the body left to the route. */
-    Router(String token, List<Route> open, List<Route> reading, List<Route> writing, List<Route> editing, List<Route> streaming, AddOnRoutes addOns, Website website) {
+    Router(SecretLink link, List<Route> open, List<Route> reading, List<Route> writing, List<Route> editing, List<Route> streaming, AddOnRoutes addOns, Website website) {
         this.streaming = streaming;
-        this.token = token;
+        this.link = link;
         this.open = open;
         this.reading = reading;
         this.writing = writing;
@@ -43,7 +44,7 @@ public final class Router {
     }
 
     /** The request comes with the secret: it is the owner's own browser. */
-    boolean knows(Http h) { return h.authed(token); }
+    boolean knows(Http h) { return h.authed(link.secret()); }
 
     void route(Http h) throws IOException {
         if (h.method.equals("GET") || h.method.equals("HEAD")) get(h);
@@ -53,8 +54,8 @@ public final class Router {
 
     private void get(Http h) throws IOException {
         if (first(open, h, null)) return;
-        if (!h.authed(token)) {
-            if (h.path.startsWith("/api/")) h.json(401, Map.of("error", "Open the link that was printed in the terminal when Scriptorium started."));
+        if (!h.authed(link.secret())) {
+            if (h.path.startsWith("/api/")) h.json(401, Map.of("error", "Open the link printed in the window Scriptorium runs in."));
             else h.html(401, NEEDS_LINK);
             return;
         }
@@ -68,8 +69,8 @@ public final class Router {
     }
 
     private void change(Http h) throws IOException {
-        if (!"1".equals(h.header("X-TL")) || !h.authed(token)) {
-            // (a page of this site holding the secret of an earlier start: opening the new link once lets it in, and its Save then works)
+        if (!"1".equals(h.header("X-TL")) || !h.authed(link.secret())) {
+            // (a page of this site holding an earlier secret, or none: opening the new link once lets it in, and its Save then works)
             h.json(403, Map.of("error", "1".equals(h.header("X-TL")) ? RESTARTED : "Not allowed."));
             return;
         }

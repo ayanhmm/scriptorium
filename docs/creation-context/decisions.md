@@ -87,6 +87,9 @@ Why Scriptorium is the way it is. Newest last. Quotes are his words.
 - Side panels (Cast, Formatting, Scene settings) and every Cast group start folded; what someone opens stays open. Older saved choices fold them once (a version mark on the saved choices), and nothing else they chose is reset.
 - Per-scene letting go of texts was measured and left out: at most 2% of the page's JavaScript memory (0.1% of the tab), because the saved copy of each text file holds the same words.
 
+## 2026-12-26: the same link at every start
+- "Why do I get a separate link each time we restart the app?" Offered: keep it, with a button for a new one. On "Do whatever remains", built.
+
 ## 2026-12-26: the intro page and the guide keep up with the app
 - "Update the intro/homepage with all the new features and latest screenshots or screen recordings, and the guide pages as well." After a change one can see, take the pictures again with `src/test/pictures/make_pictures.py` and look at each. Only the invented story is ever shown.
 

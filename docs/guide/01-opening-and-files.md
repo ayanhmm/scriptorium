@@ -2,7 +2,7 @@
 
 ## 1. Opening it
 
-**On a Mac** double-click **`start.command`** in this folder (or run `./run.sh --open`). **On Windows** double-click **`start.bat`** (or run `run.bat --open`). The first time it builds the Java (a few seconds), then a window says Scriptorium is running and your browser opens on the stories screen, at **`http://scriptorium.localhost:7466/`** (any address ending in `.localhost` is your own computer). The link it prints carries a **secret**: only a browser that opened that link can use it. Close that window (or press Ctrl+C) to stop it.
+**On a Mac** double-click **`start.command`** in this folder (or run `./run.sh --open`). **On Windows** double-click **`start.bat`** (or run `run.bat --open`). The first time it builds the Java (a few seconds), then a window says Scriptorium is running and your browser opens on the stories screen, at **`http://scriptorium.localhost:7466/`** (any address ending in `.localhost` is your own computer). The link it prints carries a **secret**: only a browser that opened that link can use it. The link is the same every time you start Scriptorium, so you can bookmark it, and a page left open goes on working after a restart. If someone else may have seen it, **Site Settings ▸ Storage ▸ Make a new link** changes it: the old one stops working at once, and the new one is printed in the same window. Close that window (or press Ctrl+C) to stop it.
 
 - The port is set in `user-data/.settings/configs/server.json` (`{"port": 7466}`; an older `settings.txt` with `port = 7466` still works; if it is busy, any free one is used and printed).
 - Needs **Java 21** or later (a JDK). On Windows, if it is missing, the window says how to get it: `winget install EclipseAdoptium.Temurin.21.JDK`, then start again in a new window. Nothing else to install: no libraries, no Maven.
@@ -35,6 +35,7 @@ If you used an older version that kept one story directly in `user-data/`, it is
 | `start.bat`, `run.bat` | The same two on Windows. |
 | **`user-data/`** | **Your stories: one folder per story** (not in git). The same format as the old Mac app's and web version's, so a story folder opens in any of them. |
 | `user-data/.settings/configs/` | This computer's settings as JSON (`server.json`: the port, the request limits, how much the log says and `slowRequestMs`; `addresses.json`: the website's outside addresses), only the values that differ from the built-in ones in `src/main/resources/configs/`. An older `settings.txt` is still read; it is no longer made. Not in git. |
+| `user-data/.settings/secret-link.json` | The secret in your link, readable only by your account on this computer. Never in a backup, the log or git. Delete it and the next start makes a new link. |
 | `user-data/.settings/logs/` | The server's log (`scriptorium.0.log`, the last 3 files of 1 MB kept): what it did at start, problems, and every request that took longer than `slowRequestMs` in `server.json` (1000 milliseconds unless you change it; `0` switches it off), as `Slow: GET /api/stories 1532 ms (200)`. It never holds the secret link, a story's text or what a request sent. Not in git. |
 | `src/main/java/scriptorium/` | The server, in Java, a folder per feature ([its map](../../src/main/java/scriptorium/README.md)). |
 | `src/test/` | The checks; `src/test/run.sh` runs them all. |

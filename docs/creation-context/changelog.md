@@ -2,6 +2,12 @@
 
 Every step of building it, dated, with what it gives you. The plan is [docs/creation-context/plan-2026-12-09-java-app.md](docs/creation-context/plan-2026-12-09-java-app.md). The changelog moved here from the Scriptorium folder's top on 2026-12-24 (as Pixel Studios keeps its notes in `docs/creation-context/`). Entries before 2026-12-16 say `web-java/` for the folder that is now the Scriptorium folder itself.
 
+## 2026-12-26 · The same link at every start
+- **The link that opens Scriptorium no longer changes at every start**, so a bookmark works and a page left open goes on after a restart. Its secret is in `user-data/.settings/secret-link.json`, which only this computer's user can read (else it is replaced); never in a backup, the log or an answer to the page.
+- **Site Settings ▸ Storage ▸ Your link: Make a new link.** The old one stops working at once; the browser that asked goes on, and the new link is printed in the start window. `POST /api/link/new`; the code is in `link/`, `web/link/`, `page/settings/link.js`.
+- *Search settings* finds the parts that are only buttons too (the backups, Your link).
+- Checks: server group `link`, page check `link_page1`.
+
 ## 2026-12-26 · The intro page and the guide show the app as it is now
 - **New pictures and clips everywhere**, of an invented story: 35 pictures in the guide (it had one; the others pointed at a folder the app has not), 9 pictures and 8 clips on the intro page, sharper than before. `python3 src/test/pictures/make_pictures.py` takes them all again (see its README).
 - **The intro page tells of what came since:** maps, saving with See changes, going back and backing up, ⌘K, Import and export, a page for every view, help and the guide inside the app, shortcuts one can change, parts to switch off, the example story, Windows.

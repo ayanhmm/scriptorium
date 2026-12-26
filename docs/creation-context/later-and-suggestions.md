@@ -11,13 +11,14 @@ Scriptorium-only list. Ideas that apply to any app also go in the owner's prefer
 ## Suggested by Claude, not answered yet
 | Added | Suggestion | Why |
 |---|---|---|
-| 2026-12-24 | Take the intro page's pictures and clips, and the guide's screenshots, again. | They still show the old top bar (‹ story name, View ▾). |
 | 2026-11-29 | Left out of the first code review: removing the old one-request save path (only the tests use it; kept for them, as recommended in the second review), and Drive's rare duplicate file when two first writes of the same file overlap. (The shared doc-page stylesheet, the shared named-address script, accented folder names and the unused base colours were done in the second review, 2026-11-30.) | Safe to leave. |
 | 2026-11-27 | After applying an agent's suggestion set, offer to mark it as used (move it aside). | So the same set isn't looked through again. |
 | 2026-11-26 | A different limit than 12 chapters in memory. | Only the 10-minute rule was asked for. Memory clean-up per scene was measured on 2026-12-26 and left out: at most 2% of the page's JavaScript memory (see `features/memory-and-loading.md`). |
 | 2026-11-27 | Put the preferences folder (`app creation via claude`) under local git. | Offered; not answered. |
 
 ## Suggested by Claude and built
+- The same link at every start, with *Make a new link* in Site Settings (2026-12-26).
+- The intro page's pictures and clips, and the guide's, taken again (2026-12-26): `src/test/pictures/`.
 - Side panels (Cast, Formatting, Scene settings) and every Cast group start folded, what is opened stays open (2026-12-26).
 - The unsaved edits of a closed tab offered back when the story opens (2026-12-25). Old ones are not tidied away: they stay until brought back or thrown away.
 - Second review points 25–27 (2026-11-30): the page in parts, long lines split, one storage rules file (26 as "shared rules only").

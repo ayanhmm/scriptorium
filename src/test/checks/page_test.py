@@ -92,6 +92,7 @@ TESTS = [
     ("the Save button alone says what is saved, and See changes opens the review", "story", setup_story, ["savebtn2.js"], None),
     ("Settings > Import and export, in place of the File button", "story", setup_story, ["transfer1.js"], None),
     ("the map's Shape menu has the landmarks: rivers, roads, mountains, towns", "story", setup_story, ["maps_landmarks.js"], None),
+    ("Site Settings > Storage: Your link, and Make a new link", "story", setup_story, ["link_page1.js"], None),
     ("Site Settings > Storage: Back up everything, and Read a backup back with its preview", "story", setup_story, ["backup_page1.js"], None),
     ("legend and help only on the chart", "story", setup_story, ["legend.js"], None),
     ("viewable copy, no automatic story.html", "story", setup_stale_copy, ["viewcopy.js"], verify_viewcopy),
