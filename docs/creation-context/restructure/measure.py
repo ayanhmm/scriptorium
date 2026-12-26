@@ -59,29 +59,36 @@ def ask(port, token, path, body=None):
 
 
 def save(port, token):
-    """A whole small save, as the page does it: take the turn, read a file's stamp, write it back, end."""
-    path = "index/places.json"
-    read = json.loads(ask(port, token, "/api/call/tale", {"op": "read", "path": path}))
-    got = json.loads(ask(port, token, "/api/call/tale", {"op": "begin", "paths": [path], "bases": {path: read["stamp"]}, "writer": "Tester"}))
-    wrote = json.loads(ask(port, token, "/api/call/tale", {"op": "write", "path": path, "text": read["text"], "lock": got["lock"], "base": read["stamp"], "parent": read["fp"]}))
-    assert wrote["ok"], wrote
-    ask(port, token, "/api/call/tale", {"op": "end", "lock": got["lock"]})
+    """A whole small save, as the page does it: open a draft, one Undo step (a place renamed), save."""
+    path, at = "index/places.json", "/api/stories/tale"
+    read = json.loads(ask(port, token, f"{at}/files/{path}"))
+    draft = json.loads(ask(port, token, f"{at}/drafts", {"by": "Tester"}))["id"]
+    places = json.loads(read["text"])
+    last = places["places"][-1]
+    last["name"] = last["name"][:-1] if last["name"].endswith("!") else last["name"] + "!"   # one place renamed, back and forth
+    changed = json.dumps(places, indent=1)
+    ask(port, token, f"{at}/drafts/{draft}/step", {"files": {path: changed}, "bases": {path: read["text"]}})
+    wrote = json.loads(ask(port, token, f"{at}/drafts/{draft}/save", {"by": "Tester"}))
+    assert wrote.get("ok") and wrote.get("files"), wrote
 
 
+# The addresses as they are since the pages-and-apis plan (2026-12-25); the old /api/call/<story> ones are gone.
+AT = "/api/stories/tale"
 REQUESTS = {
     "stories screen (GET /)": lambda p, t: ask(p, t, "/"),
     "open a story (GET /story/tale)": lambda p, t: ask(p, t, "/story/tale"),
     "front page (GET /homepage)": lambda p, t: ask(p, t, "/homepage"),
-    "read one file": lambda p, t: ask(p, t, "/api/call/tale", {"op": "read", "path": "data.json"}),
-    "file stamps": lambda p, t: ask(p, t, "/api/call/tale", {"op": "stamps", "paths": ["data.json", "index/cast.json", "index/places.json"]}),
-    "lost-save checks": lambda p, t: ask(p, t, "/api/call/tale", {"op": "checks"}),
-    "presence": lambda p, t: ask(p, t, "/api/call/tale", {"op": "presence", "me": {"id": "measure1", "name": "Tester"}}),
-    "a save (read, begin, write, end)": save,
-    "history list": lambda p, t: ask(p, t, "/api/versions/tale", {"paths": ["index/places.json"]}),
+    "read one file": lambda p, t: ask(p, t, f"{AT}/files/data.json"),
+    "file stamps": lambda p, t: ask(p, t, f"{AT}/stamps", {"paths": ["data.json", "index/cast.json", "index/places.json"]}),
+    "lost-save checks": lambda p, t: ask(p, t, f"{AT}/lost"),
+    "presence": lambda p, t: ask(p, t, f"{AT}/people", {"me": {"id": "measure1", "name": "Tester"}}),
+    "a save (draft, step, save)": save,
+    "history list": lambda p, t: ask(p, t, f"{AT}/history/index/places.json"),
     "map symbols (add-on)": lambda p, t: ask(p, t, "/api/maps/symbols"),
-    "AI suggestions (add-on)": lambda p, t: ask(p, t, "/api/call/tale", {"op": "suggestions"}),
+    "AI suggestions (add-on)": lambda p, t: ask(p, t, f"{AT}/addons/suggestions", {}),
 }
 
+p = None
 try:
     starts, idle = [], []
     for _ in range(STARTS):
@@ -112,4 +119,7 @@ try:
                       "memory after typical requests MB": round(busy, 1),
                       "compiled classes": n, "request ms (median)": times}, indent=1))
 finally:
+    if p is not None and p.poll() is None:   # (a request that failed leaves the last server running otherwise)
+        p.terminate()
+        p.wait(10)
     shutil.rmtree(tmp, ignore_errors=True)

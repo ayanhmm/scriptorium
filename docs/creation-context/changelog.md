@@ -2,6 +2,26 @@
 
 Every step of building it, dated, with what it gives you. The plan is [docs/creation-context/plan-2026-12-09-java-app.md](docs/creation-context/plan-2026-12-09-java-app.md). The changelog moved here from the Scriptorium folder's top on 2026-12-24 (as Pixel Studios keeps its notes in `docs/creation-context/`). Entries before 2026-12-16 say `web-java/` for the folder that is now the Scriptorium folder itself.
 
+## 2026-12-26 · Side panels and Cast groups start folded (B2)
+- **Cast, Formatting and Scene settings start folded**, as Filters did, and so does **every Cast group**: a story opens with the chart at its widest. Editing and the chart's cap are as they were. Open a panel or a group and it stays open, after a reload too; *Open all* and *Close all* are kept the same way.
+- **What is shown opens by itself**: adding a character or belonging, moving one into another group, opening one's details, following one, or a search opens the group that holds them.
+- **Older saved choices** (from before this) fold these panels and the Cast groups once; nothing else is reset (the zoom, the panel widths, who is hidden). Saved choices now carry a mark (`foldsV`) so this happens only once. Phones no longer need a rule of their own for these panels.
+- The folded strip is a button the keyboard reaches, with `aria-expanded`.
+- Checks: page tests `b2_folds1` (first visit, keyboard, reload, Open all and Close all reloaded, older saved choices, a new character, dragging into a folded group, search, arriving on a character) and `b2_narrow1` (a phone, 375 wide). Older page tests open Cast as a person would (`openCast()` in `prelude.js`).
+
+## 2026-12-26 · Per-scene letting go measured, and left out (B5)
+- Measured on a story of 60 chapters × 20 scenes × about 1,500 words: letting go of each scene's text on its own would save at most 0.2 MB of the page's 9.9 MB of JavaScript memory (2%), and 0.2 of about 181 MB for the whole tab, because the saved copy of each chapter's text file holds the same words. Not worth the risk to the words, so the per-chapter letting go stays as it is. Numbers in `features/memory-and-loading.md`.
+
+## 2026-12-26 · Stored field names in one place (A3)
+- The names of the stored story's fields are constants in `scriptorium.fields` (`StoryFields`, `MetaFields`, `ChapterFields`, `DetailFields`, `SceneFields`, `CharacterFields`, `PositionFields`, `SaveMarks`, `CardFields`), for every layer and the add-ons. The layout guard fails when one is written as plain text elsewhere; the few kept as text are in `src/test/resources/field-names-kept.txt`, each with its reason.
+- Proof that nothing changed: the old and the new server answered the same 985 requests of the server checks with the same answers and wrote the same files (the only differences were also there between two runs of the old code: random ids, lists ordered by time, key order).
+- `restructure/measure.py` finds the invented story in `src/test/checks/` (it looked in `tests/`). The before/after table is in `restructure/progress.md`.
+
+## 2026-12-26 · The server checks in Java (A1)
+- The 34 server groups are Java now (`src/test/java/scriptorium/ServerTests.java`, run by `src/test/run.sh server`), 732 checks where Python had 731. The Python ones are in `archive/deprecated-python-based/`, not kept up to date (run once from there: 730 of 731, the one failure being a check that looks for the README's old command).
+- `src/test/run.sh server` takes 2 min 20 s where Python took 3 min 49 s on the same machine: the group that mostly waits (`restore_repair`) runs beside the others. Table and details in `restructure/server-tests-in-java.md`.
+- `src/test/run.sh` forms: everything, `java`, `server [group …]`, `--changed`, `--files a b …`, `--list --files a b …`, `--make-map [--partial | --check]`. GitHub's runs still keep `api-failed.txt` and name the failed groups.
+
 ## 2026-12-26 · Slow requests in the log (A2)
 - **A request that takes longer than `slowRequestMs`** (server.json, 1000 milliseconds unless the owner changes it in `user-data/.settings/configs/server.json`; `0` switches it off) writes one line to the log file, as `Slow: GET /api/stories 1532 ms (200)`. It is timed from its arrival to the end of its answer, refused and failed requests too. The terminal stays as it was; the line never holds the query, a body or the secret link. A wrong value is named and 1000 used (`web/RequestExecutor.SlowRequests`, `config/Config`).
 - Checks: Java group `slow_requests` (a clock of its own, no waits).

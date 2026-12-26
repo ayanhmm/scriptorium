@@ -19,7 +19,7 @@ The chart starts empty except for the lists of locations, characters and belongi
 
 1. Turn **Edit** on: the **✎ Edit** button on the chart itself (bottom right) or **⌥E**. Edit only applies to the timeline chart, so it has no button in the top bar, and ⌥E in the other views just tells you to switch to the chart. The chart gets a blue border while editing is on. Edit also shows an **✎ Editing** strip under the top bar with a hint about how to place people (the old row of tool buttons is gone: everything it did is in the **Elements** menu of the top bar). **Positions can only be placed or changed while Edit is on**; with Edit off the chart is view-only, so nothing moves by accident.
 2. Click **＋ Chapter** a few times to make columns. Rename them later (section 7).
-3. In the **Cast** list on the left, click a character (or click their line on the chart). A chip at the top shows who you are placing.
+3. In the **Cast** list on the left (it starts folded: click its strip, then a group's heading), click a character (or click their line on the chart). A chip at the top shows who you are placing.
 4. Click the chart: the **column** is the chapter, the **row** is where they were. A mark appears.
 5. Click another chapter column and another row to say they moved. The line slants between the two.
 6. Press **Esc**, or click ✕ on the chip, to deselect.

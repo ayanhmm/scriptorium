@@ -43,9 +43,34 @@ The plan: [plan-2026-12-11.md](plan-2026-12-11.md). The owner approved it on 202
 - `user-additional-features/maps/page/maps.js` → `page/{shapes,view,side-panel,symbols,places-pins,journeys,export,editing,wiring}.js`.
 - Timeline chart, writing desk and scene board scripts likewise (see each `addon.json`).
 
-## Next
+## Batches 9–13: done
 
-Batches 9–13: field-name constants, JSON configs, rate limit and slow log, tests into `src/test`, docs and the before/after table. Over 500 lines now: only `tests/api_test.py` and `tests/page_test.py` (batch 12).
+| Batch | Where it was done |
+|---|---|
+| 9 | Field-name constants: `scriptorium.fields` (2026-12-26, five leftovers A3). Typed settings readers came with the JSON settings. |
+| 10 | Configs as JSON, `settings.txt` retired (Pixel Studios item 14, 2026-12-25). |
+| 11 | Rate limit (item 13, 2026-12-25) and the slow-request log (A2, 2026-12-26). |
+| 12 | Tests into `src/test`: every server check in Java, the Python ones in `archive/deprecated-python-based/` (A1, 2026-12-26). |
+| 13 | READMEs, this table (2026-12-26). |
+
+## Before and after
+
+Measured with [measure.py](measure.py), three runs of each copy one after the other on the same machine with nothing else running; the middle of the three is shown. The first column is the plan's, on the owner's Mac, and is not comparable with the other two: another machine, and the old addresses (`/api/call/<story>`) that are gone since the pages-and-apis plan. `measure.py` itself was fixed on 2026-12-26 for today's addresses (a save is now a draft, one step and a save) and to stop its last server when a request fails.
+
+| What | Mac (2026-12-11, before) | Cloud Linux, 4 CPUs: `3d504cd` | Cloud Linux, 4 CPUs: this branch |
+|---|---|---|---|
+| Server checks | 257 of 257, 41 s (Python) | 731 of 731, 3 min 49 s (Python) | 732 of 732, 2 min 21 s (Java) |
+| Page checks | 612 of 612, 498 s | 1162 of 1162, 13 min 44 s | 1190 of 1190 |
+| Startup (median of 5) | 462 ms | 326 ms | 321 ms |
+| Memory after startup / after typical requests | 61.3 / 73.7 MB | 60.4 / 69.3 MB | 60.4 / 69.4 MB |
+| Compiled classes | 21 | 221 | 231 |
+| Stories screen · open a story · front page | 0.81 · 9.04 · 0.28 ms | 2.08 · 0.99 · 1.36 ms | 2.11 · 0.93 · 1.43 ms |
+| Read a file · file stamps · lost-save checks · presence | 0.34 · 0.25 · 2.22 · 0.53 ms | 1.21 · 1.02 · 1.69 · 1.40 ms | 1.18 · 1.02 · 1.68 · 1.43 ms |
+| A whole save · history list | 2.38 · 0.29 ms | 13.02 · 1.35 ms | 12.94 · 1.38 ms |
+| Map symbols · AI suggestions (add-ons) | 0.43 · 0.19 ms | 1.04 · 0.78 ms | 1.06 · 0.79 ms |
+| Code files (not `archive/` or `docs/`) | | 582: 5 over 300 lines, none over 500 | 631: 4 over 300 lines, none over 500 |
+
+Every request of this branch is within the spread of the three runs of `3d504cd` (a few hundredths of a millisecond). The ten more classes are `scriptorium.fields`. Over 300 lines still: `static/landing.html` (476), `src/test/checks/page_test.py` (424), `page_story_setups.py` (367), `static/page/js/checks/story-checks.js` (334, one function).
 
 ## Noticed, for later (not part of this)
 

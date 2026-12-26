@@ -18,3 +18,15 @@ A failed read leaves the entry unread (never "read, empty", which a save would w
 
 ## What letting go means
 The text and snapshots leave memory and the entry is marked unread again; undo steps that held only the saved text forget it (an older text in undo brings it back as read). It is not a change: nothing to save.
+
+## Per scene: measured and left out (2026-12-26)
+Letting go of each scene's text on its own (instead of a whole chapter's) was measured and left out. Story: 60 chapters × 20 scenes × about 1,500 words, a snapshot on every fifth scene (14 MB on disk). Headless Chrome on cloud Linux, three forced garbage collections before each number, three runs (the same within 3 MB):
+
+| When | JavaScript memory | Whole tab (renderer) |
+|---|---|---|
+| Just opened | 3.6 MB | 163–167 MB |
+| One scene opened in each of 20 chapters (11 chapters' texts held, 2.3 million characters) | 9.9 MB | 181–182 MB |
+| After 10 minutes unused (the time made short) | 7.3–7.4 MB | 177–179 MB |
+| Best case of per-scene letting go: every scene not used blanked in the 11 held chapters | 9.7 MB | 181 MB |
+
+At most 0.2 MB (2% of the JavaScript memory, about 0.1% of the tab): the saved copy of each chapter's text file (`SAVED`, kept to know what changed) holds the same words, so per scene would also mean reworking how changes are found, which touches every save. The per-chapter letting go above already frees the texts after 10 minutes.

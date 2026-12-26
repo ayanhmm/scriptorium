@@ -45,6 +45,16 @@ The invented story (`storyfixtures.py` → `testsupport/StoryFixtures`, `Save`) 
 | `backup` | 55 | 55 | ZipRules symlink refusal off → "refused: a symbolic link" | replaced story in Trash counts as passed on Windows (Recycle Bin), as Kit.inTrash; hand-made zips by HandZip |
 | `limit` | 5 | 5 | Retry-After "0" → "over the limit the answer is 429, with Retry-After and a plain sentence" | none |
 
-**Times** (the same machine, one after the other): see the pull request and `process/tests.md`.
+**Times** (cloud Linux, 4 CPUs, nothing else running, one after the other on the same code):
+
+| Run | Checks | Time |
+|---|---|---|
+| Python, `api_test.py` (before) | 731 of 731 | 3 min 49 s |
+| Java, one group after another | 732 of 732 | 3 min 58 s |
+| Java, `restore_repair` beside the others (what `run.sh server` does now) | 732 of 732, five runs in a row | 2 min 20 s – 2 min 22 s |
+
+Nearly all of the time is `restore_repair` (about 2 min 15 s in both languages): it starts servers on stories whose restore stopped dead, and each start waits for the stopped restore's save turn to lapse. It mostly waits, so `ServerRunner` runs it on a thread of its own beside the other groups (`BESIDE`, only when more than one group runs and without `--trace`); its result is reported last. Two things keep the groups apart: each group's servers are stopped by the thread that started them (`Sweep`), and a server started with an add-ons folder of its own builds into classes of its own (`TestServer`), so `run.sh` never rebuilds the shared classes under a server another group is starting (that happened once, in the fifth of the first five runs).
+
+**The archived Python checks** were run once more from their new place on this branch (`python3 archive/deprecated-python-based/checks/api_test.py`): 730 of 731. The one that fails is `sources` #14, which looks for the old wording of the developer guide's test command; the guide now names `src/test/run.sh --changed`, and the Java check (`BasicsTest`) was changed with it. The archive is kept as it was, so that check stays failing there.
 
 **What stays in Python:** the page checks (`page_test.py`, its set-ups and scripts), the map tools (`make_map.py`, `map_trace.py`, `map_check.py`) and `map_checks.py` (group `test_map`). The Node scripts some groups start (`page_logic/*.mjs`, `menus/menu-logic.mjs`, `markdown_check.js`) are unchanged but for `fake-dom.mjs`.
