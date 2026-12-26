@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Privacy: Scriptorium</title>
-<meta name="description" content="How Scriptorium treats your stories and your data: it has no server that holds them, and collects nothing.">
+<meta name="description" content="How Scriptorium treats your stories and your data: they stay on your computer, and it collects nothing.">
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <style>
@@ -21,10 +21,10 @@
 <main id="main" tabindex="-1">
   <div class="bar"></div>
   <h1>Privacy</h1>
-  <p class="updated">Last updated 19 November 2026</p>
+  <p class="updated">Last updated 26 December 2026</p>
 
   <div class="short">
-    <strong>The short version.</strong> Scriptorium has no server that holds your stories, and no accounts. Your writing is saved straight from your browser to a folder on your computer, or to your own Google Drive. We never receive it.
+    <strong>The short version.</strong> Scriptorium runs on your own computer and has no accounts. Your writing is saved in a folder there. We never receive it.
     <ul>
       <li>We collect no personal information<span id="fb-short" hidden>, apart from any feedback you choose to send (see Feedback below)</span>.</li>
       <li>No advertising, no analytics, no tracking, and we never sell or share anything about you.</li>
@@ -33,31 +33,25 @@
   </div>
 
   <h2 id="where-stories-live" data-route="where-stories-live">Where your stories live<a class="perma" href="/privacy/where-stories-live" aria-label="Link to this section">#</a></h2>
-  <p>When you use Scriptorium, you choose where your stories are kept. There are two choices, and you can use both.</p>
-  <ul>
-    <li><strong>A folder on your computer.</strong> Your browser asks your permission to read and write that one folder. The stories are ordinary files (<code>data.json</code>, backups and pictures) that stay on your computer. Nothing is uploaded.</li>
-    <li><strong>Your own Google Drive.</strong> Stories are kept in a folder called <em>Scriptorium</em> in your Drive. Your browser talks to Google directly; the information does not pass through any server of ours.</li>
-  </ul>
+  <p>In the <code>user-data</code> folder inside Scriptorium's own folder, unless you start it with another. Each story is a folder of ordinary files: its texts, earlier versions, backups and pictures. Nothing is uploaded.</p>
+  <p>The page in your browser talks only to the Scriptorium running on the same computer. Other computers cannot reach it, and it opens only with the secret link made each time it starts. Deleted stories go to your computer's Trash or Recycle Bin.</p>
 
   <h2 id="what-the-page-remembers" data-route="what-the-page-remembers">What the page remembers in your browser<a class="perma" href="/privacy/what-the-page-remembers" aria-label="Link to this section">#</a></h2>
   <p>To work, the page keeps a few small things in your own browser. They stay on your device, and we cannot see them.</p>
   <div class="tbl"><table>
     <tr><th>What</th><th>Why</th><th>Where, and for how long</th></tr>
-    <tr><td>A reference to the folder you chose</td><td>So you do not have to pick it again each visit. It is a permission handle, not a copy of your files.</td><td>Your browser's site storage, until you remove the folder or clear site data</td></tr>
-    <tr><td>View settings (zoom, theme, which panels are open)</td><td>So the page looks the way you left it</td><td>Your browser's site storage, until you clear site data</td></tr>
-    <tr><td>A Google sign-in token (only if you use Drive)</td><td>So the page can save to your Drive</td><td>This tab's session storage. It lasts about an hour and is cleared when you close the tab</td></tr>
+    <tr><td>One cookie, holding the secret from the link</td><td>So only the browser that opened your link can read your stories</td><td>A cookie for this computer's address only, until you close the browser; the next start makes a new secret</td></tr>
+    <tr><td>Your name, as your saves show it</td><td>So a shared story can say who saved what</td><td>Your browser's site storage, and in the files you save</td></tr>
+    <tr><td>Settings (zoom, theme, shortcuts, which panels are open)</td><td>So the page looks the way you left it</td><td>Your browser's site storage, until you clear site data</td></tr>
   </table></div>
-  <p>Scriptorium does not set cookies of its own.</p>
+  <p>There are no other cookies, and none for tracking.</p>
 
-  <h2 id="google-drive" data-route="google-drive">Google Drive<a class="perma" href="/privacy/google-drive" aria-label="Link to this section">#</a></h2>
-  <p>If you choose Drive, a Google sign-in window opens and Google asks you to allow Scriptorium to <em>see, edit, create and delete only the specific Drive files you use with this app</em> (the <code>drive.file</code> permission). In plain words:</p>
+  <h2 id="sharing" data-route="sharing">If you share or sync your stories<a class="perma" href="/privacy/sharing" aria-label="Link to this section">#</a></h2>
   <ul>
-    <li>Scriptorium can only see the files and folders it creates itself, in its <em>Scriptorium</em> folder. It cannot see anything else in your Drive.</li>
-    <li>The sign-in and everything saved to Drive happen between your browser and Google. We never receive your Google password, your sign-in token, or your files.</li>
-    <li>Google's own scripts and servers are contacted only when you reach for Drive (point at, tab to or press “Add Google Drive…”) or use a Drive folder you added. Google's <a href="https://policies.google.com/privacy" rel="noopener">Privacy Policy</a> applies to what Google does.</li>
-    <li>You can remove Scriptorium's access at any time at <a href="https://myaccount.google.com/permissions" rel="noopener">myaccount.google.com/permissions</a>. Your files stay in your Drive until you delete them.</li>
+    <li><strong>A synced folder</strong> (Dropbox, iCloud Drive, Google Drive): if you keep your stories in one, that service holds a copy, under its own privacy policy. Scriptorium only reads and writes the folder; it never signs in to the service.</li>
+    <li><strong>People you share with</strong> can read the whole story, its earlier versions, and the names of those who saved it or have it open.</li>
+    <li><strong>An AI assistant</strong> sees a story only if you give it one. Scriptorium itself sends nothing to any.</li>
   </ul>
-  <p>Scriptorium's use of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener">Google API Services User Data Policy</a>, including the Limited Use requirements. The information is used only to open, save and list your stories inside the app, and is never used for advertising or shared with anyone.</p>
 
   <h2 id="what-we-do-not-do" data-route="what-we-do-not-do">What we do not do<a class="perma" href="/privacy/what-we-do-not-do" aria-label="Link to this section">#</a></h2>
   <ul>
@@ -68,12 +62,11 @@
   </ul>
 
   <h2 id="the-website" data-route="the-website">The website itself<a class="perma" href="/privacy/the-website" aria-label="Link to this section">#</a></h2>
-  <p>These pages are static files. Like any website, the company that hosts them may keep ordinary technical logs of visits to the pages (for example, your IP address and the time) for security and operation. That is separate from your stories, which never reach the host.</p>
+  <p>Inside Scriptorium, these pages come from your own computer too, so nobody sees that you opened them. If someone puts a copy of them on the internet, the company that hosts it may keep ordinary logs of visits, such as your IP address and the time. Your stories never reach that host.</p>
 
   <h2 id="your-choices" data-route="your-choices">Your choices and removing your data<a class="perma" href="/privacy/your-choices" aria-label="Link to this section">#</a></h2>
   <ul>
-    <li><strong>Folder on your computer:</strong> delete the story folders, or the whole folder. In the app, <em>Add/remove folder…</em> makes Scriptorium forget a folder without touching its files.</li>
-    <li><strong>Google Drive:</strong> delete the <em>Scriptorium</em> folder in your Drive, and remove access at <a href="https://myaccount.google.com/permissions" rel="noopener">myaccount.google.com/permissions</a>.</li>
+    <li><strong>Your stories:</strong> delete one on the Home page, or delete its folder. <em>Site Settings ▸ Storage ▸ Back up everything</em> puts them all in one file to keep or move.</li>
     <li><strong>What the page remembers:</strong> clear this site's data in your browser's settings.</li>
   </ul>
   <p>Because we hold no copy of your stories, there is nothing on our side to delete or to hand over.</p>

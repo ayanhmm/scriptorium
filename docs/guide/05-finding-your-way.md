@@ -5,17 +5,32 @@
 - **Cast list** (left): the whole cast by group, with a search box. Numbers show how many positions each has.
 - **Click a line** (or a name in the Cast list) to select it. With Edit off, everyone else fades a little while someone is selected; press **Esc** or click ✕ on the chip to deselect. Clicking a name in the Cast list, a chapter name or a location name also opens its details panel (section 13).
 - **Hover** a line, a mark or a cell for a tooltip: who, where, when, and who else is there. Hover a **chapter's name** along the top to see its premise.
-- **The left menu** is on every page. **Home** at the top goes back to your stories. Below it are the views, a picture above each name: **Chart**, **Scenes** (section 14, ⌥J), **Connections** (see “The Relationships page”), **Table** (⌥T), **Writing** (section 13, ⌥W) and **Map** (an add-on). The one you are on is underlined. ⌘-click opens a view in another tab. At the bottom are **Saved** (a small cloud; it turns into **Save**, with **See changes** above it, while something is not saved, section 18) and **Settings**: *Site Settings…*, *Import and export…*, *Restore a previous version…*, *Go to anything…*, *Guide*, *Legend and help…* and *Take the tour* (the intro page).
+- **The left menu** is on every page. **Home** at the top goes back to your stories. Below it are the views, a picture above each name: **Chart**, **Scenes** (section 14, ⌥J), **Connections** (see [Connections](07-scenes-board-and-maps.md)), **Table** (⌥T), **Writing** (section 13, ⌥W) and **Map** (an add-on). The one you are on is underlined. ⌘-click opens a view in another tab. At the bottom are **Saved** (a small cloud; it turns into **Save**, with **See changes** above it, while something is not saved, section 18) and **Settings**: *Site Settings…*, *Import and export…*, *Restore a previous version…*, *Go to anything…*, *Guide*, *Legend and help…* and *Take the tour* (the intro page).
+
+  ![The Settings menu open in the left menu](pictures/settings-menu.webp)
+
 - **Go to anything: ⌘K** (Ctrl+K on Windows), on every page. Type a few letters of a page, another story, a chapter, a scene, a character, a belonging, a location, a setting, a part of this guide or a command; ↑ ↓ choose, Enter opens, Esc closes. Accents don't matter. With nothing typed it shows the pages and what you used last; the last line searches the whole story for what you typed. It is also in the Settings menu (*Go to anything…*).
+
+  ![The Go to anything box: “mir” finds Mira, with her other names beside her](pictures/go-to-anything.webp)
+
 - **A small ? is wherever something needs explaining**: beside the name of each view, in windows, on empty pages. Point at it to read how that part works, or click it to keep it open. Hide them all in Site Settings ▸ Appearance.
 - **Names on hover:** point at a button or a symbol for a moment and a small label says its name and what it does. Site Settings ▸ Appearance ▸ *Names on hover* turns the labels off and on, and so does **⇧⌘L**.
 - **Fold the Cast list or the locations** with the small panel symbol at the top of each: Cast becomes a strip (click it to open it again), and the locations become initials, so the chart has more room. Point at an initial to read the name.
 - **The top bar** names the story and the view, with its **?** beside it, then **Filters**, **Reading order / Chronological order** and **Search** (the magnifying glass, section 15).
 - **Elements**, at the bottom of the left menu, opens the list of everything your story is made of: ＋ Add a chapter, Chapters…, Locations…, Storylines…, Characters…, Belongings…, Groups…, Columns…. The same tools as the editing bar, in every view, without turning Edit on.
+
+  ![The Elements list: add a chapter, and the lists of chapters, locations, storylines, characters, belongings, groups and columns](pictures/elements.webp)
+
 - **Site Settings** (Settings in the left menu, or **⌥,**) has everything that is the same for all your stories: light or dark, the threads behind the cards on the Home page, Autosave, the view a story opens on (or the one you left it on), where your stories are kept, the shortcuts, and the feature flags (which parts of the app are on). It opens as a window over the page you are on: **✕**, **Esc** or a click beside it closes it. After a feature flag was changed, the page loads again when you close it; your unsaved changes stay. The search box looks through all of it. Your browser remembers the choices.
+
+  ![Site Settings, open at Appearance](pictures/site-settings.webp)
+
 - **Every place has its own address.** The view, the character, chapter or location open in the details panel and its column, the scene on the writing desk, and any window that is open (Chapters…, Search…) are all in the browser's address. Copy it, bookmark it or reload, and you come back to the same place. Back and Forward go from view to view.
 - **Reading order ↔ Chronological order** (top bar; one setting for the whole story: the scenes board and the writing desk follow it too, see below): in *Reading order* every column is a **chapter**, in the order they are read. Click it to switch to *Chronological order*: every column becomes a **scene**, sorted by its chronological order number (named like “2.1 The stranger”: chapter 2, scene 1; **only scenes are shown**: a chapter with no scenes has no column here). **Drag a scene's name along the top** to change when it happens: its number becomes the **mean of the two scenes it lands between** (last + 1 at the end, first − 1 at the start), and ⌘Z undoes it. The switch is remembered. **Where people are:** by default every scene shows where its chapter has everyone. With Edit on you can place someone in a scene exactly as in the chapter view (pick them in the Cast list, click a location, or drag a mark): that position belongs to **that scene only** and is saved, while the chapter view and the other scenes keep what they had. The arc rows are hidden in this view.
 - **Split scene wise** (checkbox in the chart's bottom toolbar, next to Fit and Edit): stay in *Reading order* but give every scene its own column. A chapter's scenes always sit together, in the chapter's place (they are not sorted by time), and a dashed line marks where each chapter ends. Each column's heading has **two lines: the chapter's name, and under it the scene's name** (numbered, like “1.2 Brann's table”). **Drag any scene's name** to move the **whole chapter** (all its scenes together; it can only land between chapters). Chapters with no scenes have no column while this is on. Remembered for the story; not shown in *Chronological order*, which already has a column per scene. Positions you set here belong to that scene only, as in *Chronological order*.
+
+  ![Split scene wise: every scene has a column, with its chapter's name above its own](pictures/split-scenes.webp)
+
 - **Filters** (in the top bar, with the number of filters that are on: click it and you get four **dropdowns side by side on one line** (*Show or hide*, *Custom filters*, *Storylines*, *Chart*); press one to see its plain names, with a ✓ beside the ones that are on, underneath (one at a time; press it again to close it; the one you leave open is remembered):
   - show or hide a whole group (character groups and belonging groups). The boxes in the Cast list update at once, so you can always see who is on the chart and who is not;
   - **custom filters**: **＋ New filter**, name it, tick the characters and belongings it contains. Click a filter to switch it on (click again to switch it off): while any filter is on, the chart shows **only the members of the filters that are on** (switch on several to show all of them together). **To see more people next to a filter, just add them:** with a filter on, everyone who isn't in it has a dashed **＋** box in the Cast list; one click adds that person to the view (italic, with a ✓) and one more click takes them out again. A *group* row in Filters does the same for the whole group (✓ when all of it is in), and **Clear the N you added** removes everyone you added in one go. Switching the last filter off, or *Show everyone*, forgets the added people. The ✎ beside a filter edits it. Filters are saved in your timeline file; which ones are switched on is remembered between sessions;
@@ -24,24 +39,27 @@
   - turn names on the chart on or off; *Show everyone* resets every show/hide, blacked-out and filter choice.
 - **Table** (left menu or **⌥T**): by default the same information as plain text, one row per chapter; or choose **a column across everything** (section 13). Click the button again for the chart.
 - **Text boxes** come in four styles, and **Feature flags** turn whole parts (Maps, Connections, Storylines…) off and on: both in Site Settings. What you wrote with a part stays in your story while it is off.
+
+  ![Site Settings at Feature flags: a switch for each part of the app](pictures/feature-flags.webp)
+
 - **Developer tools** (Site Settings, where this copy allows them; each starts off): **⌥⇧-click** (Alt+Shift+click) names anything on a page, with **Copy as a prompt** for an AI agent; **Copy page state** (in the left menu's Settings) copies the page's state for a bug report; **Show errors on screen** puts the page's own errors in the red error box. None copies your story's words or the secret link.
 - **Light / dark:** **Site Settings ▸ Appearance** (Auto, Light, Dark): one choice for every page.
 
-![Filters open: a custom filter is on and one extra person has been added next to it](docs/screenshots/09-filters.png)
+![Filters open at Custom filters, with the Cast list beside the chart](pictures/filters.webp)
 
-*A custom filter is on, and one more character has been added next to it: they have a ✓ and an italic name; everyone else outside the filter has a dashed ＋ box.*
+*The Custom filters list is open. Filters shows how many are on, and the Cast list shows who is drawn.*
 
-![Chapter focus: only what appears in chapter 1 is shown, with its locations on top](docs/screenshots/10-chapter-focus.png)
+![Chapter focus: only what appears in chapter 1 is shown, in every chapter](pictures/chapter-focus.webp)
 
-*Chapter focus on chapter 1: only the people and things listed in its Appearances are drawn (this picture predates the change: the locations now stay in place unless you press ↕ Sort places).*
+*Chapter focus on chapter 1: only the people and things listed in its Appearances are drawn. The locations stay in place unless you press ↕ Sort places.*
 
-![The Table view: where everyone is, chapter by chapter](docs/screenshots/14-table.png)
+![The Table view: where everyone is, chapter by chapter](pictures/table.webp)
 
 *The Table view.*
 
-![The same screen in light mode](docs/screenshots/15-light-theme.png)
+![The same screen in light mode](pictures/light-theme.webp)
 
-*Light mode (the app follows your Mac's appearance, or Site Settings ▸ Appearance).*
+*Light mode (the app follows your computer's appearance, or Site Settings ▸ Appearance).*
 
 ## 17. Making room for the chart
 

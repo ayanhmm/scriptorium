@@ -16,6 +16,7 @@ main#guide:focus, #guidePart:focus { outline: none; }
 #guidePart code { padding: 1px 5px; border-radius: 5px; background: var(--grid); font-size: .92em; }
 #guidePart pre { padding: 12px 14px; border-radius: 10px; background: var(--grid); overflow-x: auto; } #guidePart pre code { padding: 0; background: none; }
 #guidePart blockquote { margin: 12px 0; padding: 2px 14px; border-left: 3px solid var(--card-ring); color: var(--text-secondary); }
+#guidePart .md-pic { display: block; cursor: zoom-in; } #guidePart li > ul, #guidePart li > ol { margin: 6px 0; }
 #guidePart img { display: block; max-width: 100%; height: auto; margin: 12px 0; border-radius: 10px; border: 1px solid var(--ring); }
 #guidePart .md-table { overflow-x: auto; } #guidePart table { border-collapse: collapse; font-size: 14px; } #guidePart th, #guidePart td { padding: 6px 10px; border-bottom: 1px solid var(--ring); text-align: left; vertical-align: top; }
 #guidePart .md-nopic { color: var(--text-muted); font-style: italic; }

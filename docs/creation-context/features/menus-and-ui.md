@@ -38,5 +38,6 @@ The owner's taste for this app (general version: preferences folder `design/ui-a
 - **Chapter** (data key `moments` / `episode`), **belonging** (`weapons`), **location** (`places`), **callbacks** (`links`, once "foreshadowing"), **storylines** (`plotlines`). Plain, friendly sentences; say what happened and what to do.
 
 ## Website
+- **Pictures and clips** (since 2026-12-26): `src/test/pictures/make_pictures.py` takes the guide's and the front page's again, from the app as it is. The front page is `static/landing.html` with `static/landing.css`.
 - `/` front page: hero ("Plan every thread of your story."), **Start writing** buttons, feature sections with screenshots and short clips, *Write it together, safely*, *Easily import your existing stories*, privacy, feedback (only if configured). Each section has an address `/homepage/<route>`.
 - `/choose-story` (the app on the web), `/import`, `/privacy`, `404`. A light/dark switch on these pages was **turned down** ("cool, not required").

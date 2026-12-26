@@ -148,10 +148,10 @@ function histDescribe(a, b, all) {   // all: list every position change on its o
   Object.keys(RA).forEach(function (id) { if (!RB[id]) add('Removed the link between ' + RA[id].a + ' and ' + RA[id].b, { k: 'rel' }); });
   var pa = a.relpos || {}, pb = b.relpos || {};
   Object.keys(pb).forEach(function (k) {
-    if (!pa[k]) add('Put ' + k + ' on the Relationships page', { k: 'rel' });
-    else if (J(pa[k]) !== J(pb[k])) add('Moved ' + k + ' on the Relationships page', { k: 'rel' });
+    if (!pa[k]) add('Put ' + k + ' on the Connections page', { k: 'rel' });
+    else if (J(pa[k]) !== J(pb[k])) add('Moved ' + k + ' on the Connections page', { k: 'rel' });
   });
-  Object.keys(pa).forEach(function (k) { if (!pb[k]) add('Took ' + k + ' off the Relationships page', { k: 'rel' }); });
+  Object.keys(pa).forEach(function (k) { if (!pb[k]) add('Took ' + k + ' off the Connections page', { k: 'rel' }); });
   // the details panels: scenes, text, side notes, pictures, appearances
   var da = a.details || {}, db = b.details || {}, keys = {}; Object.keys(da).concat(Object.keys(db)).forEach(function (k) { keys[k] = 1; });
   Object.keys(keys).forEach(function (key) {

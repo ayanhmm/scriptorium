@@ -23,5 +23,8 @@ tap(0.2, 0.6); tap(0.4, 0.7); tap(0.6, 0.6); q('#mapView .msvg').dispatchEvent(n
 const river = shapes()[2]; ck('River draws a river, on Rivers and roads, in its own colour', !!river && river.k === 'path' && river.st === 'river' && river.l === 'routes' && river.stroke === '#3f7fbf' && river.p.length === 3);
 await openShapes(); q('#colPop [data-line="wall"]').click(); await wait(80); tap(0.2, 0.8); tap(0.4, 0.8); q('#mapView .msvg').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await wait(80);
 ck('Wall goes on Borders', shapes()[3] && shapes()[3].st === 'wall' && shapes()[3].l === 'borders');
+q('#mapView [data-tool="label"]').click(); await wait(60); tap(0.5, 0.5); await wait(120);   // its words come from the question above
+const label = shapes().find(s => s.k === 'label'), drawn = label && q('#mapView .mshape[data-id="' + label.id + '"] text'), look = drawn && getComputedStyle(drawn), rgb = h => 'rgb(' + [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)).join(', ') + ')';
+ck('a label is drawn in its own size and colour, not as the chart writes', !!look && label.fs >= 14 && look.fontSize === label.fs + 'px' && look.fill === rgb(label.fill === 'none' ? label.stroke : label.fill));
 note();
 return JSON.stringify({ checks });

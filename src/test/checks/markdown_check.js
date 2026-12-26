@@ -33,6 +33,10 @@ const imgs = []; (function walk(n) { if (n.tagName === 'IMG') imgs.push(n); n.ki
 ck["a picture is shown only when it is one of the guide's own, its words kept as written"] = imgs.length === 2 && imgs[0].attrs.src === '/guide/pictures/chart.png' && imgs[0].attrs.alt === 'The chart' && imgs[1].attrs.alt === 'x" onerror="y' && !('onerror' in imgs[1].attrs) && /\(picture: elsewhere\)/.test(words(f));
 const b = ctx.mdParse('# Part\n\n## 3. A section\n\nOne line\nand the next.\n\n- a\n- b\n  more of b\n\n1. one\n2. two\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\n---\n');
 ck['blocks: headings, a paragraph from its lines, lists (a line under an item is part of it), a table, a line'] = JSON.stringify(b.map(x => x.t)) === JSON.stringify(['h', 'h', 'p', 'ul', 'ol', 'table', 'hr']) && b[2].text === 'One line and the next.' && b[3].items[1] === 'b more of b' && b[5].rows[0].join() === '1,2';
+f = out('- one\n  - **in** one\n  - also\n    more of it\n- two');
+ck['a list inside a point is a list of its own there, not words run together'] = f.kids.length === 1 && f.kids[0].kids.length === 2 && f.kids[0].kids[0].kids.some(k => k.tagName === 'UL' && k.kids.length === 2 && words(k.kids[1]) === 'also more of it') && words(f.kids[0].kids[1]) === 'two';
+const pic = out('![The chart](pictures/chart.png)').kids[0].kids[0];
+ck['a picture opens at its full size when it is clicked'] = pic.tagName === 'A' && pic.attrs.href === '/guide/pictures/chart.png' && pic.attrs.target === '_blank';
 const inl = ctx.mdInline('**bold** *slanted* `co*de*` \\*not\\* snake_case_name');
 ck['inline: bold, slanted, code as it is, escaped marks, an underscore inside a word'] = inl.map(x => x.t).join() === 'b,text,i,text,code,text' && ctx.mdText(inl) === 'bold slanted co*de* *not* snake_case_name';
 f = out('## 3. The chart in one minute');

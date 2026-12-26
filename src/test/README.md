@@ -4,6 +4,7 @@
 
 | Where | What |
 |---|---|
+| `pictures/` | not checks: takes the pictures and clips of the guide and the intro page again ([its README](pictures/README.md)) |
 | `java/scriptorium/` | the Java checks, mirroring `src/main`: `AllTests` (the unit groups: layout guard, read counts, rules…) and `ServerTests` (the server groups, which start the real server on a scratch folder; `src/test/run.sh server [group …]`, `--list`, `--changed`, `--files`) |
 | `java/testsupport/` | the runners and helpers (`TestServer`, `RawHttp`, `StoryFixtures`, `Checks`, `ServerRunner`…); see [java/testsupport/README.md](java/testsupport/README.md) |
 | `resources/` | the invented story the checks use, the saved read counts, the layout's known breaks |

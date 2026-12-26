@@ -66,7 +66,7 @@ function mapShapeEl(s) {
   else if (s.k === 'label') {
     el = sv('text', { x: s.x, y: s.y, 'font-size': s.fs, 'text-anchor': 'middle', 'font-family': 'Georgia, \'Iowan Old Style\', serif', 'paint-order': 'stroke', stroke: '#ffffff', 'stroke-opacity': '0.8', 'stroke-width': Math.max(2, s.fs / 8) }, g);
     el.textContent = s.t;
-    el.setAttribute('fill', s.fill === 'none' ? s.stroke : s.fill);
+    el.setAttribute('fill', s.fill === 'none' ? s.stroke : s.fill); mapTextLook(el);
     return g;
   }
   el.setAttribute('fill', open ? 'none' : s.fill);
@@ -76,12 +76,13 @@ function mapShapeEl(s) {
   if (open) sv('path', { d: el.getAttribute('d'), 'class': 'mapHit', fill: 'none', stroke: 'transparent', 'stroke-width': Math.max(14, sw + 10) }, g);   // a thin line is easy to click
   return g;
 }
+function mapTextLook(t) { t.style.fontSize = t.getAttribute('font-size') + 'px'; t.style.fill = t.getAttribute('fill'); }   // the page's own style for writing in drawings (small, grey: the chart's) beats plain attributes, so a map's text says its size and colour itself
 function mapPinEl(m, p) {   // a pin: a dot and its location's name (from the story: renaming the location renames the pin)
   var r = mapPinR(m), x = p.x * m.w, y = p.y * m.h, g = sv('g', { 'class': 'mpin', 'data-pin': p.id, 'data-place': p.place });
   if (p.to) sv('circle', { cx: x, cy: y, r: r * 1.7, fill: 'none', stroke: '#b03a2e', 'stroke-width': r / 3, 'stroke-dasharray': (r / 2) + ' ' + (r / 3) }, g);
   sv('circle', { cx: x, cy: y, r: r, fill: '#b03a2e', stroke: '#ffffff', 'stroke-width': r / 3 }, g);
   var t = sv('text', { x: x, y: y + r * 3.4, 'font-size': r * 2.4, 'text-anchor': 'middle', 'font-family': 'system-ui, sans-serif', 'font-weight': '600', fill: '#2b2620', 'paint-order': 'stroke', stroke: '#ffffff', 'stroke-width': r / 2 }, g);
-  t.textContent = mapPlaceName(p.place) + (p.to && mapById(p.to) ? ' ▸' : '');
+  t.textContent = mapPlaceName(p.place) + (p.to && mapById(p.to) ? ' ▸' : ''); mapTextLook(t);
   var tt = sv('title', {}, g); tt.textContent = mapPlaceName(p.place) + (p.to && mapById(p.to) ? ' (opens the map “' + mapById(p.to).name + '”)' : '');
   return g;
 }

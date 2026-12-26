@@ -2,6 +2,15 @@
 
 Every step of building it, dated, with what it gives you. The plan is [docs/creation-context/plan-2026-12-09-java-app.md](docs/creation-context/plan-2026-12-09-java-app.md). The changelog moved here from the Scriptorium folder's top on 2026-12-24 (as Pixel Studios keeps its notes in `docs/creation-context/`). Entries before 2026-12-16 say `web-java/` for the folder that is now the Scriptorium folder itself.
 
+## 2026-12-26 · The intro page and the guide show the app as it is now
+- **New pictures and clips everywhere**, of an invented story: 35 pictures in the guide (it had one; the others pointed at a folder the app has not), 9 pictures and 8 clips on the intro page, sharper than before. `python3 src/test/pictures/make_pictures.py` takes them all again (see its README).
+- **The intro page tells of what came since:** maps, saving with See changes, going back and backing up, ⌘K, Import and export, a page for every view, help and the guide inside the app, shortcuts one can change, parts to switch off, the example story, Windows.
+- **The intro and privacy pages told of the old website** (a Google Drive sign-in, choosing a folder, no cookies). They now say what is true: stories are in `user-data/` on this computer, and there is one cookie, holding the secret.
+- **On the map, labels and pin names have their own size and colour.** They were drawn small and pale: the chart's style for writing beat theirs.
+- **The guide:** points inside a point are a list of their own (they ran together as one block of text), a picture opens at its full size when clicked, and *Relationships page* is *Connections* (in See changes too).
+- The intro page's style is in `static/landing.css`, put in at the start.
+- Checks: every picture the guide names is sent; the pages say nothing of the old website; the front page's sections, pictures and clips; a label's size and colour (`maps_landmarks`); lists in lists and pictures in the guide's reader.
+
 ## 2026-12-26 · One Save button, no File menu, Site Settings as a pop-up, landmarks on the map
 - **The Save button says everything about saving**: the top bar's *Saved* / *Unsaved changes* is gone. The button at the bottom left shows the time of the last save, says why on hover when a save fails, and has **See changes** (the review) above it while something is not saved.
 - **Site Settings opens over the page you are on**, on a story, Home and the guide, with every part in it. `/settings` leads to Home with it open. The error box shows over it.

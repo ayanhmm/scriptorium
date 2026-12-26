@@ -13,7 +13,7 @@
 
 Each arc and sub-arc can have a **description**: click it (with Edit on) and type it under the name. Hover the arc on the chart to read it, and in the Writing Desk the **Scene settings** panel shows the arc and sub-arc the scene's chapter is in, with their descriptions.
 
-![Edit mode with the Arc and Sub-arc rows above the chapter names](docs/screenshots/08-arcs-edit.png)
+![Edit mode with the Arc and Sub-arc rows above the chapter names](pictures/arcs-edit.webp)
 
 Two thin rows above the chapter names group **consecutive chapters**: the top row holds **arcs**, the row under it **sub-arcs**. An arc is made of whole sub-arcs; a sub-arc is a run of chapters.
 

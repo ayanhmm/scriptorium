@@ -1,0 +1,47 @@
+// The still pictures: the guide's (docs/guide/pictures/) and the intro page's (static/img/). One step each; a step that fails is named and the rest go on.
+'use strict';
+const { camera, landmarks } = require('./camera.js'), fs = require('fs'), job = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')), only = job.only;
+const STORY = '/story/the-salt-road/';
+(async () => {
+  const C = await camera(job, [1200, 750, 1.25]); let bad = 0;
+  const guide = n => C.shot(`${job.guide}/${n}.webp`), site = n => C.shot(`${job.img}/${n}.webp`);
+  const step = async (name, f) => { if (only && !name.split(' ').some(n => only.includes(n))) return; try { await f(); } catch (e) { bad++; console.log('FAILED', name + ': ' + e.message); } };
+  const tab = (kind, id, type) => C.run(`T.openTab('${kind}', '${id}', '${type}'); await wait(500);`);
+  const menu = words => C.run(`q('#settingsBtn').click(); await wait(200); qa('#railMenu .rm-item').find(b => b.textContent.indexOf('${words}') === 0).click(); await wait(500);`);
+  const chart = () => C.open(STORY + 'chart');
+  const cast = () => C.run(`if (q('#side').classList.contains('collapsed')) q('#side .ph').click(); await wait(200); if (q('#castFoldAll') && q('#castFoldAll').textContent === 'Open all') q('#castFoldAll').click(); await wait(200);`);
+  const everyone = async () => { await cast(); await C.run(`const b = qa('#side button').find(x => /^Show all$|^All$/.test(x.textContent.trim())); if (b) b.click(); await wait(200);`); };
+  const fit = () => C.run(`q('#zFit').click(); await wait(500); const t = q('#toast'); if (t) t.hidden = true;`);
+  const tidy = () => C.run(`const w = q('#where'); if (w) w.textContent = '…/Scriptorium/user-data'; qa('[data-setting="root"] .ss-said').forEach(e => { e.textContent = '…/Scriptorium/user-data'; });`);
+
+  await step('home', async () => { await C.open('/', 'document.querySelectorAll(".card").length > 2'); await tidy(); await guide('home'); await site('home'); });
+  await step('chart', async () => { await chart(); await everyone(); await fit(); await guide('chart'); await site('chart'); });
+  await step('light light-theme', async () => { await C.look('light'); await chart(); await everyone(); await fit(); await site('light'); await guide('light-theme'); await C.look('dark'); });
+  await step('settings-menu', async () => { await chart(); await everyone(); await fit(); await C.run(`q('#settingsBtn').click(); await wait(300);`); await guide('settings-menu'); });
+  await step('arcs', async () => { await chart(); await everyone(); await C.run(`q('#editBtn2').click(); T.flush(); await wait(400);`); await fit(); await guide('arcs-edit'); });
+  await step('split', async () => { await chart(); await everyone(); await C.run(`q('#splitChk').click(); await wait(700);`); await fit(); await guide('split-scenes'); await C.run(`q('#splitChk').click(); await wait(400);`); });
+  await step('table', async () => { await C.open(STORY + 'table'); await guide('table'); });
+  await step('formatting', async () => { await chart(); await tab('episode', 'm1', 'plot'); await C.run(`q('#dBody .scenehead button').click(); await wait(200); btn(q('#dBody'), 'Edit scenes').click(); await wait(400); if (q('#pFormat').classList.contains('collapsed')) q('#pFormat .ph').click(); const ed = q('#dBody .rte'), n = ed.firstChild, r = document.createRange(); ed.focus(); r.setStart(n, 4); r.setEnd(n, 14); getSelection().removeAllRanges(); getSelection().addRange(r); await wait(300);`); await guide('formatting'); });
+  await step('side-notes', async () => { await chart(); await tab('episode', 'm1', 'notes'); await C.run(`qa('#dBody button').filter(b => /Comments|Open all/.test(b.textContent)).forEach(b => b.click()); await wait(300);`); await guide('side-notes'); });
+  await step('appearances', async () => { await chart(); await tab('episode', 'm1', 'appearances'); await guide('appearances'); });
+  await step('callbacks', async () => { await chart(); await tab('episode', 'm1', 'foreshadow'); await guide('callbacks'); await site('callbacks'); });
+  await step('aliases', async () => { await chart(); await tab('char', 'Mira', 'aliases'); await guide('aliases'); });
+  await step('belongings', async () => { await chart(); await tab('char', 'Mira', 'weapons'); await guide('belongings'); });
+  await step('owners', async () => { await chart(); await tab('weapon', 'Silver compass', 'owners'); await guide('owners'); });
+  await step('storylines', async () => { await chart(); await C.run(`q('#toolsBtn').click(); await wait(200); qa('#colPop .mi').find(b => /^Storylines/.test(b.textContent)).click(); await wait(400);`); await guide('storylines'); });
+  await step('elements', async () => { await chart(); await everyone(); await fit(); await C.run(`q('#toolsBtn').click(); await wait(300);`); await guide('elements'); });
+  await step('board', async () => { await C.open(STORY + 'scenes'); await C.run(`await wait(300); for (const i of [0, 2, 3]) { const c = qa('#boardView .bcard')[i], o = { bubbles: true, pointerId: 5, button: 0, clientX: 10, clientY: 10 }; c.dispatchEvent(new PointerEvent('pointerdown', o)); c.dispatchEvent(new PointerEvent('pointerup', o)); await wait(150); }`); await guide('scenes-board'); });
+  await step('connections', async () => { await C.open(STORY + 'connections'); await C.run(`await wait(400);`); await guide('relationships'); await site('connections'); });
+  await step('writing', async () => { await C.open(STORY + 'writing'); await C.run(`await wait(600); if (!q('#wrAll').checked) q('#wrAll').click(); await wait(800); const h = qa('#dBody .wrChapHead'); if (h[1]) btn(q('#dBody'), 'Open all').click(); await wait(500);`); await guide('entire-script'); await C.run(`q('#wrAll').click(); await wait(500);`); await guide('writing-desk'); });
+  await step('map', async () => { await C.open(STORY + 'map'); await C.run(`await wait(500);`); await landmarks(C); await C.run(`q('#mapView .mside [role=tab]:nth-child(3)').click(); await wait(300); const s = q('#mapView .mslider'); if (s) { s.value = '4'; s.dispatchEvent(new Event('input')); } await wait(900); const t = q('#toast'); if (t) t.hidden = true;`); await guide('map'); await C.run(`q('#mapView [data-set="Shape"]').click(); await wait(900);`); await guide('map-landmarks'); });
+  await step('search', async () => { await chart(); await C.run(`window.__tlMenu('search'); await wait(200); q('#searchIn').value = 'compass'; q('#searchIn').dispatchEvent(new Event('input', { bubbles: true })); await wait(700);`); await guide('search'); });
+  await step('go-to-anything', async () => { await chart(); await C.run(`T.openTab && await wait(100);`); await C.key('k', 'KeyK', process.platform === 'darwin' ? 4 : 2); await C.until(`document.querySelector('#quickOpen').open`); await C.type('mir', 20); await C.wait(500); await guide('go-to-anything'); });
+  await step('export', async () => { await chart(); await C.run(`window.__tlMenu('bible'); await wait(400);`); await guide('export'); await site('export'); });
+  await step('import-export', async () => { await chart(); await everyone(); await fit(); await menu('Import and export'); await guide('import-export'); await site('import-export'); });
+  await step('site-settings', async () => { await chart(); await menu('Site Settings'); await guide('site-settings'); await C.run(`q('#siteSettings [data-group="shortcuts"]').click(); await wait(300);`); await guide('shortcuts'); await site('shortcuts'); await C.run(`q('#siteSettings [data-group="storage"]').click(); await wait(300);`); await tidy(); await guide('back-up'); await C.run(`q('#siteSettings [data-group="flags"]').click(); await wait(900);`); await guide('feature-flags'); });
+  await step('review', async () => { await chart(); await C.run(`T.save(); await wait(2500);`); await tab('episode', 'm2', 'plot'); await C.run(`T.data().details['episode:m2'].scenes.plot[0].text = 'Tomas drags a stowaway out by the collar, and the stowaway drags a small silver compass out of his pocket. It points straight at Mira, and will not look away.'; T.data().moments[4].title = 'The ferryman’s toll'; T.edit(); T.flush(); await wait(300); q('#dBody .scenehead button').click(); await wait(300);`); await guide('save-button'); await C.run(`q('#reviewBtn').click(); await wait(600);`); await guide('see-changes'); await C.run(`q('#dlgReview').close(); T.save(); await wait(2500);`); });
+  await step('restore', async () => { await chart(); await menu('Restore a previous version'); await C.until(`document.querySelector('#restoreList input')`); await C.wait(300); await guide('restore'); });
+  await step('filters', async () => { await chart(); await cast(); await C.run(`q('#pFilters .ph').click(); await wait(200); qa('#filters .fhead')[1].click(); await wait(200); qa('#filters .frow').find(r => r.textContent.indexOf('The crew') >= 0).click(); T.flush(); await wait(200); qa('#cast .crow').find(r => r.querySelector('.nm').textContent === 'Brann').querySelector('.vis').click(); T.flush(); await wait(300);`); await guide('filters'); });
+  await step('focus', async () => { await chart(); await cast(); await C.run(`q('#pFilters .ph').click(); await wait(200); qa('#filters .fhead')[3].click(); await wait(200); const s = q('#filters select'); s.value = 'm1'; s.dispatchEvent(new Event('change', { bubbles: true })); T.flush(); await wait(400);`); await guide('chapter-focus'); });
+  await C.close(); process.exit(bad ? 1 : 0);
+})().catch(e => { console.log('FATAL', e.stack); process.exit(3); });

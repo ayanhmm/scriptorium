@@ -24,11 +24,9 @@ public final class WebsiteService implements Website {
 
     public WebsiteService(SiteFilesDao files, Map<String, String> pageSettings, String aiGuide) throws IOException {
         this.files = files;
-        landing = files.read("landing.html");
-        String docCss = files.read("doc.css");
-        docCss = docCss.substring(docCss.indexOf('\n') + 1);   // (its first line is a note for whoever edits it)
-        privacy = docPage("privacy.html", docCss);
-        String imp = docPage("import.html", docCss);
+        landing = styled("landing.html", "LANDING_CSS", "landing.css");
+        privacy = styled("privacy.html", "DOC_CSS", "doc.css");
+        String imp = styled("import.html", "DOC_CSS", "doc.css");
         if (imp.split("<!--__GUIDE__-->", -1).length != 2) throw new IOException("import.html needs one <!--__GUIDE__--> slot");
         importPage = imp.replace("<!--__GUIDE__-->", GuideHtml.of(aiGuide));
         notFound = files.read("404.html");
@@ -39,10 +37,11 @@ public final class WebsiteService implements Website {
         privacySections = sections(privacy);
     }
 
-    private String docPage(String name, String css) throws IOException {
-        String page = files.read(name);
-        if (page.split("/\\*__DOC_CSS__\\*/", -1).length != 2) throw new IOException(name + " needs one /*__DOC_CSS__*/ slot");
-        return page.replace("/*__DOC_CSS__*/\n", css);
+    /** A page with its style sheet put into its one slot. The sheet's first line is a note for whoever edits it: left out. */
+    private String styled(String name, String slot, String sheet) throws IOException {
+        String page = files.read(name), mark = "/*__" + slot + "__*/", css = files.read(sheet);
+        if (page.split(Pattern.quote(mark), -1).length != 2) throw new IOException(name + " needs one " + mark + " slot");
+        return page.replace(mark + "\n", css.substring(css.indexOf('\n') + 1));
     }
 
     private static Set<String> sections(String html) {

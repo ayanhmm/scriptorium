@@ -615,6 +615,10 @@
       "website",
       "access"
     ],
+    "static/landing.css": [
+      "website",
+      "access"
+    ],
     "static/doc.css": [
       "website",
       "access"

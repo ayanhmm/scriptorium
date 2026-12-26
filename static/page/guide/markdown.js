@@ -28,14 +28,19 @@ function mdParse(src) {   // the blocks: { t: 'h', level, text } | 'p' | 'ul' / 
       out.push({ t: 'quote', text: q.join(' ') }); continue;
     }
     if ((m = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/.exec(l))) {
-      endPara(); var ordered = /\d/.test(m[2]), items = [m[3]]; i++;
+      endPara(); var ordered = /\d/.test(m[2]), items = [m[3]], subs = {}; i++;
       while (i < lines.length) {
         var n = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/.exec(lines[i]);
         if (n && /\d/.test(n[2]) === ordered && n[1].length <= m[1].length + 1) { items.push(n[3]); i++; continue; }
-        if (lines[i].trim() && /^\s{2,}/.test(lines[i])) { items[items.length - 1] += ' ' + lines[i].trim().replace(/^([-*+]|\d+[.)])\s+/, ''); i++; continue; }   // (a line under it, or a list inside it: part of the item)
+        if (n && n[1].length > m[1].length + 1) {   // a list inside the item: its own lines, read the same way
+          var under = [], deep = n[1].length;
+          while (i < lines.length && lines[i].trim() && /^\s*/.exec(lines[i])[0].length >= deep) under.push(lines[i++].slice(deep));
+          subs[items.length - 1] = (subs[items.length - 1] || []).concat(mdParse(under.join('\n'))); continue;
+        }
+        if (lines[i].trim() && /^\s{2,}/.test(lines[i])) { items[items.length - 1] += ' ' + lines[i].trim(); i++; continue; }   // (a line under it: part of the item)
         break;
       }
-      out.push({ t: ordered ? 'ol' : 'ul', items: items }); continue;
+      out.push({ t: ordered ? 'ol' : 'ul', items: items, subs: subs }); continue;
     }
     para.push(l.trim()); i++;
   }
@@ -75,7 +80,8 @@ function mdRender(src, o) {
       if (p.t === 'pic') {
         var at = o.pic ? o.pic(p.src) : null;
         if (!at) { var no = el('span', [said('(picture: ' + (p.alt || p.src) + ')')]); no.className = 'md-nopic'; return no; }
-        var img = el('img'); img.setAttribute('src', at); img.setAttribute('alt', p.alt); img.setAttribute('loading', 'lazy'); return img;
+        var img = el('img'); img.setAttribute('src', at); img.setAttribute('alt', p.alt); img.setAttribute('loading', 'lazy');
+        var big = el('a', [img]); big.className = 'md-pic'; big.setAttribute('href', at); big.setAttribute('target', '_blank'); big.setAttribute('rel', 'noopener'); big.setAttribute('title', 'Open the picture at its full size'); return big;
       }
       var to = o.link ? o.link(p.href) : null;   // a link
       if (!to) { var w = el('span', inline(p.kids)); w.className = 'md-nolink'; return w; }
@@ -85,20 +91,21 @@ function mdRender(src, o) {
       return a;
     });
   };
-  mdParse(src).forEach(function (b) {
+  var block = function (b) {
     var e;
     if (b.t === 'h') { var words = mdInline(b.text); e = el('h' + Math.min(6, b.level + 1), inline(words)); e.id = mdSlug(mdText(words)); }   // (the page's own title is the h1)
     else if (b.t === 'p') e = el('p', inline(mdInline(b.text)));
     else if (b.t === 'quote') e = el('blockquote', [el('p', inline(mdInline(b.text)))]);
     else if (b.t === 'hr') e = el('hr');
     else if (b.t === 'code') { e = el('pre', [el('code')]); e.firstChild.textContent = b.text; }
-    else if (b.t === 'ul' || b.t === 'ol') e = el(b.t, b.items.map(function (it) { return el('li', inline(mdInline(it))); }));
+    else if (b.t === 'ul' || b.t === 'ol') e = el(b.t, b.items.map(function (it, n) { return el('li', inline(mdInline(it)).concat((b.subs[n] || []).map(block).filter(Boolean))); }));
     else if (b.t === 'table') {
       var tr = function (row, tag) { return el('tr', row.map(function (c) { return el(tag, inline(mdInline(c))); })); };
       e = el('div', [el('table', [el('thead', [tr(b.head, 'th')]), el('tbody', b.rows.map(function (r) { return tr(r, 'td'); }))])]);
       e.className = 'md-table';
     }
-    if (e) frag.appendChild(e);
-  });
+    return e;
+  };
+  mdParse(src).map(block).forEach(function (e) { if (e) frag.appendChild(e); });
   return frag;
 }

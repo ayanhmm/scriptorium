@@ -126,6 +126,17 @@ public final class GuideTest {
             c.check("the real guide says where the guide page is and what the skip link does", told.contains("/guide") && told.contains("Skip to the page"));
             a = real.get("/guide/pictures/chart.webp");
             c.check("the real guide's picture is sent", a.status() == 200 && a.header("content-type").equals("image/webp") && a.body().length > 1000);
+            List<String> gone = new java.util.ArrayList<>();
+            int pictures = 0;
+            for (Object p : ps) {   // each picture a part names is there (2026-12-26: most pointed at a folder the app has not)
+                String name = String.valueOf(Py.asMap(p).get("name")), text = java.nio.file.Files.readString(Kit.HOME.resolve("docs/guide/" + name + ".md"));
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile("!\\[[^\\]]*\\]\\(([^)\\s]+)").matcher(text);
+                while (m.find()) {
+                    pictures++;
+                    if (!m.group(1).startsWith("pictures/") || real.get("/guide/" + m.group(1)).status() != 200) gone.add(name + ": " + m.group(1));
+                }
+            }
+            c.check("the real guide: every picture its parts name is sent", pictures >= 30 && gone.isEmpty(), pictures + " " + gone);
         } finally {
             real.stop();
             AppFolder.delete(root);

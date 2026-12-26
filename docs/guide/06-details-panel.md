@@ -21,7 +21,7 @@ Under the name there is a one-line field: the chapter's name, a character's role
 
 ### Writing in the panel
 
-![The Formatting panel at the top of the window, with words selected in a scene being edited](docs/screenshots/02-formatting.png)
+![The Formatting panel at the top of the window, with words selected in a scene being edited](pictures/formatting.webp)
 
 - **Formatting.** Whenever a details panel is open, a collapsible **Formatting** panel appears at the very top of the window (fold it away with its ▾). Its one toolbar acts on whichever text box you last clicked in: **Font ▾** (Typewriter, which is the **default**, Serif, Sans-serif, Handwriting, Display, Rounded), **Size ▾** (a **number**: type one from 6 to 99 and press Enter, or pick 9–48; **12** is the default and stores nothing), **B** bold, **I** italic, **U** underline, **S** strike-through, **Colour**, **Highlight** (both take a swatch, a `#rrggbb` code or the colour picker, plus a way back to standard), **Clear** to take the formatting off the selected words, **Dialogue** (scenes), **Side note** to link words to a side note, **Callback** to tie words to a callback (scenes), **Remove link** and, in chapters, **Mark appearances**. Select words, then press a button; with nothing selected the choice applies to what you type next. Shortcuts while writing: ⌘B, ⌘I, ⌘U, ⇧⌘X (⌥B is the one that blacks out the selected character, when you are *not* writing in a text box). Pasting keeps the words but drops the source's formatting. Formatting is stored as small markers inside the text (for example `⟦b⟧bold⟦/b⟧`), so unformatted text from before reads exactly as it did. Highlighted words get dark ink automatically so they stay readable in dark mode; very dark custom text colours will be hard to read in dark mode, so check them there.
 - **Back and forward.** The details panel on the right (in the timeline chart and the other screens) has **◀** and **▶** buttons at the top: ◀ goes back through the tabs, characters, chapters and locations you have looked at in that panel, one step at a time, and ▶ goes forward again (a new click elsewhere clears the forward steps). The Writing Desk's right-hand tab has the same two buttons.
@@ -36,6 +36,8 @@ Under the name there is a one-line field: the chapter's name, a character's role
 
 ### Plot: scenes and dialogue
 
+![The writing desk: one scene on the page, with its name and the arrows to the next one at the top](pictures/writing-desk.webp)
+
 The **Plot** tab of a chapter is a list of **scenes**. Press **＋ Add a scene**, give it a heading and write it. In *Edit scenes* mode each scene has its heading box, ▲ ▼ and ✕; press **Done** (or just click away) to read: every scene shows as a heading with a **▾ / ▸** to fold it away or open it (**Close all / Open all** for many). Scenes and side notes **start folded** each time you open the entry; jumping to one, a search result or writing in it opens it. A plot written before scenes existed becomes *Scene 1*.
 
 - **Status.** Every scene has a **status** (*Idea, Outlined, Draft, Written, Revised, Final*, or none). You set it while editing a scene (press **Edit scenes**; the dropdown is in the row under the heading). Reading the plot there is no status label: **the colour of the scene's left edge is the status** (grey = none, blue = outlined, amber = draft, orange = written, purple = revised, **green = final**, and only final). The scenes board uses the same edge colour and shows a coloured progress bar over each chapter's column.
@@ -44,24 +46,23 @@ The **Plot** tab of a chapter is a list of **scenes**. Press **＋ Add a scene**
 - **Snapshots.** While editing a scene, **Snapshots ▾** saves a **named copy of the scene** (heading and text), for example “before the rewrite”. Each snapshot has **Compare** (the scene now and the snapshot side by side, line by line, in the same three-pane window as a merge: take any line back from the snapshot, keep both, or edit; **Compare it with:** picks another snapshot instead of the scene now), **Restore** (puts the scene back; the scene as it was just before is saved as a snapshot first, so nothing is lost) and **✕**. A scene keeps up to 30. Snapshots live in the scene, so they are saved with your data and survive quitting, unlike undo.
 - **Writing mode.** Press **✎ Write** on a scene you are editing, or press **Writing** in the left menu (**⌥W**). With nothing open it starts on the first scene of the story; with a chapter open it starts on the scene you last worked in there (else its first scene). Every panel goes away except the scene itself (its heading and text, large and centred), the Formatting bar, and two panels of its own:
   - **The top bar** shows the chapter name and the scene name, and on the right a **Jump to…** menu (every chapter as a section, all closed at first: press a chapter to open it and see its scenes, then choose one to go there), **◀ ▶** (previous / next scene), a **Show entire script** checkbox (see below), a dropdown choosing **Reading order** or **Chronological order** (the same setting as the chart's top bar and the scenes board's button: change it in one place and it changes in all three; the arrows and *Show entire script* follow it), a text-size control (**− 100% +**, also **⌥+ / ⌥−** when you are not typing, or **pinch** on the trackpad; click the percentage to go back to 100%; it is remembered), and **Done writing** (or press **Esc**).
-  - **Show entire script.** Tick it to see every scene of the story on one continuous page instead of one scene at a time. A small heading marks each chapter (in *Chronological order* it marks each change of chapter). ![Show entire script: every scene on one page, with chapters and scenes that fold like dropdowns](docs/screenshots/21-entire-script.png)
+  - **Show entire script.** Tick it to see every scene of the story on one continuous page instead of one scene at a time. A small heading marks each chapter (in *Chronological order* it marks each change of chapter).
 
-  ![Show entire script: every scene on one page, chapters and scenes folding like dropdowns, with each scene's location and storylines under its heading](docs/screenshots/21-entire-script.png)
-
+  ![Show entire script: every scene on one page, chapters and scenes folding like dropdowns, with each scene's location and storylines under its heading](pictures/entire-script.webp)
 
   The page opens in **reading mode**: every scene is plain text. To write in one, **double-click its text** or press its **✎ Edit** button (it appears when you point at the scene); that one scene becomes a writing box, and pressing anywhere outside it, or **Done**, takes it back to reading. **Chapters and scenes fold like dropdowns:** click a chapter heading, or a scene's heading or ▾, to close or open it; **Close all** folds everything into an outline (chapters, then scenes under each opened chapter) and **Open all** opens everything. It **starts with everything folded**, as an outline. Jumping to a scene, or pressing its Edit, opens whatever was closed around it. Each scene shows its **location** and **storylines** under its heading (change them in Scene settings). The scene you are in is the one named in the top bar and shown in Scene settings and the right-hand tab; **Jump to…** and **◀ ▶** scroll to a scene and put the cursor in it, and the word count adds the total for the whole script. Your choice is remembered; untick it to go back to one scene at a time.
   - **Scene settings** (left, like the Cast list, foldable): a live **word count** (this scene, and the whole script when *Show entire script* is on), the arc and sub-arc, and the scene's **status, location, storylines, chronological order, snapshots** and callback links, one labelled field under another.
   - **A tab on the right** opens whenever you click linked words, whether or not the scene is being edited: words linked to a **side note** open that note (edit it there, with its comments), words tied to a **callback** open the Callbacks tab at that link, and a character, belonging or location name opens an **Info** card with a way to open its full details. The tabs **Side notes / Callbacks / Appearances** stay available there, **◀ Back** takes you back through what you looked at on that tab, and ✕ closes it. **Nothing ever opens over the writing area**: clicking a character in Appearances, a chapter in a link, or a “linked from” entry stays in the side tab (or, for words in another scene, tells you to use ◀ ▶).
 - **Location.** While editing a scene you can give it a **location** (where it happens). Reading, it shows in the subheading with 📍, before the storylines. New scenes get a time by themselves: the **mean of the scene before and the scene after** in reading order; after the last scene, the last time **+ 1**; before the first, the first time **− 1**. Scenes that were written before this existed got times 1, 2, 3… in reading order, so nothing moves until you say so.
 
-![The Storylines list: name, colour and how many scenes are on each](docs/screenshots/17-storylines.png)
+![The Storylines list: name, colour and how many scenes are on each](pictures/storylines.webp)
 
 - **Reorder by dragging.** With two or more scenes, drag one by its **⋮⋮** handle (left of the fold button); a blue line shows where it will land. (Or use the scenes board, section 14, to move scenes between chapters.)
 - **Dialogue.** Click where you want the line and press the **speech-bubble** button in the Formatting bar. Choose who is speaking (the characters in that chapter's Appearances come first; type a name to use someone else) and the cursor lands after **Name ::**, ready for the words. **Select some words first and then press the speech-bubble button** and those words jump into a new dialogue line as what that person says (the sentence is split around them). **Double-click a speaker's name** (editing, or just reading) to pick a different speaker. The name and the speech are ordinary text in the normal font that you can bold, colour or resize like any other; the speech is shown inside “quotation marks” (added for you, not typed) and stays beside the name with a hanging indent: when it wraps, every line lines up under the first word of what they said, not under the name. All the names in a scene share one column width. **Enter** finishes the line and starts an ordinary line under it; press the speech-bubble button again for the next speaker, or press it inside a dialogue line and choose *Turn this line back into plain text*. Dialogue is saved as plain text with a marker (`⟦dn⟧Ana⟦/dn⟧…`), appears as “Ana :: …” in the Table view, and *Mark appearances* counts the speaker as appearing.
 
 ### Side notes
 
-![A chapter's Side notes tab: named notes, a Linked from dropdown and a comment](docs/screenshots/03-side-notes.png)
+![A chapter's Side notes tab: named notes, a Linked from dropdown and a comment](pictures/side-notes.webp)
 
 - **Link words to a note.** In any text column or scene, select some words and press the **chain** button, then choose **＋ New side note** or an existing note. The words become a link (dotted underline). **Hover** a link to see what the note says; click it to jump to the note, which flashes. A **link list** under the text names each linked phrase and its note.
 - **Each note** has a **name** field at its top (used by the hover card, the link list and pickers instead of “Side note 3”), a **▾ / ▸** to fold it (a folded note shows its name and first words; **Close all / Open all** at the top), a **🔗 Linked from (n) ▾** dropdown listing where it is linked from (click one to go there), and a **💬 Comments ▾** dropdown of dated comments about the note (box to add one, ✕ to remove; double-click a comment to edit it). A note you have just made, or jumped to from a link, always opens.
@@ -69,7 +70,7 @@ The **Plot** tab of a chapter is a list of **scenes**. Press **＋ Add a scene**
 
 ### Who appears: Appearances
 
-![A chapter's Appearances tab: characters, belongings and locations, with the ones added from the text marked](docs/screenshots/04-appearances.png)
+![A chapter's Appearances tab: characters, belongings and locations, with the ones added from the text marked](pictures/appearances.webp)
 
 - Every chapter has an **Appearances** column listing the characters, belongings and locations that appear in it, grouped and linked (click a name to open it). **＋ Add…** opens a searchable list where you tick what appears; **✕** removes one.
 - **Mark appearances (one press).** The **person-with-a-check** button in the Formatting bar (also **👥 Mark from the text** in the Appearances column) adds every character (including the other names you gave them in *Aliases*), belonging and location written in that chapter's plot and text, labelled *from the text*. It is a one-off: it doesn't watch what you type afterwards, and it never removes anything, so press it again when you want to catch up. Names are matched as whole words and **capital letters don't matter** (“ana”, “Ana” and “ANA” all count; “Ana's” counts, “Anabel” is not “Ana”). If the text used an alias the row says so (*Ana as “Little A”*). When you read the chapter's text, the names of what is listed in Appearances are drawn marked, and clicking one opens it.
@@ -79,7 +80,7 @@ The **Plot** tab of a chapter is a list of **scenes**. Press **＋ Add a scene**
 
 ### Callbacks: setups and payoffs
 
-![A chapter's Callbacks tab: a setup linked to the chapter where it pays off](docs/screenshots/16-callbacks.png)
+![A chapter's Callbacks tab: a setup linked to the chapter where it pays off](pictures/callbacks.webp)
 
 The **Callbacks** tab of a chapter links a **setup** (a hint, a promise, a planted object) to its **payoff** in another chapter, optionally down to the scenes involved.
 - **One link, two chapters.** A link is a single record that shows on **both** chapters: under *This chapter sets up* on the chapter that plants it, and under *This chapter pays off* on the chapter that pays it off. Add it from either side (**＋ This sets up a payoff** / **＋ This pays off a setup**), and change its note, its chapters or its scenes, or **Remove** it, from either side: the other side follows at once.
@@ -91,15 +92,15 @@ The **Callbacks** tab of a chapter links a **setup** (a hint, a promise, a plant
 
 ### Aliases, belongings and owners
 
-![A character's Aliases tab](docs/screenshots/05-aliases.png)
+![A character's Aliases tab](pictures/aliases.webp)
 
 - **Aliases.** A table of other names for a character, belonging or location: the name, and the first and last chapter it applies to (or “to the end of the story”). **＋ Add an alias ▾** opens the form. For characters and belongings the name shown on the chart changes along the stretch of chapters (outside every stretch the main name is shown; if stretches overlap, the one that starts later wins); a location's aliases are notes (its row keeps the main name). An alias with no chapters is just another name for it.
 
-![A character's Belongings & abilities tab: a table of belongings by chapter, with their notes underneath](docs/screenshots/06-belongings.png)
+![A character's Belongings & abilities tab: a table of belongings by chapter, with their notes underneath](pictures/belongings.webp)
 
 - **Belongings carried (characters).** The **Belongings & abilities** column is a table like Aliases: choose a belonging from the ones you have added, then the first and last chapter it was carried. A character can carry several belongings at once, with overlapping chapters. Your free text stays underneath (“Abilities and notes”).
 
-![A belonging's Owners tab](docs/screenshots/07-owners.png)
+![A belonging's Owners tab](pictures/owners.webp)
 
 - **Owners (belongings).** The same list seen from the belonging: owner, first and last chapter. It is the **same list** as each character's Belongings column: add, change or remove an owner in either place and the other updates; choosing a different owner hands the entry over to that character. This is a record for your story notes; it doesn't move anything on the chart (that is still *who holds it* when you place it).
 

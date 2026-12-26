@@ -39,7 +39,7 @@ public final class PageLogicTest {
         Files.copy(dir.resolve("fake-dom.mjs"), copy);
         String script = "import(process.argv[1]).then(m => console.log(m.ROOT))";
         Kit.Ran r = Kit.run(List.of("node", "--input-type=module", "-e", script, copy.toUri().toString()), Map.of(), null, 60);
-        c.check("fake-dom.mjs finds the Scriptorium folder from a folder with a space in its name", r.out().strip().equals(top.toString()), r.out().strip());
+        c.check("fake-dom.mjs finds the Scriptorium folder from a folder with a space in its name", r.out().strip().equals(top.toRealPath().toString()), r.out().strip());
         AppFolder.delete(top.getParent());
     }
 }

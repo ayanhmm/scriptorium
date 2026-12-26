@@ -8,6 +8,8 @@
 
 **These are the keys each shortcut starts with. You can change them** in **Site Settings ▸ Shortcuts**: *＋ Add key*, then press the keys you want; **✕** takes one away; **↺** gives the first ones back. A shortcut can have several keys, or none.
 
+![Site Settings at Shortcuts: each command with its keys, ✕ to take one away and ＋ Add key](pictures/shortcuts.webp)
+
 | Keys | Does |
 |---|---|
 | **⌘K** | Go to anything: a page, a story, a character, a setting, a command |
